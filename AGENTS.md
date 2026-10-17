@@ -1,6 +1,6 @@
 # MIADOUNOU EXPRESS — RÈGLE MAÎTRESSE IA
 
-> **Version 1.0 | Portée : projet entier (frontend + backend + infrastructure).**
+> **Version 1.1 — 2026-10-17 | Portée : projet entier (frontend + backend + infrastructure).**
 > Ce document est la référence commune pour tout agent IA intervenant sur le projet (Codex, Dreamflow, assistants de code). Il décrit les décisions retenues et la méthode pour éviter les incohérences. Toute demande explicite plus récente du propriétaire du projet peut faire évoluer ces règles : documenter alors la modification.
 
 ## 0. RÈGLE NON NÉGOCIABLE
@@ -66,8 +66,9 @@ Modules : inscription/contrôle de documents, véhicule, disponibilité, offres 
 
 ### C. MIADOUNOU ADMIN — EXPLOITATION
 
-**Cible de production : Next.js + TypeScript (Web responsive).**
-**Cas Dreamflow :** une interface **Flutter Web** peut être créée comme prototype/alternative explicite ; ne pas remplacer tacitement la cible Next.js de production.
+**Interface officielle : Flutter Web + Dart (Web responsive), dans `admin/`.**
+**Décision du propriétaire du 17 octobre 2026 :** Flutter Web remplace la cible Next.js. Dreamflow utilise ce même projet Flutter avec `APP_SCOPE=ADMIN`. `admin-web/` est supprimé ; ne pas le recréer ni introduire un BFF Next.js sans nouvelle demande explicite.
+**Backend : Miadounou Core API NestJS + TypeScript**, mutualisé avec Express et Dely. Authentification, permissions, prix, stocks, paiements et transitions métier restent validés côté serveur. Le choix Flutter Web ne signifie pas que toutes les fonctionnalités sont terminées ou prêtes pour la production.
 
 Modules : dashboard, commandes, **KDS (Kitchen Display System)**, catalogues, recettes, personnalisation, stocks, fournisseurs, cuisines, dispatch, flotte, géolocalisation autorisée, paiements, remboursements, finances, clients/CRM, fidélité, campagnes, service client, personnel, rôles, rapports, audit.
 
@@ -97,7 +98,7 @@ miadounou-express/
   apps/
     miadounou-express/     # Flutter client
     miadounou-dely/        # Flutter livreur
-    miadounou-admin/       # Next.js prod (ou projet Flutter Web dédié à la maquette Dreamflow)
+    miadounou-admin/       # Flutter Web Admin officiel (dossier existant : admin/)
   backend/
     src/modules/
       auth/ users/ iam/ customers/ catalog/ recipes/

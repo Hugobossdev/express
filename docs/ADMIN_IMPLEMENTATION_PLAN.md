@@ -1,3 +1,5 @@
+> Décision du propriétaire du 17 octobre 2026 : Flutter Web dans admin/ est la cible officielle ; Next.js/BFF et admin-web/ sont retirés. Les lots de portage Next.js ci-dessous deviennent historiques. Réutiliser les contrats et scénarios métier avec Flutter, sans relancer la construction Next.js. Voir [ADR 0002](decisions/0002-admin-flutter-web.md) et [Admin Flutter](../admin/README.md).
+
 # Miadounou Admin — plan complet de correction et d’implémentation
 
 Date : 15 octobre 2026. Version : 1.0. Statut : exécution commencée ; suivi des lots ci-dessous.

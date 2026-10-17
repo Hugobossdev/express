@@ -1,3 +1,5 @@
+> Décision du 17 octobre 2026 : l'interface officielle est Flutter Web dans admin/, connectée directement au Core API NestJS. Les descriptions et lots Next.js/BFF ci-dessous sont historiques et ne doivent pas recréer admin-web/. Voir [ADR 0002](../decisions/0002-admin-flutter-web.md) et [le guide Flutter](../../admin/README.md). Les contrats backend restent applicables.
+
 # L08 — Dispatch et livreurs Admin
 
 Date : 17 octobre 2026. Périmètre : Next.js Admin et Core API mutualisée ; Dely conserve ses confirmations terrain.

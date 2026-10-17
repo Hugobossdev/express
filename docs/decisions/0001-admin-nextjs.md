@@ -1,6 +1,6 @@
 # ADR 0001 — transition Admin Flutter vers Next.js
 
-Date : 2026-10-16. Statut : adopté pour le socle L07, conformément à AGENTS.md et au plan validé.
+Date : 2026-10-16. Statut : **remplacé le 17 octobre 2026 par [ADR 0002](0002-admin-flutter-web.md)**, sur demande explicite du propriétaire. Ce document conserve l'historique technique ; ses choix Next.js/BFF ne sont plus la cible du projet et le dossier `admin-web/` est retiré.
 
 ## Décision
 

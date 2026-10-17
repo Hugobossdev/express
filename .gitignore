@@ -33,3 +33,4 @@ key.properties
 *.db
 .flutter-plugins-dependencies
 .DS_Store
+!**/prisma/migrations/**/migration.sql

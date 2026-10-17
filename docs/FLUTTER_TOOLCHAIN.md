@@ -1,3 +1,5 @@
+> Cible actuelle au 17 octobre 2026 : Admin est officiellement Flutter Web dans admin/. Les mentions antérieures de prototype/Next.js sont historiques ; voir [ADR 0002](decisions/0002-admin-flutter-web.md).
+
 # Version Flutter commune
 
 Mise à jour du 2026-10-14 : Express, Dely et le prototype Admin Flutter Web utilisent Flutter **3.47.7 stable**, Dart **3.13.5**.
