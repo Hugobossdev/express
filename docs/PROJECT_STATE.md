@@ -1308,3 +1308,20 @@ Prochaine tâche recommandée : exécuter `flutter pub get`, `flutter analyze`, 
 - Incohérences / risques connus : L10 non clos. Création, variantes/catégories/images, publication/archivage Next, prévisualisation par endpoint central et recettes restent à livrer. Suivi navigateur d'une reprise local au composant, aucune reprise persistante dans le registre L05 annoncée ; après fermeture/rechargement, relire avant nouvelle édition. Une suppression laissant une incompatibilité inconnue est rejetée au serveur : retirer explicitement sa référence avant suppression. L'ancien prototype n'acquiert pas la protection de version implicitement. Aucun état prêt pour production affirmé.
 - Prochaine tâche recommandée : L10, prévisualisation de composition via la validation centrale et recettes de production ; compléter ensuite création et administration des variantes/catégories/images, en conservant la séparation des snapshots et règles de stock. Politique de conservation L09 toujours suivie séparément.
 
+
+# Publication GitHub — 2026-10-17
+
+Date : 2026-10-17 (Africa/Lagos).
+Périmètre : TRANSVERSE, organisation des dépôts.
+Objectif du lot : créer express, dely, admin et backend sur Hugobossdev et envoyer chaque projet correspondant.
+Fonctionnalités réellement terminées : exports isolés préparés dans .repo-publish ; chaque dépôt conserve les sous-dossiers d'origine et docs/ ; admin inclut admin/ Flutter et admin-web/ Next.js ; admin et backend incluent les mêmes packages contractuels. Les sources originales restent à leur emplacement initial.
+Fichiers modifiés : publish-repositories.ps1, .gitignore, docs/PROJECT_STATE.md et exports .repo-publish/.
+API / tables / événements modifiés : aucun.
+Tests effectués et résultats : compte Hugobossdev authentifié ; index Git des quatre exports vérifiés ; limite de 95 Mo par fichier vérifiée ; recherche ciblée de jetons GitHub, clés privées et clés Brevo sans résultat ; exclusions des environnements locaux, caches, builds et sauvegardes. Publication et vérification distante consignées après résultat effectif.
+Tests non effectués : compilation, lint, typecheck, tests applicatifs et E2E non relancés (aucun code applicatif modifié).
+Décisions prises : dépôts privés, branche main ; sous-dossiers conservés pour maintenir les imports relatifs ; backend central unique conservé ; packages/api-contracts exportés depuis la même source, à synchroniser lors des changements.
+Incohérences / risques connus : README racine historique inchangé ; les quatre clones .repo-publish sont des instantanés, les éditions ultérieures des sources originales ne s'y répercutent pas automatiquement ; anciens dépôts GitHub historiques laissés intacts. Les workflows monorepo ne sont pas copiés automatiquement dans les dépôts séparés.
+Prochaine tâche recommandée : travailler directement dans les clones publiés ou actualiser explicitement les exports avant les prochains commits ; adapter la CI aux quatre dépôts et maintenir les contrats communs.
+
+Résultat effectif : quatre dépôts privés créés sur Hugobossdev ; branches main poussées ; égalité des SHA locaux/distants vérifiée pour chaque import, visibilité privée et branche par défaut confirmées via GitHub CLI.
+
