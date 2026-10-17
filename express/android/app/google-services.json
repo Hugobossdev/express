@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "174145196536",
+    "project_id": "miadounou-staging",
+    "storage_bucket": "miadounou-staging.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:174145196536:android:82cf97e63496212f86460d",
+        "android_client_info": {
+          "package_name": "com.miadounou.express"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA9V0IQkhW0_SpMmI8eK-RV-42lB90Kgzs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

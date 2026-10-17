@@ -1,0 +1,446 @@
+import 'package:flutter/foundation.dart';
+import 'cart_models.dart';
+
+@immutable
+class AppUser {
+  final String id;
+  final String fullName;
+  final String phone;
+  final String? email;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  const AppUser({
+    required this.id,
+    required this.fullName,
+    required this.phone,
+    required this.createdAt,
+    required this.updatedAt,
+    this.email,
+  });
+
+  AppUser copyWith({String? fullName, String? phone, String? email}) => AppUser(
+        id: id,
+        fullName: fullName ?? this.fullName,
+        phone: phone ?? this.phone,
+        email: email ?? this.email,
+        createdAt: createdAt,
+        updatedAt: DateTime.now(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'fullName': fullName,
+        'phone': phone,
+        'email': email,
+        'createdAt': createdAt.toIso8601String(),
+        'updatedAt': updatedAt.toIso8601String(),
+      };
+
+  factory AppUser.fromJson(Map<String, dynamic> json) => AppUser(
+        id: json['id'] as String,
+        fullName: json['fullName'] as String,
+        phone: json['phone'] as String,
+        email: json['email'] as String?,
+        createdAt: DateTime.parse(json['createdAt'] as String),
+        updatedAt: DateTime.parse(json['updatedAt'] as String),
+      );
+}
+
+@immutable
+class DeliveryZone {
+  final String id;
+  final String name;
+  final String city;
+  final bool served;
+  final int deliveryFee;
+  final int etaMinutes;
+
+  const DeliveryZone({
+    required this.id,
+    required this.name,
+    required this.city,
+    required this.served,
+    required this.deliveryFee,
+    required this.etaMinutes,
+  });
+}
+
+@immutable
+class Address {
+  final String id;
+  final String userId;
+  final String label;
+  final String line1;
+  final String district;
+  final String city;
+  final String zoneId;
+  final String? instructions;
+  final bool isDefault;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final double? latitude;
+  final double? longitude;
+
+  const Address({
+    required this.id,
+    required this.userId,
+    required this.label,
+    required this.line1,
+    required this.district,
+    required this.city,
+    required this.zoneId,
+    required this.createdAt,
+    required this.updatedAt,
+    this.instructions,
+    this.latitude,
+    this.longitude,
+    this.isDefault = false,
+  });
+
+  String get shortText => '$line1, $district';
+
+  Address copyWith({
+    String? label,
+    String? line1,
+    String? district,
+    String? city,
+    String? zoneId,
+    String? instructions,
+    bool? isDefault,
+    double? latitude,
+    double? longitude,
+  }) =>
+      Address(
+        id: id,
+        userId: userId,
+        label: label ?? this.label,
+        line1: line1 ?? this.line1,
+        district: district ?? this.district,
+        city: city ?? this.city,
+        zoneId: zoneId ?? this.zoneId,
+        instructions: instructions ?? this.instructions,
+        isDefault: isDefault ?? this.isDefault,
+        latitude: latitude ?? this.latitude,
+        longitude: longitude ?? this.longitude,
+        createdAt: createdAt,
+        updatedAt: DateTime.now(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'userId': userId,
+        'label': label,
+        'line1': line1,
+        'district': district,
+        'city': city,
+        'zoneId': zoneId,
+        'instructions': instructions,
+        'isDefault': isDefault,
+        'createdAt': createdAt.toIso8601String(),
+        'updatedAt': updatedAt.toIso8601String(),
+        'lat': latitude,
+        'lng': longitude,
+      };
+
+  factory Address.fromJson(Map<String, dynamic> json) => Address(
+        id: json['id'] as String,
+        userId: json['userId'] as String,
+        label: json['label'] as String,
+        line1: json['line1'] as String,
+        district: json['district'] as String,
+        city: json['city'] as String,
+        zoneId: json['zoneId'] as String,
+        instructions: json['instructions'] as String?,
+        isDefault: json['isDefault'] as bool? ?? false,
+        createdAt: DateTime.parse(json['createdAt'] as String),
+        updatedAt: DateTime.parse(json['updatedAt'] as String),
+        latitude: (json['lat'] as num?)?.toDouble(),
+        longitude: (json['lng'] as num?)?.toDouble(),
+      );
+}
+
+enum PaymentStatus { pending, paid, failed, refunded }
+
+enum ProductionStatus { queued, preparing, ready }
+
+enum DeliveryStatus { waiting, assigned, onTheWay, delivered, cancelled }
+
+extension PaymentStatusX on PaymentStatus {
+  String get label => switch (this) {
+        PaymentStatus.pending => 'Paiement en attente',
+        PaymentStatus.paid => 'Paiement confirmé',
+        PaymentStatus.failed => 'Paiement échoué',
+        PaymentStatus.refunded => 'Remboursé',
+      };
+}
+
+extension ProductionStatusX on ProductionStatus {
+  String get label => switch (this) {
+        ProductionStatus.queued => 'En file de production',
+        ProductionStatus.preparing => 'En préparation',
+        ProductionStatus.ready => 'Prêt',
+      };
+}
+
+extension DeliveryStatusX on DeliveryStatus {
+  String get label => switch (this) {
+        DeliveryStatus.waiting => 'En attente de coursier',
+        DeliveryStatus.assigned => 'Coursier assigné',
+        DeliveryStatus.onTheWay => 'En route',
+        DeliveryStatus.delivered => 'Livré',
+        DeliveryStatus.cancelled => 'Annulée',
+      };
+}
+
+@immutable
+class OrderItem {
+  final String id;
+  final String productName;
+  final String imageAsset;
+  final String details;
+  final int unitPrice;
+  final int quantity;
+
+  const OrderItem({
+    required this.id,
+    required this.productName,
+    required this.imageAsset,
+    required this.details,
+    required this.unitPrice,
+    required this.quantity,
+  });
+
+  int get lineTotal => unitPrice * quantity;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'productName': productName,
+        'imageAsset': imageAsset,
+        'details': details,
+        'unitPrice': unitPrice,
+        'quantity': quantity,
+      };
+
+  factory OrderItem.fromJson(Map<String, dynamic> json) => OrderItem(
+        id: json['id'] as String,
+        productName: json['productName'] as String,
+        imageAsset: json['imageAsset'] as String,
+        details: json['details'] as String? ?? '',
+        unitPrice: (json['unitPrice'] as num).toInt(),
+        quantity: (json['quantity'] as num).toInt(),
+      );
+
+  factory OrderItem.fromCartItem(CartItem item) => OrderItem(
+        id: item.id,
+        productName: item.productName,
+        imageAsset: item.imageAsset,
+        details: item.summaryLine,
+        unitPrice: item.unitPrice,
+        quantity: item.quantity,
+      );
+}
+
+@immutable
+class DemoOrder {
+  final String id;
+  final String userId;
+  final List<OrderItem> items;
+  final Address address;
+  final int subtotal;
+  final int deliveryFee;
+  final int serviceFee;
+  final int discount;
+  final String paymentMethodLabel;
+  final PaymentStatus paymentStatus;
+  final ProductionStatus productionStatus;
+  final DeliveryStatus deliveryStatus;
+  final String? slot;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final String? paymentUrl;
+
+  const DemoOrder({
+    required this.id,
+    required this.userId,
+    required this.items,
+    required this.address,
+    required this.subtotal,
+    required this.deliveryFee,
+    required this.serviceFee,
+    required this.paymentMethodLabel,
+    required this.paymentStatus,
+    required this.productionStatus,
+    required this.deliveryStatus,
+    required this.createdAt,
+    required this.updatedAt,
+    this.discount = 0,
+    this.slot,
+    this.paymentUrl,
+  });
+
+  int get total => subtotal + deliveryFee + serviceFee - discount;
+  int get itemCount => items.fold(0, (s, i) => s + i.quantity);
+
+  bool get isTerminated =>
+      deliveryStatus == DeliveryStatus.delivered ||
+      deliveryStatus == DeliveryStatus.cancelled;
+
+  /// 0..3 progress index used by the tracking timeline.
+  int get timelineIndex {
+    if (deliveryStatus == DeliveryStatus.delivered) return 3;
+    if (deliveryStatus == DeliveryStatus.onTheWay ||
+        deliveryStatus == DeliveryStatus.assigned) {
+      return 2;
+    }
+    if (productionStatus == ProductionStatus.preparing ||
+        productionStatus == ProductionStatus.ready) {
+      return 1;
+    }
+    return 0;
+  }
+
+  DemoOrder copyWith({
+    PaymentStatus? paymentStatus,
+    ProductionStatus? productionStatus,
+    DeliveryStatus? deliveryStatus,
+  }) =>
+      DemoOrder(
+        id: id,
+        userId: userId,
+        items: items,
+        address: address,
+        subtotal: subtotal,
+        deliveryFee: deliveryFee,
+        serviceFee: serviceFee,
+        discount: discount,
+        paymentMethodLabel: paymentMethodLabel,
+        paymentStatus: paymentStatus ?? this.paymentStatus,
+        productionStatus: productionStatus ?? this.productionStatus,
+        deliveryStatus: deliveryStatus ?? this.deliveryStatus,
+        slot: slot,
+        createdAt: createdAt,
+        updatedAt: DateTime.now(),
+        paymentUrl: paymentUrl,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'userId': userId,
+        'items': items.map((i) => i.toJson()).toList(),
+        'address': address.toJson(),
+        'subtotal': subtotal,
+        'deliveryFee': deliveryFee,
+        'serviceFee': serviceFee,
+        'discount': discount,
+        'paymentMethodLabel': paymentMethodLabel,
+        'paymentStatus': paymentStatus.name,
+        'productionStatus': productionStatus.name,
+        'deliveryStatus': deliveryStatus.name,
+        'slot': slot,
+        'createdAt': createdAt.toIso8601String(),
+        'updatedAt': updatedAt.toIso8601String(),
+      };
+
+  factory DemoOrder.fromJson(Map<String, dynamic> json) => DemoOrder(
+        id: json['id'] as String,
+        userId: json['userId'] as String,
+        items: (json['items'] as List)
+            .map((e) => OrderItem.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        address: Address.fromJson(json['address'] as Map<String, dynamic>),
+        subtotal: (json['subtotal'] as num).toInt(),
+        deliveryFee: (json['deliveryFee'] as num).toInt(),
+        serviceFee: (json['serviceFee'] as num).toInt(),
+        discount: (json['discount'] as num?)?.toInt() ?? 0,
+        paymentMethodLabel: json['paymentMethodLabel'] as String,
+        paymentStatus: PaymentStatus.values
+            .firstWhere((e) => e.name == json['paymentStatus']),
+        productionStatus: ProductionStatus.values
+            .firstWhere((e) => e.name == json['productionStatus']),
+        deliveryStatus: DeliveryStatus.values
+            .firstWhere((e) => e.name == json['deliveryStatus']),
+        slot: json['slot'] as String?,
+        createdAt: DateTime.parse(json['createdAt'] as String),
+        updatedAt: DateTime.parse(json['updatedAt'] as String),
+        paymentUrl: json['paymentUrl'] as String?,
+      );
+}
+
+@immutable
+class TrackingSnapshot {
+  final String orderId;
+  final String deliveryStatus;
+  final double? courierLatitude;
+  final double? courierLongitude;
+  final DateTime? recordedAt;
+
+  const TrackingSnapshot({
+    required this.orderId,
+    required this.deliveryStatus,
+    this.courierLatitude,
+    this.courierLongitude,
+    this.recordedAt,
+  });
+
+  bool get hasCourierPosition =>
+      courierLatitude != null && courierLongitude != null;
+}
+
+enum TicketStatus { open, inProgress, resolved }
+
+extension TicketStatusX on TicketStatus {
+  String get label => switch (this) {
+        TicketStatus.open => 'Ouvert',
+        TicketStatus.inProgress => 'En cours',
+        TicketStatus.resolved => 'Résolu',
+      };
+}
+
+@immutable
+class SupportMessage {
+  final String id;
+  final String body;
+  final bool fromUser;
+  final DateTime createdAt;
+
+  const SupportMessage({
+    required this.id,
+    required this.body,
+    required this.fromUser,
+    required this.createdAt,
+  });
+}
+
+@immutable
+class SupportTicket {
+  final String id;
+  final String subject;
+  final String? orderId;
+  final TicketStatus status;
+  final List<SupportMessage> messages;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  const SupportTicket({
+    required this.id,
+    required this.subject,
+    required this.status,
+    required this.messages,
+    required this.createdAt,
+    required this.updatedAt,
+    this.orderId,
+  });
+
+  SupportTicket copyWith(
+          {TicketStatus? status, List<SupportMessage>? messages}) =>
+      SupportTicket(
+        id: id,
+        subject: subject,
+        orderId: orderId,
+        status: status ?? this.status,
+        messages: messages ?? this.messages,
+        createdAt: createdAt,
+        updatedAt: DateTime.now(),
+      );
+}
