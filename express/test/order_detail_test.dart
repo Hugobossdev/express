@@ -63,7 +63,8 @@ void main() {
       );
       expect(find.text('Reprendre le paiement sécurisé'), findsOneWidget);
       final cancel = find.text('Annuler la commande');
-      await tester.ensureVisible(cancel);
+      await tester.scrollUntilVisible(cancel, 150);
+      await tester.pumpAndSettle();
       await tester.tap(cancel);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Conserver'));

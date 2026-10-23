@@ -10,6 +10,7 @@ import 'package:miadounou/core/repositories/http_api_client.dart';
 import 'package:miadounou/core/state/cart_controller.dart';
 import 'package:miadounou/core/state/order_controller.dart';
 import 'package:miadounou/core/state/session_controller.dart';
+import 'package:miadounou/features/orders/checkout_recovery_panel.dart';
 import 'package:miadounou/core/utils/formatters.dart';
 import 'package:miadounou/nav.dart';
 import 'package:miadounou/shared/widgets/app_state_views.dart';
@@ -73,6 +74,7 @@ class _PaymentPageState extends State<PaymentPage> {
   final _cardCvv = TextEditingController();
   bool _processing = false;
   DemoOrder? _pendingOrder;
+  int _recoveryRevision = 0;
 
   @override
   void dispose() {
@@ -105,6 +107,16 @@ class _PaymentPageState extends State<PaymentPage> {
     final orders = context.read<OrderController>();
     final address = session.selectedAddress;
     if (address == null) return;
+    if (_pendingOrder == null && !cart.readyForCheckout) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Attends la sauvegarde ou recharge ton panier avant de payer.',
+          ),
+        ),
+      );
+      return;
+    }
 
     setState(() => _processing = true);
     try {
@@ -143,15 +155,25 @@ class _PaymentPageState extends State<PaymentPage> {
           );
       }
       await cart.clear();
+      await orders.acknowledgeCheckout(order.id);
       if (!mounted) return;
       context.go('${AppRoutes.orderConfirmed}/${order.id}');
     } catch (e) {
       debugPrint('Payment flow failed: $e');
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Paiement échoué : $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Impossible de terminer cette étape : $e. Consulte tes commandes pour vérifier leur état avant de recommencer.',
+          ),
+        ),
+      );
     } finally {
-      if (mounted) setState(() => _processing = false);
+      if (mounted)
+        setState(() {
+          _processing = false;
+          _recoveryRevision++;
+        });
     }
   }
 
@@ -175,6 +197,10 @@ class _PaymentPageState extends State<PaymentPage> {
               AppSpacing.l,
             ),
             children: [
+              CheckoutRecoveryPanel(
+                revision: _recoveryRevision,
+                onResolved: cart.refreshQuote,
+              ),
               AppNotice(
                 tone: AppEnvironment.useDemoData
                     ? AppNoticeTone.warning

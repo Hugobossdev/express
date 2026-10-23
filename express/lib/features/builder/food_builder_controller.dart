@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart' hide Category;
 
 import 'package:miadounou/core/models/cart_models.dart';
 import 'package:miadounou/core/models/catalog_models.dart';
+import 'package:miadounou/core/repositories/repositories.dart';
+import 'package:miadounou/core/state/cart_controller.dart';
 
 /// A single step of the Food Builder: one or more modifier groups presented
 /// together. Steps are derived from the `step` index of each ModifierGroup.
@@ -10,8 +12,11 @@ class BuilderStep {
   final int index;
   final String title;
   final List<ModifierGroup> groups;
-  const BuilderStep(
-      {required this.index, required this.title, required this.groups});
+  const BuilderStep({
+    required this.index,
+    required this.title,
+    required this.groups,
+  });
 }
 
 /// Drives the multi-step meal configurator.
@@ -27,6 +32,66 @@ class FoodBuilderController extends ChangeNotifier {
   }
 
   final Product product;
+  String cakeMessage = '';
+  void setCakeMessage(String value) {
+    cakeMessage = value;
+    notifyListeners();
+  }
+
+  List<String> get cakeErrors {
+    final policy = product.cakePolicy;
+    if (policy == null) return const [];
+    final selected = allSelectedOptionIds;
+    return [
+      if (selected.contains(policy.messageOptionId) !=
+          cakeMessage.trim().isNotEmpty)
+        'Pour un message personnalisé, sélectionne son option et saisis le texte.',
+      if (cakeMessage.trim().length > policy.messageMaxLength)
+        'Message limité à ${policy.messageMaxLength} caractères.',
+      if (composedNote.length > policy.notesMaxLength)
+        'Instructions limitées à ${policy.notesMaxLength} caractères.',
+      if (policy.quoteSizeOptionIds.any(selected.contains) ||
+          selectedModifiers
+                  .where((m) => m.groupId == policy.decorationGroupId)
+                  .length >=
+              policy.quoteDecorationCount)
+        'Cette composition nécessite un devis manuel, indisponible dans ce parcours. Choisis une autre taille ou moins de décorations.',
+    ];
+  }
+
+  bool submitting = false;
+  bool _disposed = false;
+
+  /// Keep the validated snapshot and its owner together across network waits.
+  Future<bool> submit(
+    CartController cart,
+    PricingRepository pricing, {
+    required bool validateOnServer,
+  }) async {
+    if (submitting || _disposed || !isComplete) return false;
+    final epoch = cart.accountEpoch;
+    final item = buildCartItem();
+    submitting = true;
+    notifyListeners();
+    try {
+      if (validateOnServer) await pricing.validateCustomization(item);
+      if (_disposed) return false;
+      cart.checkAccount(epoch);
+      await cart.addItem(item);
+      if (_disposed) return false;
+      cart.checkAccount(epoch);
+      return true;
+    } finally {
+      submitting = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
 
   final Map<String, Set<String>> _selection = {};
   int _stepIndex = 0;
@@ -39,7 +104,7 @@ class FoodBuilderController extends ChangeNotifier {
     'Sans piment',
     'Doux',
     'Normal',
-    'Épicé'
+    'Épicé',
   ];
   static const List<String> preferenceTags = [
     'Sans oignon',
@@ -66,17 +131,22 @@ class FoodBuilderController extends ChangeNotifier {
     final result = <BuilderStep>[];
     for (var i = 0; i < keys.length; i++) {
       final groups = byStep[keys[i]]!;
-      result.add(BuilderStep(
-        index: i,
-        title: groups.length == 1 ? groups.first.title : 'Personnalisation',
-        groups: groups,
-      ));
+      result.add(
+        BuilderStep(
+          index: i,
+          title: groups.length == 1 ? groups.first.title : 'Personnalisation',
+          groups: groups,
+        ),
+      );
     }
     // Final recap / preferences step.
-    result.add(BuilderStep(
+    result.add(
+      BuilderStep(
         index: result.length,
         title: 'Préférences et récapitulatif',
-        groups: const []));
+        groups: const [],
+      ),
+    );
     return result;
   }
 
@@ -84,7 +154,8 @@ class FoodBuilderController extends ChangeNotifier {
   bool get isLastStep => _stepIndex >= totalSteps - 1;
   List<String> get stepLabels => steps.map((s) => s.title).toList();
 
-  Set<String> selectedIn(String groupId) => _selection[groupId] ?? <String>{};
+  Set<String> selectedIn(String groupId) =>
+      Set.unmodifiable(_selection[groupId] ?? <String>{});
   bool isSelected(String groupId, String optionId) =>
       selectedIn(groupId).contains(optionId);
 
@@ -94,32 +165,57 @@ class FoodBuilderController extends ChangeNotifier {
 
   // ------------------------------------------------------------------- rules
 
-  /// Options incompatible with the current selection are blocked.
-  bool isBlocked(ModifierGroup group, ModifierOption option) {
-    if (!option.available) return true;
-    final selected = allSelectedOptionIds;
-    // Direct incompatibility declared on the option itself.
+  bool _conflicts(ModifierOption option, Set<String> selected) {
     if (option.incompatibleWith.any(selected.contains)) return true;
-    // Reverse incompatibility declared on an already-selected option.
-    for (final g in product.modifierGroups) {
-      for (final o in g.options) {
-        if (selected.contains(o.id) && o.incompatibleWith.contains(option.id))
+    for (final group in product.modifierGroups) {
+      for (final other in group.options) {
+        if (selected.contains(other.id) &&
+            other.incompatibleWith.contains(option.id)) {
           return true;
+        }
       }
     }
     return false;
   }
 
+  /// Check the resulting selection, excluding the radio choice being replaced.
+  bool isBlocked(ModifierGroup group, ModifierOption option) {
+    if (!product.modifierGroups.contains(group) ||
+        !group.options.contains(option))
+      return true;
+    // Removing a selected option must remain possible.
+    if (isSelected(group.id, option.id)) return false;
+    if (!option.available || group.max == 0) return true;
+    final selected = <String>{
+      for (final entry in _selection.entries)
+        if (group.selection != ModifierSelection.single ||
+            entry.key != group.id)
+          ...entry.value,
+      option.id,
+    };
+    return _conflicts(option, selected);
+  }
+
   String? blockedReason(ModifierGroup group, ModifierOption option) {
+    if (!isBlocked(group, option)) return null;
     if (!option.available) return option.note ?? 'Momentanément indisponible';
-    if (isBlocked(group, option))
-      return option.note ?? 'Incompatible avec tes choix actuels';
-    return null;
+    if (group.max == 0) return 'Aucun choix autorisé dans ce groupe';
+    return option.note ?? 'Incompatible avec tes choix actuels';
   }
 
   bool groupSatisfied(ModifierGroup group) {
-    final n = selectedIn(group.id).length;
-    return n >= group.min && n <= group.max;
+    final selected = selectedIn(group.id);
+    if (selected.length < group.min ||
+        selected.length > group.max ||
+        (group.selection == ModifierSelection.single && selected.length > 1)) {
+      return false;
+    }
+    return selected.every((id) {
+      final options = group.options.where((option) => option.id == id);
+      return options.length == 1 &&
+          options.single.available &&
+          !_conflicts(options.single, allSelectedOptionIds);
+    });
   }
 
   bool stepSatisfied(int index) {
@@ -129,21 +225,51 @@ class FoodBuilderController extends ChangeNotifier {
   }
 
   bool get canContinue => stepSatisfied(_stepIndex);
-  bool get isComplete => product.modifierGroups.every(groupSatisfied);
+  bool get isComplete =>
+      product.available &&
+      product.modifierGroups.every(groupSatisfied) &&
+      dependencyErrors.isEmpty &&
+      cakeErrors.isEmpty;
 
-  List<String> get missingRequirements => product.modifierGroups
-      .where((g) => !groupSatisfied(g))
-      .map((g) => g.min == g.max
-          ? '${g.title} : ${g.min} choix requis'
-          : '${g.title} : entre ${g.min} et ${g.max} choix')
+  List<String> missingDependencies(ModifierOption option) => option
+      .requiresOptionIds
+      .where((id) => !allSelectedOptionIds.contains(id))
       .toList();
+
+  String dependencyHint(ModifierOption option) {
+    final labels = {
+      for (final group in product.modifierGroups)
+        for (final other in group.options) other.id: other.label,
+    };
+    return 'Nécessite : ${option.requiresOptionIds.map((id) => labels[id] ?? id).join(', ')}';
+  }
+
+  List<String> get dependencyErrors => [
+    for (final group in product.modifierGroups)
+      for (final option in group.options)
+        if (isSelected(group.id, option.id) &&
+            missingDependencies(option).isNotEmpty)
+          '${option.label} — ${dependencyHint(option)}',
+  ];
+
+  List<String> get missingRequirements => [
+    ...product.modifierGroups
+        .where((g) => !groupSatisfied(g))
+        .map(
+          (g) => g.min == g.max
+              ? '${g.title} : ${g.min} choix requis'
+              : '${g.title} : entre ${g.min} et ${g.max} choix',
+        ),
+    ...dependencyErrors,
+    ...cakeErrors,
+  ];
 
   // ----------------------------------------------------------------- actions
 
   void _applyDefaults() {
     for (final g in product.modifierGroups) {
       if (g.selection == ModifierSelection.single && g.min > 0) {
-        final first = g.options.where((o) => o.available).toList();
+        final first = g.options.where((o) => !isBlocked(g, o)).toList();
         if (first.isNotEmpty) _selection[g.id] = {first.first.id};
       }
     }
@@ -169,32 +295,7 @@ class FoodBuilderController extends ChangeNotifier {
       }
     }
     _selection[group.id] = current;
-    _pruneIncompatible();
     notifyListeners();
-  }
-
-  /// Drop selections that became incompatible after the last change.
-  void _pruneIncompatible() {
-    var changed = true;
-    while (changed) {
-      changed = false;
-      for (final g in product.modifierGroups) {
-        final selected = Set<String>.from(selectedIn(g.id));
-        for (final id in selected) {
-          final option = g.options.where((o) => o.id == id).toList();
-          if (option.isEmpty) continue;
-          final others = allSelectedOptionIds..remove(id);
-          final conflicts = option.first.incompatibleWith.any(others.contains);
-          if (conflicts) {
-            final updated = Set<String>.from(selectedIn(g.id))..remove(id);
-            _selection[g.id] = updated;
-            changed = true;
-            break;
-          }
-        }
-        if (changed) break;
-      }
-    }
   }
 
   void setQuantity(int value) {
@@ -235,13 +336,15 @@ class FoodBuilderController extends ChangeNotifier {
     for (final g in product.modifierGroups) {
       for (final o in g.options) {
         if (isSelected(g.id, o.id)) {
-          result.add(SelectedModifier(
-            groupId: g.id,
-            groupTitle: g.title,
-            optionId: o.id,
-            optionLabel: o.label,
-            priceDelta: o.priceDelta,
-          ));
+          result.add(
+            SelectedModifier(
+              groupId: g.id,
+              groupTitle: g.title,
+              optionId: o.id,
+              optionLabel: o.label,
+              priceDelta: o.priceDelta,
+            ),
+          );
         }
       }
     }
@@ -293,6 +396,10 @@ class FoodBuilderController extends ChangeNotifier {
       updatedAt: item.updatedAt,
       modifiers: item.modifiers,
       note: item.note,
+      requiresSchedule: product.cakePolicy != null,
+      cakeMessage: product.cakePolicy != null && cakeMessage.trim().isNotEmpty
+          ? cakeMessage.trim()
+          : null,
       allergens: allergens,
     );
   }

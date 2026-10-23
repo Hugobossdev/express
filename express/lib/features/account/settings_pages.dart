@@ -396,6 +396,11 @@ class DietPreferencesPage extends StatelessWidget {
           AppSpacing.l,
         ),
         children: [
+          if (session.localPreferencesError != null)
+            Text(session.localPreferencesError!),
+          const Text(
+            'Préférences enregistrées sur cet appareil pour ton compte.',
+          ),
           Text('Régimes', style: t.titleMedium),
           const SizedBox(height: AppSpacing.s),
           Wrap(

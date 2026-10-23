@@ -82,6 +82,8 @@ class MockPricingRepository implements PricingRepository {
     required DeliveryZone? zone,
     String? addressId,
     Coupon? coupon,
+    DateTime? requestedTime,
+    String? instructions,
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 180));
     final subtotal = items.fold<int>(0, (s, i) => s + i.lineTotal);
@@ -116,7 +118,10 @@ class MockPricingRepository implements PricingRepository {
   }
 }
 
-class MockCartRepository implements CartRepository {
+class MockCartRepository
+    implements CartRepository, AccountScopedCartRepository {
+  @override
+  void discardGuestCart() => _items.clear();
   List<CartItem> _items = [];
 
   @override
@@ -144,6 +149,7 @@ class MockOrderRepository implements OrderRepository {
       throw MockApiException('Cette commande ne peut plus être annulée.');
     }
     final cancelled = order.copyWith(
+      status: OrderStatus.canceled,
       deliveryStatus: DeliveryStatus.cancelled,
       paymentStatus: order.paymentStatus == PaymentStatus.paid
           ? PaymentStatus.refunded
@@ -201,6 +207,7 @@ class MockOrderRepository implements OrderRepository {
         paymentMethodLabel: 'Mobile Money (simulation)',
         paymentStatus: PaymentStatus.paid,
         productionStatus: ProductionStatus.preparing,
+        status: OrderStatus.fulfilling,
         deliveryStatus: DeliveryStatus.waiting,
         createdAt: now.subtract(const Duration(minutes: 12)),
         updatedAt: now.subtract(const Duration(minutes: 3)),
@@ -286,6 +293,11 @@ class MockOrderRepository implements OrderRepository {
   }
 
   @override
+  Future<void> reorder(String orderId) async {
+    throw UnsupportedError('La démonstration utilise son panier local.');
+  }
+
+  @override
   Future<DemoOrder> createOrder(DemoOrder order, {String? quoteId}) async {
     await Future<void>.delayed(_kLongDelay);
     _seed();
@@ -302,7 +314,10 @@ class MockOrderRepository implements OrderRepository {
     late DemoOrder next;
     switch (o.timelineIndex) {
       case 0:
-        next = o.copyWith(productionStatus: ProductionStatus.preparing);
+        next = o.copyWith(
+          status: OrderStatus.fulfilling,
+          productionStatus: ProductionStatus.preparing,
+        );
         break;
       case 1:
         next = o.copyWith(
@@ -311,7 +326,10 @@ class MockOrderRepository implements OrderRepository {
         );
         break;
       case 2:
-        next = o.copyWith(deliveryStatus: DeliveryStatus.delivered);
+        next = o.copyWith(
+          status: OrderStatus.completed,
+          deliveryStatus: DeliveryStatus.delivered,
+        );
         break;
       default:
         next = o;

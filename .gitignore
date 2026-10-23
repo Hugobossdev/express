@@ -29,8 +29,8 @@ key.properties
 *.tar.gz
 *.zip
 *.sql
+!**/prisma/migrations/**/migration.sql
 *.sqlite*
 *.db
 .flutter-plugins-dependencies
 .DS_Store
-!**/prisma/migrations/**/migration.sql

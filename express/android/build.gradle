@@ -19,7 +19,8 @@ allprojects {
 rootProject.buildDir = "../build"
 subprojects {
     afterEvaluate { project ->
-        if (project.hasProperty('android')) {
+        // Secure storage declares Java 17; preserve its required language level.
+        if (project.hasProperty('android') && project.name != 'flutter_secure_storage') {
             project.android {
                 compileOptions {
                     sourceCompatibility JavaVersion.VERSION_11

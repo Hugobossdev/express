@@ -1,3 +1,5 @@
+import 'account_state.dart';
+
 import 'package:flutter/foundation.dart' hide Category;
 
 import 'package:miadounou/core/models/catalog_models.dart';
@@ -5,9 +7,17 @@ import 'package:miadounou/core/repositories/repositories.dart';
 
 enum LoadState { idle, loading, ready, error }
 
-class CatalogController extends ChangeNotifier {
+class CatalogController extends AccountState {
   CatalogController(this._repo, {FavoritesRepository? favorites})
-      : _favoritesRepo = favorites;
+    : _favoritesRepo = favorites;
+  @override
+  void resetAccount() {
+    invalidateAccount();
+    _favorites.clear();
+    error = null;
+    notifyListeners();
+  }
+
   final CatalogRepository _repo;
   final FavoritesRepository? _favoritesRepo;
 
@@ -16,40 +26,21 @@ class CatalogController extends ChangeNotifier {
   List<Category> categories = [];
   List<Product> products = [];
 
-  List<Product> _withCatalogFallback(Iterable<Product> source) {
-    final selected = source.toList();
-    return selected.isNotEmpty ? selected : products.take(6).toList();
-  }
-
-  List<Product> get popular => _withCatalogFallback(
-        products.where((p) =>
-            p.badge == ProductBadge.populaire || p.tags.contains('populaire')),
-      );
-  List<Product> get novelties => _withCatalogFallback(
-        products.where((p) => p.badge == ProductBadge.nouveau),
-      );
-  List<Product> get bestSellers => _withCatalogFallback(
-        products.where((p) => p.badge == ProductBadge.bestSeller),
-      );
+  List<Product> get popular => products
+      .where(
+        (p) =>
+            p.badge == ProductBadge.populaire || p.tags.contains('populaire'),
+      )
+      .toList();
+  List<Product> get novelties =>
+      products.where((p) => p.badge == ProductBadge.nouveau).toList();
+  List<Product> get bestSellers =>
+      products.where((p) => p.badge == ProductBadge.bestSeller).toList();
   List<Product> get configurables =>
-      products.where((p) => p.configurable).toList();
-
-  static const Set<String> _traditionalCategories = {'cat_bowls', 'cat_grill'};
-  static const Set<String> _fastFoodCategories = {
-    'cat_burger',
-    'cat_pizza',
-    'cat_sides'
-  };
-  static const Set<String> _drinkCategories = {'cat_drinks', 'cat_cakes'};
-
-  List<Product> get traditional => products
-      .where((p) => _traditionalCategories.contains(p.categoryId))
+      products.where((p) => p.configurable && p.available).toList();
+  List<Product> get uncategorized => products
+      .where((p) => !categories.any((category) => category.id == p.categoryId))
       .toList();
-  List<Product> get fastFood => products
-      .where((p) => _fastFoodCategories.contains(p.categoryId))
-      .toList();
-  List<Product> get drinksAndDesserts =>
-      products.where((p) => _drinkCategories.contains(p.categoryId)).toList();
 
   /// Deterministic "recommendations": available products sorted by prep time.
   List<Product> get recommended {
@@ -74,11 +65,16 @@ class CatalogController extends ChangeNotifier {
     notifyListeners();
     try {
       if (wasFavorite) {
-        await _favoritesRepo?.remove(productId);
+        await accountRequest(
+          () => (_favoritesRepo?.remove(productId) ?? Future<void>.value()),
+        );
       } else {
-        await _favoritesRepo?.add(productId);
+        await accountRequest(
+          () => (_favoritesRepo?.add(productId) ?? Future<void>.value()),
+        );
       }
     } catch (e) {
+      if (e is AccountChanged) return;
       if (wasFavorite) {
         _favorites.add(productId);
       } else {
@@ -93,11 +89,13 @@ class CatalogController extends ChangeNotifier {
     final repo = _favoritesRepo;
     if (repo == null) return;
     try {
+      final fetched = await accountRequest(() => repo.fetch());
       _favorites
         ..clear()
-        ..addAll(await repo.fetch());
+        ..addAll(fetched);
       notifyListeners();
     } catch (e) {
+      if (e is AccountChanged) return;
       // A signed-out session has no favorite collection yet. Keep catalog
       // usable and let authenticated actions surface the actual error.
       debugPrint('CatalogController.refreshFavorites skipped: $e');
@@ -122,21 +120,27 @@ class CatalogController extends ChangeNotifier {
   }
 
   Future<void> load() async {
+    final epoch = accountEpoch;
     state = LoadState.loading;
     error = null;
     notifyListeners();
     try {
-      final results =
-          await Future.wait([_repo.fetchCategories(), _repo.fetchProducts()]);
+      final results = await Future.wait([
+        _repo.fetchCategories(),
+        _repo.fetchProducts(),
+      ]);
       categories = results[0] as List<Category>;
       products = results[1] as List<Product>;
-      await refreshFavorites();
+      if (isCurrentAccount(epoch)) await refreshFavorites();
       state = LoadState.ready;
     } catch (e) {
+      if (e is AccountChanged) return;
       error = e.toString();
       state = LoadState.error;
       debugPrint('CatalogController.load failed: $e');
     } finally {
+      // The public catalog remains usable when authentication changes while
+      // it is loading. Favorite publication has its own account guard.
       notifyListeners();
     }
   }

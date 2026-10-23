@@ -34,7 +34,7 @@ void main() {
                 {
                   'id': 'variant-1',
                   'name': 'Portion standard',
-                  'priceMinor': 4500
+                  'priceMinor': 4500,
                 },
               ],
               'modifierGroups': [
@@ -53,6 +53,7 @@ void main() {
                       'available': true,
                       'allergens': ['soja'],
                       'incompatibleWith': [],
+                      'requiresOptionIds': ['base'],
                     },
                   ],
                 },
@@ -73,38 +74,50 @@ void main() {
     final categories = await repository.fetchCategories();
     final products = await repository.fetchProducts();
 
+    expect(
+      products.single.modifierGroups.single.options.single.requiresOptionIds,
+      ['base'],
+    );
     expect(categories.single.id, 'cat-1');
     expect(products.single.name, 'Jollof Rice');
     expect(products.single.basePrice, 4500);
     expect(products.single.available, isTrue);
     expect(products.single.variants.single.label, 'Portion standard');
     expect(products.single.modifierGroups.single.title, 'Protéine');
-    expect(products.single.modifierGroups.single.options.single.priceDelta, 500);
-    expect(products.single.modifierGroups.single.options.single.allergens,
-        ['soja']);
+    expect(
+      products.single.modifierGroups.single.options.single.priceDelta,
+      500,
+    );
+    expect(products.single.modifierGroups.single.options.single.allergens, [
+      'soja',
+    ]);
   });
 
-  test('surfaces a clear error when the backend reports a missing product',
-      () async {
-    final repository = HttpCatalogRepository(
-      baseUrl: 'https://api.example.test/api/v1',
-      client: MockClient((_) async => http.Response(
+  test(
+    'surfaces a clear error when the backend reports a missing product',
+    () async {
+      final repository = HttpCatalogRepository(
+        baseUrl: 'https://api.example.test/api/v1',
+        client: MockClient(
+          (_) async => http.Response(
             jsonEncode({
               'error': {'code': 'NOT_FOUND', 'message': 'Produit introuvable'},
             }),
             404,
-          )),
-    );
-
-    await expectLater(
-      repository.fetchProduct('missing'),
-      throwsA(
-        isA<CatalogApiException>().having(
-          (error) => error.message,
-          'message',
-          'Produit introuvable.',
+          ),
         ),
-      ),
-    );
-  });
+      );
+
+      await expectLater(
+        repository.fetchProduct('missing'),
+        throwsA(
+          isA<CatalogApiException>().having(
+            (error) => error.message,
+            'message',
+            'Produit introuvable.',
+          ),
+        ),
+      );
+    },
+  );
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import 'catalog_models.dart';
 
 /// A frozen (immutable) selected modifier line recorded at add-to-cart time.
@@ -19,12 +20,12 @@ class SelectedModifier {
   });
 
   Map<String, dynamic> toJson() => {
-        'groupId': groupId,
-        'groupTitle': groupTitle,
-        'optionId': optionId,
-        'optionLabel': optionLabel,
-        'priceDelta': priceDelta,
-      };
+    'groupId': groupId,
+    'groupTitle': groupTitle,
+    'optionId': optionId,
+    'optionLabel': optionLabel,
+    'priceDelta': priceDelta,
+  };
 
   factory SelectedModifier.fromJson(Map<String, dynamic> json) =>
       SelectedModifier(
@@ -48,6 +49,8 @@ class CartItem {
   final int unitBasePrice;
   final int quantity;
   final String? note;
+  final String? cakeMessage;
+  final bool requiresSchedule;
   final List<String> allergens;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -65,6 +68,8 @@ class CartItem {
     this.variantLabel,
     this.modifiers = const [],
     this.note,
+    this.cakeMessage,
+    this.requiresSchedule = false,
     this.allergens = const [],
   });
 
@@ -72,64 +77,73 @@ class CartItem {
   int get unitPrice => unitBasePrice + modifiersTotal;
   int get lineTotal => unitPrice * quantity;
 
-  String get summaryLine => modifiers.isEmpty
+  String get summaryLine => modifiers.isEmpty && cakeMessage == null
       ? (variantLabel ?? 'Recette classique')
       : [
           if (variantLabel != null) variantLabel!,
-          ...modifiers.map((m) => m.optionLabel)
+          ...modifiers.map((m) => m.optionLabel),
+          if (cakeMessage != null) 'Message : $cakeMessage',
         ].join(' • ');
 
   CartItem copyWith({int? quantity, String? note}) => CartItem(
-        id: id,
-        productId: productId,
-        productName: productName,
-        imageAsset: imageAsset,
-        unitBasePrice: unitBasePrice,
-        quantity: quantity ?? this.quantity,
-        createdAt: createdAt,
-        updatedAt: DateTime.now(),
-        variantId: variantId,
-        variantLabel: variantLabel,
-        modifiers: modifiers,
-        note: note ?? this.note,
-        allergens: allergens,
-      );
+    id: id,
+    productId: productId,
+    productName: productName,
+    imageAsset: imageAsset,
+    unitBasePrice: unitBasePrice,
+    quantity: quantity ?? this.quantity,
+    createdAt: createdAt,
+    updatedAt: DateTime.now(),
+    variantId: variantId,
+    variantLabel: variantLabel,
+    modifiers: modifiers,
+    note: note ?? this.note,
+    cakeMessage: cakeMessage,
+    requiresSchedule: requiresSchedule,
+    allergens: allergens,
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'productId': productId,
-        'productName': productName,
-        'imageAsset': imageAsset,
-        'variantId': variantId,
-        'variantLabel': variantLabel,
-        'modifiers': modifiers.map((m) => m.toJson()).toList(),
-        'unitBasePrice': unitBasePrice,
-        'quantity': quantity,
-        'note': note,
-        'allergens': allergens,
-        'createdAt': createdAt.toIso8601String(),
-        'updatedAt': updatedAt.toIso8601String(),
-      };
+    'id': id,
+    'productId': productId,
+    'productName': productName,
+    'imageAsset': imageAsset,
+    'variantId': variantId,
+    'variantLabel': variantLabel,
+    'modifiers': modifiers.map((m) => m.toJson()).toList(),
+    'unitBasePrice': unitBasePrice,
+    'quantity': quantity,
+    'note': note,
+    if (cakeMessage != null) 'cake': {'message': cakeMessage},
+    'requiresSchedule': requiresSchedule,
+    'allergens': allergens,
+    'createdAt': createdAt.toIso8601String(),
+    'updatedAt': updatedAt.toIso8601String(),
+  };
 
   factory CartItem.fromJson(Map<String, dynamic> json) => CartItem(
-        id: json['id'] as String,
-        productId: json['productId'] as String,
-        productName: json['productName'] as String,
-        imageAsset: json['imageAsset'] as String,
-        unitBasePrice: (json['unitBasePrice'] as num).toInt(),
-        quantity: (json['quantity'] as num).toInt(),
-        variantId: json['variantId'] as String?,
-        variantLabel: json['variantLabel'] as String?,
-        modifiers: (json['modifiers'] as List?)
-                ?.map(
-                    (e) => SelectedModifier.fromJson(e as Map<String, dynamic>))
-                .toList() ??
-            const [],
-        note: json['note'] as String?,
-        allergens: (json['allergens'] as List?)?.cast<String>() ?? const [],
-        createdAt: DateTime.parse(json['createdAt'] as String),
-        updatedAt: DateTime.parse(json['updatedAt'] as String),
-      );
+    id: json['id'] as String,
+    productId: json['productId'] as String,
+    productName: json['productName'] as String,
+    imageAsset: json['imageAsset'] as String,
+    unitBasePrice: (json['unitBasePrice'] as num).toInt(),
+    quantity: (json['quantity'] as num).toInt(),
+    variantId: json['variantId'] as String?,
+    variantLabel: json['variantLabel'] as String?,
+    modifiers:
+        (json['modifiers'] as List?)
+            ?.map((e) => SelectedModifier.fromJson(e as Map<String, dynamic>))
+            .toList() ??
+        const [],
+    note: json['note'] as String?,
+    requiresSchedule: json['requiresSchedule'] == true,
+    cakeMessage: json['cake'] is Map
+        ? json['cake']['message'] as String?
+        : null,
+    allergens: (json['allergens'] as List?)?.cast<String>() ?? const [],
+    createdAt: DateTime.parse(json['createdAt'] as String),
+    updatedAt: DateTime.parse(json['updatedAt'] as String),
+  );
 
   static CartItem fromBuilder({
     required String id,
@@ -174,18 +188,18 @@ class Coupon {
   });
 
   Map<String, dynamic> toJson() => {
-        'code': code,
-        'label': label,
-        'discount': discount,
-        'freeDelivery': freeDelivery
-      };
+    'code': code,
+    'label': label,
+    'discount': discount,
+    'freeDelivery': freeDelivery,
+  };
 
   factory Coupon.fromJson(Map<String, dynamic> json) => Coupon(
-        code: json['code'] as String,
-        label: json['label'] as String,
-        discount: (json['discount'] as num?)?.toInt() ?? 0,
-        freeDelivery: json['freeDelivery'] as bool? ?? false,
-      );
+    code: json['code'] as String,
+    label: json['label'] as String,
+    discount: (json['discount'] as num?)?.toInt() ?? 0,
+    freeDelivery: json['freeDelivery'] as bool? ?? false,
+  );
 }
 
 @immutable

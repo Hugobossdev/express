@@ -2,97 +2,102 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/state/session_controller.dart';
-import '../../nav.dart';
-import '../../shared/widgets/app_state_views.dart';
-import '../../shared/widgets/brand_widgets.dart';
-import '../../theme.dart';
+import 'package:miadounou/core/config/app_locale.dart';
+import 'package:miadounou/core/state/session_controller.dart';
+import 'package:miadounou/nav.dart';
+import 'package:miadounou/shared/widgets/brand_widgets.dart';
+import 'package:miadounou/theme.dart';
 
-/// EX-03 Langue
-class LanguagePage extends StatefulWidget {
+/// Only translated languages can be selected, including in demo mode.
+class LanguagePage extends StatelessWidget {
   const LanguagePage({super.key});
 
-  @override
-  State<LanguagePage> createState() => _LanguagePageState();
-}
-
-class _LanguagePageState extends State<LanguagePage> {
-  late String _code = context.read<SessionController>().languageCode;
-
-  static const List<(String, String, String)> _langs = [
-    ('fr', 'Français', 'Langue par défaut de l\'application'),
-    ('en', 'English', 'Interface partiellement traduite (démo)'),
-    ('ee', 'Ewe', 'Bientôt disponible'),
+  static const _languages = [
+    ('fr', 'Français', 'Disponible'),
+    ('en', 'English', 'Traduction indisponible pour le moment'),
+    ('ee', 'Ewe', 'Traduction indisponible pour le moment'),
   ];
 
   @override
   Widget build(BuildContext context) {
+    final session = context.watch<SessionController>();
     final t = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(title: const Text('Langue')),
       body: SafeArea(
-        child: Padding(
+        child: ListView(
           padding: const EdgeInsets.all(AppSpacing.l),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Choisis ta langue', style: t.headlineSmall),
-              const SizedBox(height: AppSpacing.s),
-              Text(
-                  'Tu pourras la modifier à tout moment depuis les paramètres.',
-                  style:
-                      t.bodyMedium?.copyWith(color: AppColors.secondaryText)),
-              const SizedBox(height: AppSpacing.l),
-              ..._langs.map((l) {
-                final selected = _code == l.$1;
-                final enabled = l.$1 != 'ee';
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.s + 4),
+          children: [
+            Text('Langue de l’application', style: t.headlineSmall),
+            const SizedBox(height: AppSpacing.s),
+            Text(
+              'L’interface est disponible en français. Les autres traductions ne sont pas encore disponibles.',
+              style: t.bodyMedium,
+            ),
+            const SizedBox(height: AppSpacing.l),
+            for (final language in _languages)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.s + 4),
+                child: Semantics(
+                  selected: language.$1 == session.languageCode,
+                  enabled: AppLocale.supports(language.$1),
                   child: AppCard(
-                    onTap: enabled ? () => setState(() => _code = l.$1) : null,
+                    onTap: AppLocale.supports(language.$1)
+                        ? () => session.setLanguage(language.$1)
+                        : null,
                     padding: const EdgeInsets.all(AppSpacing.m),
-                    color: selected ? AppColors.surfaceSoft : AppColors.white,
+                    color: language.$1 == session.languageCode
+                        ? AppColors.surfaceSoft
+                        : AppColors.white,
                     child: Row(
                       children: [
                         Icon(
-                          selected
+                          language.$1 == session.languageCode
                               ? Icons.radio_button_checked
                               : Icons.radio_button_unchecked,
-                          color: enabled
-                              ? (selected
-                                  ? AppColors.primary
-                                  : AppColors.secondaryText)
-                              : AppColors.border,
+                          color: AppLocale.supports(language.$1)
+                              ? AppColors.primary
+                              : AppColors.secondaryText,
                         ),
                         const SizedBox(width: AppSpacing.m),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(l.$2, style: t.titleSmall),
-                              Text(l.$3,
-                                  style: t.bodySmall?.copyWith(
-                                      color: AppColors.secondaryText)),
+                              Text(language.$2, style: t.titleSmall),
+                              Text(
+                                language.$3,
+                                style: t.bodySmall?.copyWith(
+                                  color: AppColors.secondaryText,
+                                ),
+                              ),
                             ],
                           ),
                         ),
                       ],
                     ),
                   ),
-                );
-              }),
-              const Spacer(),
-              const DemoDataBadge(label: 'Traductions de démonstration'),
-              const SizedBox(height: AppSpacing.m),
-              ElevatedButton(
-                onPressed: () {
-                  context.read<SessionController>().setLanguage(_code);
-                  context.go(AppRoutes.zone);
-                },
-                child: const Text('Continuer'),
+                ),
               ),
-            ],
-          ),
+            if (session.localPreferencesError != null)
+              Text(
+                session.localPreferencesError!,
+                style: t.bodyMedium?.copyWith(color: AppColors.danger),
+              ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        minimum: const EdgeInsets.all(AppSpacing.m),
+        child: ElevatedButton(
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go(AppRoutes.zone);
+            }
+          },
+          child: Text(context.canPop() ? 'Retour' : 'Continuer en français'),
         ),
       ),
     );

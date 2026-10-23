@@ -1,3 +1,4 @@
+import 'package:miadounou/features/cart/cart_actions.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -47,8 +48,9 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
   @override
   void initState() {
     super.initState();
-    final available =
-        widget.product.variants.where((v) => v.available).toList();
+    final available = widget.product.variants
+        .where((v) => v.available)
+        .toList();
     if (available.isNotEmpty) _variant = available.first;
   }
 
@@ -69,16 +71,22 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
       quantity: _quantity,
       note: _note.text.trim().isEmpty ? null : _note.text.trim(),
     );
-    await context.read<CartController>().addItem(item);
+    if (!await performCartAction(
+      context,
+      () => context.read<CartController>().addItem(item),
+    )) {
+      return;
+    }
     if (!mounted) return;
     Navigator.of(context).pop();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('${widget.product.name} ajouté au panier'),
         action: SnackBarAction(
-            label: 'Voir',
-            textColor: Colors.white,
-            onPressed: () => context.go(AppRoutes.cart)),
+          label: 'Voir',
+          textColor: Colors.white,
+          onPressed: () => context.go(AppRoutes.cart),
+        ),
       ),
     );
   }
@@ -89,8 +97,9 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
     final p = widget.product;
     return SafeArea(
       child: Padding(
-        padding:
-            EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom,
+        ),
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpacing.l),
           child: Column(
@@ -102,8 +111,9 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
                   width: 44,
                   height: 4,
                   decoration: BoxDecoration(
-                      color: AppColors.border,
-                      borderRadius: BorderRadius.circular(AppRadius.pill)),
+                    color: AppColors.border,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                  ),
                 ),
               ),
               const SizedBox(height: AppSpacing.m),
@@ -117,11 +127,14 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
                       children: [
                         Text(p.name, style: t.titleMedium),
                         const SizedBox(height: 2),
-                        Text(p.shortDescription,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: t.bodySmall
-                                ?.copyWith(color: AppColors.secondaryText)),
+                        Text(
+                          p.shortDescription,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: t.bodySmall?.copyWith(
+                            color: AppColors.secondaryText,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -137,9 +150,11 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
                   children: p.variants.map((v) {
                     final selected = _variant?.id == v.id;
                     return ChoiceChip(
-                      label: Text(v.priceDelta == 0
-                          ? v.label
-                          : '${v.label} · ${Formatters.priceDelta(v.priceDelta)}'),
+                      label: Text(
+                        v.priceDelta == 0
+                            ? v.label
+                            : '${v.label} · ${Formatters.priceDelta(v.priceDelta)}',
+                      ),
                       selected: selected,
                       onSelected: v.available
                           ? (_) => setState(() => _variant = v)
@@ -157,8 +172,9 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
                   Padding(
                     padding: const EdgeInsets.only(top: AppSpacing.s),
                     child: Text(
-                        'Certaines variantes sont momentanément indisponibles.',
-                        style: t.bodySmall?.copyWith(color: AppColors.danger)),
+                      'Certaines variantes sont momentanément indisponibles.',
+                      style: t.bodySmall?.copyWith(color: AppColors.danger),
+                    ),
                   ),
               ],
               const SizedBox(height: AppSpacing.l),
@@ -191,13 +207,17 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
                         setState(() => _quantity = v.clamp(1, 20)),
                   ),
                   const Spacer(),
-                  Text(Formatters.price(_unitPrice * _quantity),
-                      style: t.titleLarge?.copyWith(fontSize: 20)),
+                  Text(
+                    Formatters.price(_unitPrice * _quantity),
+                    style: t.titleLarge?.copyWith(fontSize: 20),
+                  ),
                 ],
               ),
               const SizedBox(height: AppSpacing.m),
               ElevatedButton(
-                  onPressed: _add, child: const Text('Ajouter au panier')),
+                onPressed: _add,
+                child: const Text('Ajouter au panier'),
+              ),
               const SizedBox(height: AppSpacing.s + 4),
               const Center(child: DemoDataBadge(compact: true)),
             ],

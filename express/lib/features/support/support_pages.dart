@@ -1,3 +1,4 @@
+import 'package:miadounou/features/account/reputation_page.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -15,18 +16,15 @@ import 'package:miadounou/theme.dart';
 List<({String question, String answer})> get kFaq => [
   (
     question: 'Comment personnaliser un plat ?',
-    answer:
-        'Ouvre une fiche produit marquée « Composable » puis touche Personnaliser pour accéder au Food Builder et choisir base, protéine, sauces et suppléments.',
+    answer: 'Ouvre une fiche produit marquée « Composable » puis touche Personnaliser pour accéder au Food Builder et choisir base, protéine, sauces et suppléments.',
   ),
   (
     question: 'Quels sont les délais de livraison ?',
-    answer:
-        'Les délais varient de 28 à 50 minutes selon la zone sélectionnée. Le créneau choisi au checkout reste indicatif jusqu’à confirmation par le Core API.',
+    answer: 'Les délais varient de 28 à 50 minutes selon la zone sélectionnée. Le créneau choisi au checkout reste indicatif jusqu’à confirmation par le Core API.',
   ),
   (
     question: 'Comment utiliser un code promotionnel ?',
-    answer:
-        'Saisis le code fourni dans le champ dédié du panier, puis touche Appliquer. Le Core API vérifie sa validité et son expiration.',
+    answer: 'Saisis le code fourni dans le champ dédié du panier, puis touche Appliquer. Le Core API vérifie sa validité et son expiration.',
   ),
   (
     question: 'Les paiements sont-ils réels ?',
@@ -36,8 +34,7 @@ List<({String question, String answer})> get kFaq => [
   ),
   (
     question: 'Comment signaler un problème sur une commande ?',
-    answer:
-        'Depuis le détail ou le suivi de la commande, touche « Signaler un problème » pour créer une réclamation suivie par un ticket.',
+    answer: 'Depuis le détail ou le suivi de la commande, touche « Signaler un problème » pour créer une réclamation suivie par un ticket.',
   ),
 ];
 
@@ -69,7 +66,11 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
       appBar: AppBar(title: const Text('Centre d\'aide')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
-            AppSpacing.m, AppSpacing.s, AppSpacing.m, AppSpacing.l),
+          AppSpacing.m,
+          AppSpacing.s,
+          AppSpacing.m,
+          AppSpacing.l,
+        ),
         children: [
           Text('Questions fréquentes', style: t.titleMedium),
           const SizedBox(height: AppSpacing.s),
@@ -77,25 +78,36 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
             padding: EdgeInsets.zero,
             child: Column(
               children: kFaq
-                  .map((f) => Theme(
-                        data: Theme.of(context)
-                            .copyWith(dividerColor: Colors.transparent),
-                        child: ExpansionTile(
-                          iconColor: AppColors.primary,
-                          collapsedIconColor: AppColors.secondaryText,
-                          title: Text(f.question,
-                              style: t.titleSmall?.copyWith(fontSize: 14.5)),
-                          childrenPadding: const EdgeInsets.fromLTRB(
-                              16, 0, 16, AppSpacing.m),
-                          expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(f.answer,
-                                style: t.bodySmall?.copyWith(
-                                    color: AppColors.secondaryText,
-                                    height: 1.5)),
-                          ],
+                  .map(
+                    (f) => Theme(
+                      data: Theme.of(context)
+                          .copyWith(dividerColor: Colors.transparent),
+                      child: ExpansionTile(
+                        iconColor: AppColors.primary,
+                        collapsedIconColor: AppColors.secondaryText,
+                        title: Text(
+                          f.question,
+                          style: t.titleSmall?.copyWith(fontSize: 14.5),
                         ),
-                      ))
+                        childrenPadding: const EdgeInsets.fromLTRB(
+                          16,
+                          0,
+                          16,
+                          AppSpacing.m,
+                        ),
+                        expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            f.answer,
+                            style: t.bodySmall?.copyWith(
+                              color: AppColors.secondaryText,
+                              height: 1.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
                   .toList(),
             ),
           ),
@@ -125,54 +137,63 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
               message: 'Aucune réclamation en cours.',
             )
           else
-            ...support.tickets.map((ticket) => Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.s + 4),
-                  child: AppCard(
-                    onTap: () =>
-                        context.push('${AppRoutes.ticket}/${ticket.id}'),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(ticket.subject,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style:
-                                      t.titleSmall?.copyWith(fontSize: 14.5)),
-                              const SizedBox(height: 3),
-                              Text(
-                                  '${ticket.id} · ${Formatters.dateTime(ticket.updatedAt)}',
-                                  style: t.labelSmall?.copyWith(
-                                      color: AppColors.secondaryText)),
-                            ],
-                          ),
+            ...support.tickets.map(
+              (ticket) => Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.s + 4),
+                child: AppCard(
+                  onTap: () => context.push('${AppRoutes.ticket}/${ticket.id}'),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              ticket.subject,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: t.titleSmall?.copyWith(fontSize: 14.5),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              '${ticket.id} · ${Formatters.dateTime(ticket.updatedAt)}',
+                              style: t.labelSmall?.copyWith(
+                                color: AppColors.secondaryText,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 8),
-                        TicketStatusPill(status: ticket.status),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(width: 8),
+                      TicketStatusPill(status: ticket.status),
+                    ],
                   ),
-                )),
+                ),
+              ),
+            ),
           const SizedBox(height: AppSpacing.m),
           AppCard(
             color: AppColors.surfaceSoft,
             child: Row(
               children: [
-                const Icon(Icons.support_agent_outlined,
-                    color: AppColors.primary),
+                const Icon(
+                  Icons.support_agent_outlined,
+                  color: AppColors.primary,
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('Besoin d\'aide immédiate ?', style: t.titleSmall),
-                      Text(AppEnvironment.useDemoData
-                          ? 'Support démonstration : données locales'
-                          : 'Support client · 9h – 22h',
-                          style: t.bodySmall
-                              ?.copyWith(color: AppColors.secondaryText)),
+                      Text(
+                        AppEnvironment.useDemoData
+                            ? 'Support démonstration : données locales'
+                            : 'Support client · 9h – 22h',
+                        style: t.bodySmall?.copyWith(
+                          color: AppColors.secondaryText,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -204,11 +225,11 @@ class TicketStatusPill extends StatelessWidget {
         color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(AppRadius.pill),
       ),
-      child: Text(status.label,
-          style: Theme.of(context)
-              .textTheme
-              .labelSmall
-              ?.copyWith(color: color, fontWeight: FontWeight.w800)),
+      child: Text(
+        status.label,
+        style: Theme.of(context).textTheme.labelSmall
+            ?.copyWith(color: color, fontWeight: FontWeight.w800),
+      ),
     );
   }
 }
@@ -249,9 +270,11 @@ class _ClaimPageState extends State<ClaimPage> {
       final subject = widget.orderId == null
           ? _subject
           : '$_subject sur la commande ${widget.orderId}';
-      final ticket = await context
-          .read<SupportController>()
-          .createTicket(subject, _body.text.trim(), orderId: widget.orderId);
+      final ticket = await context.read<SupportController>().createTicket(
+        subject,
+        _body.text.trim(),
+        orderId: widget.orderId,
+      );
       if (!mounted) return;
       context.go('${AppRoutes.ticket}/${ticket.id}');
     } catch (e) {
@@ -274,7 +297,11 @@ class _ClaimPageState extends State<ClaimPage> {
         key: _formKey,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(
-              AppSpacing.m, AppSpacing.s, AppSpacing.m, AppSpacing.l),
+            AppSpacing.m,
+            AppSpacing.s,
+            AppSpacing.m,
+            AppSpacing.l,
+          ),
           children: [
             if (widget.orderId != null) ...[
               AppNotice(
@@ -295,7 +322,8 @@ class _ClaimPageState extends State<ClaimPage> {
                   selected: selected,
                   onSelected: (_) => setState(() => _subject = s),
                   labelStyle: t.labelLarge?.copyWith(
-                      color: selected ? Colors.white : AppColors.text),
+                    color: selected ? Colors.white : AppColors.text,
+                  ),
                 );
               }).toList(),
             ),
@@ -330,7 +358,10 @@ class _ClaimPageState extends State<ClaimPage> {
                   width: 20,
                   height: 20,
                   child: CircularProgressIndicator(
-                      strokeWidth: 2, color: Colors.white))
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
               : const Text('Envoyer la réclamation'),
         ),
       ),
@@ -371,9 +402,10 @@ class _TicketPageState extends State<TicketPage> {
     if (text.isEmpty) return;
     setState(() => _sending = true);
     try {
-      await context
-          .read<SupportController>()
-          .sendMessage(widget.ticketId, text);
+      await context.read<SupportController>().sendMessage(
+        widget.ticketId,
+        text,
+      );
       _message.clear();
     } catch (e) {
       debugPrint('sendMessage failed: $e');
@@ -395,7 +427,8 @@ class _TicketPageState extends State<TicketPage> {
         body: support.state == LoadState.loading
             ? const Padding(
                 padding: EdgeInsets.all(AppSpacing.m),
-                child: CatalogSkeleton(itemCount: 2))
+                child: CatalogSkeleton(itemCount: 2),
+              )
             : AppStateMessage(
                 icon: Icons.search_off_outlined,
                 title: 'Ticket introuvable',
@@ -415,9 +448,10 @@ class _TicketPageState extends State<TicketPage> {
         actions: [
           if (ticket.status != TicketStatus.resolved)
             TextButton(
-              onPressed: () => context
-                  .read<SupportController>()
-                  .setStatus(ticket.id, TicketStatus.resolved),
+              onPressed: () => context.read<SupportController>().setStatus(
+                ticket.id,
+                TicketStatus.resolved,
+              ),
               child: const Text('Résolu'),
             ),
         ],
@@ -426,13 +460,19 @@ class _TicketPageState extends State<TicketPage> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(
-                AppSpacing.m, AppSpacing.s, AppSpacing.m, 0),
+              AppSpacing.m,
+              AppSpacing.s,
+              AppSpacing.m,
+              0,
+            ),
             child: AppCard(
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(ticket.subject,
-                        style: t.titleSmall?.copyWith(fontSize: 14.5)),
+                    child: Text(
+                      ticket.subject,
+                      style: t.titleSmall?.copyWith(fontSize: 14.5),
+                    ),
                   ),
                   const SizedBox(width: 8),
                   TicketStatusPill(status: ticket.status),
@@ -444,45 +484,53 @@ class _TicketPageState extends State<TicketPage> {
             child: ListView(
               padding: const EdgeInsets.all(AppSpacing.m),
               children: ticket.messages
-                  .map((m) => Align(
-                        alignment: m.fromUser
-                            ? Alignment.centerRight
-                            : Alignment.centerLeft,
-                        child: Container(
-                          constraints: const BoxConstraints(maxWidth: 300),
-                          margin:
-                              const EdgeInsets.only(bottom: AppSpacing.s + 2),
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
+                  .map(
+                    (m) => Align(
+                      alignment: m.fromUser
+                          ? Alignment.centerRight
+                          : Alignment.centerLeft,
+                      child: Container(
+                        constraints: const BoxConstraints(maxWidth: 300),
+                        margin: const EdgeInsets.only(bottom: AppSpacing.s + 2),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: m.fromUser
+                              ? AppColors.primary
+                              : AppColors.white,
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                          border: Border.all(
                             color: m.fromUser
                                 ? AppColors.primary
-                                : AppColors.white,
-                            borderRadius: BorderRadius.circular(AppRadius.md),
-                            border: Border.all(
-                                color: m.fromUser
-                                    ? AppColors.primary
-                                    : AppColors.border),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(m.body,
-                                  style: t.bodySmall?.copyWith(
-                                      color: m.fromUser
-                                          ? Colors.white
-                                          : AppColors.text,
-                                      height: 1.45)),
-                              const SizedBox(height: 4),
-                              Text(Formatters.time(m.createdAt),
-                                  style: t.labelSmall?.copyWith(
-                                      fontSize: 10,
-                                      color: m.fromUser
-                                          ? Colors.white.withValues(alpha: 0.8)
-                                          : AppColors.secondaryText)),
-                            ],
+                                : AppColors.border,
                           ),
                         ),
-                      ))
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              m.body,
+                              style: t.bodySmall?.copyWith(
+                                color: m.fromUser
+                                    ? Colors.white
+                                    : AppColors.text,
+                                height: 1.45,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              Formatters.time(m.createdAt),
+                              style: t.labelSmall?.copyWith(
+                                fontSize: 10,
+                                color: m.fromUser
+                                    ? Colors.white.withValues(alpha: 0.8)
+                                    : AppColors.secondaryText,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  )
                   .toList(),
             ),
           ),
@@ -494,8 +542,9 @@ class _TicketPageState extends State<TicketPage> {
             Expanded(
               child: TextField(
                 controller: _message,
-                decoration:
-                    const InputDecoration(hintText: 'Écris un message…'),
+                decoration: const InputDecoration(
+                  hintText: 'Écris un message…',
+                ),
                 onSubmitted: (_) => _send(),
               ),
             ),
@@ -511,7 +560,10 @@ class _TicketPageState extends State<TicketPage> {
                         width: 18,
                         height: 18,
                         child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white))
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
                     : const Icon(Icons.send_rounded, size: 20),
               ),
             ),
@@ -535,25 +587,24 @@ class _ReviewsPageState extends State<ReviewsPage> {
   final _comment = TextEditingController();
 
   static const List<({String author, int stars, String body, String dish})>
-      _demoReviews = [
+  _demoReviews = [
     (
       author: 'Aïcha K.',
       stars: 5,
       dish: 'Bol Miadounou',
-      body:
-          'Composition parfaite, la sauce arachide est excellente. Livraison rapide.'
+      body: 'Composition parfaite, la sauce arachide est excellente. Livraison rapide.',
     ),
     (
       author: 'Serge D.',
       stars: 4,
       dish: 'Burger Express',
-      body: 'Très bon burger, j\'aurais aimé un peu plus de cheddar.'
+      body: 'Très bon burger, j\'aurais aimé un peu plus de cheddar.',
     ),
     (
       author: 'Mariam T.',
       stars: 5,
       dish: 'Poisson braisé entier',
-      body: 'Le meilleur poisson braisé livré à Cocody, vraiment.'
+      body: 'Le meilleur poisson braisé livré à Cocody, vraiment.',
     ),
   ];
 
@@ -566,12 +617,17 @@ class _ReviewsPageState extends State<ReviewsPage> {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
+    if (!AppEnvironment.useDemoData) return const ReputationPage();
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(title: const Text('Avis et notes')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
-            AppSpacing.m, AppSpacing.s, AppSpacing.m, AppSpacing.l),
+          AppSpacing.m,
+          AppSpacing.s,
+          AppSpacing.m,
+          AppSpacing.l,
+        ),
         children: [
           Text('Laisser un avis', style: t.titleMedium),
           const SizedBox(height: AppSpacing.s),
@@ -584,14 +640,17 @@ class _ReviewsPageState extends State<ReviewsPage> {
                     5,
                     (i) => IconButton(
                       padding: EdgeInsets.zero,
-                      constraints:
-                          const BoxConstraints(minWidth: 40, minHeight: 40),
+                      constraints: const BoxConstraints(
+                        minWidth: 40,
+                        minHeight: 40,
+                      ),
                       icon: Icon(
-                          i < _rating
-                              ? Icons.star_rounded
-                              : Icons.star_border_rounded,
-                          size: 30,
-                          color: AppColors.warning),
+                        i < _rating
+                            ? Icons.star_rounded
+                            : Icons.star_border_rounded,
+                        size: 30,
+                        color: AppColors.warning,
+                      ),
                       onPressed: () => setState(() => _rating = i + 1),
                     ),
                   ),
@@ -612,62 +671,75 @@ class _ReviewsPageState extends State<ReviewsPage> {
                     if (_comment.text.trim().isEmpty) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
-                            content:
-                                Text('Écris un commentaire avant d\'envoyer.')),
+                          content: Text(
+                            'Écris un commentaire avant d\'envoyer.',
+                          ),
+                        ),
                       );
                       return;
                     }
                     _comment.clear();
                     setState(() => _rating = 5);
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                      content: Text(AppEnvironment.useDemoData
-                          ? 'Merci ! Avis enregistré (démonstration).'
-                          : 'Merci ! Avis enregistré.'),
-                    ));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: const Text(
+                          'Démonstration : avis simulé, non publié.',
+                        ),
+                      ),
+                    );
                   },
-                  child: const Text('Publier mon avis'),
+                  child: const Text('Simuler un avis'),
                 ),
               ],
             ),
           ),
           const SizedBox(height: AppSpacing.l),
-          Text('Avis vérifiés', style: t.titleMedium),
+          Text('Exemples d’avis — démonstration', style: t.titleMedium),
           const SizedBox(height: AppSpacing.s),
-          ..._demoReviews.map((r) => Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.s + 4),
-                child: AppCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                              child: Text(r.author,
-                                  style: t.titleSmall?.copyWith(fontSize: 14))),
-                          Row(
-                            children: List.generate(
-                              5,
-                              (i) => Icon(
-                                  i < r.stars
-                                      ? Icons.star_rounded
-                                      : Icons.star_border_rounded,
-                                  size: 15,
-                                  color: AppColors.warning),
+          ..._demoReviews.map(
+            (r) => Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.s + 4),
+              child: AppCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            r.author,
+                            style: t.titleSmall?.copyWith(fontSize: 14),
+                          ),
+                        ),
+                        Row(
+                          children: List.generate(
+                            5,
+                            (i) => Icon(
+                              i < r.stars
+                                  ? Icons.star_rounded
+                                  : Icons.star_border_rounded,
+                              size: 15,
+                              color: AppColors.warning,
                             ),
                           ),
-                        ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      r.dish,
+                      style: t.labelSmall?.copyWith(
+                        color: AppColors.primaryDark,
+                        fontWeight: FontWeight.w800,
                       ),
-                      const SizedBox(height: 2),
-                      Text(r.dish,
-                          style: t.labelSmall?.copyWith(
-                              color: AppColors.primaryDark,
-                              fontWeight: FontWeight.w800)),
-                      const SizedBox(height: 5),
-                      Text(r.body, style: t.bodySmall?.copyWith(height: 1.45)),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(r.body, style: t.bodySmall?.copyWith(height: 1.45)),
+                  ],
                 ),
-              )),
+              ),
+            ),
+          ),
           const Center(child: DemoDataBadge()),
         ],
       ),

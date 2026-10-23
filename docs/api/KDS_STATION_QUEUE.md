@@ -1,0 +1,11 @@
+# File KDS par poste — 3C
+
+GET `/api/v1/admin/kds/tickets` conserve son comportement général. Le paramètre optionnel `station` sélectionne un code exact de recette, majuscules, 1 à 32 caractères (`^[A-Z][A-Z0-9_]{0,31}$`). `taskState` exige un poste : `pending` par défaut (disponibles et bloquées), `available`, `blocked`, `completed`. Les filtres cuisine, statut, recherche et pagination existants restent applicables.
+
+La recherche par poste accepte UUID complet de ticket/commande, instruction, nom d’article ou libellé de tâche, sans interpréter les caractères SQL. Le serveur filtre avant pagination et comptage, avec paramètres SQL liés et tri stable date/id. Le total et les pages comptent les **tickets**, pas les tâches. Un ticket peut contenir plusieurs tâches du poste.
+
+Chaque ticket conserve le snapshot complet et reçoit `stationTasks` : lineIndex, stepIndex (null pour schéma 1), name, quantity, station, label, state et blockedReason. AVAILABLE/BLOCKED/COMPLETED sont des projections de lecture, pas une nouvelle machine métier. Une étape est disponible seulement si ses prérequis sont terminés et si commande/paiement/production autorisent encore la préparation. Les motifs de blocage sont PREVIOUS_STEP ou ORDER_NOT_PRODUCIBLE. Le schéma 1 conserve son unique tâche ; les tickets sans checklist restent dans la vue d’ensemble.
+
+Admin permet de saisir un poste configuré dans une recette, filtre les états et conserve ces paramètres lors de pagination, recherche, actualisation et mutation. Seules les tâches disponibles proposent une action ; cuisine autorisée et permission production.write sont requises. L’écriture utilise toujours complete_step/complete_line, expectedVersion et l’intention idempotente existants. Un état affiché ne réserve pas la tâche ; une modification concurrente peut être refusée par le serveur.
+
+Le contrôle final et READY restent accessibles dans la vue d’ensemble avec tous les articles. Aucune affectation nominative, permission spécifique par poste, réservation de tâche, quantité partielle ni nouvelle migration dans ce lot. Déployer le backend avant l’interface ; les clients existants sans filtre conservent le contrat initial. Retirer l’interface de filtre suffit pour revenir à la vue générale ; aucune donnée à supprimer.

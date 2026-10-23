@@ -13,6 +13,7 @@ import 'package:miadounou/shared/widgets/brand_widgets.dart';
 import 'package:miadounou/shared/widgets/product_widgets.dart';
 import 'package:miadounou/theme.dart';
 import 'package:miadounou/features/orders/order_actions.dart';
+import 'package:miadounou/features/orders/checkout_recovery_panel.dart';
 
 /// EX-28 — Liste des commandes (en cours / historique).
 class OrdersPage extends StatefulWidget {
@@ -27,6 +28,7 @@ class _OrdersPageState extends State<OrdersPage> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       final controller = context.read<OrderController>();
       if (controller.state == LoadState.idle) controller.load();
     });
@@ -58,36 +60,66 @@ class _OrdersPageState extends State<OrdersPage> {
             ),
           ],
         ),
-        body: switch (orders.state) {
-          LoadState.loading || LoadState.idle => const Padding(
-            padding: EdgeInsets.all(AppSpacing.m),
-            child: CatalogSkeleton(itemCount: 3),
-          ),
-          LoadState.error => AppStateMessage(
-            icon: Icons.wifi_off,
-            tone: AppStateTone.danger,
-            title: 'Chargement impossible',
-            message: orders.error ?? 'Erreur inconnue.',
-            actionLabel: 'Réessayer',
-            onAction: () => context.read<OrderController>().load(),
-          ),
-          LoadState.ready => TabBarView(
-            children: [
-              _OrderList(
-                orders: orders.active,
-                emptyTitle: 'Aucune commande en cours',
-                emptyMessage:
-                    'Tes commandes actives apparaîtront ici avec leur suivi.',
+        body: Column(
+          children: [
+            const CheckoutRecoveryPanel(),
+            Expanded(
+              child: switch (orders.state) {
+                LoadState.loading || LoadState.idle => const Padding(
+                  padding: EdgeInsets.all(AppSpacing.m),
+                  child: CatalogSkeleton(itemCount: 3),
+                ),
+                LoadState.error => AppStateMessage(
+                  icon: Icons.wifi_off,
+                  tone: AppStateTone.danger,
+                  title: 'Chargement impossible',
+                  message: orders.error ?? 'Erreur inconnue.',
+                  actionLabel: 'Réessayer',
+                  onAction: () => context.read<OrderController>().load(),
+                ),
+                LoadState.ready => TabBarView(
+                  children: [
+                    _OrderList(
+                      orders: orders.active,
+                      emptyTitle: 'Aucune commande en cours',
+                      emptyMessage: 'Tes commandes actives apparaîtront ici avec leur suivi.',
+                    ),
+                    _OrderList(
+                      orders: orders.past,
+                      emptyTitle: 'Historique vide',
+                      emptyMessage: 'Tes commandes livrées et annulées seront listées ici.',
+                    ),
+                  ],
+                ),
+              },
+            ),
+            if (orders.state == LoadState.ready && orders.hasMore)
+              SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.s),
+                  child: Column(
+                    children: [
+                      Text(
+                        orders.moreError ?? 'D’autres commandes restent à consulter dans les deux onglets.',
+                        textAlign: TextAlign.center,
+                      ),
+                      TextButton(
+                        onPressed: orders.loadingMore ? null : orders.loadMore,
+                        child: Text(
+                          orders.loadingMore
+                              ? 'Chargement…'
+                              : orders.moreError != null
+                              ? 'Réessayer la suite'
+                              : 'Charger la suite',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-              _OrderList(
-                orders: orders.past,
-                emptyTitle: 'Historique vide',
-                emptyMessage:
-                    'Tes commandes livrées et annulées seront listées ici.',
-              ),
-            ],
-          ),
-        },
+          ],
+        ),
       ),
     );
   }
@@ -106,10 +138,15 @@ class _OrderList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (orders.isEmpty) {
+      final partial = context.watch<OrderController>().hasMore;
       return AppStateMessage(
         icon: Icons.receipt_long_outlined,
-        title: emptyTitle,
-        message: emptyMessage,
+        title: partial
+            ? 'Aucune commande dans les résultats chargés'
+            : emptyTitle,
+        message: partial
+            ? 'Charge la suite pour poursuivre la recherche.'
+            : emptyMessage,
         actionLabel: 'Découvrir le menu',
         onAction: () => context.go(AppRoutes.home),
       );
@@ -224,21 +261,20 @@ class OrderStatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (
-      label,
-      color,
-    ) = !order.isTerminated && order.paymentStatus == PaymentStatus.pending
-        ? ('Paiement en attente', AppColors.warning)
-        : switch (order.deliveryStatus) {
-            DeliveryStatus.delivered => ('Livrée', AppColors.success),
-            DeliveryStatus.cancelled => ('Annulée', AppColors.danger),
-            DeliveryStatus.onTheWay => ('En route', AppColors.primary),
-            DeliveryStatus.assigned => ('Coursier assigné', AppColors.primary),
-            DeliveryStatus.waiting => (
-              order.productionStatus.label,
-              AppColors.warning,
-            ),
-          };
+    final (label, color) = order.status == OrderStatus.unknown
+        ? (order.status.label, AppColors.warning)
+        : order.isTerminated
+        ? (
+            order.status.label,
+            order.status == OrderStatus.canceled
+                ? AppColors.danger
+                : AppColors.success,
+          )
+        : order.paymentStatus != PaymentStatus.paid
+        ? (order.paymentStatus.label, AppColors.warning)
+        : order.deliveryStatus == DeliveryStatus.waiting
+        ? (order.productionStatus.label, AppColors.warning)
+        : (order.deliveryStatus.label, AppColors.primary);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(

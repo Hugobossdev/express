@@ -68,7 +68,8 @@ class OrderActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (order.isTerminated) return const SizedBox.shrink();
+    if (order.isTerminated || order.status == OrderStatus.unknown)
+      return const SizedBox.shrink();
     final busy = context.watch<OrderController>().actionInProgress(order.id);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -80,7 +81,8 @@ class OrderActions extends StatelessWidget {
             icon: const Icon(Icons.payment_outlined),
             label: const Text('Reprendre le paiement sécurisé'),
           ),
-        if (order.productionStatus == ProductionStatus.queued &&
+        if ((order.productionStatus == ProductionStatus.queued ||
+                order.productionStatus == ProductionStatus.notStarted) &&
             order.deliveryStatus == DeliveryStatus.waiting)
           TextButton.icon(
             onPressed: busy ? null : () => _cancel(context),

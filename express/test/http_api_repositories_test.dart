@@ -142,7 +142,7 @@ void main() {
         'Changement de programme',
       );
       expect(cancelled.isTerminated, isTrue);
-      expect(cancelled.paymentStatus, PaymentStatus.pending);
+      expect(cancelled.paymentStatus, PaymentStatus.processing);
       expect(keys.first, isNotEmpty);
       expect(keys.toSet(), hasLength(1));
     },
@@ -188,6 +188,77 @@ void main() {
       expect(created.paymentUrl, 'https://checkout.example.test/pay');
     },
   );
+  test('a recreated repository recovers the committed order by quote without another payment target', () async {
+    final orderKeys = <String?>[];
+    final paymentTargets = <String>[];
+    var reads = 0;
+    final api = HttpApiClient(
+      baseUrl: 'https://api.example.test/api/v1',
+      client: MockClient((request) async {
+        expect(request.headers['Authorization'], 'Bearer test-token');
+        if (request.url.path.endsWith('/orders/draft'))
+          return _ok({'id': 'draft'});
+        if (request.url.path.endsWith('/orders') && request.method == 'POST') {
+          orderKeys.add(request.headers['Idempotency-Key']);
+          return http.Response(
+            '{}',
+            orderKeys.length == 1 ? 503 : 409,
+            headers: _headers(),
+          );
+        }
+        if (request.url.path.endsWith('/orders/by-quote/quote-1')) {
+          reads++;
+          return _ok({
+            'id': 'committed-order',
+            'quoteId': 'quote-1',
+            'paymentStatus': 'PENDING',
+          });
+        }
+        expect(request.url.path.endsWith('/payment-intents'), isTrue);
+        paymentTargets.add(jsonDecode(request.body)['orderId'] as String);
+        return _ok({'checkoutUrl': 'https://checkout.example.test/existing'});
+      }),
+    );
+    api.accessToken = 'test-token';
+    final draft = (await HttpOrderRepository(api).fetchOrder('draft'))!;
+    for (var i = 0; i < 2; i++) {
+      final recovered = await HttpOrderRepository(api)
+          .createOrder(draft, quoteId: 'quote-1');
+      expect(recovered.id, 'committed-order');
+      expect(recovered.paymentUrl, 'https://checkout.example.test/existing');
+    }
+    expect(orderKeys.toSet(), hasLength(2));
+    expect(reads, 2);
+    expect(paymentTargets, ['committed-order', 'committed-order']);
+  });
+
+  test('an expired quote without an order preserves the original error and never starts payment', () async {
+    final api = HttpApiClient(
+      baseUrl: 'https://api.example.test/api/v1',
+      client: MockClient((request) async {
+        if (request.url.path.endsWith('/orders/draft'))
+          return _ok({'id': 'draft'});
+        if (request.method == 'POST' && request.url.path.endsWith('/orders')) {
+          return http.Response(
+            jsonEncode({'message': 'Quote used or expired'}),
+            409,
+            headers: _headers(),
+          );
+        }
+        expect(request.method, 'GET');
+        expect(request.url.path.endsWith('/orders/by-quote/expired'), isTrue);
+        return http.Response('{}', 404, headers: _headers());
+      }),
+    );
+    api.accessToken = 'test-token';
+    final repo = HttpOrderRepository(api);
+    final draft = (await repo.fetchOrder('draft'))!;
+    await expectLater(
+      repo.createOrder(draft, quoteId: 'expired'),
+      throwsA(isA<ApiException>().having((e) => e.statusCode, 'status', 409)),
+    );
+  });
+
   test('real authentication never presents a development OTP as an actual delivery', () async {
     final api = HttpApiClient(
       baseUrl: 'https://api.example.test/api/v1',

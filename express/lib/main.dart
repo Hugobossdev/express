@@ -1,10 +1,22 @@
+import 'package:miadounou/core/repositories/reputation_repository.dart';
+import 'package:miadounou/core/repositories/cake_quotes_repository.dart';
+
+import 'core/state/order_realtime.dart';
+
+import 'package:miadounou/core/config/app_locale.dart';
+
+import 'core/repositories/secure_session_storage.dart';
+import 'core/repositories/session_storage.dart';
+import 'core/state/session_bootstrap.dart';
 import 'core/maps/maps_repository.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'core/config/app_environment.dart';
 import 'core/repositories/http_api_client.dart';
 import 'core/repositories/http_repositories.dart';
+import 'core/repositories/checkout_recovery.dart';
 import 'core/repositories/mock_repositories.dart';
 import 'core/repositories/repositories.dart';
 import 'core/state/cart_controller.dart';
@@ -30,16 +42,32 @@ Future<void> main() async {
 }
 
 /// MIADOUNOU EXPRESS — dark kitchen & customisable meal delivery.
-class MiadounouApp extends StatelessWidget {
+class MiadounouApp extends StatefulWidget {
   const MiadounouApp({super.key, required this.notificationService});
 
   final NotificationService notificationService;
 
   @override
-  Widget build(BuildContext context) {
-    final api = HttpApiClient(baseUrl: AppEnvironment.apiBaseUrl);
-    final notificationTokens =
-        AppEnvironment.useDemoData ? null : NotificationTokenService(api);
+  State<MiadounouApp> createState() => _MiadounouAppState();
+}
+
+class _MiadounouAppState extends State<MiadounouApp> {
+  late final Widget _application = _createApplication();
+
+  @override
+  Widget build(BuildContext context) => _application;
+
+  Widget _createApplication() {
+    final api = HttpApiClient(
+      baseUrl: AppEnvironment.apiBaseUrl,
+      sessionStore: AppEnvironment.useDemoData
+          ? null
+          : mobileSessionStore(AppEnvironment.apiBaseUrl),
+    );
+    final checkoutStore = CheckoutRecoveryStore();
+    final notificationTokens = AppEnvironment.useDemoData
+        ? null
+        : NotificationTokenService(api);
     final CatalogRepository catalogRepo = AppEnvironment.useDemoData
         ? MockCatalogRepository()
         : HttpCatalogRepository(baseUrl: AppEnvironment.apiBaseUrl);
@@ -51,10 +79,15 @@ class MiadounouApp extends StatelessWidget {
         : HttpCartRepository(api);
     final OrderRepository orderRepo = AppEnvironment.useDemoData
         ? MockOrderRepository()
-        : HttpOrderRepository(api);
+        : HttpOrderRepository(api, checkoutStore: checkoutStore);
     final AuthRepository authRepo = AppEnvironment.useDemoData
         ? MockAuthRepository()
-        : HttpAuthRepository(api);
+        : HttpAuthRepository(
+            api,
+            onLogout: (owner) => owner == null
+                ? Future<void>.value()
+                : checkoutStore.clearOwner(api.environmentKey, owner),
+          );
     final DeliveryRepository deliveryRepo = AppEnvironment.useDemoData
         ? MockDeliveryRepository()
         : HttpDeliveryRepository(api);
@@ -69,10 +102,20 @@ class MiadounouApp extends StatelessWidget {
 
     return MultiProvider(
       providers: [
+        if (!AppEnvironment.useDemoData) Provider<ReputationRepository>.value(value: HttpReputationRepository(api)),
+        if (!AppEnvironment.useDemoData)
+          Provider<CakeQuotesRepository>.value(
+            value: HttpCakeQuotesRepository(
+              api,
+              createOrder:
+                  (orderRepo as HttpOrderRepository).createFromServerQuote,
+            ),
+          ),
         Provider<MapsRepository>.value(
-            value: AppEnvironment.useDemoData
-                ? UnavailableMapsRepository()
-                : HttpMapsRepository(api)),
+          value: AppEnvironment.useDemoData
+              ? UnavailableMapsRepository()
+              : HttpMapsRepository(api),
+        ),
         Provider<CatalogRepository>.value(value: catalogRepo),
         Provider<PricingRepository>.value(value: pricingRepo),
         Provider<CartRepository>.value(value: cartRepo),
@@ -83,35 +126,77 @@ class MiadounouApp extends StatelessWidget {
         Provider<EngagementRepository>.value(value: engagementRepo),
         Provider<FavoritesRepository>.value(value: favoritesRepo),
         ChangeNotifierProvider(
-            create: (_) =>
-                CatalogController(catalogRepo, favorites: favoritesRepo)
-                  ..load()),
+          create: (_) =>
+              CatalogController(catalogRepo, favorites: favoritesRepo)..load(),
+        ),
         ChangeNotifierProvider(
-            create: (_) =>
-                CartController(cart: cartRepo, pricing: pricingRepo)..init()),
+          create: (_) =>
+              CartController(cart: cartRepo, pricing: pricingRepo)..init(),
+        ),
+        Provider<NotificationService>.value(value: widget.notificationService),
         ChangeNotifierProvider(
-          create: (_) => SessionController(
+          create: (_) => OrderController(
+            orderRepo,
+            realtimeFactory: AppEnvironment.useDemoData
+                ? null
+                : (id, invalidate, current) => OrderRealtime(
+                    endpoint: Uri.parse(AppEnvironment.apiBaseUrl),
+                    orderId: id,
+                    token: () => current() ? api.accessToken : null,
+                    onInvalidate: invalidate,
+                  ),
+          ),
+        ),
+        ChangeNotifierProvider(create: (_) => SupportController(supportRepo)),
+        ChangeNotifierProvider(
+          create: (_) => EngagementController(engagementRepo),
+        ),
+        ChangeNotifierProvider(
+          create: (context) {
+            final session = SessionController(
               auth: authRepo,
+              localPreferences: SessionPreferencesStore(
+                "${AppEnvironment.useDemoData ? 'demo:' : ''}${api.environmentKey}",
+              ),
+              onAccountChanged: () {
+                context.read<CartController>().resetAccount();
+                context.read<CatalogController>().resetAccount();
+                context.read<OrderController>().resetAccount();
+                context.read<SupportController>().resetAccount();
+                context.read<EngagementController>().resetAccount();
+              },
+              onAccountReady: () => context.read<CartController>().init(),
+              onSignedOut: () => AppRouter.router.go(AppRoutes.login),
               delivery: deliveryRepo,
               notificationTokens: notificationTokens,
               notificationPermissions: AppEnvironment.useDemoData
                   ? null
-                  : const NotificationPermissionService())
-            ..loadZones(),
+                  : const NotificationPermissionService(),
+            );
+            api.onSessionExpired = () {
+              if (session.initialized &&
+                  session.isCurrentAccount(session.accountEpoch)) {
+                session.resetAccount();
+                AppRouter.router.go(AppRoutes.login);
+              }
+            };
+            session.loadZones();
+            return session;
+          },
         ),
-        Provider<NotificationService>.value(value: notificationService),
-        ChangeNotifierProvider(create: (_) => OrderController(orderRepo)),
-        ChangeNotifierProvider(create: (_) => SupportController(supportRepo)),
-        ChangeNotifierProvider(
-            create: (_) => EngagementController(engagementRepo)),
       ],
-      child: MaterialApp.router(
-        title: 'MIADOUNOU EXPRESS',
-        debugShowCheckedModeBanner: false,
-        theme: lightTheme,
-        darkTheme: lightTheme,
-        themeMode: ThemeMode.light,
-        routerConfig: AppRouter.router,
+      child: SessionBootstrap(
+        child: MaterialApp.router(
+          locale: AppLocale.locale,
+          supportedLocales: AppLocale.supportedLocales,
+          localizationsDelegates: AppLocale.delegates,
+          title: 'MIADOUNOU EXPRESS',
+          debugShowCheckedModeBanner: false,
+          theme: lightTheme,
+          darkTheme: lightTheme,
+          themeMode: ThemeMode.light,
+          routerConfig: AppRouter.router,
+        ),
       ),
     );
   }

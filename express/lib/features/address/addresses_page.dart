@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import 'package:miadounou/core/data/demo_catalog.dart';
 import 'package:miadounou/core/models/order_models.dart';
 import 'package:miadounou/core/state/cart_controller.dart';
 import 'package:miadounou/core/state/session_controller.dart';
@@ -30,146 +29,147 @@ class AddressesPage extends StatelessWidget {
       body: session.addressesLoading
           ? const Padding(
               padding: EdgeInsets.all(AppSpacing.m),
-              child: CatalogSkeleton(itemCount: 2))
+              child: CatalogSkeleton(itemCount: 2),
+            )
           : session.addressesError != null
-              ? AppStateMessage(
-                  icon: Icons.wifi_off,
-                  tone: AppStateTone.danger,
-                  title: 'Chargement impossible',
-                  message: session.addressesError!,
-                  actionLabel: 'Réessayer',
-                  onAction: () =>
-                      context.read<SessionController>().loadAddresses(),
-                )
-              : session.addresses.isEmpty
-                  ? AppStateMessage(
-                      icon: Icons.home_work_outlined,
-                      title: 'Aucune adresse enregistrée',
-                      message: 'Ajoute une adresse pour commencer à commander.',
-                      actionLabel: 'Ajouter une adresse',
-                      onAction: () => context.push(AppRoutes.addressEdit),
-                    )
-                  : ListView(
-                      padding: const EdgeInsets.all(AppSpacing.m),
-                      children: [
-                        ...session.addresses.map((a) {
-                          final selected = session.selectedAddress?.id == a.id;
-                          final zone = session.allZones
-                              .where((z) => z.id == a.zoneId)
-                              .firstOrNull;
-                          return Padding(
-                            padding:
-                                const EdgeInsets.only(bottom: AppSpacing.s + 4),
-                            child: AppCard(
-                              onTap: () {
-                                context
-                                    .read<SessionController>()
-                                    .selectAddress(a);
-                                context.read<CartController>().setAddress(a);
-                                if (zone != null) {
-                                  context.read<CartController>().setZone(zone);
-                                }
-                              },
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Icon(
-                                      selected
-                                          ? Icons.radio_button_checked
-                                          : Icons.radio_button_unchecked,
-                                      color: selected
-                                          ? AppColors.primary
-                                          : AppColors.border),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          children: [
-                                            Text(a.label, style: t.titleSmall),
-                                            if (a.isDefault) ...[
-                                              const SizedBox(width: 8),
-                                              Container(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                        horizontal: 8,
-                                                        vertical: 2),
-                                                decoration: BoxDecoration(
-                                                  color: AppColors.surfaceSoft,
-                                                  borderRadius:
-                                                      BorderRadius.circular(
-                                                          AppRadius.pill),
-                                                ),
-                                                child: Text('Par défaut',
-                                                    style: t
-                                                        .labelSmall
-                                                        ?.copyWith(
-                                                            color: AppColors
-                                                                .primaryDark,
-                                                            fontWeight:
-                                                                FontWeight
-                                                                    .w800)),
-                                              ),
-                                            ],
-                                          ],
+          ? AppStateMessage(
+              icon: Icons.wifi_off,
+              tone: AppStateTone.danger,
+              title: 'Chargement impossible',
+              message: session.addressesError!,
+              actionLabel: 'Réessayer',
+              onAction: () => context.read<SessionController>().loadAddresses(),
+            )
+          : session.addresses.isEmpty
+          ? AppStateMessage(
+              icon: Icons.home_work_outlined,
+              title: 'Aucune adresse enregistrée',
+              message: 'Ajoute une adresse pour commencer à commander.',
+              actionLabel: 'Ajouter une adresse',
+              onAction: () => context.push(AppRoutes.addressEdit),
+            )
+          : ListView(
+              padding: const EdgeInsets.all(AppSpacing.m),
+              children: [
+                ...session.addresses.map((a) {
+                  final selected = session.selectedAddress?.id == a.id;
+                  final zone = session.allZones
+                      .where((z) => z.id == a.zoneId)
+                      .firstOrNull;
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.s + 4),
+                    child: AppCard(
+                      onTap: () {
+                        context.read<SessionController>().selectAddress(a);
+                        context.read<CartController>().setAddress(a);
+                        if (zone != null) {
+                          context.read<CartController>().setZone(zone);
+                        }
+                      },
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            selected
+                                ? Icons.radio_button_checked
+                                : Icons.radio_button_unchecked,
+                            color: selected
+                                ? AppColors.primary
+                                : AppColors.border,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Text(a.label, style: t.titleSmall),
+                                    if (a.isDefault) ...[
+                                      const SizedBox(width: 8),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 2,
                                         ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                            '${a.line1}\n${a.district}, ${a.city}',
-                                            style: t.bodySmall?.copyWith(
-                                                color:
-                                                    AppColors.secondaryText)),
-                                        if (zone != null)
-                                          Padding(
-                                            padding:
-                                                const EdgeInsets.only(top: 4),
-                                            child: Text(
-                                              zone.served
-                                                  ? 'Livraison ${Formatters.price(zone.deliveryFee)} · ~${zone.etaMinutes} min'
-                                                  : 'Zone non desservie',
-                                              style: t.labelSmall?.copyWith(
-                                                  color: zone.served
-                                                      ? AppColors.success
-                                                      : AppColors.danger,
-                                                  fontWeight: FontWeight.w800),
-                                            ),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.surfaceSoft,
+                                          borderRadius: BorderRadius.circular(
+                                            AppRadius.pill,
                                           ),
-                                      ],
+                                        ),
+                                        child: Text(
+                                          'Par défaut',
+                                          style: t.labelSmall?.copyWith(
+                                            color: AppColors.primaryDark,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${a.line1}\n${a.district}, ${a.city}',
+                                  style: t.bodySmall?.copyWith(
+                                    color: AppColors.secondaryText,
+                                  ),
+                                ),
+                                if (zone != null)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 4),
+                                    child: Text(
+                                      zone.served
+                                          ? 'Livraison ${Formatters.price(zone.deliveryFee)} · ~${zone.etaMinutes} min'
+                                          : 'Zone non desservie',
+                                      style: t.labelSmall?.copyWith(
+                                        color: zone.served
+                                            ? AppColors.success
+                                            : AppColors.danger,
+                                        fontWeight: FontWeight.w800,
+                                      ),
                                     ),
                                   ),
-                                  PopupMenuButton<String>(
-                                    icon: const Icon(Icons.more_vert,
-                                        color: AppColors.secondaryText),
-                                    onSelected: (v) {
-                                      if (v == 'edit') {
-                                        context.push(
-                                            '${AppRoutes.addressEdit}?id=${a.id}');
-                                      } else if (v == 'delete') {
-                                        context
-                                            .read<SessionController>()
-                                            .deleteAddress(a.id);
-                                      }
-                                    },
-                                    itemBuilder: (_) => const [
-                                      PopupMenuItem(
-                                          value: 'edit',
-                                          child: Text('Modifier')),
-                                      PopupMenuItem(
-                                          value: 'delete',
-                                          child: Text('Supprimer')),
-                                    ],
-                                  ),
-                                ],
-                              ),
+                              ],
                             ),
-                          );
-                        }),
-                        const SizedBox(height: AppSpacing.s),
-                        const Center(child: DemoDataBadge()),
-                      ],
+                          ),
+                          PopupMenuButton<String>(
+                            icon: const Icon(
+                              Icons.more_vert,
+                              color: AppColors.secondaryText,
+                            ),
+                            onSelected: (v) {
+                              if (v == 'edit') {
+                                context.push(
+                                  '${AppRoutes.addressEdit}?id=${a.id}',
+                                );
+                              } else if (v == 'delete') {
+                                context.read<SessionController>().deleteAddress(
+                                  a.id,
+                                );
+                              }
+                            },
+                            itemBuilder: (_) => const [
+                              PopupMenuItem(
+                                value: 'edit',
+                                child: Text('Modifier'),
+                              ),
+                              PopupMenuItem(
+                                value: 'delete',
+                                child: Text('Supprimer'),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
+                  );
+                }),
+                const SizedBox(height: AppSpacing.s),
+                const Center(child: DemoDataBadge()),
+              ],
+            ),
       bottomNavigationBar: StickyActionBar(
         child: ElevatedButton.icon(
           onPressed: () => context.push(AppRoutes.addressEdit),
@@ -196,7 +196,7 @@ class _AddressEditPageState extends State<AddressEditPage> {
   final _line1 = TextEditingController();
   final _district = TextEditingController();
   final _instructions = TextEditingController();
-  String _zoneId = DemoCatalog.zones.first.id;
+  String _zoneId = '';
   bool _isDefault = false;
   bool _saving = false;
   Address? _existing;
@@ -241,12 +241,14 @@ class _AddressEditPageState extends State<AddressEditPage> {
 
   Future<void> _pickLocation() async {
     final result = await showModalBottomSheet<AddressMapSelection>(
-        context: context,
-        isScrollControlled: true,
-        useSafeArea: true,
-        builder: (_) => SizedBox(
-            height: MediaQuery.sizeOf(context).height * .92,
-            child: AddressMapPicker(initialPoint: _point)));
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => SizedBox(
+        height: MediaQuery.sizeOf(context).height * .92,
+        child: AddressMapPicker(initialPoint: _point),
+      ),
+    );
     if (result == null || !mounted) return;
     setState(() {
       _point = result.place.point;
@@ -254,8 +256,9 @@ class _AddressEditPageState extends State<AddressEditPage> {
       if (result.place.district.isNotEmpty) {
         _district.text = result.place.district;
       }
-      _coveredZoneIds =
-          result.coverage.configured ? result.coverage.zoneIds : null;
+      _coveredZoneIds = result.coverage.configured
+          ? result.coverage.zoneIds
+          : null;
       if (_coveredZoneIds?.isNotEmpty == true) _zoneId = _coveredZoneIds!.first;
     });
   }
@@ -265,16 +268,16 @@ class _AddressEditPageState extends State<AddressEditPage> {
     final zones = context.read<SessionController>().allZones;
     if (!zones.any((z) => z.id == _zoneId) ||
         (_coveredZoneIds != null && !_coveredZoneIds!.contains(_zoneId))) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Choisis une zone desservant ce repère.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Choisis une zone desservant ce repère.')),
+      );
       return;
     }
     setState(() => _saving = true);
     final now = DateTime.now();
-    final zone = context
-        .read<SessionController>()
-        .allZones
-        .firstWhere((z) => z.id == _zoneId);
+    final zone = context.read<SessionController>().allZones.firstWhere(
+      (z) => z.id == _zoneId,
+    );
     final address = Address(
       id: _existing?.id ?? 'addr_${now.microsecondsSinceEpoch}',
       userId: 'user_demo',
@@ -283,8 +286,9 @@ class _AddressEditPageState extends State<AddressEditPage> {
       district: _district.text.trim(),
       city: zone.city,
       zoneId: _zoneId,
-      instructions:
-          _instructions.text.trim().isEmpty ? null : _instructions.text.trim(),
+      instructions: _instructions.text.trim().isEmpty
+          ? null
+          : _instructions.text.trim(),
       isDefault: _isDefault,
       latitude: _point?.latitude,
       longitude: _point?.longitude,
@@ -299,14 +303,16 @@ class _AddressEditPageState extends State<AddressEditPage> {
       context.read<CartController>().setZone(zone);
       if (!zone.served) {
         context.push(
-            '${AppRoutes.zoneUnavailable}?zone=${Uri.encodeComponent(zone.name)}');
+          '${AppRoutes.zoneUnavailable}?zone=${Uri.encodeComponent(zone.name)}',
+        );
       } else {
         context.pop();
       }
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Enregistrement impossible : $e')));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Enregistrement impossible : $e')));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -319,31 +325,50 @@ class _AddressEditPageState extends State<AddressEditPage> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-          title: Text(
-              _existing == null ? 'Nouvelle adresse' : 'Modifier l\'adresse')),
+        title: Text(
+          _existing == null ? 'Nouvelle adresse' : 'Modifier l\'adresse',
+        ),
+      ),
       body: Form(
         key: _formKey,
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.m),
           children: [
+            if (zones.isEmpty)
+              AppNotice(
+                message: 'Zones indisponibles. Recharge les zones avant d’enregistrer une adresse.',
+                tone: AppNoticeTone.warning,
+              ),
+            if (zones.isEmpty)
+              TextButton(
+                onPressed: () => context.read<SessionController>().loadZones(),
+                child: const Text('Recharger les zones'),
+              ),
+
             OutlinedButton.icon(
-                onPressed:
-                    MapsConfig.enabled && !_saving ? _pickLocation : null,
-                icon: const Icon(Icons.map_outlined),
-                label: Text(_point == null
+              onPressed: MapsConfig.enabled && !_saving ? _pickLocation : null,
+              icon: const Icon(Icons.map_outlined),
+              label: Text(
+                _point == null
                     ? 'Choisir sur Mapbox'
-                    : 'Modifier le repère Mapbox')),
+                    : 'Modifier le repère Mapbox',
+              ),
+            ),
             if (!MapsConfig.enabled)
               const Text(
-                  'Mapbox indisponible ou non configuré. Tu peux renseigner ton adresse manuellement.'),
+                'Mapbox indisponible ou non configuré. Tu peux renseigner ton adresse manuellement.',
+              ),
             if (_point != null)
               Text(
-                  'Repère : ${_point!.latitude.toStringAsFixed(5)}, ${_point!.longitude.toStringAsFixed(5)}'),
+                'Repère : ${_point!.latitude.toStringAsFixed(5)}, ${_point!.longitude.toStringAsFixed(5)}',
+              ),
             const SizedBox(height: AppSpacing.m),
             TextFormField(
               controller: _label,
               decoration: const InputDecoration(
-                  labelText: 'Nom de l\'adresse', hintText: 'Maison, Bureau…'),
+                labelText: 'Nom de l\'adresse',
+                hintText: 'Maison, Bureau…',
+              ),
               validator: (v) =>
                   (v == null || v.trim().length < 2) ? 'Indique un nom' : null,
             ),
@@ -351,8 +376,9 @@ class _AddressEditPageState extends State<AddressEditPage> {
             TextFormField(
               controller: _line1,
               decoration: const InputDecoration(
-                  labelText: 'Adresse',
-                  hintText: 'Rue, résidence, numéro de porte'),
+                labelText: 'Adresse',
+                hintText: 'Rue, résidence, numéro de porte',
+              ),
               validator: (v) => (v == null || v.trim().length < 5)
                   ? 'Adresse trop courte'
                   : null,
@@ -368,29 +394,34 @@ class _AddressEditPageState extends State<AddressEditPage> {
             const SizedBox(height: AppSpacing.m),
             Text('Zone de livraison', style: t.titleSmall),
             const SizedBox(height: AppSpacing.s),
-            ...zones.map((z) => RadioListTile<String>(
-                  value: z.id,
-                  // ignore: deprecated_member_use
-                  groupValue: _zoneId,
-                  activeColor: AppColors.primary,
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(z.name,
-                      style: t.titleSmall?.copyWith(fontSize: 14.5)),
-                  subtitle: Text(
-                    z.served
-                        ? '${Formatters.price(z.deliveryFee)} · ~${z.etaMinutes} min'
-                        : 'Non desservie actuellement',
-                    style: t.bodySmall?.copyWith(
-                        color: z.served
-                            ? AppColors.secondaryText
-                            : AppColors.danger),
+            ...zones.map(
+              (z) => RadioListTile<String>(
+                value: z.id,
+                // ignore: deprecated_member_use
+                groupValue: _zoneId,
+                activeColor: AppColors.primary,
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  z.name,
+                  style: t.titleSmall?.copyWith(fontSize: 14.5),
+                ),
+                subtitle: Text(
+                  z.served
+                      ? '${Formatters.price(z.deliveryFee)} · ~${z.etaMinutes} min'
+                      : 'Non desservie actuellement',
+                  style: t.bodySmall?.copyWith(
+                    color: z.served
+                        ? AppColors.secondaryText
+                        : AppColors.danger,
                   ),
-                  // ignore: deprecated_member_use
-                  onChanged: _coveredZoneIds != null &&
-                          !_coveredZoneIds!.contains(z.id)
-                      ? null
-                      : (v) => setState(() => _zoneId = v ?? _zoneId),
-                )),
+                ),
+                // ignore: deprecated_member_use
+                onChanged:
+                    _coveredZoneIds != null && !_coveredZoneIds!.contains(z.id)
+                    ? null
+                    : (v) => setState(() => _zoneId = v ?? _zoneId),
+              ),
+            ),
             const SizedBox(height: AppSpacing.s),
             TextFormField(
               controller: _instructions,
@@ -405,8 +436,10 @@ class _AddressEditPageState extends State<AddressEditPage> {
               value: _isDefault,
               activeThumbColor: AppColors.primary,
               contentPadding: EdgeInsets.zero,
-              title: Text('Définir comme adresse par défaut',
-                  style: t.titleSmall?.copyWith(fontSize: 14.5)),
+              title: Text(
+                'Définir comme adresse par défaut',
+                style: t.titleSmall?.copyWith(fontSize: 14.5),
+              ),
               onChanged: (v) => setState(() => _isDefault = v),
             ),
           ],
@@ -414,13 +447,16 @@ class _AddressEditPageState extends State<AddressEditPage> {
       ),
       bottomNavigationBar: StickyActionBar(
         child: ElevatedButton(
-          onPressed: _saving ? null : _save,
+          onPressed: _saving || zones.isEmpty ? null : _save,
           child: _saving
               ? const SizedBox(
                   width: 20,
                   height: 20,
                   child: CircularProgressIndicator(
-                      strokeWidth: 2, color: Colors.white))
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
               : const Text('Enregistrer'),
         ),
       ),
@@ -435,17 +471,16 @@ class ZoneUnavailablePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: AppColors.background,
-        appBar: AppBar(title: const Text('Zone non desservie')),
-        body: AppStateMessage(
-          icon: Icons.location_off_outlined,
-          tone: AppStateTone.danger,
-          title: '${zoneName ?? 'Cette zone'} n\'est pas encore livrée',
-          message:
-              'Notre dark kitchen ne couvre pas encore cette zone. Choisis une autre adresse ou reviens bientôt.',
-          actionLabel: 'Choisir une autre zone',
-          onAction: () =>
-              context.canPop() ? context.pop() : context.go(AppRoutes.home),
-        ),
-      );
+    backgroundColor: AppColors.background,
+    appBar: AppBar(title: const Text('Zone non desservie')),
+    body: AppStateMessage(
+      icon: Icons.location_off_outlined,
+      tone: AppStateTone.danger,
+      title: '${zoneName ?? 'Cette zone'} n\'est pas encore livrée',
+      message: 'Notre dark kitchen ne couvre pas encore cette zone. Choisis une autre adresse ou reviens bientôt.',
+      actionLabel: 'Choisir une autre zone',
+      onAction: () =>
+          context.canPop() ? context.pop() : context.go(AppRoutes.home),
+    ),
+  );
 }

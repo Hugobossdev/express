@@ -1,3 +1,4 @@
+import 'package:miadounou/features/account/reputation_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -266,6 +267,7 @@ class ReferralPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!AppEnvironment.useDemoData) return const ReputationPage(referral:true);
     final session = context.watch<SessionController>();
     final t = Theme.of(context).textTheme;
     return Scaffold(

@@ -1,3 +1,4 @@
+import 'package:miadounou/core/state/order_realtime.dart';
 import 'package:miadounou/features/orders/delivery_map.dart';
 
 import 'dart:async';
@@ -41,6 +42,30 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
   bool _paused = false;
   Timer? _timer;
   bool _refreshingLiveData = false;
+  bool _refreshQueued = false;
+  OrderRealtime? _realtime;
+  OrderController? _owner;
+  int? _liveEpoch;
+
+  void _startLive() {
+    _owner?.unwatchOrder(_realtime);
+    _owner = context.read<OrderController>();
+    _liveEpoch = _owner!.accountEpoch;
+    _realtime = _owner!.watchOrder(
+      widget.orderId,
+      () => unawaited(_refreshLiveData()),
+    );
+    _realtime?.configure(enabled: !_paused);
+  }
+
+  @override
+  void didUpdateWidget(OrderTrackingPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.orderId != widget.orderId && !AppEnvironment.useDemoData) {
+      _startLive();
+      unawaited(_refreshLiveData());
+    }
+  }
 
   @override
   void initState() {
@@ -50,14 +75,18 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
       if (!mounted) return;
       final c = context.read<OrderController>();
       if (c.state == LoadState.idle) unawaited(c.load());
-      if (!AppEnvironment.useDemoData) unawaited(_refreshLiveData());
+      if (!AppEnvironment.useDemoData) {
+        _startLive();
+        unawaited(_refreshLiveData());
+      }
     });
     // Demo mode advances locally; real mode refreshes server-owned status/GPS.
     _timer = Timer.periodic(const Duration(seconds: 10), (_) {
-      if (!mounted) return;
+      if (!mounted || _paused) return;
+      _realtime?.configure(enabled: true);
       final order = context.read<OrderController>().byId(widget.orderId);
-      if (order == null || order.isTerminated) return;
       if (AppEnvironment.useDemoData) {
+        if (order == null || order.isTerminated) return;
         context.read<OrderController>().advance(widget.orderId);
       } else {
         unawaited(_refreshLiveData());
@@ -66,7 +95,15 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
   }
 
   Future<void> _refreshLiveData() async {
-    if (!mounted || _paused || _refreshingLiveData) return;
+    if (!mounted ||
+        _paused ||
+        (_owner != null && !_owner!.isCurrentAccount(_liveEpoch!))) {
+      return;
+    }
+    if (_refreshingLiveData) {
+      _refreshQueued = true;
+      return;
+    }
     _refreshingLiveData = true;
     try {
       final controller = context.read<OrderController>();
@@ -78,12 +115,17 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
       debugPrint('OrderTrackingPage live refresh failed: $error');
     } finally {
       _refreshingLiveData = false;
+      if (_refreshQueued) {
+        _refreshQueued = false;
+        if (mounted && !_paused) unawaited(_refreshLiveData());
+      }
     }
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _paused = state != AppLifecycleState.resumed;
+    _realtime?.configure(enabled: !_paused);
     if (!_paused && !AppEnvironment.useDemoData) unawaited(_refreshLiveData());
   }
 
@@ -91,6 +133,7 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
+    _owner?.unwatchOrder(_realtime);
     super.dispose();
   }
 
@@ -148,6 +191,8 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
           AppSpacing.l,
         ),
         children: [
+          OrderStatesCard(order: order),
+          const SizedBox(height: AppSpacing.m),
           LiveDeliveryMap(order: order, position: liveTracking),
           const SizedBox(height: AppSpacing.s),
           AppNotice(
@@ -166,12 +211,14 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
             ],
           ),
           const SizedBox(height: AppSpacing.m),
-          OrderTimeline(
-            currentStep: step,
-            cancelled: order.deliveryStatus == DeliveryStatus.cancelled,
-          ),
+          if (order.status != OrderStatus.created &&
+              order.status != OrderStatus.unknown)
+            OrderTimeline(
+              currentStep: step,
+              cancelled: order.status == OrderStatus.canceled,
+            ),
           const SizedBox(height: AppSpacing.l),
-          if (step >= 2 && order.deliveryStatus != DeliveryStatus.cancelled)
+          if (step >= 2 && order.status != OrderStatus.canceled)
             const CourierCard(),
           if (!AppEnvironment.useDemoData &&
               liveTracking?.hasCourierPosition == true) ...[
@@ -187,7 +234,7 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
               label: const Text('Ouvrir la position dans Maps'),
             ),
           ],
-          if (step >= 2 && order.deliveryStatus != DeliveryStatus.cancelled)
+          if (step >= 2 && order.status != OrderStatus.canceled)
             const SizedBox(height: AppSpacing.m),
           AppCard(
             child: Column(
@@ -611,6 +658,8 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
             ),
           ),
           const SizedBox(height: AppSpacing.m),
+          OrderStatesCard(order: order),
+          const SizedBox(height: AppSpacing.m),
           Text('Livraison', style: t.titleMedium),
           const SizedBox(height: AppSpacing.s),
           AppCard(
@@ -656,4 +705,20 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
       ),
     );
   }
+}
+
+class OrderStatesCard extends StatelessWidget {
+  const OrderStatesCard({super.key, required this.order});
+  final DemoOrder order;
+  @override
+  Widget build(BuildContext context) => AppCard(
+    child: Column(
+      children: [
+        SummaryRow(label: 'Commande', value: order.status.label),
+        SummaryRow(label: 'Paiement', value: order.paymentStatus.label),
+        SummaryRow(label: 'Préparation', value: order.productionStatus.label),
+        SummaryRow(label: 'Livraison', value: order.deliveryStatus.label),
+      ],
+    ),
+  );
 }

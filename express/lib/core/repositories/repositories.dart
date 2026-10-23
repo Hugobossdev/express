@@ -17,6 +17,8 @@ abstract class PricingRepository {
     required DeliveryZone? zone,
     String? addressId,
     Coupon? coupon,
+    DateTime? requestedTime,
+    String? instructions,
   });
   Future<Coupon?> validateCoupon(String code);
   Future<void> validateCustomization(CartItem item);
@@ -28,6 +30,7 @@ abstract class CartRepository {
 }
 
 abstract class OrderRepository {
+  Future<void> reorder(String orderId);
   Future<List<DemoOrder>> fetchOrders();
   Future<DemoOrder> createOrder(DemoOrder order, {String? quoteId});
   Future<DemoOrder> advance(String orderId);
@@ -35,6 +38,16 @@ abstract class OrderRepository {
   Future<TrackingSnapshot> fetchTracking(String orderId);
   Future<Uri> resumePayment(String orderId);
   Future<DemoOrder> cancelOrder(String orderId, String reason);
+}
+
+class OrderPage {
+  const OrderPage(this.items, {this.nextCursor});
+  final List<DemoOrder> items;
+  final String? nextCursor;
+}
+
+abstract class PaginatedOrderRepository {
+  Future<OrderPage> fetchOrderPage({String? before});
 }
 
 abstract class AuthRepository {
@@ -115,4 +128,18 @@ abstract class FavoritesRepository {
 class MockFailureSwitches {
   static bool catalogFails = false;
   static bool offline = false;
+}
+
+/// Guest memory must never become the next authenticated account's cart.
+abstract class AccountScopedCartRepository {
+  void discardGuestCart();
+}
+
+abstract class AccountScopedAuthRepository {
+  void invalidatePendingAuthentication();
+  Future<void> logoutAfterDeviceCleanup(Future<void> cleanup);
+}
+
+abstract class RestorableAuthRepository {
+  Future<bool> restoreSession();
 }

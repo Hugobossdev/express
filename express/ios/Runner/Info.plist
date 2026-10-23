@@ -96,6 +96,8 @@
 
 	<true/>
 
+<key>NSPhotoLibraryUsageDescription</key>
+<string>Choisir une image de référence privée pour votre gâteau.</string>
 </dict>
 
 </plist>

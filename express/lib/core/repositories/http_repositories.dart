@@ -1,3 +1,5 @@
+import 'session_storage.dart';
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -9,6 +11,7 @@ import '../models/catalog_models.dart';
 import '../models/engagement_models.dart';
 import '../models/order_models.dart';
 import 'http_api_client.dart';
+import 'checkout_recovery.dart';
 import 'repositories.dart';
 
 class CatalogApiException implements Exception {
@@ -222,6 +225,9 @@ class HttpCatalogRepository implements CatalogRepository {
           (variants.isNotEmpty || modifierGroups.isNotEmpty),
       prepMinutes: _int(json['prepMinutes'], fallback: 20),
       badge: badge,
+      cakePolicy: metadata['cakeBuilder'] is Map<String, dynamic>
+          ? CakePolicy.fromJson(metadata['cakeBuilder'])
+          : null,
       allergens: _strings(json['allergens']),
       variants: variants,
       modifierGroups: modifierGroups,
@@ -252,6 +258,9 @@ class HttpCatalogRepository implements CatalogRepository {
                         available: option['available'] as bool? ?? true,
                         allergens: _strings(option['allergens']),
                         incompatibleWith: _strings(option['incompatibleWith']),
+                        requiresOptionIds: _strings(
+                          option['requiresOptionIds'],
+                        ),
                         note: option['note'] as String?,
                       ),
                     )
@@ -303,9 +312,28 @@ class HttpCatalogRepository implements CatalogRepository {
       : const [];
 }
 
-class HttpAuthRepository implements AuthRepository {
-  HttpAuthRepository(this._api);
+class HttpAuthRepository
+    implements
+        AuthRepository,
+        AccountScopedAuthRepository,
+        RestorableAuthRepository {
+  @override
+  Future<bool> restoreSession() => _api.restoreSession();
+  HttpAuthRepository(
+    this._api, {
+    Future<void> Function(String? owner)? onLogout,
+  }) : _onLogout = onLogout;
+  final Future<void> Function(String? owner)? _onLogout;
   String? _deletionKey;
+  int _authGeneration = 0;
+
+  @override
+  void invalidatePendingAuthentication() {
+    _authGeneration++;
+    _challengeId = null;
+    _destination = null;
+    _deletionKey = null;
+  }
 
   @override
   Future<String> requestAccountDeletion() async {
@@ -415,6 +443,7 @@ class HttpAuthRepository implements AuthRepository {
     if (!['sms', 'email'].contains(channel)) {
       throw const ApiException('Choisis SMS ou email.');
     }
+    final generation = ++_authGeneration;
     final normalized = channel == 'email'
         ? destination.trim().toLowerCase()
         : destination.replaceAll(RegExp(r'[\s()-]'), '');
@@ -432,12 +461,17 @@ class HttpAuthRepository implements AuthRepository {
         'L’API est en mode OTP de développement : aucun message n’a été envoyé. Configure Brevo et désactive AUTH_DEV_OTP côté serveur.',
       );
     }
+    if (generation != _authGeneration) {
+      throw const ApiException('La session a changé.');
+    }
     _challengeId = payload['challengeId'] as String;
     _destination = destination;
   }
 
   @override
   Future<bool> verifyOtp(String phone, String code) async {
+    final generation = _authGeneration;
+    final version = _api.sessionVersion;
     final challengeId = _challengeId;
     if (challengeId == null || phone != _destination) {
       throw const ApiException('Demande un nouveau code OTP.');
@@ -450,7 +484,25 @@ class HttpAuthRepository implements AuthRepository {
       if (payload is! Map<String, dynamic>) {
         throw const ApiException('Réponse OTP invalide.');
       }
+      if (generation != _authGeneration || version != _api.sessionVersion) {
+        throw const ApiException('La session a changé.');
+      }
+      _deletionKey = null;
       _api.setTokens(payload);
+      final installedVersion = _api.sessionVersion;
+      try {
+        await _api.flushSessionStorage();
+      } on SessionPersistenceException {
+        if (installedVersion == _api.sessionVersion) {
+          _api.clearTokens();
+          await _api.flushSessionStorage();
+        }
+        rethrow;
+      }
+      if (generation != _authGeneration ||
+          installedVersion != _api.sessionVersion) {
+        throw const ApiException('La session a changé.');
+      }
       _challengeId = null;
       return true;
     } on ApiException catch (error) {
@@ -466,6 +518,7 @@ class HttpAuthRepository implements AuthRepository {
     if (payload['id'] is! String || (payload['id'] as String).isEmpty) {
       throw const ApiException('Le serveur n’a pas fourni de profil valide.');
     }
+    _api.identifyAccount(payload['id'] as String);
     final now = DateTime.now();
     return AppUser(
       id: _string(payload['id'], fallback: 'current-user'),
@@ -498,11 +551,33 @@ class HttpAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> logout() async {
+  Future<void> logout() => _logout(null);
+
+  @override
+  Future<void> logoutAfterDeviceCleanup(Future<void> cleanup) =>
+      _logout(cleanup);
+
+  Future<void> _logout(Future<void>? cleanup) async {
+    invalidatePendingAuthentication();
+    final owner = _api.accountId;
+    final previousSession = _api.sessionSnapshot();
+    _api.clearTokens();
+    // Invoke purge now, before any replacement session can be established.
+    final purge = _onLogout?.call(owner);
     try {
-      await _api.post('/auth/logout', authenticated: true);
+      await Future.wait<dynamic>([
+        _api.flushSessionStorage(),
+        () async {
+          try {
+            await cleanup;
+          } finally {
+            await previousSession.post('/auth/logout', authenticated: true);
+          }
+        }(),
+        if (purge != null) purge,
+      ]);
     } finally {
-      _api.clearTokens();
+      await _api.flushSessionStorage();
     }
   }
 
@@ -624,6 +699,8 @@ class HttpPricingRepository implements PricingRepository {
     required DeliveryZone? zone,
     String? addressId,
     Coupon? coupon,
+    DateTime? requestedTime,
+    String? instructions,
   }) async {
     if (items.isEmpty) {
       return const PriceQuote(subtotal: 0, deliveryFee: 0, serviceFee: 0);
@@ -644,6 +721,10 @@ class HttpPricingRepository implements PricingRepository {
       idempotencyKey: HttpApiClient.newIdempotencyKey(),
       body: {
         'addressId': addressId,
+        if (requestedTime != null)
+          'requestedTime': requestedTime.toUtc().toIso8601String(),
+        if (instructions != null && instructions.trim().isNotEmpty)
+          'instructions': instructions.trim(),
         'items': items.map(_lineJson).toList(growable: false),
         if (coupon != null && coupon.code.trim().isNotEmpty)
           'couponCode': coupon.code.trim().toUpperCase(),
@@ -692,13 +773,17 @@ class HttpPricingRepository implements PricingRepository {
         )
         .toList(growable: false),
     if (item.note != null) 'note': item.note,
+    if (item.cakeMessage != null) 'cake': {'message': item.cakeMessage},
   };
 
   int _int(dynamic value) =>
       value is num ? value.toInt() : int.tryParse('$value') ?? 0;
 }
 
-class HttpCartRepository implements CartRepository {
+class HttpCartRepository
+    implements CartRepository, AccountScopedCartRepository {
+  @override
+  void discardGuestCart() => _guestItems = const [];
   HttpCartRepository(this._api);
 
   final HttpApiClient _api;
@@ -708,9 +793,13 @@ class HttpCartRepository implements CartRepository {
   Future<List<CartItem>> load() async {
     if (_api.accessToken == null) return List.unmodifiable(_guestItems);
     final payload = await _api.get('/cart', authenticated: true);
-    if (payload is! Map<String, dynamic>) return const [];
+    if (payload is! Map<String, dynamic>) {
+      throw const ApiException('Réponse panier invalide.');
+    }
     final items = payload['items'];
-    if (items is! List) return const [];
+    if (items is! List || items.any((item) => item is! Map<String, dynamic>)) {
+      throw const ApiException('Articles du panier invalides.');
+    }
     return items
         .whereType<Map<String, dynamic>>()
         .map(CartItem.fromJson)
@@ -719,8 +808,10 @@ class HttpCartRepository implements CartRepository {
 
   @override
   Future<void> save(List<CartItem> items) async {
-    _guestItems = List.unmodifiable(items);
-    if (_api.accessToken == null) return;
+    if (_api.accessToken == null) {
+      _guestItems = List.unmodifiable(items);
+      return;
+    }
     await _api.put(
       '/cart',
       authenticated: true,
@@ -742,6 +833,8 @@ class HttpCartRepository implements CartRepository {
                     )
                     .toList(growable: false),
                 if (item.note != null) 'note': item.note,
+                if (item.cakeMessage != null)
+                  'cake': {'message': item.cakeMessage},
               },
             )
             .toList(growable: false),
@@ -865,8 +958,151 @@ class HttpSupportRepository implements SupportRepository {
   List<dynamic> _list(dynamic value) => value is List ? value : const [];
 }
 
-class HttpOrderRepository implements OrderRepository {
-  HttpOrderRepository(this._api);
+class HttpOrderRepository
+    implements
+        OrderRepository,
+        CheckoutRecoveryRepository,
+        PaginatedOrderRepository {
+  HttpOrderRepository(this._api, {CheckoutRecoveryStore? checkoutStore})
+    : _checkoutStore = checkoutStore;
+  final CheckoutRecoveryStore? _checkoutStore;
+
+  Future<({String owner, int version})> _checkoutScope() async {
+    final version = _api.sessionVersion;
+    final profile = await _api.get('/me', authenticated: true);
+    _checkScope(version);
+    if (profile is! Map<String, dynamic> ||
+        profile['id'] is! String ||
+        (profile['id'] as String).isEmpty) {
+      throw const ApiException(
+        'Impossible de vérifier le compte pour cette reprise.',
+      );
+    }
+    _api.identifyAccount(profile['id'] as String);
+    _checkScope(version);
+    return (owner: profile['id'] as String, version: version);
+  }
+
+  void _checkScope(int version) {
+    if (_api.sessionVersion != version)
+      throw const ApiException('La session a changé.', statusCode: 401);
+  }
+
+  Future<void> _savePending(
+    PendingCheckout pending,
+    ({String owner, int version}) scope,
+  ) async {
+    _checkScope(scope.version);
+    await _checkoutStore!.write(
+      _api.environmentKey,
+      scope.owner,
+      pending,
+      isCurrent: () => _api.sessionVersion == scope.version,
+    );
+    _checkScope(scope.version);
+  }
+
+  @override
+  Future<PendingCheckout?> pendingCheckout() async {
+    if (_checkoutStore == null) return null;
+    final scope = await _checkoutScope();
+    final pending = await _checkoutStore.read(_api.environmentKey, scope.owner);
+    _checkScope(scope.version);
+    return pending;
+  }
+
+  @override
+  Future<DemoOrder> recoverCheckout() async {
+    final scope = await _checkoutScope();
+    final pending = await _checkoutStore?.read(
+      _api.environmentKey,
+      scope.owner,
+    );
+    _checkScope(scope.version);
+    if (pending == null)
+      throw const ApiException('Aucune reprise enregistrée pour ce compte.');
+    return _submitQuote(
+      pending.quoteId,
+      pending: pending,
+      scope: scope,
+      recovering: true,
+    );
+  }
+
+  @override
+  Future<DemoOrder?> resolveCheckout() async {
+    final scope = await _checkoutScope();
+    final pending = await _checkoutStore?.read(
+      _api.environmentKey,
+      scope.owner,
+    );
+    _checkScope(scope.version);
+    if (pending == null) return null;
+    final result = await _api.post(
+      '/checkout/quotes/${pending.quoteId}/resolve',
+      authenticated: true,
+      idempotencyKey: pending.resolveKey,
+    );
+    _checkScope(scope.version);
+    DemoOrder? order;
+    if (result is Map<String, dynamic> &&
+        result['outcome'] == 'ORDER_FOUND' &&
+        result['orderId'] is String) {
+      final raw = await _api.get(
+        '/orders/${Uri.encodeComponent(result['orderId'] as String)}',
+        authenticated: true,
+      );
+      _checkScope(scope.version);
+      if (raw is! Map<String, dynamic> || raw['quoteId'] != pending.quoteId) {
+        throw const ApiException('La commande récupérée doit être vérifiée.');
+      }
+      order = _orderFromJson(raw);
+    } else if (result is! Map<String, dynamic> ||
+        result['outcome'] != 'QUOTE_CLOSED') {
+      throw const ApiException(
+        'La reprise n’a pas été résolue par le serveur.',
+      );
+    }
+    await _checkoutStore!.remove(
+      _api.environmentKey,
+      scope.owner,
+      isCurrent: () => _api.sessionVersion == scope.version,
+      expectedKey: pending.orderKey,
+    );
+    _checkScope(scope.version);
+    return order;
+  }
+
+  @override
+  Future<void> acknowledgeCheckout(String orderId) async {
+    if (_checkoutStore == null) return;
+    final scope = await _checkoutScope();
+    final pending = await _checkoutStore.read(_api.environmentKey, scope.owner);
+    _checkScope(scope.version);
+    if (pending == null) return;
+    if (pending.orderId != orderId)
+      throw const ApiException(
+        'La reprise ne correspond pas à cette commande.',
+      );
+    final raw = await _api.get(
+      '/orders/${Uri.encodeComponent(orderId)}',
+      authenticated: true,
+    );
+    _checkScope(scope.version);
+    if (raw is! Map<String, dynamic> || raw['quoteId'] != pending.quoteId) {
+      throw const ApiException(
+        'La commande doit être vérifiée avant d’effacer la reprise.',
+      );
+    }
+    await _checkoutStore.remove(
+      _api.environmentKey,
+      scope.owner,
+      isCurrent: () => _api.sessionVersion == scope.version,
+      expectedKey: pending.orderKey,
+    );
+    _checkScope(scope.version);
+  }
+
   // A retry of the same server quote must replay the same financial actions,
   // including when the first HTTP response was lost after server commit.
   final Map<String, String> _orderKeys = {};
@@ -925,9 +1161,28 @@ class HttpOrderRepository implements OrderRepository {
 
   @override
   Future<List<DemoOrder>> fetchOrders() async {
-    final payload = await _api.get('/orders?limit=100', authenticated: true);
-    final items = payload is Map<String, dynamic> ? payload['items'] : payload;
-    return _list(items).map(_orderFromJson).toList(growable: false);
+    return (await fetchOrderPage()).items;
+  }
+
+  @override
+  Future<OrderPage> fetchOrderPage({String? before}) async {
+    final payload = await _api.get(
+      '/orders?limit=100${before == null ? '' : '&before=${Uri.encodeQueryComponent(before)}'}',
+      authenticated: true,
+    );
+    if (payload is! Map<String, dynamic> ||
+        payload['items'] is! List ||
+        (payload['nextCursor'] != null && payload['nextCursor'] is! String)) {
+      throw const ApiException('Liste de commandes invalide.');
+    }
+    final cursor = payload['nextCursor'] as String?;
+    if (cursor != null && cursor.isEmpty) {
+      throw const ApiException('Curseur de commandes invalide.');
+    }
+    return OrderPage(
+      _list(payload['items']).map(_orderFromJson).toList(growable: false),
+      nextCursor: cursor,
+    );
   }
 
   @override
@@ -942,35 +1197,144 @@ class HttpOrderRepository implements OrderRepository {
   }
 
   @override
-  Future<DemoOrder> createOrder(DemoOrder order, {String? quoteId}) async {
+  Future<void> reorder(String orderId) async {
+    await _api.post(
+      '/orders/${Uri.encodeComponent(orderId)}/reorder',
+      authenticated: true,
+      idempotencyKey: HttpApiClient.newIdempotencyKey(),
+    );
+  }
+
+  @override
+  Future<DemoOrder> createOrder(DemoOrder order, {String? quoteId}) =>
+      createFromServerQuote(quoteId);
+
+  Future<DemoOrder> createFromServerQuote(String? quoteId) async {
     if (quoteId == null || quoteId.isEmpty) {
       throw const ApiException(
         'Le devis serveur a expiré. Recalcule le panier avant de payer.',
       );
     }
-    final createdPayload = await _api.post(
-      '/orders',
-      authenticated: true,
-      idempotencyKey: _orderKeys.putIfAbsent(
-        quoteId,
-        HttpApiClient.newIdempotencyKey,
-      ),
-      body: {'quoteId': quoteId, 'paymentMethod': 'cinetpay'},
-    );
+    if (_checkoutStore != null) {
+      final scope = await _checkoutScope();
+      final previous = await _checkoutStore.read(
+        _api.environmentKey,
+        scope.owner,
+      );
+      _checkScope(scope.version);
+      if (previous != null)
+        throw const ApiException(
+          'Vérifie la commande interrompue avant une nouvelle commande.',
+        );
+      final pending = PendingCheckout(
+        quoteId: quoteId,
+        orderKey: HttpApiClient.newIdempotencyKey(),
+        paymentKey: HttpApiClient.newIdempotencyKey(),
+        resolveKey: HttpApiClient.newIdempotencyKey(),
+      );
+      await _checkoutStore.reserve(
+        _api.environmentKey,
+        scope.owner,
+        pending,
+        isCurrent: () => _api.sessionVersion == scope.version,
+      );
+      _checkScope(scope.version);
+      return _submitQuote(quoteId, pending: pending, scope: scope);
+    }
+    return _submitQuote(quoteId);
+  }
+
+  Future<DemoOrder> _submitQuote(
+    String quoteId, {
+    PendingCheckout? pending,
+    ({String owner, int version})? scope,
+    bool recovering = false,
+  }) async {
+    if (scope != null) _checkScope(scope.version);
+    dynamic createdPayload;
+    if (recovering) {
+      try {
+        createdPayload = await _api.get(
+          '/orders/by-quote/${Uri.encodeComponent(quoteId)}',
+          authenticated: true,
+        );
+      } on ApiException catch (error) {
+        if (error.statusCode != 404) rethrow;
+      }
+    }
+    try {
+      createdPayload ??= await _api.post(
+        '/orders',
+        authenticated: true,
+        idempotencyKey:
+            pending?.orderKey ??
+            _orderKeys.putIfAbsent(quoteId, HttpApiClient.newIdempotencyKey),
+        body: {'quoteId': quoteId, 'paymentMethod': 'cinetpay'},
+      );
+    } on ApiException catch (error) {
+      // Recover a committed order after a lost response or a lost in-memory
+      // retry key. This read never creates an order or weakens quote validation.
+      if (error.statusCode != null &&
+          error.statusCode != 409 &&
+          error.statusCode! < 500) {
+        rethrow;
+      }
+      try {
+        createdPayload = await _api.get(
+          '/orders/by-quote/${Uri.encodeComponent(quoteId)}',
+          authenticated: true,
+        );
+      } on ApiException catch (recoveryError) {
+        if (recoveryError.statusCode == 404) throw error;
+        rethrow;
+      }
+      if (createdPayload is! Map<String, dynamic> ||
+          createdPayload['quoteId'] != quoteId) {
+        throw const ApiException(
+          'La commande n’a pas pu être vérifiée. Consulte tes commandes avant de réessayer.',
+        );
+      }
+    }
     if (createdPayload is! Map<String, dynamic>)
       throw const ApiException('Commande invalide dans la réponse serveur.');
     final orderId = createdPayload['id'];
     if (orderId is! String || orderId.isEmpty)
       throw const ApiException('Identifiant de commande absent.');
+    if (scope != null && pending != null)
+      await _savePending(pending.withOrder(orderId), scope);
+    if (scope != null) {
+      createdPayload = await _api.get(
+        '/orders/${Uri.encodeComponent(orderId)}',
+        authenticated: true,
+      );
+      _checkScope(scope.version);
+      if (createdPayload is! Map<String, dynamic> ||
+          createdPayload['quoteId'] != quoteId ||
+          createdPayload['id'] != orderId) {
+        throw const ApiException(
+          'La commande doit être vérifiée avant de reprendre le paiement.',
+        );
+      }
+    }
+    if ((createdPayload['status'] is String &&
+            createdPayload['status'] != 'CREATED') ||
+        (createdPayload['paymentStatus'] is String &&
+            ![
+              'PENDING',
+              'PROCESSING',
+            ].contains(createdPayload['paymentStatus']))) {
+      return _orderFromJson(createdPayload);
+    }
+    if (scope != null) _checkScope(scope.version);
     final intent = await _api.post(
       '/payment-intents',
       authenticated: true,
-      idempotencyKey: _paymentKeys.putIfAbsent(
-        orderId,
-        HttpApiClient.newIdempotencyKey,
-      ),
+      idempotencyKey:
+          pending?.paymentKey ??
+          _paymentKeys.putIfAbsent(orderId, HttpApiClient.newIdempotencyKey),
       body: {'orderId': orderId},
     );
+    if (scope != null) _checkScope(scope.version);
     final merged = <String, dynamic>{...createdPayload};
     if (intent is Map<String, dynamic>)
       merged['checkoutUrl'] = intent['checkoutUrl'];
@@ -1014,7 +1378,12 @@ class HttpOrderRepository implements OrderRepository {
             id: _string(item['id'], fallback: '${json['id']}-item'),
             productName: _string(item['productName'], fallback: 'Article'),
             imageAsset: _string(item['imageAsset'], fallback: AppImages.jollof),
-            details: _string(item['details']),
+            details: [
+              _string(item['details']),
+              if (item['cake'] is Map &&
+                  _string(item['cake']['message']).trim().isNotEmpty)
+                'Message : ${_string(item['cake']['message'])}',
+            ].where((value) => value.isNotEmpty).join(' · '),
             unitPrice: _int(item['unitPrice']),
             quantity: _int(item['quantity']),
           );
@@ -1050,9 +1419,17 @@ class HttpOrderRepository implements OrderRepository {
       serviceFee: _int(json['serviceFee']),
       discount: _int(json['discount']),
       paymentMethodLabel: _string(json['paymentMethod'], fallback: 'Paiement'),
+      status: switch ('${json['status']}') {
+        'CREATED' => OrderStatus.created,
+        'CONFIRMED' => OrderStatus.confirmed,
+        'FULFILLING' => OrderStatus.fulfilling,
+        'COMPLETED' => OrderStatus.completed,
+        'CANCELED' => OrderStatus.canceled,
+        _ => OrderStatus.unknown,
+      },
       paymentStatus: _paymentStatus(json['paymentStatus']),
       productionStatus: _productionStatus(json['productionStatus']),
-      deliveryStatus: _deliveryStatus(json['deliveryStatus'], json['status']),
+      deliveryStatus: _deliveryStatus(json['deliveryStatus']),
       slot: json['requestedAt'] as String?,
       createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ?? now,
       updatedAt: DateTime.tryParse(json['updatedAt'] as String? ?? '') ?? now,
@@ -1061,31 +1438,38 @@ class HttpOrderRepository implements OrderRepository {
   }
 
   PaymentStatus _paymentStatus(dynamic value) => switch ('$value') {
+    'PENDING' => PaymentStatus.pending,
+    'PROCESSING' => PaymentStatus.processing,
     'SUCCEEDED' => PaymentStatus.paid,
     'FAILED' => PaymentStatus.failed,
-    'REFUNDED' || 'PARTIALLY_REFUNDED' => PaymentStatus.refunded,
-    _ => PaymentStatus.pending,
+    'CANCELED' => PaymentStatus.canceled,
+    'PARTIALLY_REFUNDED' => PaymentStatus.partiallyRefunded,
+    'REFUNDED' => PaymentStatus.refunded,
+    _ => PaymentStatus.unknown,
   };
-
   ProductionStatus _productionStatus(dynamic value) => switch ('$value') {
-    'PREPARING' || 'IN_PROGRESS' => ProductionStatus.preparing,
-    'READY' || 'COMPLETED' => ProductionStatus.ready,
-    _ => ProductionStatus.queued,
+    'NOT_STARTED' => ProductionStatus.notStarted,
+    'QUEUED' => ProductionStatus.queued,
+    'PREPARING' => ProductionStatus.preparing,
+    'READY' => ProductionStatus.ready,
+    'HANDED_OFF' => ProductionStatus.handedOff,
+    'CANCELED' => ProductionStatus.canceled,
+    _ => ProductionStatus.unknown,
   };
-
-  DeliveryStatus _deliveryStatus(dynamic value, dynamic orderStatus) =>
-      '$orderStatus' == 'CANCELED' || '$orderStatus' == 'CANCELLED'
-      ? DeliveryStatus.cancelled
-      : switch ('$value') {
-          'DELIVERED' => DeliveryStatus.delivered,
-          'CANCELED' || 'CANCELLED' => DeliveryStatus.cancelled,
-          'PICKED_UP' || 'TO_DROPOFF' || 'ARRIVED' => DeliveryStatus.onTheWay,
-          'ASSIGNED' || 'OFFERED' => DeliveryStatus.assigned,
-          _ =>
-            '$orderStatus' == 'CANCELED'
-                ? DeliveryStatus.cancelled
-                : DeliveryStatus.waiting,
-        };
+  DeliveryStatus _deliveryStatus(dynamic value) => switch ('$value') {
+    'UNASSIGNED' => DeliveryStatus.waiting,
+    'OFFERED' => DeliveryStatus.offered,
+    'ASSIGNED' => DeliveryStatus.assigned,
+    'TO_PICKUP' => DeliveryStatus.toPickup,
+    'AT_PICKUP' => DeliveryStatus.atPickup,
+    'PICKED_UP' => DeliveryStatus.pickedUp,
+    'TO_DROPOFF' => DeliveryStatus.onTheWay,
+    'ARRIVED' => DeliveryStatus.arrived,
+    'DELIVERED' => DeliveryStatus.delivered,
+    'FAILED' => DeliveryStatus.failed,
+    'RETURN_REQUIRED' => DeliveryStatus.returnRequired,
+    _ => DeliveryStatus.unknown,
+  };
 
   List<dynamic> _list(dynamic value) => value is List ? value : const [];
   int _int(dynamic value) =>

@@ -1,5 +1,11 @@
 # Miadounou REST contract
 
+Checkout recovery by owned quote is documented in
+[CHECKOUT_RECOVERY.md](api/CHECKOUT_RECOVERY.md): the additive read-only
+`GET /orders/by-quote/:quoteId` resolves an uncertain creation without a second order.
+Persistent Express recovery also uses `POST /checkout/quotes/:quoteId/resolve`
+with an idempotency key: return an existing order, or atomically expire the unused quote.
+
 Admin kitchen selection and the additive dispatch filter are documented in
 [ADMIN_KITCHEN_SCOPE.md](api/ADMIN_KITCHEN_SCOPE.md): `GET /admin/kitchens`
 returns paginated active authorized kitchens; `GET /admin/dispatch/jobs`
@@ -13,7 +19,7 @@ date basis for financial metrics are documented in
 [ADMIN_REPORTING_METRICS.md](api/ADMIN_REPORTING_METRICS.md). Dashboard order
 value is distinct from confirmed collections and refunds.
 
-This document describes the implemented Nest controllers and their service validation. It supplies request examples for routes whose Swagger body type is `unknown`. The Flutter Express, Admin and Dely applications are prototypes and are **not fully wired to these HTTP endpoints**.
+This document describes the implemented Nest controllers and their service validation. It supplies request examples for routes whose Swagger body type is `unknown`. Express, Dely and the official Flutter Web Admin use the shared Core API; endpoint presence does not imply every screen is wired or production-validated. Current coverage and remaining gaps are recorded in `docs/testing/FUNCTIONAL_AUDIT_2026-10-17.md` and `docs/PROJECT_STATE.md`.
 
 **Payment provider mode is environment-dependent.** `PAYMENT_PROVIDER=mock` is restricted to development/test. Staging/production require a configured real provider, authenticated server verification and provider-backed refunds. A mock payment/refund remains a local simulation, not a real funds transfer. Subscription records and payout requests do not establish a production billing or transfer integration.
 
@@ -442,3 +448,15 @@ Group invite codes match `MIA-` followed by 24 uppercase hexadecimal characters;
 - Before treating the whole platform as production-ready, complete the real payment/payout provider, staff MFA provisioning, production OTP delivery, and frontend HTTP/auth/error/retry wiring. Mock callbacks and demo UI actions do not establish those integrations.
 
 Source map: `backend/src/modules/{identity,catalog,customers,commerce,admin,drivers,engagement,storage,health}`; response/error behavior in `backend/src/common/http`; shared transaction/idempotency behavior in `backend/src/common/business.ts`. Keep this contract aligned with the controller and service implementations when changing routes.
+
+## KDS : préparation des articles et contrôle final
+
+POST /api/v1/admin/kds/tickets/:id/checklist ajoute les actions initialize, complete_line et verify, avec expectedVersion et Idempotency-Key UUID. La permission production.write et le périmètre cuisine sont obligatoires. GET /admin/kds/tickets expose la checklist et sa version. Les routes complete/ready exigent toutes les lignes terminées et le contrôle final persistant. Voir [contrat et migration KDS](api/KDS_CHECKLIST.md).
+
+Extension 3B : les recettes acceptent productionSteps ordonné (station/label), figé dans le devis puis la commande. Le schéma 2 ajoute steps à chaque ligne ; complete_step exige lineIndex/stepIndex et upgrade convertit le schéma 1 en préservant sa progression. complete_line ne contourne pas plusieurs étapes. Une modification du plan de recette impose expectedVersion ; un vrai changement entre devis et commande impose un nouveau devis. Voir [étapes de production KDS](api/KDS_PRODUCTION_STEPS.md).
+
+Extension 3C : GET tickets accepte station et taskState (pending/available/blocked/completed). Recherche et filtres sont appliqués avant pagination ; total en tickets, stationTasks par ticket. Droits cuisine existants et mutations versionnées conservés. Voir [file par poste KDS](api/KDS_STATION_QUEUE.md).
+
+Admin A3 : le registre de reprise accepte purchase.create avec resourceId égal à la cuisine et payload PurchaseOrderDto. Création sans effet stock, reçu contenant le bon créé, réception totale existante conservée. Voir [bons d’achat et reprise](api/ADMIN_PURCHASE_ORDERS.md).
+
+Admin A4.1–A4.2 : API des règlements manuels, finance.payout, transitions versionnées/idempotentes et preuve privée PAYOUT_PROOF. Solde commun Dely/Finance avec montants réservés et payés distincts. Migration additive, interface Finance encore à raccorder. Voir [règlements manuels](api/ADMIN_MANUAL_PAYOUTS.md).

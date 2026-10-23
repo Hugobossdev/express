@@ -45,7 +45,8 @@ class _DeliveryMapState extends State<DeliveryMap> with WidgetsBindingObserver {
 
   DateTime? _lastAttempt;
 
-  LatLng? _valid(double? lat, double? lng) => lat != null &&
+  LatLng? _valid(double? lat, double? lng) =>
+      lat != null &&
           lng != null &&
           lat.isFinite &&
           lng.isFinite &&
@@ -148,8 +149,9 @@ class _DeliveryMapState extends State<DeliveryMap> with WidgetsBindingObserver {
 
       setState(() {
         _route = route;
-        _routeError =
-            route == null ? 'Itinéraire indisponible actuellement.' : null;
+        _routeError = route == null
+            ? 'Itinéraire indisponible actuellement.'
+            : null;
       });
     } catch (_) {
       if (mounted && generation == _generation) {
@@ -173,46 +175,63 @@ class _DeliveryMapState extends State<DeliveryMap> with WidgetsBindingObserver {
 
     if (!MapsConfig.enabled || center == null) {
       return Container(
-          padding: const EdgeInsets.all(AppSpacing.m),
-          decoration: BoxDecoration(
-              color: AppColors.surfaceSoft,
-              borderRadius: BorderRadius.circular(AppRadius.lg)),
-          child: Text(!MapsConfig.enabled
+        padding: const EdgeInsets.all(AppSpacing.m),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceSoft,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+        ),
+        child: Text(
+          !MapsConfig.enabled
               ? 'Mapbox indisponible ou non configuré. Le suivi des statuts reste disponible.'
-              : 'Aucune position GPS disponible pour cette commande.'));
+              : 'Aucune position GPS disponible pour cette commande.',
+        ),
+      );
     }
 
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      SizedBox(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
           height: 260,
           child: ClipRRect(
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-              child: MapboxMapView(
-                controller: _map,
-                center: center,
-                zoom: 14,
-                destination: destination,
-                courier: courier,
-                routePoints: route?.points ?? const [],
-                onReady: () => _mapReady = true,
-              ))),
-      Row(children: [
-        Expanded(
-            child: Text(courier == null
-                ? 'Position du livreur indisponible ou ancienne'
-                : 'Position GPS récente · consentement actif')),
-        IconButton(
-            tooltip: 'Recentrer',
-            onPressed: () => _mapReady ? _map.move(center, 14) : null,
-            icon: const Icon(Icons.center_focus_strong))
-      ]),
-      if (route != null)
-        Text(
-            '${(route.distanceMeters / 1000).toStringAsFixed(1)} km · environ ${(route.durationSeconds / 60).ceil()} min de trajet estimé'),
-      if (_routeError != null && courier != null)
-        TextButton(
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            child: MapboxMapView(
+              controller: _map,
+              center: center,
+              zoom: 14,
+              destination: destination,
+              courier: courier,
+              routePoints: route?.points ?? const [],
+              onReady: () => _mapReady = true,
+            ),
+          ),
+        ),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                courier == null
+                    ? 'Position du livreur indisponible ou ancienne'
+                    : 'Position GPS récente · consentement actif',
+              ),
+            ),
+            IconButton(
+              tooltip: 'Recentrer',
+              onPressed: () => _mapReady ? _map.move(center, 14) : null,
+              icon: const Icon(Icons.center_focus_strong),
+            ),
+          ],
+        ),
+        if (route != null)
+          Text(
+            '${(route.distanceMeters / 1000).toStringAsFixed(1)} km · environ ${(route.durationSeconds / 60).ceil()} min de trajet estimé',
+          ),
+        if (_routeError != null && courier != null)
+          TextButton(
             onPressed: () => _refreshRoute(force: true),
-            child: Text(_routeError!)),
-    ]);
+            child: Text(_routeError!),
+          ),
+      ],
+    );
   }
 }

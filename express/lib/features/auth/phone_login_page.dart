@@ -60,6 +60,8 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
 
   @override
   Widget build(BuildContext context) {
+    final session = context.watch<SessionController>();
+    final signingOut = session.signingOut;
     final t = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(leading: const _BackButtonOrHome()),
@@ -208,7 +210,7 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
                   ),
                 const SizedBox(height: AppSpacing.l),
                 ElevatedButton(
-                  onPressed: _loading ? null : _submit,
+                  onPressed: _loading || signingOut ? null : _submit,
                   child: _loading
                       ? const SizedBox(
                           width: 22,
@@ -219,6 +221,24 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
                           ),
                         )
                       : const Text('Recevoir le code'),
+                ),
+                if (session.signOutError != null) ...[
+                  Text(session.signOutError!),
+                  TextButton(
+                    onPressed: signingOut ? null : session.signOut,
+                    child: const Text('Réessayer la déconnexion'),
+                  ),
+                ],
+                if (signingOut)
+                  const Padding(
+                    padding: EdgeInsets.only(top: AppSpacing.s),
+                    child: Text('Déconnexion en cours…'),
+                  ),
+                const Padding(
+                  padding: EdgeInsets.only(top: AppSpacing.s),
+                  child: Text(
+                    'À la connexion, ton panier enregistré est chargé. Les articles ajoutés sans compte ne sont pas transférés.',
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.s + 4),
                 OutlinedButton(

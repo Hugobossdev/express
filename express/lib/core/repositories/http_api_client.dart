@@ -1,3 +1,5 @@
+import 'session_storage.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
@@ -18,22 +20,125 @@ class ApiException implements Exception {
 
 /// Small authenticated client shared by Express repositories.
 ///
-/// Access tokens stay in memory for this tranche. A future secure-storage
-/// adapter can persist only the refresh token without changing repository
-/// contracts.
+/// Access tokens remain in memory; the optional mobile store holds only the
+/// rotating refresh token, scoped to this API environment.
 class HttpApiClient {
-  HttpApiClient({required String baseUrl, http.Client? client})
-    : _baseUri = Uri.parse(
-        baseUrl.endsWith('/')
-            ? baseUrl.substring(0, baseUrl.length - 1)
-            : baseUrl,
-      ),
-      _client = client ?? http.Client();
+  HttpApiClient({
+    required String baseUrl,
+    http.Client? client,
+    RefreshTokenStore? sessionStore,
+  }) : _baseUri = Uri.parse(
+         baseUrl.endsWith('/')
+             ? baseUrl.substring(0, baseUrl.length - 1)
+             : baseUrl,
+       ),
+       // ignore: prefer_initializing_formals
+       _sessionStore = sessionStore,
+       _client = client ?? http.Client() {
+    if (!['http', 'https'].contains(_baseUri.scheme) ||
+        _baseUri.host.isEmpty ||
+        _baseUri.userInfo.isNotEmpty ||
+        _baseUri.hasQuery ||
+        _baseUri.hasFragment) {
+      throw const FormatException(
+        'L’URL API doit être une adresse HTTP(S) sans identifiants, paramètres ni fragment.',
+      );
+    }
+  }
 
   final Uri _baseUri;
   final http.Client _client;
-  String? accessToken;
-  String? refreshToken;
+  final RefreshTokenStore? _sessionStore;
+  void Function()? onSessionExpired;
+  Future<void> _storageWork = Future<void>.value();
+  bool _storageFailed = false;
+
+  void _persistToken(String? token) {
+    final store = _sessionStore;
+    if (store == null) return;
+    final version = _sessionVersion;
+    _storageWork = _storageWork
+        .then((_) => store.write(token))
+        .then<void>(
+          (_) {
+            if (version == _sessionVersion) _storageFailed = false;
+          },
+          onError: (Object _, StackTrace __) {
+            if (version == _sessionVersion) _storageFailed = true;
+          },
+        );
+  }
+
+  Future<void> flushSessionStorage() async {
+    await _storageWork;
+    if (_storageFailed) throw const SessionPersistenceException();
+  }
+
+  Future<bool> restoreSession() async {
+    final store = _sessionStore;
+    if (store == null) return false;
+    final version = _sessionVersion;
+    final token = await store.read();
+    if (version != _sessionVersion) {
+      throw const ApiException('La session a changé.', statusCode: 401);
+    }
+    if (token == null || token.isEmpty) return false;
+    _refreshToken = token;
+    try {
+      await _refreshAccessToken();
+      return true;
+    } on ApiException catch (error) {
+      if (version != _sessionVersion) rethrow;
+      if (error.statusCode == 401 || error.statusCode == 403) {
+        clearTokens();
+        await flushSessionStorage();
+        return false;
+      }
+      rethrow;
+    }
+  }
+
+  String? _accessToken;
+  String? _refreshToken;
+  int _sessionVersion = 0;
+  String? _accountId;
+  String? get accountId => _accountId;
+  void identifyAccount(String id) {
+    if (_accountId != null && _accountId != id) _sessionVersion++;
+    _accountId = id;
+  }
+
+  int get sessionVersion => _sessionVersion;
+  String get environmentKey => _baseUri.toString();
+
+  /// A short-lived credential snapshot for revocation of the old session.
+  /// It shares only the transport; refresh/logout cannot mutate the live login.
+  HttpApiClient sessionSnapshot() {
+    final snapshot = HttpApiClient(baseUrl: environmentKey, client: _client);
+    snapshot._accessToken = _accessToken;
+    snapshot._refreshToken = _refreshToken;
+    snapshot._accountId = _accountId;
+    return snapshot;
+  }
+
+  String? get accessToken => _accessToken;
+  set accessToken(String? value) {
+    if (value != _accessToken) {
+      _sessionVersion++;
+      _accountId = null;
+    }
+    _accessToken = value;
+  }
+
+  String? get refreshToken => _refreshToken;
+  set refreshToken(String? value) {
+    if (value != _refreshToken) {
+      _sessionVersion++;
+      _accountId = null;
+    }
+    _refreshToken = value;
+  }
+
   Future<void>? _refreshing;
 
   Future<dynamic> get(String path, {bool authenticated = false}) =>
@@ -82,6 +187,7 @@ class HttpApiClient {
     String? idempotencyKey,
     bool retryAfterRefresh = true,
   }) async {
+    final version = _sessionVersion;
     final response = await _send(
       method,
       path,
@@ -90,15 +196,30 @@ class HttpApiClient {
       idempotencyKey: idempotencyKey,
     );
 
+    if (authenticated && version != _sessionVersion) {
+      throw const ApiException(
+        'La session a changé. Reconnecte-toi.',
+        statusCode: 401,
+      );
+    }
+
     if (response.statusCode == 401 &&
         authenticated &&
         retryAfterRefresh &&
         refreshToken != null) {
       try {
         await _refreshAccessToken();
-      } catch (_) {
-        clearTokens();
-        throw _apiException(response);
+      } on ApiException catch (error) {
+        if (version == _sessionVersion &&
+            (error.statusCode == 401 || error.statusCode == 403)) {
+          clearTokens();
+          onSessionExpired?.call();
+          await flushSessionStorage();
+        }
+        rethrow;
+      }
+      if (version != _sessionVersion) {
+        throw const ApiException('La session a changé.', statusCode: 401);
       }
       return request(
         method,
@@ -110,13 +231,20 @@ class HttpApiClient {
       );
     }
 
+    if (response.statusCode == 401 &&
+        authenticated &&
+        version == _sessionVersion) {
+      clearTokens();
+      onSessionExpired?.call();
+      await flushSessionStorage();
+    }
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw _apiException(response);
     }
     return _decode(response);
   }
 
-  void setTokens(Map<String, dynamic> json) {
+  void setTokens(Map<String, dynamic> json, {bool newSession = true}) {
     final access = json['accessToken'];
     final refresh = json['refreshToken'];
     if (access is! String ||
@@ -125,13 +253,23 @@ class HttpApiClient {
         refresh.isEmpty) {
       throw const ApiException('Réponse d’authentification incomplète.');
     }
-    accessToken = access;
-    refreshToken = refresh;
+    if (newSession) {
+      _refreshing = null;
+      _sessionVersion++;
+      _accountId = null;
+    }
+    _accessToken = access;
+    _refreshToken = refresh;
+    _persistToken(refresh);
   }
 
   void clearTokens() {
-    accessToken = null;
-    refreshToken = null;
+    _refreshing = null;
+    _sessionVersion++;
+    _accountId = null;
+    _accessToken = null;
+    _refreshToken = null;
+    _persistToken(null);
   }
 
   Future<void> _refreshAccessToken() {
@@ -139,10 +277,13 @@ class HttpApiClient {
     if (running != null) return running;
     final future = _performRefresh();
     _refreshing = future;
-    return future.whenComplete(() => _refreshing = null);
+    return future.whenComplete(() {
+      if (identical(_refreshing, future)) _refreshing = null;
+    });
   }
 
   Future<void> _performRefresh() async {
+    final version = _sessionVersion;
     final current = refreshToken;
     if (current == null) {
       throw const ApiException('Session absente.', statusCode: 401);
@@ -160,7 +301,23 @@ class HttpApiClient {
     if (payload is! Map<String, dynamic>) {
       throw const ApiException('Réponse de renouvellement invalide.');
     }
-    setTokens(payload);
+    if (version != _sessionVersion || _refreshToken != current) {
+      throw const ApiException('La session a changé.', statusCode: 401);
+    }
+    setTokens(payload, newSession: false);
+    try {
+      await flushSessionStorage();
+    } on SessionPersistenceException {
+      if (version == _sessionVersion) {
+        clearTokens();
+        onSessionExpired?.call();
+        await flushSessionStorage();
+      }
+      rethrow;
+    }
+    if (version != _sessionVersion) {
+      throw const ApiException('La session a changé.', statusCode: 401);
+    }
   }
 
   Future<http.Response> _send(

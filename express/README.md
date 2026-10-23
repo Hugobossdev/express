@@ -16,6 +16,30 @@ For help getting started with Flutter development, view the
 samples, guidance on mobile development, and a full API reference.
 # MIADOUNOU EXPRESS
 
+## Isolation des comptes — 20 octobre 2026
+
+La déconnexion efface immédiatement les identifiants actifs et les états privés
+des contrôleurs (panier/devis, commandes/suivi, assistance, favoris,
+notifications/fidélité, groupes, planifications et abonnements). Les réponses
+de l'ancienne session sont écartées. La révocation distante et le retrait du
+terminal push utilisent une copie temporaire de l'ancienne session, sans
+modifier une nouvelle connexion.
+
+Une connexion charge le panier enregistré sur le serveur. Le panier invité
+n'est pas fusionné automatiquement ; cette politique est affichée sur l'écran
+de connexion. Une erreur de chargement bloque les modifications du panier et
+propose une nouvelle tentative. La session elle-même reste en mémoire :
+ce lot n'ajoute pas de stockage durable des jetons.
+
+Preuves et limites : [correction de l'isolation](../docs/testing/EXPRESS_ACCOUNT_ISOLATION_2026-10-20.md).
+
+### Avis clients — état actuel
+
+En mode réel, la page Avis affiche une indisponibilité explicite : aucun avis
+n’est publié et aucun exemple fictif n’est présenté comme vérifié. Le contrat
+serveur de publication reste à implémenter. Avec `USE_DEMO_DATA=true`, les
+exemples et le bouton de simulation sont clairement identifiés comme démonstration.
+
 ## Connexion au backend
 
 Le catalogue utilise désormais l’API NestJS par défaut. Démarrer le backend puis
@@ -45,8 +69,15 @@ HTTPS fourni par le Core API via CinetPay. La disponibilité réelle dépend de 
 configuration du prestataire côté serveur ; aucun paiement réel n’a été validé
 dans le lot du 15 octobre. Express ne collecte aucune coordonnée bancaire lorsque
 `USE_DEMO_DATA=false`. Les reprises d’un même devis réutilisent leurs clés
-d’idempotence pendant la vie du repository ; elles ne persistent pas après
-redémarrage de l’application. Le
+d’idempotence. Le parcours réel mémorise maintenant les identifiants et clés de
+la tentative, liés au compte et à l’API, avant l’envoi ; aucun prix, adresse ou
+token n’est stocké dans ces préférences. Après arrêt et reconnexion, les panneaux
+Paiement/Mes commandes proposent une reprise explicite ou une vérification avec
+clôture serveur du devis inutilisé. L’affichage ne déclenche aucune commande.
+Une déconnexion purge la reprise du compte courant uniquement sur cette API.
+Les préférences ne garantissent pas une écriture disque après une coupure brutale :
+l’historique serveur reste la référence si le contexte local est perdu.
+Voir [la reprise checkout](../docs/api/CHECKOUT_RECOVERY.md). Le
 parrainage reste indisponible tant que son contrat opérationnel n’est pas fourni.
 
 La page Confidentialité propose un export JSON à consulter/copier (profil,

@@ -1,22 +1,164 @@
+import '../repositories/session_storage.dart';
+import 'account_state.dart';
+
 import 'package:flutter/foundation.dart';
 
 import '../data/demo_catalog.dart';
+import '../config/app_environment.dart';
+import '../config/app_locale.dart';
 import '../models/order_models.dart';
 import '../repositories/repositories.dart';
 import '../notifications/notification_permission_service.dart';
 import '../notifications/notification_token_service.dart';
 
 /// Holds onboarding, authenticated session and delivery-zone state.
-class SessionController extends ChangeNotifier {
+class SessionController extends AccountState {
   SessionController({
     required AuthRepository auth,
     required DeliveryRepository delivery,
     NotificationTokenService? notificationTokens,
     NotificationPermissionService? notificationPermissions,
+    this.onAccountChanged,
+    this.onAccountReady,
+    this.onSignedOut,
+    this.localPreferences,
   }) : _auth = auth,
        _delivery = delivery,
        _notificationTokens = notificationTokens,
        _notificationPermissions = notificationPermissions;
+
+  final VoidCallback? onAccountChanged;
+  final VoidCallback? onSignedOut;
+  final Future<void> Function()? onAccountReady;
+  bool signingOut = false;
+  final SessionPreferencesStore? localPreferences;
+  bool initialized = false;
+  bool restoring = false;
+  String? restorationError;
+  String? localPreferencesError;
+  String? signOutError;
+
+  Future<void> initialize() async {
+    if (restoring || initialized) return;
+    restoring = true;
+    restorationError = null;
+    resetAccount();
+    final epoch = accountEpoch;
+    notifyListeners();
+    try {
+      final device = await localPreferences?.read('device') ?? {};
+      checkAccount(epoch);
+      onboardingDone = device['onboardingDone'] == true;
+      languageCode = AppLocale.normalize(device['languageCode']);
+      if (device['languageCode'] != null &&
+          device['languageCode'] != languageCode) {
+        await _savePreferences('device', {
+          ...device,
+          'languageCode': languageCode,
+        });
+        checkAccount(epoch);
+      }
+      if (_auth is RestorableAuthRepository &&
+          await accountRequest(
+            () => (_auth as RestorableAuthRepository).restoreSession(),
+          )) {
+        final profile = await accountRequest(() => _auth.fetchCurrentUser());
+        if (profile == null) throw StateError('Profil indisponible.');
+        await _acceptProfile(profile);
+      }
+      initialized = true;
+    } on AccountChanged {
+      return;
+    } catch (_) {
+      resetAccount();
+      restorationError = 'Impossible de restaurer la session. Vérifie la connexion puis réessaie, ou reconnecte-toi.';
+    } finally {
+      restoring = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> discardRestoredSession() async {
+    await signOut();
+    if (signOutError == null) {
+      restorationError = null;
+      initialized = true;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _acceptProfile(AppUser profile) async {
+    resetAccount();
+    user = profile;
+    isAuthenticated = true;
+    final epoch = accountEpoch;
+    if (localPreferences != null) {
+      final values = await accountRequest(
+        () =>
+            localPreferences!.read(localPreferences!.accountScope(profile.id)),
+      );
+      if (values['diet'] is List) {
+        dietPreferences.addAll((values['diet'] as List).whereType<String>());
+      }
+    }
+    notifyListeners();
+    await loadAddresses();
+    checkAccount(epoch);
+    await onAccountReady?.call();
+    checkAccount(epoch);
+    await _notificationTokens?.register(locale: languageCode);
+    checkAccount(epoch);
+  }
+
+  Future<void> _savePreferences(
+    String scope,
+    Map<String, dynamic> value,
+  ) async {
+    final epoch = accountEpoch;
+    try {
+      await localPreferences?.write(scope, value);
+      if (isCurrentAccount(epoch)) localPreferencesError = null;
+    } catch (_) {
+      if (isCurrentAccount(epoch)) {
+        localPreferencesError =
+            'Les préférences n’ont pas été enregistrées sur cet appareil.';
+      }
+    }
+    if (isCurrentAccount(epoch)) notifyListeners();
+  }
+
+  void _saveDevicePreferences() => _savePreferences('device', {
+    'onboardingDone': onboardingDone,
+    'languageCode': languageCode,
+  });
+
+  @override
+  void resetAccount() {
+    invalidateAccount();
+    isAuthenticated = false;
+    user = null;
+    pendingPhone = null;
+    pendingChannel = 'sms';
+    authError = null;
+    addresses = [];
+    selectedAddress = null;
+    _zone = _zones.firstOrNull ?? unavailableZone;
+    addressesLoading = false;
+    addressesError = null;
+    notificationPreferences = {};
+    preferencesLoading = false;
+    preferencesReady = false;
+    preferencesError = null;
+    dietPreferences.clear();
+    localPreferencesError = null;
+    referralCode = '';
+    notifPush = false;
+    notifSms = false;
+    notifEmail = false;
+    shareUsageData = false;
+    onAccountChanged?.call();
+    notifyListeners();
+  }
 
   final AuthRepository _auth;
   final DeliveryRepository _delivery;
@@ -24,14 +166,28 @@ class SessionController extends ChangeNotifier {
   final NotificationPermissionService? _notificationPermissions;
 
   bool onboardingDone = false;
-  String languageCode = 'fr';
+  String languageCode = AppLocale.code;
   bool isAuthenticated = false;
   AppUser? user;
 
-  DeliveryZone _zone = DemoCatalog.zones.first;
+  static const unavailableZone = DeliveryZone(
+    id: '',
+    name: 'Zone à sélectionner',
+    city: '',
+    served: false,
+    deliveryFee: 0,
+    etaMinutes: 0,
+  );
+  DeliveryZone _zone = AppEnvironment.useDemoData
+      ? DemoCatalog.zones.first
+      : unavailableZone;
   DeliveryZone get zone => _zone;
 
-  List<DeliveryZone> _zones = DemoCatalog.zones;
+  List<DeliveryZone> _zones = AppEnvironment.useDemoData
+      ? DemoCatalog.zones
+      : [];
+  bool zonesLoading = false;
+  int _zonesRevision = 0;
   List<DeliveryZone> get allZones => List.unmodifiable(_zones);
   String? zonesError;
 
@@ -45,6 +201,12 @@ class SessionController extends ChangeNotifier {
 
   void toggleDietPreference(String tag) {
     if (!dietPreferences.remove(tag)) dietPreferences.add(tag);
+    final owner = user?.id;
+    if (owner != null && localPreferences != null) {
+      _savePreferences(localPreferences!.accountScope(owner), {
+        'diet': dietPreferences.toList(),
+      });
+    }
     notifyListeners();
   }
 
@@ -58,42 +220,54 @@ class SessionController extends ChangeNotifier {
   String? preferencesError;
 
   Future<void> loadNotificationPreferences() async {
+    final epoch = accountEpoch;
     if (!isAuthenticated || preferencesLoading) return;
     preferencesLoading = true;
     preferencesError = null;
     notifyListeners();
     final currentUserId = user?.id;
     try {
-      final preferences = await _auth.fetchNotificationPreferences();
+      final preferences = await accountRequest(
+        () => _auth.fetchNotificationPreferences(),
+      );
       if (user?.id != currentUserId || !isAuthenticated) return;
       notificationPreferences = preferences;
       preferencesReady = true;
     } catch (error) {
+      if (error is AccountChanged) return;
       preferencesError = 'Impossible de charger tes préférences. Réessaie.';
     } finally {
-      preferencesLoading = false;
-      notifyListeners();
+      if (isCurrentAccount(epoch)) {
+        preferencesLoading = false;
+        notifyListeners();
+      }
     }
   }
 
   Future<void> saveNotificationPreference(String key, bool enabled) async {
+    final epoch = accountEpoch;
     if (!isAuthenticated || preferencesLoading || !preferencesReady) return;
     preferencesLoading = true;
     preferencesError = null;
     notifyListeners();
     final currentUserId = user?.id;
     try {
-      final saved = await _auth.saveNotificationPreferences({
-        ...notificationPreferences,
-        key: enabled,
-      });
+      final saved = await accountRequest(
+        () => _auth.saveNotificationPreferences({
+          ...notificationPreferences,
+          key: enabled,
+        }),
+      );
       if (user?.id == currentUserId && isAuthenticated)
         notificationPreferences = saved;
     } catch (error) {
+      if (error is AccountChanged) return;
       preferencesError = 'La préférence n’a pas été enregistrée. Réessaie.';
     } finally {
-      preferencesLoading = false;
-      notifyListeners();
+      if (isCurrentAccount(epoch)) {
+        preferencesLoading = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -103,68 +277,85 @@ class SessionController extends ChangeNotifier {
   bool get needsProfile => user == null || user!.fullName.trim().isEmpty;
 
   void setLanguage(String code) {
+    if (!AppLocale.supports(code)) return;
     languageCode = code;
+    _saveDevicePreferences();
     notifyListeners();
   }
 
   void completeOnboarding() {
     onboardingDone = true;
+    _saveDevicePreferences();
     notifyListeners();
   }
 
   void setZone(DeliveryZone zone) {
-    _zone = zone;
+    _zone =
+        _zones.where((item) => item.id == zone.id).firstOrNull ??
+        unavailableZone;
     notifyListeners();
   }
 
   Future<void> loadZones() async {
+    final revision = ++_zonesRevision;
+    final selectedId = _zone.id;
+    zonesLoading = true;
     zonesError = null;
-    try {
-      final zones = await _delivery.fetchZones();
-      if (zones.isNotEmpty) {
-        _zones = zones;
-        final selected = _zones
-            .where((item) => item.id == _zone.id)
-            .firstOrNull;
-        _zone = selected ?? _zones.first;
-      }
-    } catch (e) {
-      zonesError = e.toString();
-      debugPrint('loadZones failed: $e');
-    }
+    _zones = [];
+    _zone = unavailableZone;
     notifyListeners();
+    try {
+      // Zones are public, independent of account transitions.
+      final zones = await _delivery.fetchZones();
+      if (revision != _zonesRevision) return;
+      _zones = zones;
+      final preferredId = selectedAddress?.zoneId ?? selectedId;
+      _zone =
+          _zones.where((item) => item.id == preferredId).firstOrNull ??
+          (selectedAddress == null ? _zones.firstOrNull : null) ??
+          unavailableZone;
+    } catch (e) {
+      if (revision != _zonesRevision) return;
+      zonesError = 'Impossible de charger les zones de livraison. Réessaie.';
+    } finally {
+      if (revision == _zonesRevision) {
+        zonesLoading = false;
+        notifyListeners();
+      }
+    }
   }
 
   Future<void> requestOtp(String destination, {String channel = 'sms'}) async {
-    await _auth.requestOtp(destination, channel: channel);
+    if (signingOut) throw const AccountChanged();
+    await accountRequest(() => _auth.requestOtp(destination, channel: channel));
     pendingPhone = destination;
     pendingChannel = channel;
     authError = null;
   }
 
   Future<bool> verifyOtp(String code) async {
+    if (signingOut) return false;
+    final epoch = accountEpoch;
     authError = null;
     try {
-      final ok = await _auth.verifyOtp(pendingPhone ?? '', code);
-      if (ok) {
-        user = await _auth.fetchCurrentUser();
-        if (user == null) {
-          throw StateError('Impossible de charger le profil. Reconnecte-toi.');
-        }
-        isAuthenticated = true;
-        addresses = [];
-        selectedAddress = null;
+      final ok = await accountRequest(
+        () => _auth.verifyOtp(pendingPhone ?? '', code),
+      );
+      if (!ok) {
+        authError = 'Code incorrect ou expiré. Demande un nouveau code.';
         notifyListeners();
-        await loadAddresses();
-        try {
-          await _notificationTokens?.register(locale: languageCode);
-        } catch (error) {
-          debugPrint('FCM registration failed: $error');
-        }
+        return false;
       }
-      if (!ok) authError = 'Code incorrect ou expiré. Demande un nouveau code.';
-      return ok;
+      final profile = await accountRequest(() => _auth.fetchCurrentUser());
+      if (profile == null) {
+        throw StateError('Impossible de charger le profil. Reconnecte-toi.');
+      }
+      await _acceptProfile(profile);
+      return true;
+    } on AccountChanged {
+      return false;
     } catch (error) {
+      if (!isCurrentAccount(epoch) && !isAuthenticated) return false;
       authError = error.toString();
       notifyListeners();
       return false;
@@ -183,49 +374,66 @@ class SessionController extends ChangeNotifier {
       phone: phone,
       email: email,
     );
-    user = await _auth.saveProfile(updated);
+    user = await accountRequest(() => _auth.saveProfile(updated));
     notifyListeners();
   }
 
   Future<void> signOut() async {
-    try {
-      await _notificationTokens?.unregister();
-    } catch (error) {
-      debugPrint('FCM unregister failed: $error');
+    if (signingOut) return;
+    signingOut = true;
+    signOutError = null;
+    resetAccount();
+    onSignedOut?.call();
+    if (_auth is AccountScopedAuthRepository) {
+      (_auth as AccountScopedAuthRepository).invalidatePendingAuthentication();
     }
+    final unregister =
+        (_notificationTokens?.unregister() ?? Future<void>.value()).catchError((
+          Object error,
+        ) {
+          debugPrint('FCM unregister failed: $error');
+        });
+    final logout = _auth is AccountScopedAuthRepository
+        ? (_auth as AccountScopedAuthRepository).logoutAfterDeviceCleanup(
+            unregister,
+          )
+        : _auth.logout();
     try {
-      await _auth.logout();
-    } catch (error) {
-      debugPrint('Remote logout unavailable: $error');
+      await Future.wait([
+        unregister,
+        logout.catchError((Object error) {
+          if (error is SessionPersistenceException) {
+            signOutError = 'Effacement local non confirmé. Réessaie la déconnexion avant de fermer l’application.';
+          }
+          debugPrint('Logout unavailable: ${error.runtimeType}');
+        }),
+      ]);
     } finally {
-      isAuthenticated = false;
-      user = null;
-      pendingPhone = null;
-      pendingChannel = 'sms';
-      addresses = [];
-      selectedAddress = null;
-      notificationPreferences = {};
-      preferencesReady = false;
-      preferencesError = null;
+      signingOut = false;
       notifyListeners();
     }
   }
 
   Future<bool> enablePushNotifications() async {
+    final epoch = accountEpoch;
     final permissions = _notificationPermissions;
     final tokens = _notificationTokens;
     if (permissions == null || tokens == null) return false;
     final status = await permissions.requestPermission();
+    checkAccount(epoch);
     final enabled = status.name == 'authorized' || status.name == 'provisional';
     if (enabled) {
       await tokens.register(locale: languageCode);
+      checkAccount(epoch);
       setNotificationPrefs(push: true);
     }
     return enabled;
   }
 
   Future<void> disablePushNotifications() async {
+    final epoch = accountEpoch;
     await _notificationTokens?.unregister();
+    checkAccount(epoch);
     setNotificationPrefs(push: false);
   }
 
@@ -242,37 +450,43 @@ class SessionController extends ChangeNotifier {
   }
 
   Future<void> loadAddresses() async {
+    final epoch = accountEpoch;
     addressesLoading = true;
     addressesError = null;
     notifyListeners();
     try {
-      addresses = await _delivery.fetchAddresses();
+      addresses = await accountRequest(() => _delivery.fetchAddresses());
       selectedAddress ??=
           addresses.where((a) => a.isDefault).firstOrNull ??
           addresses.firstOrNull;
       final zoneMatch = _zones
           .where((z) => z.id == selectedAddress?.zoneId)
           .firstOrNull;
-      if (zoneMatch != null) _zone = zoneMatch;
+      _zone = zoneMatch ?? unavailableZone;
     } catch (e) {
+      if (e is AccountChanged) return;
       addressesError = e.toString();
       debugPrint('loadAddresses failed: $e');
     } finally {
-      addressesLoading = false;
-      notifyListeners();
+      if (isCurrentAccount(epoch)) {
+        addressesLoading = false;
+        notifyListeners();
+      }
     }
   }
 
   Future<void> saveAddress(Address address) async {
-    final saved = await _delivery.upsertAddress(address);
+    final epoch = accountEpoch;
+    final saved = await accountRequest(() => _delivery.upsertAddress(address));
     await loadAddresses();
+    checkAccount(epoch);
     selectAddress(
       addresses.where((item) => item.id == saved.id).firstOrNull ?? saved,
     );
   }
 
   Future<void> deleteAddress(String id) async {
-    await _delivery.deleteAddress(id);
+    await accountRequest(() => _delivery.deleteAddress(id));
     if (selectedAddress?.id == id) selectedAddress = null;
     await loadAddresses();
   }
@@ -280,7 +494,7 @@ class SessionController extends ChangeNotifier {
   void selectAddress(Address address) {
     selectedAddress = address;
     final zoneMatch = _zones.where((z) => z.id == address.zoneId).firstOrNull;
-    if (zoneMatch != null) _zone = zoneMatch;
+    _zone = zoneMatch ?? unavailableZone;
     notifyListeners();
   }
 }

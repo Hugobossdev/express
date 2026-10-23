@@ -1,3 +1,4 @@
+import 'package:miadounou/features/cart/cart_actions.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -52,15 +53,21 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       quantity: _quantity,
       note: _note.text.trim().isEmpty ? null : _note.text.trim(),
     );
-    await context.read<CartController>().addItem(item);
+    if (!await performCartAction(
+      context,
+      () => context.read<CartController>().addItem(item),
+    )) {
+      return;
+    }
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('${product.name} ajouté au panier'),
         action: SnackBarAction(
-            label: 'Voir',
-            textColor: Colors.white,
-            onPressed: () => context.go(AppRoutes.cart)),
+          label: 'Voir',
+          textColor: Colors.white,
+          onPressed: () => context.go(AppRoutes.cart),
+        ),
       ),
     );
   }
@@ -75,8 +82,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
         backgroundColor: AppColors.background,
         appBar: AppBar(title: const Text('Chargement…')),
         body: const Padding(
-            padding: EdgeInsets.all(AppSpacing.m),
-            child: CatalogSkeleton(itemCount: 3)),
+          padding: EdgeInsets.all(AppSpacing.m),
+          child: CatalogSkeleton(itemCount: 3),
+        ),
       );
     }
     if (product == null) {
@@ -111,9 +119,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               _GlassIconButton(
                 icon: isFavorite ? Icons.favorite : Icons.favorite_border,
                 color: isFavorite ? AppColors.primary : AppColors.text,
-                onTap: () => context
-                    .read<CatalogController>()
-                    .toggleFavorite(product.id),
+                onTap: () => context.read<CatalogController>().toggleFavorite(
+                  product.id,
+                ),
               ),
               const SizedBox(width: AppSpacing.s),
             ],
@@ -121,13 +129,18 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               background: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Image.asset(product.imageAsset,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(
-                            color: AppColors.surfaceSoft,
-                            child: const Icon(Icons.restaurant_menu,
-                                size: 54, color: AppColors.primary),
-                          )),
+                  Image.asset(
+                    product.imageAsset,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(
+                      color: AppColors.surfaceSoft,
+                      child: const Icon(
+                        Icons.restaurant_menu,
+                        size: 54,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ),
                   Align(
                     alignment: Alignment.bottomCenter,
                     child: Container(
@@ -138,7 +151,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                           end: Alignment.bottomCenter,
                           colors: [
                             Colors.transparent,
-                            AppColors.ink.withValues(alpha: 0.55)
+                            AppColors.ink.withValues(alpha: 0.55),
                           ],
                         ),
                       ),
@@ -148,13 +161,17 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                     Center(
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 18, vertical: 10),
+                          horizontal: 18,
+                          vertical: 10,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColors.ink.withValues(alpha: 0.82),
                           borderRadius: BorderRadius.circular(AppRadius.pill),
                         ),
-                        child: Text('Momentanément épuisé',
-                            style: t.titleSmall?.copyWith(color: Colors.white)),
+                        child: Text(
+                          'Momentanément épuisé',
+                          style: t.titleSmall?.copyWith(color: Colors.white),
+                        ),
                       ),
                     ),
                 ],
@@ -164,29 +181,40 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.m, AppSpacing.m, AppSpacing.m, 150),
+                AppSpacing.m,
+                AppSpacing.m,
+                AppSpacing.m,
+                150,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
                       Expanded(
-                          child: Text(product.name,
-                              style: t.headlineSmall?.copyWith(fontSize: 24))),
+                        child: Text(
+                          product.name,
+                          style: t.headlineSmall?.copyWith(fontSize: 24),
+                        ),
+                      ),
                       if (product.badge != ProductBadge.none)
                         ProductBadgeChip(badge: product.badge),
                     ],
                   ),
                   const SizedBox(height: 6),
-                  Text(product.shortDescription,
-                      style: t.bodyMedium
-                          ?.copyWith(color: AppColors.secondaryText)),
+                  Text(
+                    product.shortDescription,
+                    style: t.bodyMedium?.copyWith(
+                      color: AppColors.secondaryText,
+                    ),
+                  ),
                   const SizedBox(height: AppSpacing.m),
                   Row(
                     children: [
                       _MetaPill(
-                          icon: Icons.schedule,
-                          label: '${product.prepMinutes} min'),
+                        icon: Icons.schedule,
+                        label: '${product.prepMinutes} min',
+                      ),
                       const SizedBox(width: AppSpacing.s),
                       _MetaPill(
                         icon: product.configurable
@@ -206,8 +234,10 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   const SizedBox(height: AppSpacing.l),
                   Text('Description', style: t.titleMedium),
                   const SizedBox(height: 6),
-                  Text(product.description,
-                      style: t.bodyMedium?.copyWith(height: 1.5)),
+                  Text(
+                    product.description,
+                    style: t.bodyMedium?.copyWith(height: 1.5),
+                  ),
                   if (product.configurable) ...[
                     const SizedBox(height: AppSpacing.l),
                     AppCard(
@@ -218,11 +248,14 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                             width: 42,
                             height: 42,
                             decoration: BoxDecoration(
-                                color: AppColors.primary,
-                                borderRadius:
-                                    BorderRadius.circular(AppRadius.sm)),
-                            child: const Icon(Icons.tune_rounded,
-                                color: Colors.white, size: 21),
+                              color: AppColors.primary,
+                              borderRadius: BorderRadius.circular(AppRadius.sm),
+                            ),
+                            child: const Icon(
+                              Icons.tune_rounded,
+                              color: Colors.white,
+                              size: 21,
+                            ),
                           ),
                           const SizedBox(width: AppSpacing.m - 2),
                           Expanded(
@@ -231,9 +264,11 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                               children: [
                                 Text('Personnalisable', style: t.titleSmall),
                                 Text(
-                                    'Choisis base, protéine, sauces et suppléments.',
-                                    style: t.bodySmall?.copyWith(
-                                        color: AppColors.secondaryText)),
+                                  'Choisis base, protéine, sauces et suppléments.',
+                                  style: t.bodySmall?.copyWith(
+                                    color: AppColors.secondaryText,
+                                  ),
+                                ),
                               ],
                             ),
                           ),
@@ -251,9 +286,11 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       children: product.variants.map((v) {
                         final selected = _variant?.id == v.id;
                         return ChoiceChip(
-                          label: Text(v.priceDelta == 0
-                              ? v.label
-                              : '${v.label} · ${Formatters.priceDelta(v.priceDelta)}'),
+                          label: Text(
+                            v.priceDelta == 0
+                                ? v.label
+                                : '${v.label} · ${Formatters.priceDelta(v.priceDelta)}',
+                          ),
                           selected: selected,
                           onSelected: v.available
                               ? (_) => setState(() => _variant = v)
@@ -275,17 +312,22 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                     spacing: 8,
                     runSpacing: 8,
                     children: _ingredientsFor(product)
-                        .map((i) => Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 12, vertical: 7),
-                              decoration: BoxDecoration(
-                                color: AppColors.white,
-                                borderRadius:
-                                    BorderRadius.circular(AppRadius.pill),
-                                border: Border.all(color: AppColors.border),
+                        .map(
+                          (i) => Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 7,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.white,
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.pill,
                               ),
-                              child: Text(i, style: t.labelMedium),
-                            ))
+                              border: Border.all(color: AppColors.border),
+                            ),
+                            child: Text(i, style: t.labelMedium),
+                          ),
+                        )
                         .toList(),
                   ),
                   const SizedBox(height: AppSpacing.l),
@@ -326,11 +368,16 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text('À partir de',
-                            style: t.labelSmall
-                                ?.copyWith(color: AppColors.secondaryText)),
-                        Text(Formatters.price(product.basePrice),
-                            style: t.titleLarge?.copyWith(fontSize: 20)),
+                        Text(
+                          'À partir de',
+                          style: t.labelSmall?.copyWith(
+                            color: AppColors.secondaryText,
+                          ),
+                        ),
+                        Text(
+                          Formatters.price(product.basePrice),
+                          style: t.titleLarge?.copyWith(fontSize: 20),
+                        ),
                       ],
                     ),
                   ),
@@ -339,8 +386,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                     flex: 2,
                     child: ElevatedButton.icon(
                       onPressed: product.available
-                          ? () =>
-                              context.push('${AppRoutes.builder}/${product.id}')
+                          ? () => context.push(
+                              '${AppRoutes.builder}/${product.id}',
+                            )
                           : null,
                       icon: const Icon(Icons.tune_rounded, size: 19),
                       label: const Text('Personnaliser'),
@@ -358,11 +406,14 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   const SizedBox(width: AppSpacing.m),
                   Expanded(
                     child: ElevatedButton(
-                      onPressed:
-                          product.available ? () => _addToCart(product) : null,
-                      child: Text(product.available
-                          ? 'Ajouter · ${Formatters.price(_unitPrice(product) * _quantity)}'
-                          : 'Indisponible'),
+                      onPressed: product.available
+                          ? () => _addToCart(product)
+                          : null,
+                      child: Text(
+                        product.available
+                            ? 'Ajouter · ${Formatters.price(_unitPrice(product) * _quantity)}'
+                            : 'Indisponible',
+                      ),
                     ),
                   ),
                 ],
@@ -375,7 +426,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     if (p.modifierGroups.isNotEmpty) {
       return p.modifierGroups
           .expand(
-              (g) => g.options.where((o) => o.available).map((o) => o.label))
+            (g) => g.options.where((o) => o.available).map((o) => o.label),
+          )
           .take(10)
           .toList();
     }
@@ -396,22 +448,26 @@ class _MetaPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-        decoration: BoxDecoration(
-          color: AppColors.surfaceSoft,
-          borderRadius: BorderRadius.circular(AppRadius.pill),
+    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+    decoration: BoxDecoration(
+      color: AppColors.surfaceSoft,
+      borderRadius: BorderRadius.circular(AppRadius.pill),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 14, color: AppColors.primaryDark),
+        const SizedBox(width: 5),
+        Text(
+          label,
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: AppColors.primaryDark,
+            fontWeight: FontWeight.w800,
+          ),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 14, color: AppColors.primaryDark),
-            const SizedBox(width: 5),
-            Text(label,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: AppColors.primaryDark, fontWeight: FontWeight.w800)),
-          ],
-        ),
-      );
+      ],
+    ),
+  );
 }
 
 class _GlassBackButton extends StatelessWidget {
@@ -419,11 +475,10 @@ class _GlassBackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _GlassIconButton(
-        icon: Icons.arrow_back_rounded,
-        color: AppColors.text,
-        onTap: () =>
-            context.canPop() ? context.pop() : context.go(AppRoutes.home),
-      );
+    icon: Icons.arrow_back_rounded,
+    color: AppColors.text,
+    onTap: () => context.canPop() ? context.pop() : context.go(AppRoutes.home),
+  );
 }
 
 class _GlassIconButton extends StatelessWidget {
@@ -434,18 +489,19 @@ class _GlassIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.all(6),
-        child: Material(
-          color: AppColors.white,
-          shape: const CircleBorder(),
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: onTap,
-            child: SizedBox(
-                width: 38,
-                height: 38,
-                child: Icon(icon, size: 20, color: color ?? AppColors.text)),
-          ),
+    padding: const EdgeInsets.all(6),
+    child: Material(
+      color: AppColors.white,
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox(
+          width: 38,
+          height: 38,
+          child: Icon(icon, size: 20, color: color ?? AppColors.text),
         ),
-      );
+      ),
+    ),
+  );
 }

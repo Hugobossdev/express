@@ -30,18 +30,23 @@ class FoodBuilderPage extends StatelessWidget {
         backgroundColor: AppColors.background,
         appBar: AppBar(title: const Text('Food Builder')),
         body: const Padding(
-            padding: EdgeInsets.all(AppSpacing.m),
-            child: CatalogSkeleton(itemCount: 3)),
+          padding: EdgeInsets.all(AppSpacing.m),
+          child: CatalogSkeleton(itemCount: 3),
+        ),
       );
     }
-    if (product == null || product.modifierGroups.isEmpty) {
+    if (product == null ||
+        !product.available ||
+        product.modifierGroups.isEmpty) {
       return Scaffold(
         backgroundColor: AppColors.background,
         appBar: AppBar(title: const Text('Food Builder')),
         body: AppStateMessage(
           icon: Icons.tune_rounded,
           title: 'Composition indisponible',
-          message: 'Ce plat ne propose pas de personnalisation.',
+          message: product != null && !product.available
+              ? 'Ce plat est momentanément indisponible.'
+              : 'Ce plat ne propose pas de personnalisation.',
           actionLabel: 'Voir le catalogue',
           onAction: () => context.go(AppRoutes.explore),
         ),
@@ -49,6 +54,7 @@ class FoodBuilderPage extends StatelessWidget {
     }
 
     return ChangeNotifierProvider(
+      key: ValueKey(product.id),
       create: (_) => FoodBuilderController(product),
       child: const _BuilderView(),
     );
@@ -59,16 +65,19 @@ class _BuilderView extends StatelessWidget {
   const _BuilderView();
 
   Future<void> _addToCart(BuildContext context, FoodBuilderController b) async {
-    final item = b.buildCartItem();
+    final cart = context.read<CartController>();
+    final pricing = context.read<PricingRepository>();
     try {
-      if (!AppEnvironment.useDemoData) {
-        await context.read<PricingRepository>().validateCustomization(item);
-      }
-      await context.read<CartController>().addItem(item);
+      final added = await b.submit(
+        cart,
+        pricing,
+        validateOnServer: !AppEnvironment.useDemoData,
+      );
+      if (!added) return;
     } catch (error) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Configuration refusée par le serveur : $error')),
+        SnackBar(content: Text('Ajout au panier impossible : $error')),
       );
       return;
     }
@@ -77,9 +86,10 @@ class _BuilderView extends StatelessWidget {
       SnackBar(
         content: Text('${b.product.name} personnalisé ajouté au panier'),
         action: SnackBarAction(
-            label: 'Panier',
-            textColor: Colors.white,
-            onPressed: () => context.go(AppRoutes.cart)),
+          label: 'Panier',
+          textColor: Colors.white,
+          onPressed: () => context.go(AppRoutes.cart),
+        ),
       ),
     );
     context.go(AppRoutes.cart);
@@ -92,109 +102,135 @@ class _BuilderView extends StatelessWidget {
     final steps = b.steps;
     final step = steps[b.stepIndex];
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: Text(b.product.name),
-        leading: IconButton(
-          icon: const Icon(Icons.close_rounded),
-          onPressed: () =>
-              context.canPop() ? context.pop() : context.go(AppRoutes.home),
+    return AbsorbPointer(
+      absorbing: b.submitting,
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: AppBar(
+          title: Text(b.product.name),
+          leading: IconButton(
+            icon: const Icon(Icons.close_rounded),
+            onPressed: () =>
+                context.canPop() ? context.pop() : context.go(AppRoutes.home),
+          ),
         ),
-      ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-                AppSpacing.m, 0, AppSpacing.m, AppSpacing.s),
-            child: StepProgressBar(
+        body: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.m,
+                0,
+                AppSpacing.m,
+                AppSpacing.s,
+              ),
+              child: StepProgressBar(
                 current: b.stepIndex,
                 total: b.totalSteps,
-                labels: b.stepLabels),
-          ),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.m, AppSpacing.s, AppSpacing.m, AppSpacing.xl),
-              children: [
-                if (step.groups.isEmpty)
-                  const _PreferencesStep()
-                else
-                  ...step.groups.map((g) => Padding(
+                labels: b.stepLabels,
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.m,
+                  AppSpacing.s,
+                  AppSpacing.m,
+                  AppSpacing.xl,
+                ),
+                children: [
+                  if (step.groups.isEmpty)
+                    const _PreferencesStep()
+                  else
+                    ...step.groups.map(
+                      (g) => Padding(
                         padding: const EdgeInsets.only(bottom: AppSpacing.l),
                         child: _GroupSection(group: g),
-                      )),
-                if (step.groups.isNotEmpty) ...[
-                  const _LiveRecap(),
-                  const SizedBox(height: AppSpacing.m),
-                  if (AppEnvironment.useDemoData)
-                    const Center(child: DemoDataBadge(compact: true)),
+                      ),
+                    ),
+                  if (step.groups.isNotEmpty) ...[
+                    const _LiveRecap(),
+                    const SizedBox(height: AppSpacing.m),
+                    if (AppEnvironment.useDemoData)
+                      const Center(child: DemoDataBadge(compact: true)),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-        ],
-      ),
-      bottomNavigationBar: StickyActionBar(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
+          ],
+        ),
+        bottomNavigationBar: StickyActionBar(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
                           AppEnvironment.useDemoData
                               ? 'Total simulé'
                               : 'Prix indicatif avant validation serveur',
-                          style: t.labelSmall
-                              ?.copyWith(color: AppColors.secondaryText)),
-                      AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 180),
-                        child: Text(Formatters.price(b.totalPrice),
-                            key: ValueKey<int>(b.totalPrice),
-                            style: t.titleLarge?.copyWith(fontSize: 21)),
-                      ),
-                    ],
-                  ),
-                ),
-                QuantityStepper(value: b.quantity, onChanged: b.setQuantity),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.s + 4),
-            Row(
-              children: [
-                if (b.stepIndex > 0) ...[
-                  Expanded(
-                    child: OutlinedButton(
-                        onPressed: b.back, child: const Text('Retour')),
-                  ),
-                  const SizedBox(width: AppSpacing.s + 4),
-                ],
-                Expanded(
-                  flex: 2,
-                  child: b.isLastStep
-                      ? ElevatedButton(
-                          onPressed: b.isComplete
-                              ? () => _addToCart(context, b)
-                              : null,
-                          child: Text(b.isComplete
-                              ? 'Ajouter au panier'
-                              : 'Choix obligatoires manquants'),
-                        )
-                      : ElevatedButton(
-                          onPressed: b.canContinue ? b.next : null,
-                          child: Text(b.canContinue
-                              ? 'Continuer'
-                              : 'Complète cette étape'),
+                          style: t.labelSmall?.copyWith(
+                            color: AppColors.secondaryText,
+                          ),
                         ),
-                ),
-              ],
-            ),
-          ],
+                        AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 180),
+                          child: Text(
+                            Formatters.price(b.totalPrice),
+                            key: ValueKey<int>(b.totalPrice),
+                            style: t.titleLarge?.copyWith(fontSize: 21),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  QuantityStepper(value: b.quantity, onChanged: b.setQuantity),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.s + 4),
+              Row(
+                children: [
+                  if (b.stepIndex > 0) ...[
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: b.back,
+                        child: const Text('Retour'),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.s + 4),
+                  ],
+                  Expanded(
+                    flex: 2,
+                    child: b.isLastStep
+                        ? ElevatedButton(
+                            onPressed: b.isComplete && !b.submitting
+                                ? () => _addToCart(context, b)
+                                : null,
+                            child: Text(
+                              b.submitting
+                                  ? 'Ajout en cours…'
+                                  : b.isComplete
+                                  ? 'Ajouter au panier'
+                                  : 'Choix obligatoires manquants',
+                            ),
+                          )
+                        : ElevatedButton(
+                            onPressed: b.canContinue ? b.next : null,
+                            child: Text(
+                              b.canContinue
+                                  ? 'Continuer'
+                                  : 'Complète cette étape',
+                            ),
+                          ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -229,17 +265,20 @@ class _GroupSection extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(ok ? Icons.check_circle : Icons.error_outline,
-                      size: 13,
-                      color: ok ? AppColors.success : AppColors.primary),
+                  Icon(
+                    ok ? Icons.check_circle : Icons.error_outline,
+                    size: 13,
+                    color: ok ? AppColors.success : AppColors.primary,
+                  ),
                   const SizedBox(width: 4),
                   Text(
                     group.max == group.min
                         ? '$count/${group.max}'
                         : '$count/${group.max} max',
                     style: t.labelSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: ok ? AppColors.success : AppColors.primary),
+                      fontWeight: FontWeight.w800,
+                      color: ok ? AppColors.success : AppColors.primary,
+                    ),
                   ),
                 ],
               ),
@@ -249,14 +288,18 @@ class _GroupSection extends StatelessWidget {
         if (group.subtitle != null)
           Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: Text(group.subtitle!,
-                style: t.bodySmall?.copyWith(color: AppColors.secondaryText)),
+            child: Text(
+              group.subtitle!,
+              style: t.bodySmall?.copyWith(color: AppColors.secondaryText),
+            ),
           ),
         const SizedBox(height: AppSpacing.s + 4),
-        ...group.options.map((o) => Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.s),
-              child: _OptionTile(group: group, option: o),
-            )),
+        ...group.options.map(
+          (o) => Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.s),
+            child: _OptionTile(group: group, option: o),
+          ),
+        ),
       ],
     );
   }
@@ -274,7 +317,8 @@ class _OptionTile extends StatelessWidget {
     final selected = b.isSelected(group.id, option.id);
     final blocked = b.isBlocked(group, option);
     final reason = b.blockedReason(group, option);
-    final maxed = !selected &&
+    final maxed =
+        !selected &&
         group.selection == ModifierSelection.multiple &&
         b.selectedIn(group.id).length >= group.max;
     final disabled = blocked || maxed;
@@ -301,10 +345,11 @@ class _OptionTile extends StatelessWidget {
               children: [
                 if (option.imageAsset != null) ...[
                   FoodImage(
-                      asset: option.imageAsset!,
-                      width: 48,
-                      height: 48,
-                      radius: AppRadius.sm),
+                    asset: option.imageAsset!,
+                    width: 48,
+                    height: 48,
+                    radius: AppRadius.sm,
+                  ),
                   const SizedBox(width: 12),
                 ],
                 Expanded(
@@ -312,57 +357,81 @@ class _OptionTile extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(option.label,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: t.titleSmall?.copyWith(fontSize: 14.5)),
+                      Text(
+                        option.label,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.titleSmall?.copyWith(fontSize: 14.5),
+                      ),
                       if (option.allergens.isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.only(top: 2),
                           child: Row(
                             children: [
-                              const Icon(Icons.warning_amber_rounded,
-                                  size: 12, color: AppColors.warning),
+                              const Icon(
+                                Icons.warning_amber_rounded,
+                                size: 12,
+                                color: AppColors.warning,
+                              ),
                               const SizedBox(width: 4),
                               Flexible(
-                                child: Text(option.allergens.join(', '),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: t.labelSmall
-                                        ?.copyWith(color: AppColors.warning)),
+                                child: Text(
+                                  option.allergens.join(', '),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: t.labelSmall?.copyWith(
+                                    color: AppColors.warning,
+                                  ),
+                                ),
                               ),
                             ],
+                          ),
+                        ),
+                      if (option.requiresOptionIds.isNotEmpty)
+                        Text(
+                          b.dependencyHint(option),
+                          style: t.labelSmall?.copyWith(
+                            color:
+                                selected &&
+                                    b.missingDependencies(option).isNotEmpty
+                                ? AppColors.danger
+                                : AppColors.secondaryText,
                           ),
                         ),
                       if (disabled && reason != null)
                         Padding(
                           padding: const EdgeInsets.only(top: 2),
                           child: Text(
-                              maxed ? 'Limite de choix atteinte' : reason,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: t.labelSmall
-                                  ?.copyWith(color: AppColors.danger)),
+                            maxed ? 'Limite de choix atteinte' : reason,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: t.labelSmall?.copyWith(
+                              color: AppColors.danger,
+                            ),
+                          ),
                         ),
                     ],
                   ),
                 ),
                 const SizedBox(width: 10),
-                Text(Formatters.priceDelta(option.priceDelta),
-                    style: t.labelMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: option.priceDelta == 0
-                            ? AppColors.secondaryText
-                            : AppColors.primaryDark)),
+                Text(
+                  Formatters.priceDelta(option.priceDelta),
+                  style: t.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: option.priceDelta == 0
+                        ? AppColors.secondaryText
+                        : AppColors.primaryDark,
+                  ),
+                ),
                 const SizedBox(width: 10),
                 Icon(
                   group.selection == ModifierSelection.single
                       ? (selected
-                          ? Icons.radio_button_checked
-                          : Icons.radio_button_unchecked)
+                            ? Icons.radio_button_checked
+                            : Icons.radio_button_unchecked)
                       : (selected
-                          ? Icons.check_box_rounded
-                          : Icons.check_box_outline_blank_rounded),
+                            ? Icons.check_box_rounded
+                            : Icons.check_box_outline_blank_rounded),
                   size: 22,
                   color: selected ? AppColors.primary : AppColors.border,
                 ),
@@ -391,24 +460,32 @@ class _LiveRecap extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.receipt_long_outlined,
-                  size: 18, color: AppColors.primaryDark),
+              const Icon(
+                Icons.receipt_long_outlined,
+                size: 18,
+                color: AppColors.primaryDark,
+              ),
               const SizedBox(width: 8),
               Text('Ta composition', style: t.titleSmall),
             ],
           ),
           const SizedBox(height: AppSpacing.s),
           SummaryRow(
-              label: b.product.name,
-              value: Formatters.price(b.product.basePrice)),
-          ...mods.map((m) => SummaryRow(
+            label: b.product.name,
+            value: Formatters.price(b.product.basePrice),
+          ),
+          ...mods.map(
+            (m) => SummaryRow(
               label: '  ${m.optionLabel}',
-              value: Formatters.priceDelta(m.priceDelta))),
+              value: Formatters.priceDelta(m.priceDelta),
+            ),
+          ),
           const Divider(height: 18),
           SummaryRow(
-              label: 'Prix unitaire',
-              value: Formatters.price(b.unitPrice),
-              emphasize: true),
+            label: 'Prix unitaire',
+            value: Formatters.price(b.unitPrice),
+            emphasize: true,
+          ),
         ],
       ),
     );
@@ -425,7 +502,8 @@ class _PreferencesStep extends StatefulWidget {
 
 class _PreferencesStepState extends State<_PreferencesStep> {
   late final TextEditingController _controller = TextEditingController(
-      text: context.read<FoodBuilderController>().instructions);
+    text: context.read<FoodBuilderController>().instructions,
+  );
 
   @override
   void dispose() {
@@ -441,44 +519,65 @@ class _PreferencesStepState extends State<_PreferencesStep> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Niveau de piment', style: t.titleMedium),
-        const SizedBox(height: AppSpacing.s),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: FoodBuilderController.spiceLevels.map((s) {
-            final selected = b.spiceLevel == s;
-            return ChoiceChip(
-              label: Text(s),
-              selected: selected,
-              onSelected: (_) => b.setSpiceLevel(s),
-              labelStyle: t.labelLarge
-                  ?.copyWith(color: selected ? Colors.white : AppColors.text),
-            );
-          }).toList(),
-        ),
-        const SizedBox(height: AppSpacing.l),
-        Text('Préférences', style: t.titleMedium),
-        const SizedBox(height: AppSpacing.s),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: FoodBuilderController.preferenceTags.map((p) {
-            final selected = b.preferences.contains(p);
-            return FilterChip(
-              label: Text(p),
-              selected: selected,
-              showCheckmark: false,
-              onSelected: (_) => b.togglePreference(p),
-              labelStyle: t.labelLarge
-                  ?.copyWith(color: selected ? Colors.white : AppColors.text),
-            );
-          }).toList(),
-        ),
-        const SizedBox(height: AppSpacing.l),
+        if (b.product.cakePolicy == null) ...[
+          Text('Niveau de piment', style: t.titleMedium),
+          const SizedBox(height: AppSpacing.s),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: FoodBuilderController.spiceLevels.map((s) {
+              final selected = b.spiceLevel == s;
+              return ChoiceChip(
+                label: Text(s),
+                selected: selected,
+                onSelected: (_) => b.setSpiceLevel(s),
+                labelStyle: t.labelLarge?.copyWith(
+                  color: selected ? Colors.white : AppColors.text,
+                ),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: AppSpacing.l),
+          Text('Préférences', style: t.titleMedium),
+          const SizedBox(height: AppSpacing.s),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: FoodBuilderController.preferenceTags.map((p) {
+              final selected = b.preferences.contains(p);
+              return FilterChip(
+                label: Text(p),
+                selected: selected,
+                showCheckmark: false,
+                onSelected: (_) => b.togglePreference(p),
+                labelStyle: t.labelLarge?.copyWith(
+                  color: selected ? Colors.white : AppColors.text,
+                ),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: AppSpacing.l),
+        ],
+        if (b.product.cakePolicy case final policy?) ...[
+          Text(
+            'À commander au moins ${policy.minimumLeadHours} h à l’avance, hors livraison. Choisis une date avant le paiement ; le délai sera vérifié.',
+            style: t.bodyMedium,
+          ),
+          const SizedBox(height: AppSpacing.m),
+          TextFormField(
+            initialValue: b.cakeMessage,
+            maxLength: policy.messageMaxLength,
+            onChanged: b.setCakeMessage,
+            decoration: const InputDecoration(
+              labelText: 'Message sur le gâteau',
+              helperText: 'Sélectionne aussi l’option message du catalogue.',
+            ),
+          ),
+          const SizedBox(height: AppSpacing.m),
+        ],
         TextField(
           controller: _controller,
-          maxLength: 160,
+          maxLength: b.product.cakePolicy?.notesMaxLength ?? 160,
           maxLines: 3,
           onChanged: b.setInstructions,
           decoration: const InputDecoration(

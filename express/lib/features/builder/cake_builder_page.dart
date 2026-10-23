@@ -1,3 +1,5 @@
+import 'package:miadounou/features/cart/cart_actions.dart';
+import 'package:miadounou/features/builder/real_cake_catalog_page.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -103,8 +105,10 @@ class _CakeBuilderPageState extends State<CakeBuilderPage> {
   }
 
   int _priceOf(List<CakeOption> list, String label) => list
-      .firstWhere((o) => o.label == label,
-          orElse: () => (label: label, price: 0))
+      .firstWhere(
+        (o) => o.label == label,
+        orElse: () => (label: label, price: 0),
+      )
       .price;
 
   int get _total {
@@ -175,8 +179,15 @@ class _CakeBuilderPageState extends State<CakeBuilderPage> {
       helpText: 'Heure de retrait / livraison',
     );
     if (!mounted) return;
-    setState(() => _wantedDate = DateTime(
-        date.year, date.month, date.day, time?.hour ?? 14, time?.minute ?? 0));
+    setState(
+      () => _wantedDate = DateTime(
+        date.year,
+        date.month,
+        date.day,
+        time?.hour ?? 14,
+        time?.minute ?? 0,
+      ),
+    );
   }
 
   Future<void> _submit() async {
@@ -186,11 +197,13 @@ class _CakeBuilderPageState extends State<CakeBuilderPage> {
         builder: (dialogContext) => AlertDialog(
           title: const Text('Gâteau personnalisé'),
           content: const Text(
-              'La configuration de gâteau doit encore être envoyée au contrat serveur avec ses options et son image de référence. Aucun panier réel n’a été modifié.'),
+            'La configuration de gâteau doit encore être envoyée au contrat serveur avec ses options et son image de référence. Aucun panier réel n’a été modifié.',
+          ),
           actions: [
             TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(),
-                child: const Text('Fermer')),
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Fermer'),
+            ),
           ],
         ),
       );
@@ -232,7 +245,12 @@ class _CakeBuilderPageState extends State<CakeBuilderPage> {
       note: _composition,
       allergens: const ['Gluten', 'Lait', 'Œuf'],
     );
-    await context.read<CartController>().addItem(item);
+    if (!await performCartAction(
+      context,
+      () => context.read<CartController>().addItem(item),
+    )) {
+      return;
+    }
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Gâteau personnalisé ajouté au panier')),
@@ -242,6 +260,7 @@ class _CakeBuilderPageState extends State<CakeBuilderPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (!AppEnvironment.useDemoData) return const RealCakeCatalogPage();
     final t = Theme.of(context).textTheme;
 
     return Scaffold(
@@ -256,16 +275,34 @@ class _CakeBuilderPageState extends State<CakeBuilderPage> {
       ),
       body: Column(
         children: [
+          if (!AppEnvironment.useDemoData)
+            const Padding(
+              padding: EdgeInsets.all(AppSpacing.m),
+              child: Text(
+                'Aperçu uniquement : ce configurateur ne transmet pas de commande ni de devis personnalisé. Les gâteaux du catalogue utilisent le parcours de commande standard.',
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(
-                AppSpacing.m, 0, AppSpacing.m, AppSpacing.s),
+              AppSpacing.m,
+              0,
+              AppSpacing.m,
+              AppSpacing.s,
+            ),
             child: StepProgressBar(
-                current: _step, total: _stepTitles.length, labels: _stepTitles),
+              current: _step,
+              total: _stepTitles.length,
+              labels: _stepTitles,
+            ),
           ),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.m, AppSpacing.s, AppSpacing.m, AppSpacing.xl),
+                AppSpacing.m,
+                AppSpacing.s,
+                AppSpacing.m,
+                AppSpacing.xl,
+              ),
               children: [
                 if (_step == 0) ...[
                   _OptionGroup(
@@ -333,18 +370,23 @@ class _CakeBuilderPageState extends State<CakeBuilderPage> {
                                 ),
                               ),
                               child: selected
-                                  ? const Icon(Icons.check_rounded,
-                                      color: Colors.white, size: 22)
+                                  ? const Icon(
+                                      Icons.check_rounded,
+                                      color: Colors.white,
+                                      size: 22,
+                                    )
                                   : null,
                             ),
                             const SizedBox(height: 5),
                             SizedBox(
                               width: 62,
-                              child: Text(c.label,
-                                  textAlign: TextAlign.center,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: t.labelSmall),
+                              child: Text(
+                                c.label,
+                                textAlign: TextAlign.center,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: t.labelSmall,
+                              ),
                             ),
                           ],
                         ),
@@ -383,9 +425,12 @@ class _CakeBuilderPageState extends State<CakeBuilderPage> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text('Ton gâteau sur mesure', style: t.titleMedium),
-                            Text('Préparé par notre pâtisserie',
-                                style: t.bodySmall
-                                    ?.copyWith(color: AppColors.secondaryText)),
+                            Text(
+                              'Préparé par notre pâtisserie',
+                              style: t.bodySmall?.copyWith(
+                                color: AppColors.secondaryText,
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -396,29 +441,36 @@ class _CakeBuilderPageState extends State<CakeBuilderPage> {
                     onTap: _pickDate,
                     child: Row(
                       children: [
-                        const Icon(Icons.event_outlined,
-                            color: AppColors.primary),
+                        const Icon(
+                          Icons.event_outlined,
+                          color: AppColors.primary,
+                        ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Date et heure souhaitées',
-                                  style: t.titleSmall),
+                              Text(
+                                'Date et heure souhaitées',
+                                style: t.titleSmall,
+                              ),
                               Text(
                                 _wantedDate == null
                                     ? 'Choisis une date (48 h minimum)'
                                     : Formatters.dateTime(_wantedDate!),
                                 style: t.bodySmall?.copyWith(
-                                    color: _wantedDate == null
-                                        ? AppColors.danger
-                                        : AppColors.secondaryText),
+                                  color: _wantedDate == null
+                                      ? AppColors.danger
+                                      : AppColors.secondaryText,
+                                ),
                               ),
                             ],
                           ),
                         ),
-                        const Icon(Icons.chevron_right_rounded,
-                            color: AppColors.secondaryText),
+                        const Icon(
+                          Icons.chevron_right_rounded,
+                          color: AppColors.secondaryText,
+                        ),
                       ],
                     ),
                   ),
@@ -429,8 +481,10 @@ class _CakeBuilderPageState extends State<CakeBuilderPage> {
                     decoration: const InputDecoration(
                       labelText: 'Lien d\'image de référence (optionnel)',
                       hintText: 'https://…',
-                      prefixIcon: Icon(Icons.image_outlined,
-                          color: AppColors.secondaryText),
+                      prefixIcon: Icon(
+                        Icons.image_outlined,
+                        color: AppColors.secondaryText,
+                      ),
                     ),
                   ),
                   const SizedBox(height: AppSpacing.m),
@@ -450,12 +504,16 @@ class _CakeBuilderPageState extends State<CakeBuilderPage> {
                     value: _quoteMode,
                     activeThumbColor: AppColors.primary,
                     contentPadding: EdgeInsets.zero,
-                    title: Text('Demander un devis personnalisé',
-                        style: t.titleSmall?.copyWith(fontSize: 14.5)),
+                    title: Text(
+                      'Demander un devis personnalisé',
+                      style: t.titleSmall?.copyWith(fontSize: 14.5),
+                    ),
                     subtitle: Text(
-                        'Pour les créations complexes ou les grands volumes.',
-                        style: t.bodySmall
-                            ?.copyWith(color: AppColors.secondaryText)),
+                      'Pour les créations complexes ou les grands volumes.',
+                      style: t.bodySmall?.copyWith(
+                        color: AppColors.secondaryText,
+                      ),
+                    ),
                     onChanged: (v) => setState(() => _quoteMode = v),
                   ),
                   const SizedBox(height: AppSpacing.m),
@@ -466,8 +524,10 @@ class _CakeBuilderPageState extends State<CakeBuilderPage> {
                       children: [
                         Text('Récapitulatif', style: t.titleSmall),
                         const SizedBox(height: 6),
-                        Text(_composition,
-                            style: t.bodySmall?.copyWith(height: 1.5)),
+                        Text(
+                          _composition,
+                          style: t.bodySmall?.copyWith(height: 1.5),
+                        ),
                       ],
                     ),
                   ),
@@ -476,22 +536,22 @@ class _CakeBuilderPageState extends State<CakeBuilderPage> {
                     const AppNotice(
                       icon: Icons.request_quote_outlined,
                       title: 'Mode devis',
-                      message:
-                          'Cette création nécessite une validation du pâtissier. Le prix affiché est une estimation indicative.',
+                      message: 'Cette création nécessite une validation du pâtissier. Le prix affiché est une estimation indicative.',
                     ),
                   ],
                   const SizedBox(height: AppSpacing.m),
                   const AppNotice(
                     tone: AppNoticeTone.warning,
                     icon: Icons.warning_amber_rounded,
-                    message:
-                        'Contient gluten, lait et œuf. Cuisine partagée : la présence de traces ne peut pas être exclue.',
+                    message: 'Contient gluten, lait et œuf. Cuisine partagée : la présence de traces ne peut pas être exclue.',
                   ),
                   if (AppEnvironment.useDemoData) ...[
                     const SizedBox(height: AppSpacing.m),
                     const Center(
-                        child: DemoDataBadge(
-                            label: 'Tarification de démonstration')),
+                      child: DemoDataBadge(
+                        label: 'Tarification de démonstration',
+                      ),
+                    ),
                   ],
                 ],
               ],
@@ -510,15 +570,20 @@ class _CakeBuilderPageState extends State<CakeBuilderPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(_needsQuote
-                          ? 'Estimation indicative'
-                          : AppEnvironment.useDemoData
-                              ? 'Total simulé'
-                              : 'Prix indicatif',
-                          style: t.labelSmall
-                              ?.copyWith(color: AppColors.secondaryText)),
-                      Text(Formatters.price(_total),
-                          style: t.titleLarge?.copyWith(fontSize: 21)),
+                      Text(
+                        _needsQuote
+                            ? 'Estimation indicative'
+                            : AppEnvironment.useDemoData
+                            ? 'Total simulé'
+                            : 'Prix indicatif',
+                        style: t.labelSmall?.copyWith(
+                          color: AppColors.secondaryText,
+                        ),
+                      ),
+                      Text(
+                        Formatters.price(_total),
+                        style: t.titleLarge?.copyWith(fontSize: 21),
+                      ),
                     ],
                   ),
                 ),
@@ -545,11 +610,13 @@ class _CakeBuilderPageState extends State<CakeBuilderPage> {
                         )
                       : ElevatedButton(
                           onPressed: _canSubmit ? _submit : null,
-                          child: Text(!_canSubmit
-                              ? 'Choisis une date valide'
-                              : _needsQuote
-                                  ? 'Demander un devis'
-                                  : 'Ajouter au panier'),
+                          child: Text(
+                            !_canSubmit
+                                ? 'Choisis une date valide'
+                                : _needsQuote
+                                ? 'Demander un devis'
+                                : 'Ajouter au panier',
+                          ),
                         ),
                 ),
               ],
@@ -595,8 +662,10 @@ class _OptionGroup extends StatelessWidget {
                 borderRadius: BorderRadius.circular(AppRadius.md),
                 onTap: () => onTap(o.label),
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 13,
+                  ),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(AppRadius.md),
                     border: Border.all(
@@ -607,26 +676,33 @@ class _OptionGroup extends StatelessWidget {
                   child: Row(
                     children: [
                       Expanded(
-                          child: Text(o.label,
-                              style: t.titleSmall?.copyWith(fontSize: 14.5))),
-                      Text(Formatters.priceDelta(o.price),
-                          style: t.labelMedium?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              color: o.price == 0
-                                  ? AppColors.secondaryText
-                                  : AppColors.primaryDark)),
+                        child: Text(
+                          o.label,
+                          style: t.titleSmall?.copyWith(fontSize: 14.5),
+                        ),
+                      ),
+                      Text(
+                        Formatters.priceDelta(o.price),
+                        style: t.labelMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: o.price == 0
+                              ? AppColors.secondaryText
+                              : AppColors.primaryDark,
+                        ),
+                      ),
                       const SizedBox(width: 10),
                       Icon(
                         multiple
                             ? (isSelected
-                                ? Icons.check_box_rounded
-                                : Icons.check_box_outline_blank_rounded)
+                                  ? Icons.check_box_rounded
+                                  : Icons.check_box_outline_blank_rounded)
                             : (isSelected
-                                ? Icons.radio_button_checked
-                                : Icons.radio_button_unchecked),
+                                  ? Icons.radio_button_checked
+                                  : Icons.radio_button_unchecked),
                         size: 22,
-                        color:
-                            isSelected ? AppColors.primary : AppColors.border,
+                        color: isSelected
+                            ? AppColors.primary
+                            : AppColors.border,
                       ),
                     ],
                   ),

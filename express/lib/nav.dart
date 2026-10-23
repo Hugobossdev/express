@@ -1,3 +1,6 @@
+import 'core/config/app_environment.dart';
+import 'features/builder/cake_quotes_page.dart';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -77,6 +80,7 @@ class AppRoutes {
   static const String settings = '/parametres';
 
   // P2
+  static const String cakeQuotes = '/cake-quotes';
   static const String cakeBuilder = '/cake-builder'; // EX-15
   static const String favorites = '/favoris'; // EX-16
   static const String coupons = '/coupons'; // EX-18
@@ -113,29 +117,35 @@ class AppRouter {
     initialLocation: AppRoutes.splash,
     routes: [
       GoRoute(
-          path: AppRoutes.splash,
-          name: 'splash',
-          builder: (c, s) => const SplashPage()),
+        path: AppRoutes.splash,
+        name: 'splash',
+        builder: (c, s) => const SplashPage(),
+      ),
       GoRoute(
-          path: AppRoutes.onboarding,
-          name: 'onboarding',
-          builder: (c, s) => const OnboardingPage()),
+        path: AppRoutes.onboarding,
+        name: 'onboarding',
+        builder: (c, s) => const OnboardingPage(),
+      ),
       GoRoute(
-          path: AppRoutes.language,
-          name: 'language',
-          builder: (c, s) => const LanguagePage()),
+        path: AppRoutes.language,
+        name: 'language',
+        builder: (c, s) => const LanguagePage(),
+      ),
       GoRoute(
-          path: AppRoutes.zone,
-          name: 'zone',
-          builder: (c, s) => const ZonePage()),
+        path: AppRoutes.zone,
+        name: 'zone',
+        builder: (c, s) => const ZonePage(),
+      ),
       GoRoute(
-          path: AppRoutes.login,
-          name: 'login',
-          builder: (c, s) => const PhoneLoginPage()),
+        path: AppRoutes.login,
+        name: 'login',
+        builder: (c, s) => const PhoneLoginPage(),
+      ),
       GoRoute(
-          path: AppRoutes.signup,
-          name: 'signup',
-          builder: (c, s) => const ProfileSetupPage()),
+        path: AppRoutes.signup,
+        name: 'signup',
+        builder: (c, s) => const ProfileSetupPage(),
+      ),
       GoRoute(
         path: AppRoutes.otp,
         name: 'otp',
@@ -147,18 +157,20 @@ class AppRouter {
         builder: (context, state, child) => AppShell(child: child),
         routes: [
           GoRoute(
-              path: AppRoutes.home,
-              name: 'home',
-              pageBuilder: (c, s) => _fadePage(const HomePage(), s)),
+            path: AppRoutes.home,
+            name: 'home',
+            pageBuilder: (c, s) => _fadePage(const HomePage(), s),
+          ),
           GoRoute(
             path: AppRoutes.explore,
             name: 'explore',
             pageBuilder: (c, s) => _fadePage(const CategoriesPage(), s),
           ),
           GoRoute(
-              path: AppRoutes.cart,
-              name: 'cart',
-              pageBuilder: (c, s) => _fadePage(const CartPage(), s)),
+            path: AppRoutes.cart,
+            name: 'cart',
+            pageBuilder: (c, s) => _fadePage(const CartPage(), s),
+          ),
           GoRoute(
             path: AppRoutes.orders,
             name: 'orders',
@@ -181,20 +193,25 @@ class AppRouter {
         ),
       ),
       GoRoute(
-          path: AppRoutes.search,
-          name: 'search',
-          builder: (c, s) => const SearchPage()),
+        path: AppRoutes.search,
+        name: 'search',
+        builder: (c, s) => const SearchPage(),
+      ),
       GoRoute(
         path: '${AppRoutes.product}/:id',
         name: 'product',
         pageBuilder: (c, s) => _fadePage(
-            ProductDetailPage(productId: s.pathParameters['id'] ?? ''), s),
+          ProductDetailPage(productId: s.pathParameters['id'] ?? ''),
+          s,
+        ),
       ),
       GoRoute(
         path: '${AppRoutes.builder}/:id',
         name: 'builder',
         pageBuilder: (c, s) => _fadePage(
-            FoodBuilderPage(productId: s.pathParameters['id'] ?? ''), s),
+          FoodBuilderPage(productId: s.pathParameters['id'] ?? ''),
+          s,
+        ),
       ),
 
       // Addresses & checkout
@@ -216,13 +233,15 @@ class AppRouter {
             ZoneUnavailablePage(zoneName: s.uri.queryParameters['zone']),
       ),
       GoRoute(
-          path: AppRoutes.checkout,
-          name: 'checkout',
-          builder: (c, s) => const CheckoutPage()),
+        path: AppRoutes.checkout,
+        name: 'checkout',
+        builder: (c, s) => const CheckoutPage(),
+      ),
       GoRoute(
-          path: AppRoutes.payment,
-          name: 'payment',
-          builder: (c, s) => const PaymentPage()),
+        path: AppRoutes.payment,
+        name: 'payment',
+        builder: (c, s) => const PaymentPage(),
+      ),
       GoRoute(
         path: '${AppRoutes.orderConfirmed}/:id',
         name: 'orderConfirmed',
@@ -265,45 +284,64 @@ class AppRouter {
         builder: (c, s) => const NotificationsPage(),
       ),
       GoRoute(
-          path: AppRoutes.privacy,
-          name: 'privacy',
-          builder: (c, s) => const PrivacyPage()),
+        path: AppRoutes.privacy,
+        name: 'privacy',
+        builder: (c, s) => const PrivacyPage(),
+      ),
       GoRoute(
-          path: AppRoutes.profile,
-          name: 'profile',
-          builder: (c, s) => const ProfilePage()),
+        path: AppRoutes.profile,
+        name: 'profile',
+        builder: (c, s) => const ProfilePage(),
+      ),
       GoRoute(
-          path: AppRoutes.settings,
-          name: 'settings',
-          builder: (c, s) => const SettingsPage()),
+        path: AppRoutes.settings,
+        name: 'settings',
+        builder: (c, s) => const SettingsPage(),
+      ),
       GoRoute(
-          path: AppRoutes.favorites,
-          name: 'favorites',
-          builder: (c, s) => const FavoritesPage()),
+        path: AppRoutes.favorites,
+        name: 'favorites',
+        builder: (c, s) => const FavoritesPage(),
+      ),
       GoRoute(
-          path: AppRoutes.coupons,
-          name: 'coupons',
-          builder: (c, s) => const CouponsPage()),
+        path: AppRoutes.coupons,
+        name: 'coupons',
+        builder: (c, s) => const CouponsPage(),
+      ),
       GoRoute(
-          path: AppRoutes.rewards,
-          name: 'rewards',
-          builder: (c, s) => const RewardsPage()),
+        path: AppRoutes.rewards,
+        name: 'rewards',
+        builder: (c, s) => const RewardsPage(),
+      ),
       GoRoute(
-          path: AppRoutes.referral,
-          name: 'referral',
-          builder: (c, s) => const ReferralPage()),
+        path: AppRoutes.referral,
+        name: 'referral',
+        builder: (c, s) => const ReferralPage(),
+      ),
       GoRoute(
-          path: AppRoutes.reorder,
-          name: 'reorder',
-          builder: (c, s) => const ReorderPage()),
+        path: AppRoutes.reorder,
+        name: 'reorder',
+        builder: (c, s) => const ReorderPage(),
+      ),
       GoRoute(
-          path: AppRoutes.reviews,
-          name: 'reviews',
-          builder: (c, s) => const ReviewsPage()),
+        path: AppRoutes.reviews,
+        name: 'reviews',
+        builder: (c, s) => const ReviewsPage(),
+      ),
       GoRoute(
         path: AppRoutes.dietPrefs,
         name: 'dietPrefs',
         builder: (c, s) => const DietPreferencesPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.cakeQuotes,
+        builder: (c, s) => AppEnvironment.useDemoData
+            ? const Scaffold(
+                body: Center(
+                  child: Text('Les devis nécessitent le mode connecté.'),
+                ),
+              )
+            : const CakeQuotesPage(),
       ),
       GoRoute(
         path: AppRoutes.cakeBuilder,
@@ -312,25 +350,30 @@ class AppRouter {
       ),
 
       GoRoute(
-          path: AppRoutes.groupOrder,
-          name: 'groupOrder',
-          builder: (c, s) => const GroupOrderPage()),
+        path: AppRoutes.groupOrder,
+        name: 'groupOrder',
+        builder: (c, s) => const GroupOrderPage(),
+      ),
       GoRoute(
-          path: AppRoutes.scheduled,
-          name: 'scheduled',
-          builder: (c, s) => const ScheduledMealsPage()),
+        path: AppRoutes.scheduled,
+        name: 'scheduled',
+        builder: (c, s) => const ScheduledMealsPage(),
+      ),
       GoRoute(
-          path: AppRoutes.aiAssistant,
-          name: 'aiAssistant',
-          builder: (c, s) => const AiAssistantPage()),
+        path: AppRoutes.aiAssistant,
+        name: 'aiAssistant',
+        builder: (c, s) => const AiAssistantPage(),
+      ),
       GoRoute(
-          path: AppRoutes.subscriptions,
-          name: 'subscriptions',
-          builder: (c, s) => const SubscriptionsPage()),
+        path: AppRoutes.subscriptions,
+        name: 'subscriptions',
+        builder: (c, s) => const SubscriptionsPage(),
+      ),
       GoRoute(
-          path: AppRoutes.voiceOrder,
-          name: 'voiceOrder',
-          builder: (c, s) => const VoiceOrderPage()),
+        path: AppRoutes.voiceOrder,
+        name: 'voiceOrder',
+        builder: (c, s) => const VoiceOrderPage(),
+      ),
       GoRoute(
         path: AppRoutes.paymentResult,
         name: 'paymentResult',
