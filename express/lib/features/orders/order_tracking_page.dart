@@ -1,3 +1,6 @@
+import '../../core/realtime/order_realtime.dart';
+import '../../core/repositories/http_api_client.dart';
+
 import 'package:miadounou/features/orders/delivery_map.dart';
 
 import 'dart:async';
@@ -39,6 +42,9 @@ class OrderTrackingPage extends StatefulWidget {
 class _OrderTrackingPageState extends State<OrderTrackingPage>
     with WidgetsBindingObserver {
   bool _paused = false;
+  bool _live = false;
+  bool _refreshAgain = false;
+  OrderRealtime? _realtime;
   Timer? _timer;
   bool _refreshingLiveData = false;
 
@@ -46,17 +52,22 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       final c = context.read<OrderController>();
-      if (c.state == LoadState.idle) unawaited(c.load());
+      if (c.state == LoadState.idle) await c.load();
+      if (!mounted) return;
+      _connectRealtime();
       if (!AppEnvironment.useDemoData) unawaited(_refreshLiveData());
     });
     // Demo mode advances locally; real mode refreshes server-owned status/GPS.
     _timer = Timer.periodic(const Duration(seconds: 10), (_) {
-      if (!mounted) return;
+      if (!mounted || _paused) return;
       final order = context.read<OrderController>().byId(widget.orderId);
-      if (order == null || order.isTerminated) return;
+      if (order?.isTerminated == true) {
+        _realtime?.pause(true);
+        return;
+      }
       if (AppEnvironment.useDemoData) {
         context.read<OrderController>().advance(widget.orderId);
       } else {
@@ -65,8 +76,38 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
     });
   }
 
+  void _connectRealtime() {
+    _realtime?.dispose();
+    _live = false;
+    final api = context.read<HttpApiClient?>();
+    if (!AppEnvironment.useDemoData && api != null) {
+      _realtime = OrderRealtime(
+        api,
+        widget.orderId,
+        onChanged: () => unawaited(_refreshLiveData()),
+        onConnection: (value) {
+          if (mounted && _live != value) setState(() => _live = value);
+        },
+      );
+      _realtime!.pause(_paused);
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant OrderTrackingPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.orderId != widget.orderId) {
+      _connectRealtime();
+      if (!AppEnvironment.useDemoData) unawaited(_refreshLiveData());
+    }
+  }
+
   Future<void> _refreshLiveData() async {
-    if (!mounted || _paused || _refreshingLiveData) return;
+    if (!mounted || _paused) return;
+    if (_refreshingLiveData) {
+      _refreshAgain = true;
+      return;
+    }
     _refreshingLiveData = true;
     try {
       final controller = context.read<OrderController>();
@@ -78,12 +119,28 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
       debugPrint('OrderTrackingPage live refresh failed: $error');
     } finally {
       _refreshingLiveData = false;
+      if (mounted && !_paused) {
+        if (context
+                .read<OrderController>()
+                .byId(widget.orderId)
+                ?.isTerminated ==
+            true) {
+          _realtime?.pause(true);
+        } else {
+          _realtime?.syncToken();
+        }
+        if (_refreshAgain) {
+          _refreshAgain = false;
+          unawaited(_refreshLiveData());
+        }
+      }
     }
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _paused = state != AppLifecycleState.resumed;
+    _realtime?.pause(_paused);
     if (!_paused && !AppEnvironment.useDemoData) unawaited(_refreshLiveData());
   }
 
@@ -91,6 +148,7 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
+    _realtime?.dispose();
     super.dispose();
   }
 
@@ -148,6 +206,17 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
           AppSpacing.l,
         ),
         children: [
+          if (!AppEnvironment.useDemoData)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(
+                order.isTerminated
+                    ? 'Commande terminée'
+                    : _live
+                    ? 'Suivi en direct connecté'
+                    : 'Actualisation automatique toutes les 10 secondes',
+              ),
+            ),
           LiveDeliveryMap(order: order, position: liveTracking),
           const SizedBox(height: AppSpacing.s),
           AppNotice(
@@ -174,13 +243,17 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
           if (step >= 2 && order.deliveryStatus != DeliveryStatus.cancelled)
             const CourierCard(),
           if (!AppEnvironment.useDemoData &&
-              liveTracking?.hasCourierPosition == true) ...[
+              liveTracking?.hasCourierPosition == true &&
+              AppEnvironment.isHttpUrl(
+                AppEnvironment.externalMapsSearchUrl,
+              )) ...[
             const SizedBox(height: AppSpacing.s),
             OutlinedButton.icon(
               onPressed: () => launchUrl(
-                Uri.parse(
-                  'https://www.google.com/maps/search/?api=1&query=${liveTracking!.courierLatitude},${liveTracking.courierLongitude}',
-                ),
+                AppEnvironment.externalMapPosition(
+                  liveTracking!.courierLatitude!,
+                  liveTracking.courierLongitude!,
+                )!,
                 mode: LaunchMode.externalApplication,
               ),
               icon: const Icon(Icons.map_outlined, size: 18),

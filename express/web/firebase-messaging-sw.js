@@ -1,30 +1,47 @@
-/* Firebase Messaging service worker for Miadounou Express Web. */
-importScripts(
-  'https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js',
-);
-importScripts(
-  'https://www.gstatic.com/firebasejs/10.13.2/firebase-messaging-compat.js',
-);
-
-firebase.initializeApp({
-  apiKey: 'AIzaSyAEDY-4r2E25aDZfDnrrngIqsiMlmq9CQc',
-  authDomain: 'miadounou-staging.firebaseapp.com',
-  projectId: 'miadounou-staging',
-  storageBucket: 'miadounou-staging.firebasestorage.app',
-  messagingSenderId: '174145196536',
-  appId: '1:174145196536:web:6224cb980789cbd286460d',
+/* Public configuration is generated from .env before running or building. */
+// Register before Firebase: own the click for automatic and data-only messages.
+self.addEventListener('notificationclick', (event) => {
+  const envelope = event.notification.data ?? {};
+  const data = envelope.FCM_MSG?.data ?? envelope;
+  event.notification.close();
+  event.stopImmediatePropagation();
+  // Never navigate to an arbitrary URL supplied in a push payload.
+  const destination = new URL('./', self.location.href);
+  const allowed = {};
+  for (const key of ['notificationId', 'event', 'action', 'orderId', 'entityId']) {
+    if (typeof data[key] === 'string') allowed[key] = data[key].slice(0, 200);
+  }
+  destination.hash = '/notifications?push=' + encodeURIComponent(JSON.stringify(allowed));
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const existing = windows.find((client) => {
+      const url = new URL(client.url);
+      return url.origin === destination.origin && url.pathname === destination.pathname;
+    });
+    if (existing) {
+      existing.postMessage({ type: 'miadounou-notification-click', data: allowed });
+      await existing.focus();
+    } else {
+      await self.clients.openWindow(destination.href);
+    }
+  })());
 });
 
-const messaging = firebase.messaging();
-
-messaging.onBackgroundMessage((payload) => {
-  const notification = payload.notification ?? {};
-  const title = notification.title ?? 'Miadounou Express';
-  const options = {
-    body: notification.body ?? '',
-    icon: '/icons/Icon-192.png',
-    data: payload.data ?? {},
-  };
-
-  self.registration.showNotification(title, options);
-});
+importScripts('./firebase-config.js');
+const configuration = self.MIADOUNOU_FIREBASE_CONFIG;
+if (configuration?.firebase) {
+  importScripts(...configuration.scripts);
+  firebase.initializeApp(configuration.firebase);
+  const messaging = firebase.messaging();
+  messaging.onBackgroundMessage((payload) => {
+    // FCM already displays notification payloads while the page is hidden.
+    if (payload.notification) return;
+    const data = payload.data ?? {};
+    return self.registration.showNotification(data.title ?? 'Miadounou Express', {
+      body: data.body ?? 'Une mise à jour est disponible.',
+      icon: new URL('./icons/Icon-192.png', self.location.href).href,
+      tag: data.notificationId,
+      data,
+    });
+  });
+}

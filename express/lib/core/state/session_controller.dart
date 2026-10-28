@@ -48,7 +48,9 @@ class SessionController extends ChangeNotifier {
     notifyListeners();
   }
 
-  bool notifPush = true;
+  bool notifPush = false;
+  bool pushBusy = false;
+  String? pushError;
   bool notifSms = false;
   bool notifEmail = true;
   bool shareUsageData = false;
@@ -144,9 +146,11 @@ class SessionController extends ChangeNotifier {
 
   Future<bool> verifyOtp(String code) async {
     authError = null;
+    bool credentialsIssued = false;
     try {
       final ok = await _auth.verifyOtp(pendingPhone ?? '', code);
       if (ok) {
+        credentialsIssued = true;
         user = await _auth.fetchCurrentUser();
         if (user == null) {
           throw StateError('Impossible de charger le profil. Reconnecte-toi.');
@@ -157,7 +161,10 @@ class SessionController extends ChangeNotifier {
         notifyListeners();
         await loadAddresses();
         try {
-          await _notificationTokens?.register(locale: languageCode);
+          notifPush =
+              await _notificationTokens?.register(locale: languageCode) ??
+              false;
+          notifyListeners();
         } catch (error) {
           debugPrint('FCM registration failed: $error');
         }
@@ -165,7 +172,17 @@ class SessionController extends ChangeNotifier {
       if (!ok) authError = 'Code incorrect ou expiré. Demande un nouveau code.';
       return ok;
     } catch (error) {
-      authError = error.toString();
+      if (credentialsIssued) {
+        try {
+          await _auth.logout();
+        } catch (_) {}
+        isAuthenticated = false;
+        user = null;
+        pendingPhone = null;
+      }
+      authError = credentialsIssued
+          ? 'La connexion n’a pas pu être finalisée. Demande un nouveau code.'
+          : error.toString();
       notifyListeners();
       return false;
     }
@@ -177,13 +194,19 @@ class SessionController extends ChangeNotifier {
     String? email,
   }) async {
     final current = user;
-    if (current == null) return;
+    if (current == null || !isAuthenticated) {
+      throw StateError('Connecte-toi avant de modifier ton profil.');
+    }
     final updated = current.copyWith(
       fullName: fullName,
       phone: phone,
       email: email,
     );
-    user = await _auth.saveProfile(updated);
+    final saved = await _auth.saveProfile(updated);
+    if (!isAuthenticated || user?.id != current.id) {
+      throw StateError('La session a changé. Reconnecte-toi.');
+    }
+    user = saved;
     notifyListeners();
   }
 
@@ -198,6 +221,7 @@ class SessionController extends ChangeNotifier {
     } catch (error) {
       debugPrint('Remote logout unavailable: $error');
     } finally {
+      notifPush = false;
       isAuthenticated = false;
       user = null;
       pendingPhone = null;
@@ -211,22 +235,71 @@ class SessionController extends ChangeNotifier {
     }
   }
 
+  void expireSession() {
+    isAuthenticated = false;
+    user = null;
+    notifPush = false;
+    pendingPhone = null;
+    addresses = [];
+    selectedAddress = null;
+    notificationPreferences = {};
+    preferencesReady = false;
+    authError = 'Ta session a expiré. Reconnecte-toi.';
+    notifyListeners();
+  }
+
   Future<bool> enablePushNotifications() async {
+    if (pushBusy) return false;
     final permissions = _notificationPermissions;
     final tokens = _notificationTokens;
-    if (permissions == null || tokens == null) return false;
-    final status = await permissions.requestPermission();
-    final enabled = status.name == 'authorized' || status.name == 'provisional';
-    if (enabled) {
-      await tokens.register(locale: languageCode);
-      setNotificationPrefs(push: true);
+    if (!isAuthenticated || permissions == null || tokens == null) {
+      pushError = 'Connecte-toi pour activer les notifications.';
+      notifyListeners();
+      return false;
     }
-    return enabled;
+    pushBusy = true;
+    pushError = null;
+    notifyListeners();
+    try {
+      final userId = user?.id;
+      final status = await permissions.requestPermission();
+      if (!isAuthenticated || user?.id != userId) return false;
+      if (status.name != 'authorized' && status.name != 'provisional') {
+        pushError = 'Autorise les notifications dans les réglages de ton appareil ou navigateur.';
+        return false;
+      }
+      final enabled = await tokens.register(
+        locale: languageCode,
+        explicitlyEnabled: true,
+      );
+      notifPush = enabled && isAuthenticated;
+      if (!notifPush)
+        pushError = 'Activation impossible. Vérifie ta connexion et réessaie.';
+      return notifPush;
+    } catch (_) {
+      pushError = 'Les notifications sont indisponibles sur cet appareil ou ne sont pas configurées.';
+      return false;
+    } finally {
+      pushBusy = false;
+      notifyListeners();
+    }
   }
 
   Future<void> disablePushNotifications() async {
-    await _notificationTokens?.unregister();
-    setNotificationPrefs(push: false);
+    if (pushBusy) return;
+    pushBusy = true;
+    pushError = null;
+    notifyListeners();
+    try {
+      await _notificationTokens?.unregister(disable: true);
+      notifPush = false;
+    } catch (_) {
+      notifPush = false;
+      pushError = 'Désactivation locale enregistrée. Reconnecte-toi pour confirmer la synchronisation.';
+    } finally {
+      pushBusy = false;
+      notifyListeners();
+    }
   }
 
   void setNotificationPrefs({bool? push, bool? sms, bool? email}) {

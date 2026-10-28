@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../core/config/app_environment.dart';
 import '../../core/state/session_controller.dart';
 import '../../nav.dart';
+import '../../core/validation/form_validators.dart';
 import '../../shared/widgets/app_state_views.dart';
 import '../../shared/widgets/brand_widgets.dart';
 import '../../theme.dart';
@@ -114,11 +115,8 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
                       labelText: 'Adresse email',
                       hintText: 'vous@exemple.com',
                     ),
-                    validator: (value) =>
-                        RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
-                            .hasMatch((value ?? '').trim())
-                        ? null
-                        : 'Indique une adresse email valide',
+                    maxLength: 254,
+                    validator: FormValidators.email,
                   )
                 else
                   Row(
@@ -169,12 +167,7 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
                             labelText: 'Numéro de téléphone',
                             hintText: '07 00 00 00 00',
                           ),
-                          validator: (v) {
-                            final value = (v ?? '').trim();
-                            if (value.isEmpty) return 'Numéro requis';
-                            if (value.length < 8) return 'Numéro trop court';
-                            return null;
-                          },
+                          validator: (v) => FormValidators.phone(v, _dialCode),
                         ),
                       ),
                     ],

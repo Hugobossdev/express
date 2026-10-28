@@ -1,3 +1,4 @@
+import 'package:miadounou/shared/widgets/app_back_button.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -608,7 +609,7 @@ class _FeatureScaffold extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: AppColors.background,
         appBar: AppBar(
-            title: Text(title), leading: Icon(icon, color: AppColors.primary)),
+            title: Text(title), leading: const AppBackButton(fallback: AppRoutes.account), actions: [Padding(padding: const EdgeInsets.only(right: 16), child: Icon(icon, color: AppColors.primary))]),
         body: SafeArea(child: child),
       );
 }

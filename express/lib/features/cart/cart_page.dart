@@ -342,6 +342,8 @@ class _CouponFieldState extends State<CouponField> {
             SizedBox(
               height: 54,
               child: OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 54)),
                 onPressed: cart.couponLoading
                     ? null
                     : () => context

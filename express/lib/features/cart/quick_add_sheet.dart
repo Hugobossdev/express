@@ -71,14 +71,16 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
     );
     await context.read<CartController>().addItem(item);
     if (!mounted) return;
+    final router = GoRouter.of(context);
+    final messenger = ScaffoldMessenger.of(context);
     Navigator.of(context).pop();
-    ScaffoldMessenger.of(context).showSnackBar(
+    messenger.showSnackBar(
       SnackBar(
         content: Text('${widget.product.name} ajouté au panier'),
         action: SnackBarAction(
             label: 'Voir',
             textColor: Colors.white,
-            onPressed: () => context.go(AppRoutes.cart)),
+            onPressed: () => router.go(AppRoutes.cart)),
       ),
     );
   }

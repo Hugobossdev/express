@@ -8,12 +8,14 @@ class Category {
   final String name;
   final String imageAsset;
   final String tagline;
+  final String slug;
 
   const Category({
     required this.id,
     required this.name,
     required this.imageAsset,
     required this.tagline,
+    this.slug = '',
   });
 
   Map<String, dynamic> toJson() => {
@@ -21,6 +23,7 @@ class Category {
         'name': name,
         'imageAsset': imageAsset,
         'tagline': tagline,
+        'slug': slug,
       };
 
   factory Category.fromJson(Map<String, dynamic> json) => Category(
@@ -28,6 +31,7 @@ class Category {
         name: json['name'] as String,
         imageAsset: json['imageAsset'] as String,
         tagline: json['tagline'] as String? ?? '',
+        slug: json['slug'] as String? ?? '',
       );
 }
 

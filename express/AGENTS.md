@@ -1,81 +1,262 @@
-# Current owner decision — 2026-10-14
-The owner explicitly requested a real Mapbox frontend/backend integration (replacing Google Maps).
-Express already uses the shared NestJS Core API by default. USE_DEMO_DATA=true is
-an explicit optional demo mode. The older demo-only/no-network constraints below
-are historical and superseded by the root AGENTS.md and the current request.
-Keep the existing Flutter navigation, repositories, Provider state and light theme.
-Maps configuration and verification are documented in ../docs/api/MAPBOX.md.
+# MIADOUNOU EXPRESS — RÈGLE MAÎTRESSE IA
 
-# AGENTS — Working effectively in this codebase
+> **Version 1.1 — 2026-10-17 | Portée : projet entier (frontend + backend + infrastructure).**
+> Ce document est la référence commune pour tout agent IA intervenant sur le projet (Codex, Dreamflow, assistants de code). Il décrit les décisions retenues et la méthode pour éviter les incohérences. Toute demande explicite plus récente du propriétaire du projet peut faire évoluer ces règles : documenter alors la modification.
 
-## 1) Project overview and purpose
-- MIADOUNOU EXPRESS is a front-end-only demo for a dark-kitchen and customizable meal delivery app.
-- Target: Mobile-first (Android/iOS) with a functional Dreamflow web preview. No real backend.
-- Data is deterministic and bundled locally (catalog, prices, zones, orders, support). Repositories are mocked and can be replaced later by real HTTP clients.
-- UX highlights: modern light theme, 5-tab shell, configurable products (Food Builder), cart/checkout demo, order tracking demo, support tickets demo.
+## 0. RÈGLE NON NÉGOCIABLE
 
-## 2) Architectural patterns and conventions
-- Feature-first structure under lib/features with pages grouped by domain (home, catalog, cart, checkout, orders, account, startup, support, etc.).
-- go_router for navigation with a ShellRoute for the 5-tab layout. Use AppRoutes constants and context.go/context.push/context.pop. Do not use Navigator.push/pop for app navigation (allowed only for local bottom sheets/dialogs where needed).
-- State management: Provider + ChangeNotifier controllers in lib/core/state. Controllers orchestrate async flows, hold UI state, and notify listeners.
-- Repository pattern: contracts in lib/core/repositories/repositories.dart, mock implementations in lib/core/repositories/mock_repositories.dart. Switches (MockFailureSwitches) simulate offline/errors.
-- Domain models in lib/core/models are immutable with toJson/fromJson/copyWith where relevant; prices use integer FCFA.
-- Design tokens + theming centralized in lib/theme.dart. Shared UI building blocks in lib/shared/widgets.
+**MIADOUNOU EXPRESS est UN SEUL écosystème FoodTech composé de TROIS applications métier utilisant UN backend central et une source de vérité commune.** Ne jamais reconstruire le projet comme trois plateformes indépendantes. Ne pas changer son nom, son périmètre ou son architecture sans demande explicite.
 
-## 3) Important directories
-- lib/theme.dart: Color tokens, spacing, radii, shadows, and ThemeData (always-light).
-- lib/nav.dart: AppRoutes (string constants) and AppRouter (GoRouter+ShellRoute). Add new routes here.
-- lib/core/models: Immutable domain models (catalog, cart, orders, user, addresses, tickets) with serialization helpers.
-- lib/core/repositories: Repository interfaces and demo mock implementations (deterministic, no I/O).
-- lib/core/data: Static demo data (DemoCatalog, AppImages registry of bundled assets).
-- lib/core/state: ChangeNotifier controllers for catalog, cart, session, orders, support.
-- lib/shared/widgets: Reusable UI components (brand, product cards, app state views, skeletons, etc.).
-- lib/features/*: Screens grouped by functional area. New pages should live under an appropriate feature folder.
-- assets/images: Bundled demo photos referenced through AppImages constants.
+**Identité officielle :**
+- **Miadounou Express** : application **clients**, anciennement appelée « FastFood » dans certains documents.
+- **Miadounou Dely** : application **livreurs**.
+- **Miadounou Admin** : application **administration / cuisine / logistique / finance**.
+- **Miadounou Core API** : backend mutualisé, source des règles métier.
+- **« El Corazon » est l'ancien nom du projet : ne pas le réintroduire** dans le branding, les nouveaux fichiers ni l'interface. Si des références historiques subsistent, les migrer proprement sans casser les liens ou contrats existants.
 
-## 4) Code style guidelines and naming
-- Imports: prefer absolute package imports (package:miadounou/...) rather than relative paths.
-- Navigation: must use go_router via context.go/context.push/context.pop and AppRoutes constants. Never call Navigator for page navigation. Navigator.pop is acceptable for closing sheets/dialogs you opened locally.
-- State: Keep business/UI state inside controllers (ChangeNotifier). Expose read-only getters to widgets and call notifyListeners() on change. Log errors with debugPrint().
-- Theming: Never hard-code colors in pages/components. Use tokens from theme.dart (AppColors, AppSpacing, AppRadius, AppShadows) and current TextTheme (titleLarge/bodyMedium/labelSmall...).
-- Icons: Use Material Icons with explicit color from the theme; ensure contrast against backgrounds.
-- Flutter version conventions: Use modern Data-suffixed theme classes (e.g., CardThemeData) and Color.withValues instead of withOpacity.
-- Widgets: Prefer small, focused public widget classes; avoid private builder functions returning widgets for complex UI.
-- Text and currency: UI text is primarily French; format prices with Formatters.price (XOF/FCFA).
+**Promesse produit :** permettre au client de composer un repas, vérifier sa faisabilité, le commander, le payer, suivre sa préparation et sa livraison ; permettre au livreur d'accomplir sa mission ; permettre à l'administration de piloter toutes les opérations.
 
-## 5) Common implementation patterns
-- Add a new screen
-  1) Create a StatelessWidget/StatefulWidget under an existing or new folder in lib/features/<domain>.
-  2) Add a route path in AppRoutes and register it in AppRouter (lib/nav.dart). Use pageBuilder with CustomTransitionPage where appropriate for smooth fades.
-  3) Navigate with context.go or context.push using AppRoutes and query/path params (see nav.dart examples).
+## 1. AVANT TOUTE INTERVENTION — NE PAS SE PERDRE
 
-- Use controllers and repos
-  - Inject repositories and controllers in main.dart via MultiProvider. New controllers should accept repository interfaces from lib/core/repositories/repositories.dart.
-  - Async flows: set a LoadState (idle/loading/ready/error), update error strings, and always notifyListeners() in finally.
-  - Simulate failures by toggling MockFailureSwitches.offline/catalogFails in mock layer when you need to exercise error UI.
+1. Identifier le **périmètre** demandé : `CLIENT`, `DELY`, `ADMIN`, `BACKEND`, `INFRA`, ou `TRANSVERSE`.
+2. Lire **ce document**, puis les documents disponibles dans `docs/`, notamment `docs/PROJECT_STATE.md`, les spécifications, les contrats API et le code existant concerné.
+3. Réutiliser les conventions et abstractions déjà en place ; **ne pas recréer** un service, modèle, widget ou endpoint existant sous un autre nom.
+4. Décrire brièvement le résultat visé, les dépendances, les fichiers concernés et les tests avant une modification importante.
+5. Réaliser **une tranche verticale vérifiable** à la fois. Ne pas tenter de générer simultanément les trois applications, le backend et toutes les fonctionnalités.
+6. Après chaque lot, mettre à jour `docs/PROJECT_STATE.md` : fait, testé, non fait, blocages, prochaine étape et éventuelles décisions.
+7. Si une information manque, consulter d'abord le projet. Ne pas inventer un état d'avancement, une API existante, une fonctionnalité terminée ou un test exécuté.
+8. En cas de conflit avec le code réel ou une demande récente, **signaler le conflit** et proposer le changement minimal compatible ; ne jamais écraser silencieusement les fonctionnalités en place.
 
-- Data and assets
-  - New demo data: extend DemoCatalog (lib/core/data/demo_catalog.dart). Register new images in AppImages (lib/core/data/app_images.dart) and place files under assets/images/.
-  - Always reference images via AppImages constants. FoodImage and errorBuilder patterns are already provided.
+### Hiérarchie des références projet
 
-- UI building blocks
-  - Prefer shared components: ProductListCard/ProductTile, CategoryBubble, SectionHeader, StickyActionBar, AppCard, AppStateMessage, SkeletonBox/CatalogSkeleton, DemoDataBadge, AppNotice, QuantityStepper.
-  - Price and time formatting via core/utils/formatters.dart.
+1. Demande explicite actuelle du propriétaire et décisions validées ensuite.
+2. Règles du présent `AGENTS.md` (si elles n'ont pas été remplacées explicitement).
+3. Contrats API et migrations effectivement adoptés par le projet.
+4. Spécifications fonctionnelles et ADR/documentation du projet.
+5. Code existant testé et comportement actuellement déployé.
+6. Propositions nouvelles de l'agent (non validées).
 
-- Cart and checkout
-  - For non-configurable products: QuickAddSheet.show(context, product) to add with variants/quantity/note.
-  - For configurable products: route to '${AppRoutes.builder}/<productId>'.
-  - CartController keeps items, coupon, quote, zone, slot, and payment label. Quote is recomputed via PricingRepository on each change.
+Les exigences supérieures de sécurité et les instructions de l'outil utilisé restent applicables.
 
-## 6) Project-specific rules and constraints
-- No backend connected by default. To integrate Firebase or Supabase later, use the Dreamflow Firebase/Supabase panel. Do not add CLI-based setup in this repo.
-- OTP login is demo-only. The valid OTP is hardcoded ("000000") in MockAuthRepository; never depend on it for real security.
-- Currency is FCFA (XOF) integers; all price math uses ints and formatting helpers.
-- Always-light UI: darkTheme == lightTheme; design must preserve contrast on light backgrounds.
-- Navigation contract: use AppRoutes constants + go_router only; do not invent new URL patterns without updating nav.dart.
-- Error/Offline simulation via MockFailureSwitches; do not call real network.
-- Quantity limits and builder rules exist in UI logic (e.g., QuantityStepper clamps to [1..20], ModifierGroup min/max rules). Respect them when extending flows.
-- Do not invent backend endpoints; repository contracts are the API boundary. Replace mock implementations with real ones later but keep the contracts stable.
+## 2. PÉRIMÈTRE IMMUABLE DES 3 APPLICATIONS
 
----
-If you keep to these patterns—routes in nav.dart, state in controllers, data in DemoCatalog/AppImages, theme tokens only, and go_router navigation—the app will remain consistent and easy to extend or swap to a real backend later without touching the feature UIs.
+### A. MIADOUNOU EXPRESS — CLIENTS
+
+Plateformes cibles : **Flutter/Dart Android et iOS**.
+
+Modules : onboarding, connexion/OTP, profil, adresses GPS + repère local, accueil, catégories, recherche, fiches produits, favoris, **Food Builder**, **Cake Builder**, panier, checkout, paiement, promotions, commandes, historique, suivi de préparation et livraison, assistance, évaluations, fidélité.
+
+**Food Builder** : bases, protéines, accompagnements, sauces, quantités, exclusions, suppléments, règles min/max, dépendances, incompatibilités, allergènes et prix. Le prix côté client n'est qu'indicatif ; **le backend valide et recalcule** la configuration, le stock et le prix.
+
+**Cake Builder** : taille, forme, parfum, décoration, message, image de référence, date, capacité de production et devis si nécessaire.
+
+Priorité MVP : catalogue → personnalisation → panier → paiement → commande → suivi. Fonctions IA, groupes, abonnements et rendus 3D appartiennent aux phases avancées sauf demande contraire.
+
+### B. MIADOUNOU DELY — LIVREURS
+
+Plateformes cibles : **Flutter/Dart Android et iOS**.
+
+Modules : inscription/contrôle de documents, véhicule, disponibilité, offres de missions, acceptation, navigation, arrivée cuisine, QR/retrait, trajet client, confirmation OTP/preuve, incidents, historique, gains, règlements, profil, support.
+
+**Règles impératives** :
+- Une mission ne peut être définitivement attribuée qu'à **un livreur actif** à la fois ; empêcher les doubles acceptations par transaction atomique.
+- Le livreur ne peut pas confirmer « livrée » sans retrait et procédure de remise valide.
+- Les gains sont liés aux missions réellement clôturées, avec écritures traçables ; ne pas confondre estimations, dus et payés.
+- L'accès à la localisation dépend du consentement, des permissions et d'une mission/activité autorisée ; ne pas collecter le GPS en permanence par défaut.
+
+### C. MIADOUNOU ADMIN — EXPLOITATION
+
+**Interface officielle : Flutter Web + Dart (Web responsive), dans `admin/`.**
+**Décision du propriétaire du 17 octobre 2026 :** Flutter Web remplace la cible Next.js. Dreamflow utilise ce même projet Flutter avec `APP_SCOPE=ADMIN`. `admin-web/` est supprimé ; ne pas le recréer ni introduire un BFF Next.js sans nouvelle demande explicite.
+**Backend : Miadounou Core API NestJS + TypeScript**, mutualisé avec Express et Dely. Authentification, permissions, prix, stocks, paiements et transitions métier restent validés côté serveur. Le choix Flutter Web ne signifie pas que toutes les fonctionnalités sont terminées ou prêtes pour la production.
+
+Modules : dashboard, commandes, **KDS (Kitchen Display System)**, catalogues, recettes, personnalisation, stocks, fournisseurs, cuisines, dispatch, flotte, géolocalisation autorisée, paiements, remboursements, finances, clients/CRM, fidélité, campagnes, service client, personnel, rôles, rapports, audit.
+
+Le KDS gère les étapes et postes de production ; une commande est « prête » seulement quand tous ses éléments requis sont prêts et contrôlés. L'Admin ne doit pas devenir une application de commande client déguisée.
+
+**Rôles possibles :** super admin, direction, chef, préparateur, stock, achats, dispatcher, finances, marketing, support, auditeur. Appliquer permissions granulaires côté backend et périmètre par cuisine si applicable.
+
+## 3. ARCHITECTURE TECHNIQUE DE RÉFÉRENCE
+
+- **Backend : NestJS + TypeScript**, monolithe modulaire en premier lieu (pas de microservices imposés prématurément).
+- **API : REST, versionnée `/api/v1/`, OpenAPI**, contrôleurs client/driver/admin distincts, services métier mutualisés.
+- **Temps réel : WebSockets authentifiés** pour statuts, KDS, affectations et tracking.
+- **Données : PostgreSQL + PostGIS**, migrations versionnées, contraintes d'intégrité, index utiles.
+- **Accès DB :** ORM retenu dans le projet (Prisma recommandé à la conception ; conserver l'ORM déjà choisi si fonctionnel), SQL ciblé pour PostGIS ou cas complexes.
+- **Redis :** cache / coordination éphémère ; **BullMQ** pour tâches différées. Redis n'est jamais la source de vérité des commandes ou paiements.
+- **Objets :** stockage S3 compatible pour images et justificatifs, avec droits et URL temporaires.
+- **Mobile push :** Firebase Cloud Messaging.
+- **Paiements :** adaptateurs pour fournisseurs réellement disponibles au pays de lancement ; confirmations serveur/webhooks authentifiés et idempotents.
+- **Infrastructure :** Docker, CI/CD GitHub Actions, logs structurés, monitoring, alertes et sauvegardes vérifiées.
+- **Devise de référence : XOF / FCFA**, montants en entiers (pas de flottants monétaires). Locale principale : français. La ville/pays de lancement et les tarifs restent **configurables**, pas codés en dur.
+
+### Structure logique conseillée
+
+```text
+miadounou-express/
+  AGENTS.md
+  apps/
+    miadounou-express/     # Flutter client
+    miadounou-dely/        # Flutter livreur
+    miadounou-admin/       # Flutter Web Admin officiel (dossier existant : admin/)
+  backend/
+    src/modules/
+      auth/ users/ iam/ customers/ catalog/ recipes/
+      customization/ pricing/ cart/ orders/ payments/
+      kitchens/ production/ inventory/ suppliers/
+      dispatch/ delivery/ tracking/ notifications/
+      promotions/ loyalty/ support/ finance/ analytics/ audit/
+  packages/
+    api-contracts/ design-tokens/ shared-types/
+  infrastructure/
+    docker/ ci/ monitoring/
+  docs/
+    PROJECT_STATE.md
+    architecture/ api/ product/ decisions/ testing/
+```
+
+**Ne pas forcer cette arborescence si un dépôt existe déjà** : adapter avec une migration ciblée, documentée et testée.
+
+**Dreamflow :** travailler dans **un projet distinct pour chaque app Flutter** ; appliquer cette règle commune aux trois projets, en précisant `APP_SCOPE`. Le backend n'est pas généré comme une simulation secrète dans les interfaces Dreamflow.
+
+## 4. SOURCE DE VÉRITÉ ET FLUX D'UNE COMMANDE
+
+La même commande doit rester cohérente dans Express, Admin et Dely.
+
+1. Client compose un panier. Le backend vérifie prix, contraintes, stock, zone, cuisine et délai.
+2. Le backend crée la commande et la tentative de paiement. Ne pas démarrer une production payante avant confirmation du moyen de paiement applicable ou politique explicite de paiement à la livraison.
+3. Le paiement est confirmé **côté serveur** par prestataire et contrôles anti-doublons.
+4. La cuisine reçoit la commande dans le KDS ; elle suit les postes et étapes de production.
+5. Le dispatch sélectionne un coursier éligible en fonction de la préparation, du trajet, de sa capacité et de sa disponibilité.
+6. Dely confirme le retrait du bon colis (QR ou procédure sécurisée), puis la remise au client (OTP/preuve).
+7. Express voit les états autorisés ; Admin supervise toutes les étapes ; les finances enregistrent paiements, remboursements, coûts et rémunérations.
+
+### Ne jamais fusionner ces 4 machines à états
+
+- **Commande :** existence, confirmation, annulation, complétion métier.
+- **Paiement :** en attente, confirmé, échoué, remboursé/partiellement remboursé.
+- **Production :** en file, en préparation, prête, remise au coursier.
+- **Livraison :** non attribuée, proposée, attribuée, retrait, en trajet, livrée, en échec.
+
+Les libellés exacts et transitions sont définis par les contrats API réellement adoptés ; **ne pas introduire des enums concurrents**. Tout changement de statut doit être autorisé, validé et enregistré.
+
+### Invariants métier
+
+- **Prix et disponibilité calculés par le serveur** ; ne jamais croire des montants envoyés par le frontend.
+- **Snapshot de chaque article commandé** : recette/options/quantités/prix commandés restent consultables après modification du catalogue.
+- **Stock et réservation cohérents** dans une transaction ou stratégie équivalente, sans survente ; annulations et pertes gérées distinctement.
+- **Paiements, remboursements, création commande et dispatch idempotents** ; utiliser clés d'idempotence et identifiants uniques.
+- **Événements fiables** : si émission après commit, préférer transaction outbox ou un mécanisme garantissant la reprise ; ne pas envoyer un statut fantôme.
+- **Audit obligatoire** des interventions sensibles : remboursement, changement de prix, annulation administrative, validation livreur, rôle, ajustement financier.
+- **Prix en XOF entiers**, calculs cohérents et explicites pour remises, frais, taxes éventuelles et totaux.
+- **Allergènes :** afficher les informations vérifiées et ne jamais garantir l'absence absolue de contamination croisée.
+- **GPS :** visible uniquement aux personnes autorisées, limité à la finalité opérationnelle et soumis à une politique de rétention.
+- **Chaque transaction financière suit un registre d'écritures** ; ne pas confondre chiffre d'affaires, encaissé, remboursé, gains coursier et marge.
+
+## 5. API, ÉVÉNEMENTS ET CONTRATS
+
+- Préfixes recommandés : `/api/v1/auth`, `/api/v1/public`, `/api/v1/client`, `/api/v1/driver`, `/api/v1/admin`, `/api/v1/webhooks`.
+- Un endpoint n'expose jamais les données privées d'un autre client/livreur sans droit explicite.
+- Valider et normaliser tous les DTO entrants ; réponses, codes HTTP, pagination, filtres et erreurs cohérents.
+- Générer/maintenir OpenAPI et types clients depuis une source contractuelle unique ; **ne pas écrire trois contrats contradictoires**.
+- Événements temps réel nommés et versionnés, par exemple `order.updated`, `kitchen.order.ready`, `delivery.assigned`, `delivery.location.updated`, `payment.confirmed` si ces noms correspondent au contrat adopté.
+- Prévoir authentification WebSocket, autorisation d'abonnement aux rooms, reconnexion, rattrapage d'état et limitation des mises à jour GPS.
+- Ne pas afficher des données simulées comme des événements ou paiements réels.
+
+## 6. DESIGN SYSTEM ET UX — COHÉRENCE DES 3 APPS
+
+**Style commun : clair, lumineux, propre, professionnel, premium**, jamais un thème sombre par défaut.
+
+- Orange corail : `#F45D3B`.
+- Fond client : `#FFF9F5` ; fond Admin : `#F7F8FA`.
+- Surface : `#FFFFFF` ; surface secondaire : `#FFF1E8`.
+- Texte principal : `#1D2430` ; secondaire : `#667085`.
+- Succès : `#16865D` ; avertissement : `#EAA238` ; erreur : `#D94A55`.
+- Typographie : Inter ou Manrope ; espacement, rayons, boutons, badges et iconographie mutualisés autant que possible.
+
+**Express** : identité culinaire riche et navigation client simple. **Dely** : actions terrain lisibles, gros contrôles et statuts évidents. **Admin** : dashboard SaaS dense mais lisible, tableaux, filtres, sidebar et KDS sur tablette.
+
+Toutes les interfaces doivent gérer les états de chargement, vide, erreur, permission refusée et réseau faible. Les boutons doivent produire une action réelle ou clairement indiquée comme démonstration. Accessibilité, contraste et formats responsive obligatoires.
+
+## 7. RÈGLES DE DÉVELOPPEMENT ET QUALITÉ
+
+1. **Ne jamais repartir de zéro** sans demande explicite ; travailler sur la base existante.
+2. Une fonction = responsabilité claire. Éviter les fichiers géants, la duplication et le code mort.
+3. Ne pas modifier arbitrairement des noms de produits, tables, routes, variables d'environnement ou dossiers déjà utilisés.
+4. Prioriser correction et compatibilité plutôt que multiplication de dépendances.
+5. Ne jamais ajouter de secrets, de tokens ou de données personnelles réelles dans le code ou les exemples.
+6. Utiliser des **mocks identifiés comme mocks** pour les écrans sans backend. Ne pas prétendre avoir intégré une API, un GPS, un paiement ou une IA réels si ce n'est pas le cas.
+7. Séparer environnement développement, staging et production. Variables sensibles via environnement/secret manager.
+8. Prévoir tests unitaires sur règles métier, intégration sur paiements/stock/dispatch et E2E sur parcours commande-livraison.
+9. Exécuter lint, typecheck et tests disponibles ; **indiquer explicitement** les vérifications non exécutées.
+10. Documenter migrations, scripts de retour arrière, contrats changés et conséquences sur les trois applications.
+11. Ne pas supprimer un module existant pour simplifier une tâche. Ne pas casser les fonctionnalités validées pour rendre un écran plus joli.
+12. Avant toute dépendance ou intégration extérieure, vérifier compatibilité, maintenance, licences et conditions d'utilisation.
+
+## 8. PRIORITÉS PRODUIT — POUR ÉVITER LA DISPERSION
+
+**P0 — Fondation** : monorepo / projets, auth, IAM, base de données, design system, conventions API, Docker, tests.
+
+**P1 — Commerce** : catalogue, fiches produits, configurateur Food Builder, panier, adresses, prix, paiement et commandes.
+
+**P2 — Exécution** : recettes, réservations de stock, KDS, dispatch, missions Dely, suivi, remise et incidents.
+
+**P3 — Pilotage** : finance, remboursements, stocks avancés, support, CRM, promotions, reporting.
+
+**P4 — Innovation** : Cake Builder avancé, commandes de groupe, abonnements, assistant IA, prévisions, multi-marques et multi-cuisines.
+
+Une tâche demandée explicitement par le propriétaire peut avancer une priorité, mais ne doit pas casser les invariants P0–P2.
+
+## 9. DEFINITION OF DONE — AUCUNE FONCTIONNALITÉ « TERMINÉE » SANS PREUVES
+
+Une fonctionnalité n'est déclarée terminée que si :
+
+- Son périmètre et son parcours utilisateur sont clairs.
+- Elle respecte la nomenclature, les rôles et les contrats API.
+- Les validations, erreurs, états vides et permissions pertinentes sont traités.
+- Les tests adaptés existent et leur résultat est rapporté.
+- Les effets sur les autres apps et les modules métier ont été vérifiés.
+- Les données réelles et fictives ne sont pas confondues.
+- La documentation et `docs/PROJECT_STATE.md` sont mises à jour.
+
+Ne jamais écrire « prêt pour la production » sans vérifications de sécurité, infrastructure, paiement, traitement des données et tests de bout en bout effectifs.
+
+## 10. PROTOCOLE DE RÉPONSE DE L'IA
+
+Pour chaque demande de développement, répondre de façon structurée :
+
+**Périmètre :** l'application/module concerné et ses dépendances.
+
+**Plan court :** étapes concrètes sans réécrire le projet entier.
+
+**Implémentation :** fichiers changés, points techniques importants, compatibilité maintenue.
+
+**Vérification :** commandes/tests exécutés et résultats réels.
+
+**État :** ce qui est terminé, ce qui reste, risques ou blocages.
+
+Si une fonctionnalité en dépend d'une autre non implémentée, créer une interface typée et un mock explicite plutôt que d'inventer le comportement serveur.
+
+## 11. INSTRUCTION DE FIN DE SESSION — MÉMOIRE DE PROJET
+
+Avant de terminer une tâche, actualiser `docs/PROJECT_STATE.md` avec :
+
+```text
+Date :
+Périmètre :
+Objectif du lot :
+Fonctionnalités réellement terminées :
+Fichiers modifiés :
+API / tables / événements modifiés :
+Tests effectués et résultats :
+Tests non effectués :
+Décisions prises :
+Incohérences / risques connus :
+Prochaine tâche recommandée :
+```
+
+Ne jamais remplir ce journal avec des travaux supposés ou non vérifiés. Si l'outil n'a pas accès aux fichiers, produire le bloc à copier sans prétendre l'avoir enregistré.
+
+## 12. RAPPEL FINAL À L'AGENT
+
+> **Tu développes MIADOUNOU EXPRESS, une plateforme unique : clients + livreurs + administration, un backend central. Respecte l'existant, les noms, les frontières métier et les contrats. Avance module par module, vérifie chaque modification, garde le thème clair et professionnel, synchronise les trois applications par des API fiables et actualise l'état du projet à chaque étape. Ne simule jamais une fonctionnalité réelle en la faisant passer pour intégrée.**

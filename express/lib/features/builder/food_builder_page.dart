@@ -60,11 +60,13 @@ class _BuilderView extends StatelessWidget {
 
   Future<void> _addToCart(BuildContext context, FoodBuilderController b) async {
     final item = b.buildCartItem();
+    final cart = context.read<CartController>();
+    final router = GoRouter.of(context);
     try {
       if (!AppEnvironment.useDemoData) {
         await context.read<PricingRepository>().validateCustomization(item);
       }
-      await context.read<CartController>().addItem(item);
+      await cart.addItem(item);
     } catch (error) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -79,7 +81,7 @@ class _BuilderView extends StatelessWidget {
         action: SnackBarAction(
             label: 'Panier',
             textColor: Colors.white,
-            onPressed: () => context.go(AppRoutes.cart)),
+            onPressed: () => router.go(AppRoutes.cart)),
       ),
     );
     context.go(AppRoutes.cart);

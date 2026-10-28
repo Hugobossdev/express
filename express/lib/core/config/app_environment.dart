@@ -4,10 +4,35 @@ class AppEnvironment {
     'OTP_SMS_ENABLED',
     defaultValue: true,
   );
-  static const apiBaseUrl = String.fromEnvironment(
-    'API_BASE_URL',
-    defaultValue: 'http://localhost:3000/api/v1',
+  static const apiBaseUrl = String.fromEnvironment('API_BASE_URL');
+  static const externalMapsSearchUrl = String.fromEnvironment(
+    'EXTERNAL_MAPS_SEARCH_URL',
   );
+
+  static bool isHttpUrl(String value) {
+    final uri = Uri.tryParse(value);
+    return uri != null &&
+        (uri.scheme == 'http' || uri.scheme == 'https') &&
+        uri.host.isNotEmpty &&
+        uri.userInfo.isEmpty;
+  }
+
+  static bool get apiConfigured =>
+      isHttpUrl(apiBaseUrl) &&
+      !Uri.parse(apiBaseUrl).hasQuery &&
+      !Uri.parse(apiBaseUrl).hasFragment;
+
+  static Uri? externalMapPosition(double latitude, double longitude) {
+    if (!isHttpUrl(externalMapsSearchUrl)) return null;
+    final base = Uri.parse(externalMapsSearchUrl);
+    return base.replace(
+      queryParameters: {
+        ...base.queryParameters,
+        'api': '1',
+        'query': '$latitude,$longitude',
+      },
+    );
+  }
 
   /// Demo mode is opt-in. The real API remains the default runtime path.
   static const useDemoData = bool.fromEnvironment(
@@ -15,12 +40,8 @@ class AppEnvironment {
     defaultValue: false,
   );
 
-  /// Public Web Push key for the Firebase staging project. It is safe to
-  /// expose in the browser; production must provide its own build define.
-  static const fcmWebVapidKey = String.fromEnvironment(
-    'FCM_WEB_VAPID_KEY',
-    defaultValue: 'BLTEq2g8u8Leku2M1QJSQlDhoTeL36YnmQfggsKFVRj-sMsvXDPH-c1QRxpxTSGhGFShvyPxdlrIIhvelv9RBOw',
-  );
+  /// Public Web Push key provided by the environment at build time.
+  static const fcmWebVapidKey = String.fromEnvironment('FCM_WEB_VAPID_KEY');
 
   const AppEnvironment._();
 }

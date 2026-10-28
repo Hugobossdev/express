@@ -28,7 +28,7 @@ import 'features/startup/language_page.dart';
 import 'features/startup/onboarding_page.dart';
 import 'features/startup/splash_page.dart';
 import 'features/startup/zone_page.dart';
-import 'features/upcoming/coming_soon_page.dart';
+import 'shared/widgets/app_back_button.dart';
 import 'features/upcoming/feature_pages.dart';
 
 /// Route path constants. Use these instead of hard-coding route strings.
@@ -94,10 +94,6 @@ class AppRoutes {
   static const String voiceOrder = '/commande-vocale'; // EX-44
 }
 
-final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>();
-final GlobalKey<NavigatorState> _shellNavigatorKey =
-    GlobalKey<NavigatorState>();
-
 CustomTransitionPage<void> _fadePage(Widget child, GoRouterState state) =>
     CustomTransitionPage<void>(
       key: state.pageKey,
@@ -108,9 +104,15 @@ CustomTransitionPage<void> _fadePage(Widget child, GoRouterState state) =>
     );
 
 class AppRouter {
-  static final GoRouter router = GoRouter(
-    navigatorKey: _rootNavigatorKey,
-    initialLocation: AppRoutes.splash,
+  static final GoRouter router = createRouter();
+
+  static GoRouter createRouter({String initialLocation = AppRoutes.splash}) {
+    // Every detail route is addressable by its path and query parameters.
+    // Reflect push/pop in the URL so browser reload and history stay coherent.
+    GoRouter.optionURLReflectsImperativeAPIs = true;
+    return GoRouter(
+    navigatorKey: GlobalKey<NavigatorState>(),
+    initialLocation: initialLocation,
     routes: [
       GoRoute(
           path: AppRoutes.splash,
@@ -123,7 +125,7 @@ class AppRouter {
       GoRoute(
           path: AppRoutes.language,
           name: 'language',
-          builder: (c, s) => const LanguagePage()),
+          builder: (c, s) => LanguagePage(fromSettings: s.uri.queryParameters['mode'] == 'preferences')),
       GoRoute(
           path: AppRoutes.zone,
           name: 'zone',
@@ -143,7 +145,7 @@ class AppRouter {
       ),
 
       ShellRoute(
-        navigatorKey: _shellNavigatorKey,
+        navigatorKey: GlobalKey<NavigatorState>(),
         builder: (context, state, child) => AppShell(child: child),
         routes: [
           GoRoute(
@@ -340,12 +342,19 @@ class AppRouter {
         ),
       ),
     ],
-    errorBuilder: (context, state) => ComingSoonPage(
-      title: 'Page introuvable',
-      code: '404',
-      phase: '',
-      description: 'La page demandée n\'existe pas : ${state.uri}',
-      icon: Icons.help_outline,
+    errorBuilder: (context, state) => Scaffold(
+      appBar: AppBar(
+        leading: const AppBackButton(fallback: AppRoutes.home),
+        title: const Text('Page introuvable'),
+      ),
+      body: Center(
+        child: ElevatedButton.icon(
+          onPressed: () => context.go(AppRoutes.home),
+          icon: const Icon(Icons.home_outlined),
+          label: const Text('Retour à l’accueil'),
+        ),
+      ),
     ),
   );
+  }
 }

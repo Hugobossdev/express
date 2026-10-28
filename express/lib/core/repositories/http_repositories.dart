@@ -162,6 +162,7 @@ class HttpCatalogRepository implements CatalogRepository {
       name: name,
       imageAsset: _imageForCategory(json['slug'] as String?, name),
       tagline: 'Préparé avec soin',
+      slug: _string(json['slug']),
     );
   }
 
@@ -305,6 +306,7 @@ class HttpCatalogRepository implements CatalogRepository {
 
 class HttpAuthRepository implements AuthRepository {
   HttpAuthRepository(this._api);
+  int _authenticationAttempt = 0;
   String? _deletionKey;
 
   @override
@@ -412,6 +414,9 @@ class HttpAuthRepository implements AuthRepository {
 
   @override
   Future<void> requestOtp(String destination, {String channel = 'sms'}) async {
+    final attempt = ++_authenticationAttempt;
+    _challengeId = null;
+    _destination = null;
     if (!['sms', 'email'].contains(channel)) {
       throw const ApiException('Choisis SMS ou email.');
     }
@@ -424,7 +429,8 @@ class HttpAuthRepository implements AuthRepository {
           ? {'channel': 'email', 'email': normalized}
           : {'phone': normalized},
     );
-    if (payload is! Map<String, dynamic> || payload['challengeId'] is! String) {
+    if (payload is! Map<String, dynamic> || payload['challengeId'] is! String ||
+        (payload['challengeId'] as String).trim().isEmpty) {
       throw const ApiException('Le serveur n’a pas fourni de challenge OTP.');
     }
     if (payload.containsKey('devOtp')) {
@@ -432,12 +438,16 @@ class HttpAuthRepository implements AuthRepository {
         'L’API est en mode OTP de développement : aucun message n’a été envoyé. Configure Brevo et désactive AUTH_DEV_OTP côté serveur.',
       );
     }
+    if (attempt != _authenticationAttempt) {
+      throw const ApiException('Cette demande de code a été remplacée.');
+    }
     _challengeId = payload['challengeId'] as String;
     _destination = destination;
   }
 
   @override
   Future<bool> verifyOtp(String phone, String code) async {
+    final attempt = _authenticationAttempt;
     final challengeId = _challengeId;
     if (challengeId == null || phone != _destination) {
       throw const ApiException('Demande un nouveau code OTP.');
@@ -449,6 +459,9 @@ class HttpAuthRepository implements AuthRepository {
       );
       if (payload is! Map<String, dynamic>) {
         throw const ApiException('Réponse OTP invalide.');
+      }
+      if (attempt != _authenticationAttempt) {
+        throw const ApiException('Cette connexion a été annulée.');
       }
       _api.setTokens(payload);
       _challengeId = null;
@@ -491,7 +504,9 @@ class HttpAuthRepository implements AuthRepository {
       '/me',
       body: {'displayName': user.fullName},
     );
-    if (payload is! Map<String, dynamic>) {
+    if (payload is! Map<String, dynamic> || payload['id'] != user.id ||
+        payload['displayName'] is! String ||
+        (payload['displayName'] as String).trim().isEmpty) {
       throw const ApiException('Profil invalide dans la réponse serveur.');
     }
     return _userFromJson(payload, fallback: user);
@@ -499,10 +514,13 @@ class HttpAuthRepository implements AuthRepository {
 
   @override
   Future<void> logout() async {
+    final attempt = ++_authenticationAttempt;
+    _challengeId = null;
+    _destination = null;
     try {
       await _api.post('/auth/logout', authenticated: true);
     } finally {
-      _api.clearTokens();
+      if (attempt == _authenticationAttempt) _api.clearTokens();
     }
   }
 

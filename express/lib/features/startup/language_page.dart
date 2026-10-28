@@ -1,3 +1,4 @@
+import 'package:miadounou/shared/widgets/app_back_button.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -10,7 +11,8 @@ import '../../theme.dart';
 
 /// EX-03 Langue
 class LanguagePage extends StatefulWidget {
-  const LanguagePage({super.key});
+  const LanguagePage({super.key, this.fromSettings = false});
+  final bool fromSettings;
 
   @override
   State<LanguagePage> createState() => _LanguagePageState();
@@ -29,7 +31,7 @@ class _LanguagePageState extends State<LanguagePage> {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Langue')),
+      appBar: AppBar(leading: widget.fromSettings ? const AppBackButton(fallback: AppRoutes.account) : null, title: const Text('Langue')),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.l),
@@ -87,9 +89,13 @@ class _LanguagePageState extends State<LanguagePage> {
               ElevatedButton(
                 onPressed: () {
                   context.read<SessionController>().setLanguage(_code);
-                  context.go(AppRoutes.zone);
+                  if (widget.fromSettings) {
+                    context.canPop() ? context.pop() : context.go(AppRoutes.account);
+                  } else {
+                    context.go(AppRoutes.zone);
+                  }
                 },
-                child: const Text('Continuer'),
+                child: Text(widget.fromSettings ? 'Enregistrer' : 'Continuer'),
               ),
             ],
           ),

@@ -127,7 +127,7 @@ class _MapboxMapViewState extends State<MapboxMapView> {
           bottom: 4,
           child: InkWell(
               onTap: () =>
-                  launchUrl(Uri.parse('https://www.mapbox.com/about/maps/')),
+                  launchUrl(Uri.parse(MapsConfig.attributionUrl)),
               child: SvgPicture.asset('assets/maps/mapbox-logo.svg',
                   width: 88, height: 24, semanticsLabel: 'Mapbox'))),
       Positioned(
@@ -136,9 +136,9 @@ class _MapboxMapViewState extends State<MapboxMapView> {
           child: Container(
               color: Colors.white.withValues(alpha: 0.92),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                _link('© Mapbox', 'https://www.mapbox.com/about/maps/'),
+                _link('© Mapbox', MapsConfig.attributionUrl),
                 _link('© OpenStreetMap',
-                    'https://www.openstreetmap.org/copyright'),
+                    MapsConfig.openStreetMapAttributionUrl),
               ]))),
       if (_tileError)
         Positioned(

@@ -50,6 +50,9 @@ class EngagementController extends ChangeNotifier {
     final index = notifications.indexWhere((item) => item.id == id);
     if (index == -1) return;
     final item = notifications[index];
+    if (item.readAt == null && unreadNotificationCount > 0) {
+      unreadNotificationCount--;
+    }
     notifications[index] = AppNotification(
       id: item.id,
       type: item.type,
@@ -66,7 +69,15 @@ class EngagementController extends ChangeNotifier {
     await _repo.markAllNotificationsRead();
     notifications = [
       for (final item in notifications)
-        AppNotification(id: item.id, type: item.type, title: item.title, body: item.body, createdAt: item.createdAt, readAt: item.readAt ?? DateTime.now(), data: item.data),
+        AppNotification(
+          id: item.id,
+          type: item.type,
+          title: item.title,
+          body: item.body,
+          createdAt: item.createdAt,
+          readAt: item.readAt ?? DateTime.now(),
+          data: item.data,
+        ),
     ];
     unreadNotificationCount = 0;
     notifyListeners();
@@ -121,17 +132,19 @@ class EngagementController extends ChangeNotifier {
     await _repo.closeGroup(id);
     activeGroup = null;
     groups = groups
-        .map((group) => group.id == id
-            ? GroupOrderSession(
-                id: group.id,
-                name: group.name,
-                code: group.code,
-                status: 'CLOSED',
-                expiresAt: group.expiresAt,
-                participants: group.participants,
-                sharedCheckoutAvailable: group.sharedCheckoutAvailable,
-              )
-            : group)
+        .map(
+          (group) => group.id == id
+              ? GroupOrderSession(
+                  id: group.id,
+                  name: group.name,
+                  code: group.code,
+                  status: 'CLOSED',
+                  expiresAt: group.expiresAt,
+                  participants: group.participants,
+                  sharedCheckoutAvailable: group.sharedCheckoutAvailable,
+                )
+              : group,
+        )
         .toList(growable: false);
     notifyListeners();
   }
@@ -166,7 +179,9 @@ class EngagementController extends ChangeNotifier {
 
   Future<void> deleteSchedule(String id) async {
     await _repo.deleteSchedule(id);
-    schedules = schedules.where((item) => item.id != id).toList(growable: false);
+    schedules = schedules
+        .where((item) => item.id != id)
+        .toList(growable: false);
     notifyListeners();
   }
 
@@ -205,7 +220,10 @@ class EngagementController extends ChangeNotifier {
   }
 
   Future<void> loadRecommendations({int? budget, String? tag}) async {
-    recommendations = await _repo.fetchRecommendations(budget: budget, tag: tag);
+    recommendations = await _repo.fetchRecommendations(
+      budget: budget,
+      tag: tag,
+    );
     notifyListeners();
   }
 

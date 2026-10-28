@@ -1,3 +1,4 @@
+import 'package:miadounou/shared/widgets/app_back_button.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -61,7 +62,7 @@ class _CatalogPageState extends State<CatalogPage> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
+      appBar: AppBar(leading: const AppBackButton(fallback: AppRoutes.explore),
         title: Text(categoryName ?? widget.title ?? 'Catalogue'),
         actions: [
           IconButton(

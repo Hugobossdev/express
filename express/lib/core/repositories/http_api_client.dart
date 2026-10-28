@@ -31,10 +31,14 @@ class HttpApiClient {
       _client = client ?? http.Client();
 
   final Uri _baseUri;
+  String get realtimeOrigin =>
+      _baseUri.replace(path: '', query: null, fragment: null).toString();
   final http.Client _client;
   String? accessToken;
   String? refreshToken;
   Future<void>? _refreshing;
+  int _sessionGeneration = 0;
+  void Function()? onSessionExpired;
 
   Future<dynamic> get(String path, {bool authenticated = false}) =>
       request('GET', path, authenticated: authenticated);
@@ -82,6 +86,8 @@ class HttpApiClient {
     String? idempotencyKey,
     bool retryAfterRefresh = true,
   }) async {
+    final generation = _sessionGeneration;
+    final accessAtStart = accessToken;
     final response = await _send(
       method,
       path,
@@ -90,15 +96,28 @@ class HttpApiClient {
       idempotencyKey: idempotencyKey,
     );
 
+    if (authenticated && generation != _sessionGeneration) {
+      throw const ApiException(
+        'La session a changé. Réessaie.',
+        statusCode: 401,
+      );
+    }
     if (response.statusCode == 401 &&
         authenticated &&
         retryAfterRefresh &&
         refreshToken != null) {
       try {
-        await _refreshAccessToken();
-      } catch (_) {
-        clearTokens();
-        throw _apiException(response);
+        // A concurrent request may already have rotated this access token.
+        if (accessToken == accessAtStart) await _refreshAccessToken();
+      } on ApiException catch (error) {
+        if (error.statusCode == 401 && generation == _sessionGeneration) {
+          clearTokens();
+          onSessionExpired?.call();
+        }
+        rethrow;
+      }
+      if (generation != _sessionGeneration) {
+        throw const ApiException('La session a changé.', statusCode: 401);
       }
       return request(
         method,
@@ -111,12 +130,22 @@ class HttpApiClient {
     }
 
     if (response.statusCode < 200 || response.statusCode >= 300) {
+      if (authenticated && response.statusCode == 401) {
+        clearTokens();
+        onSessionExpired?.call();
+      }
       throw _apiException(response);
     }
     return _decode(response);
   }
 
   void setTokens(Map<String, dynamic> json) {
+    _storeTokens(json);
+    _sessionGeneration++;
+    _refreshing = null;
+  }
+
+  void _storeTokens(Map<String, dynamic> json) {
     final access = json['accessToken'];
     final refresh = json['refreshToken'];
     if (access is! String ||
@@ -130,6 +159,8 @@ class HttpApiClient {
   }
 
   void clearTokens() {
+    _sessionGeneration++;
+    _refreshing = null;
     accessToken = null;
     refreshToken = null;
   }
@@ -137,12 +168,16 @@ class HttpApiClient {
   Future<void> _refreshAccessToken() {
     final running = _refreshing;
     if (running != null) return running;
-    final future = _performRefresh();
+    late final Future<void> future;
+    future = _performRefresh().whenComplete(() {
+      if (identical(_refreshing, future)) _refreshing = null;
+    });
     _refreshing = future;
-    return future.whenComplete(() => _refreshing = null);
+    return future;
   }
 
   Future<void> _performRefresh() async {
+    final generation = _sessionGeneration;
     final current = refreshToken;
     if (current == null) {
       throw const ApiException('Session absente.', statusCode: 401);
@@ -160,7 +195,10 @@ class HttpApiClient {
     if (payload is! Map<String, dynamic>) {
       throw const ApiException('Réponse de renouvellement invalide.');
     }
-    setTokens(payload);
+    if (generation != _sessionGeneration) {
+      throw const ApiException('La session a changé.', statusCode: 401);
+    }
+    _storeTokens(payload);
   }
 
   Future<http.Response> _send(
@@ -195,7 +233,8 @@ class HttpApiClient {
               ..body = body == null ? '' : jsonEncode(body),
           )
           .timeout(const Duration(seconds: 10));
-      return await http.Response.fromStream(streamed);
+      return await http.Response.fromStream(streamed)
+          .timeout(const Duration(seconds: 10));
     } on TimeoutException {
       throw const ApiException('Le serveur met trop de temps à répondre.');
     } on http.ClientException {

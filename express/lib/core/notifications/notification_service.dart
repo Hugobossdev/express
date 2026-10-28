@@ -10,9 +10,11 @@ import 'notification_local_service.dart';
 import 'notification_models.dart';
 import 'notification_parser.dart';
 import 'notification_router.dart';
+import 'notification_web_clicks.dart';
 
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  if (kIsWeb && !DefaultFirebaseOptions.webConfigured) return;
   try {
     await Firebase.initializeApp(
       options: kIsWeb ? DefaultFirebaseOptions.web : null,
@@ -24,7 +26,7 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 
 class NotificationService {
   NotificationService({NotificationParser parser = const NotificationParser()})
-      : _parser = parser;
+    : _parser = parser;
 
   final NotificationParser _parser;
   final StreamController<ParsedNotification> _events =
@@ -32,6 +34,8 @@ class NotificationService {
   NotificationLocalService? _local;
   NotificationRouter? _router;
   ParsedNotification? _pending;
+  final List<StreamSubscription<RemoteMessage>> _subscriptions = [];
+  StreamSubscription<Map<String, dynamic>>? _webClicks;
   bool _initialized = false;
   bool _firebaseAvailable = false;
 
@@ -41,6 +45,14 @@ class NotificationService {
   Future<void> initialize() async {
     if (_initialized) return;
     _initialized = true;
+    _webClicks = webNotificationClicks().listen(
+      (data) => _onOpened(RemoteMessage(data: data)),
+    );
+
+    if (kIsWeb && !DefaultFirebaseOptions.webConfigured) {
+      debugPrint('Firebase Web non configuré dans l’environnement.');
+      return;
+    }
 
     try {
       await Firebase.initializeApp(
@@ -50,11 +62,14 @@ class NotificationService {
       _local = NotificationLocalService();
       if (!kIsWeb) {
         FirebaseMessaging.onBackgroundMessage(
-            firebaseMessagingBackgroundHandler);
+          firebaseMessagingBackgroundHandler,
+        );
         await _local!.initialize();
       }
-      FirebaseMessaging.onMessage.listen(_onForeground);
-      FirebaseMessaging.onMessageOpenedApp.listen(_onOpened);
+      _subscriptions.add(FirebaseMessaging.onMessage.listen(_onForeground));
+      _subscriptions.add(
+        FirebaseMessaging.onMessageOpenedApp.listen(_onOpened),
+      );
       final initial = await FirebaseMessaging.instance.getInitialMessage();
       if (initial != null) _pending = _parser.parse(initial);
     } catch (error) {
@@ -82,7 +97,15 @@ class NotificationService {
     if (parsed != null) _open(parsed);
   }
 
+  void Function(ParsedNotification)? onOpen;
+
+  void open(ParsedNotification notification) => _open(notification);
+
   void _open(ParsedNotification notification) {
+    if (onOpen != null) {
+      onOpen!(notification);
+      return;
+    }
     final router = _router;
     if (router == null) {
       _pending = notification;
@@ -92,6 +115,10 @@ class NotificationService {
   }
 
   Future<void> dispose() async {
+    for (final subscription in _subscriptions) {
+      await subscription.cancel();
+    }
+    await _webClicks?.cancel();
     await _events.close();
   }
 }

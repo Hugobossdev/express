@@ -1,3 +1,4 @@
+import 'package:miadounou/shared/widgets/app_back_button.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -20,7 +21,7 @@ class FavoritesPage extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('Mes favoris')),
+      appBar: AppBar(leading: const AppBackButton(fallback: AppRoutes.account),title: const Text('Mes favoris')),
       body: favorites.isEmpty
           ? AppStateMessage(
               icon: Icons.favorite_border,

@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../core/config/app_environment.dart';
 import '../../core/state/session_controller.dart';
 import '../../nav.dart';
+import '../../core/validation/form_validators.dart';
 import '../../shared/widgets/app_state_views.dart';
 import '../../theme.dart';
 
@@ -85,14 +86,20 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                       const SizedBox(height: AppSpacing.l),
                       TextFormField(
                         controller: _name,
+                        maxLength: 100,
+                        enabled: !_saving,
+                        autofillHints: const [AutofillHints.name],
                         textCapitalization: TextCapitalization.words,
                         decoration: const InputDecoration(
                           labelText: 'Nom complet',
                           hintText: 'Ex. Awa Koné',
                         ),
-                        validator: (v) => (v ?? '').trim().length < 2
-                            ? 'Indique ton nom (2 caractères min.)'
-                            : null,
+                        validator: (v) => FormValidators.text(
+                          v,
+                          label: 'Nom',
+                          min: 2,
+                          max: 100,
+                        ),
                       ),
                       const SizedBox(height: AppSpacing.m),
                       if (session.user?.phone.isNotEmpty ?? false)

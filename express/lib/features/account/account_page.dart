@@ -230,7 +230,7 @@ class AccountPage extends StatelessWidget {
               icon: Icons.translate_rounded,
               title: 'Langue',
               subtitle: session.languageCode == 'fr' ? 'Français' : 'English',
-              onTap: () => context.push(AppRoutes.language),
+              onTap: () => context.push('${AppRoutes.language}?mode=preferences'),
             ),
           ]),
           if (session.isAuthenticated) ...[

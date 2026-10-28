@@ -54,13 +54,14 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     );
     await context.read<CartController>().addItem(item);
     if (!mounted) return;
+    final router = GoRouter.of(context);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('${product.name} ajouté au panier'),
         action: SnackBarAction(
             label: 'Voir',
             textColor: Colors.white,
-            onPressed: () => context.go(AppRoutes.cart)),
+            onPressed: () => router.go(AppRoutes.cart)),
       ),
     );
   }

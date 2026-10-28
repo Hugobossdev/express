@@ -1,4 +1,5 @@
 import 'core/maps/maps_repository.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -14,6 +15,7 @@ import 'core/state/order_controller.dart';
 import 'core/state/session_controller.dart';
 import 'core/state/support_controller.dart';
 import 'core/notifications/notification_permission_service.dart';
+import 'core/notifications/notification_listener.dart' as push;
 import 'core/notifications/notification_service.dart';
 import 'core/notifications/notification_token_service.dart';
 import 'nav.dart';
@@ -21,12 +23,30 @@ import 'theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (!AppEnvironment.useDemoData && !AppEnvironment.apiConfigured) {
+    runApp(
+      MaterialApp(
+        theme: lightTheme,
+        home: const Scaffold(
+          body: Center(
+            child: Padding(
+              padding: EdgeInsets.all(24),
+              child: Text(
+                'Configuration de connexion manquante. '
+                'Renseigne API_BASE_URL dans .env et relance l’application '
+                'avec --dart-define-from-file=.env.',
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    return;
+  }
   final notifications = NotificationService();
   await notifications.initialize();
   runApp(MiadounouApp(notificationService: notifications));
-  WidgetsBinding.instance.addPostFrameCallback((_) {
-    notifications.attachRouter(AppRouter.router);
-  });
 }
 
 /// MIADOUNOU EXPRESS — dark kitchen & customisable meal delivery.
@@ -38,8 +58,9 @@ class MiadounouApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = HttpApiClient(baseUrl: AppEnvironment.apiBaseUrl);
-    final notificationTokens =
-        AppEnvironment.useDemoData ? null : NotificationTokenService(api);
+    final notificationTokens = AppEnvironment.useDemoData
+        ? null
+        : NotificationTokenService(api);
     final CatalogRepository catalogRepo = AppEnvironment.useDemoData
         ? MockCatalogRepository()
         : HttpCatalogRepository(baseUrl: AppEnvironment.apiBaseUrl);
@@ -69,10 +90,12 @@ class MiadounouApp extends StatelessWidget {
 
     return MultiProvider(
       providers: [
+        Provider<HttpApiClient>.value(value: api),
         Provider<MapsRepository>.value(
-            value: AppEnvironment.useDemoData
-                ? UnavailableMapsRepository()
-                : HttpMapsRepository(api)),
+          value: AppEnvironment.useDemoData
+              ? UnavailableMapsRepository()
+              : HttpMapsRepository(api),
+        ),
         Provider<CatalogRepository>.value(value: catalogRepo),
         Provider<PricingRepository>.value(value: pricingRepo),
         Provider<CartRepository>.value(value: cartRepo),
@@ -83,30 +106,43 @@ class MiadounouApp extends StatelessWidget {
         Provider<EngagementRepository>.value(value: engagementRepo),
         Provider<FavoritesRepository>.value(value: favoritesRepo),
         ChangeNotifierProvider(
-            create: (_) =>
-                CatalogController(catalogRepo, favorites: favoritesRepo)
-                  ..load()),
+          create: (_) =>
+              CatalogController(catalogRepo, favorites: favoritesRepo)..load(),
+        ),
         ChangeNotifierProvider(
-            create: (_) =>
-                CartController(cart: cartRepo, pricing: pricingRepo)..init()),
+          create: (_) =>
+              CartController(cart: cartRepo, pricing: pricingRepo)..init(),
+        ),
         ChangeNotifierProvider(
-          create: (_) => SessionController(
+          create: (_) {
+            final session = SessionController(
               auth: authRepo,
               delivery: deliveryRepo,
               notificationTokens: notificationTokens,
               notificationPermissions: AppEnvironment.useDemoData
                   ? null
-                  : const NotificationPermissionService())
-            ..loadZones(),
+                  : const NotificationPermissionService(),
+            )..loadZones();
+            api.onSessionExpired = () {
+              session.expireSession();
+              AppRouter.router.go(AppRoutes.login);
+            };
+            return session;
+          },
         ),
         Provider<NotificationService>.value(value: notificationService),
         ChangeNotifierProvider(create: (_) => OrderController(orderRepo)),
         ChangeNotifierProvider(create: (_) => SupportController(supportRepo)),
         ChangeNotifierProvider(
-            create: (_) => EngagementController(engagementRepo)),
+          create: (_) => EngagementController(engagementRepo),
+        ),
       ],
       child: MaterialApp.router(
         title: 'MIADOUNOU EXPRESS',
+        builder: (context, child) => push.NotificationListener(
+          service: notificationService,
+          child: child ?? const SizedBox.shrink(),
+        ),
         debugShowCheckedModeBanner: false,
         theme: lightTheme,
         darkTheme: lightTheme,

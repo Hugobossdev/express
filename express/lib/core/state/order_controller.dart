@@ -124,6 +124,8 @@ class OrderController extends ChangeNotifier {
     } else {
       orders[index] = refreshed;
     }
+    state = LoadState.ready;
+    error = null;
     notifyListeners();
   }
 

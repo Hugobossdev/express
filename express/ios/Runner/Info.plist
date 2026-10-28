@@ -5,6 +5,8 @@
 <plist version="1.0">
 
 <dict>
+	<key>UIBackgroundModes</key>
+	<array><string>remote-notification</string></array>
 
 	<key>NSLocationWhenInUseUsageDescription</key>
 

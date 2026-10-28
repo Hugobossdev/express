@@ -1,0 +1,18 @@
+# Local environment and generated public platform configuration
+.env
+.env.*
+!.env.example
+!.env.maps.example
+/web/firebase-config.js
+/android/app/google-services.json
+
+# Flutter generated files
+.dart_tool/
+build/
+.flutter-plugins-dependencies
+
+# Python helpers
+__pycache__/
+*.pyc
+/maps.defines.json
+/ios/Runner/GoogleService-Info.plist

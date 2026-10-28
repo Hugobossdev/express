@@ -1,3 +1,4 @@
+import 'package:miadounou/shared/widgets/app_back_button.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -79,7 +80,7 @@ class _SearchPageState extends State<SearchPage> {
     final t = Theme.of(context).textTheme;
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
+      appBar: AppBar(leading: const AppBackButton(fallback: AppRoutes.explore),
         titleSpacing: 0,
         title: Padding(
           padding: const EdgeInsets.only(right: AppSpacing.m),

@@ -10,11 +10,15 @@ Le backend utilise Geocoding v6 (adresses) et Directions v5 (trajets). Search Bo
 
 ## Variables locales
 
-`express/.env.maps` (ignoré par Git) :
+`express/.env` (ignoré par Git) :
 
 ```dotenv
 MAPBOX_PUBLIC_TOKEN=
 MAPBOX_STYLE=mapbox/streets-v12
+MAPBOX_API_BASE_URL=https://api.mapbox.com
+MAPBOX_ATTRIBUTION_URL=https://www.mapbox.com/about/maps/
+OPENSTREETMAP_ATTRIBUTION_URL=https://www.openstreetmap.org/copyright
+EXTERNAL_MAPS_SEARCH_URL=https://www.google.com/maps/search/
 API_BASE_URL=http://localhost:3000/api/v1
 ```
 
@@ -39,7 +43,7 @@ Après remplissage, redémarrer l'API puis :
 ./express/scripts/run-express.ps1 -Target ios -Build
 ```
 
-La compilation iOS nécessite macOS/Xcode. `-ConfigureOnly` génère uniquement `maps.defines.json` ignoré ; `-Build` compile la cible. Un changement de Dart defines nécessite une relance/recompilation Flutter. `configure-maps-web.ps1` reste un alias de compatibilité. Aucun script Google JavaScript n'est chargé.
+La compilation iOS nécessite macOS/Xcode. `-ConfigureOnly` prépare uniquement la configuration publique Firebase depuis `.env` (Python 3 requis) ; `-Build` compile la cible. Un changement de Dart defines nécessite une relance/recompilation Flutter. `configure-maps-web.ps1` reste un alias de compatibilité. Aucun script Google JavaScript n'est chargé.
 
 ## Géocodage et stockage
 
@@ -64,3 +68,12 @@ Le composant affiche le wordmark officiel Mapbox et les liens © Mapbox / © Ope
 Les tests fournisseur utilisent des doubles explicitement identifiés, sans appel facturable. Les tests réels Mapbox, précision locale des adresses, restrictions des jetons, facturation permanente, rendu natif Android/iOS et parcours complet sur appareil restent à effectuer après configuration.
 
 L'API locale utilise actuellement les scripts `backend/scripts/start-local-api.ps1` et `stop-local-api.ps1` sur 127.0.0.1:3000, avec PostgreSQL/Redis Docker existants. Le build Docker précédent échouait sur les téléchargements npm ; cette limitation d'infrastructure n'est pas résolue par la migration Maps.
+
+
+## Suivi temps réel (2026-10-28)
+
+L’écran de suivi Express se connecte en Socket.IO avec le token de session, à l’origine de `API_BASE_URL`. Le reverse proxy doit transmettre `/socket.io/` et autoriser les connexions WebSocket ; l’origine Web doit être autorisée dans `CORS_ALLOWED_ORIGINS`. Les événements ne transportent pas de coordonnées : Express recharge les endpoints REST autorisés. Le token est renouvelé via le client HTTP existant ; le socket est recréé avec les nouvelles informations de session.
+
+Une position GPS acceptée déclenche directement une invalidation Redis. Les autres événements métier sont projetés par le worker (`npm run start:worker`, depuis backend après compilation et configuration). Le rafraîchissement REST toutes les dix secondes assure le repli lorsqu’un événement est perdu ou le worker indisponible. Reconnexion, retour au premier plan et changement de commande rechargent l’état courant.
+
+La cartographie conserve les contrôles de fraîcheur, de consentement, d’affectation et de phase de livraison. Les clés Mapbox vides empêchent l’affichage des tuiles et les appels d’itinéraire réels ; ne pas confondre connexion temps réel et configuration du fournisseur de cartes. Après modification du .env Express, reconstruire l’application avec `--dart-define-from-file=.env`.

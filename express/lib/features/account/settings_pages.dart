@@ -1,3 +1,4 @@
+import 'package:miadounou/shared/widgets/app_back_button.dart';
 import 'package:miadounou/features/account/privacy_tools.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -45,6 +46,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        leading: const AppBackButton(fallback: AppRoutes.account),
         title: const Text('Notifications'),
         actions: [
           if (engagement.unreadNotificationCount > 0)
@@ -81,7 +83,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
                       color: AppColors.secondaryText,
                     ),
                   ),
-                  onChanged: (v) => _togglePush(context, v),
+                  onChanged: session.pushBusy
+                      ? null
+                      : (v) => _togglePush(context, v),
                 ),
                 const Divider(height: 1),
                 SwitchListTile(
@@ -276,17 +280,11 @@ class _NotificationsPageState extends State<NotificationsPage> {
     final messenger = ScaffoldMessenger.of(context);
     if (!enabled) {
       await session.disablePushNotifications();
-      return;
+    } else {
+      await session.enablePushNotifications();
     }
-    final granted = await session.enablePushNotifications();
-    if (!mounted || granted) return;
-    messenger.showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Autorise les notifications pour suivre ta commande et ta livraison.',
-        ),
-      ),
-    );
+    if (!mounted || session.pushError == null) return;
+    messenger.showSnackBar(SnackBar(content: Text(session.pushError!)));
   }
 
   IconData _iconFor(String type) => switch (type) {
@@ -315,7 +313,10 @@ class PrivacyPage extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('Confidentialité')),
+      appBar: AppBar(
+        leading: const AppBackButton(fallback: AppRoutes.account),
+        title: const Text('Confidentialité'),
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.m,
@@ -387,7 +388,10 @@ class DietPreferencesPage extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('Préférences alimentaires')),
+      appBar: AppBar(
+        leading: const AppBackButton(fallback: AppRoutes.account),
+        title: const Text('Préférences alimentaires'),
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.m,
@@ -501,7 +505,7 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
         ),
       );
-      context.pop();
+      context.canPop() ? context.pop() : context.go(AppRoutes.account);
     } catch (e) {
       debugPrint('Profile update failed: $e');
       if (!mounted) return;
@@ -521,7 +525,10 @@ class _ProfilePageState extends State<ProfilePage> {
     if (!session.isAuthenticated) {
       return Scaffold(
         backgroundColor: AppColors.background,
-        appBar: AppBar(title: const Text('Profil')),
+        appBar: AppBar(
+          leading: const AppBackButton(fallback: AppRoutes.account),
+          title: const Text('Profil'),
+        ),
         body: AppStateMessage(
           icon: Icons.person_outline,
           title: 'Connexion requise',
@@ -533,7 +540,10 @@ class _ProfilePageState extends State<ProfilePage> {
     }
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('Mon profil')),
+      appBar: AppBar(
+        leading: const AppBackButton(fallback: AppRoutes.account),
+        title: const Text('Mon profil'),
+      ),
       body: Form(
         key: _formKey,
         child: ListView(
@@ -611,7 +621,10 @@ class _SettingsPageState extends State<SettingsPage> {
     final t = Theme.of(context).textTheme;
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('Paramètres')),
+      appBar: AppBar(
+        leading: const AppBackButton(fallback: AppRoutes.account),
+        title: const Text('Paramètres'),
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.m,
