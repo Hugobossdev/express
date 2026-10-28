@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 class AppEnvironment {
   /// SMS uses Core API; builds can disable it with OTP_SMS_ENABLED=false.
   static const otpSmsEnabled = bool.fromEnvironment(
@@ -9,10 +11,12 @@ class AppEnvironment {
     'EXTERNAL_MAPS_SEARCH_URL',
   );
 
-  static bool isHttpUrl(String value) {
+  static bool isHttpUrl(String value, {bool release = kReleaseMode}) {
     final uri = Uri.tryParse(value);
     return uri != null &&
-        (uri.scheme == 'http' || uri.scheme == 'https') &&
+        (uri.scheme == 'https' ||
+            (!release && uri.scheme == 'http' &&
+                const ['localhost', '127.0.0.1', '::1', '10.0.2.2'].contains(uri.host))) &&
         uri.host.isNotEmpty &&
         uri.userInfo.isEmpty;
   }

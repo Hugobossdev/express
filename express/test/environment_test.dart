@@ -4,6 +4,12 @@ import 'package:miadounou/firebase_options.dart';
 import 'package:miadounou/main.dart' as app;
 
 void main() {
+  test('release requires TLS and debug restricts cleartext hosts', () {
+    expect(AppEnvironment.isHttpUrl('http://api.example.test/api/v1'), isFalse);
+    expect(AppEnvironment.isHttpUrl('http://127.0.0.1:3000', release: true), isFalse);
+    expect(AppEnvironment.isHttpUrl('http://10.0.2.2:3000', release: false), isTrue);
+    expect(AppEnvironment.isHttpUrl('https://api.example.test', release: true), isTrue);
+  });
   test('API and Firebase configuration have no embedded fallback', () {
     expect(
       AppEnvironment.apiBaseUrl,
