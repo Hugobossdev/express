@@ -99,3 +99,32 @@ Les jetons restent en mémoire : fermer/recharger l’application nécessite act
 Pour recevoir de vrais codes, configurer le fournisseur dans `backend/.env`, vérifier son expéditeur,
 puis désactiver `AUTH_DEV_OTP` et redémarrer l’API. Le frontend refuse volontairement les réponses `devOtp`
 qui ne correspondent pas à un message envoyé. Ne pas mettre de clé Brevo dans le `.env` frontend.
+
+### Android sur téléphone USB (Linux)
+
+Depuis la racine du projet, lancer `bash express/scripts/run-android-usb.sh`.
+Le script prépare Firebase Android, charge `express/.env` dans les Dart defines
+et relie le port API du téléphone à celui du PC via `adb reverse`.
+Un seul téléphone USB doit être connecté. L’API locale doit être démarrée
+(`bash scripts/project.sh api`) avec PostgreSQL et Redis disponibles.
+Pour ce mode, conserver une URL `http://localhost:3000/api/v1` dans `.env`.
+Dans VS Code, sélectionner **Express Android USB — configuration locale**
+et le téléphone Android. Un lancement de `lib/main.dart` sans ce profil ne
+charge pas automatiquement `.env`. Après modification du fichier, arrêter
+puis relancer l’application ; un hot reload ne recharge pas les Dart defines.
+L’accès HTTP local est autorisé uniquement dans le manifeste debug.
+
+### Accès Wi-Fi local (30 octobre 2026)
+
+Le PC utilise actuellement `192.168.1.166`. Express charge
+`API_BASE_URL=http://192.168.1.166:3000/api/v1` et `DEV_API_HOST=192.168.1.166`
+depuis `.env`. L’API écoute sur `0.0.0.0` ; PC et téléphone doivent partager le réseau.
+Le profil **Express Android Wi-Fi — configuration locale** charge ces valeurs.
+Le profil USB conserve un remplacement vers localhost et sa redirection adb.
+Pour le navigateur mobile : `WEB_HOST=0.0.0.0 bash scripts/project.sh express`
+depuis la racine, puis ouvrir `http://192.168.1.166:8080`.
+En Wi-Fi HTTP, certaines fonctions navigateur nécessitant HTTPS (GPS, notifications)
+peuvent ne pas être disponibles. La version Android native est préférable pour les tester.
+Si l’IP du PC change, actualiser `.env`, le domaine autorisé dans le XML debug
+Android et les origines CORS du backend, puis redémarrer/recompiler.
+Les builds release exigent toujours HTTPS.

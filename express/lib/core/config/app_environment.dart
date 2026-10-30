@@ -6,6 +6,7 @@ class AppEnvironment {
     'OTP_SMS_ENABLED',
     defaultValue: true,
   );
+  static const devApiHost = String.fromEnvironment('DEV_API_HOST');
   static const apiBaseUrl = String.fromEnvironment('API_BASE_URL');
   static const externalMapsSearchUrl = String.fromEnvironment(
     'EXTERNAL_MAPS_SEARCH_URL',
@@ -16,7 +17,8 @@ class AppEnvironment {
     return uri != null &&
         (uri.scheme == 'https' ||
             (!release && uri.scheme == 'http' &&
-                const ['localhost', '127.0.0.1', '::1', '10.0.2.2'].contains(uri.host))) &&
+                (const ['localhost', '127.0.0.1', '::1', '10.0.2.2'].contains(uri.host) ||
+                    (devApiHost.isNotEmpty && uri.host == devApiHost)))) &&
         uri.host.isNotEmpty &&
         uri.userInfo.isEmpty;
   }

@@ -11,6 +11,27 @@
         "web"
       ],
       "problemMatcher": []
+    },
+    {
+      "label": "express:prepare-android-usb",
+      "type": "process",
+      "command": "bash",
+      "args": [
+        "${workspaceFolder}/scripts/run-android-usb.sh",
+        "--prepare-only"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "express:prepare-android",
+      "type": "process",
+      "command": "python3",
+      "args": [
+        "${workspaceFolder}/scripts/prepare-environment.py",
+        "--target",
+        "android"
+      ],
+      "problemMatcher": []
     }
   ]
 }

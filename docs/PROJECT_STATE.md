@@ -1577,3 +1577,51 @@ Validation complémentaire : compilation Web réussie dans express/build/web-tra
 - Suites complètes non confirmées après interruption ; les résultats ci-dessus correspondent aux tests ciblés terminés à la reprise. Dely ne présente aucune différence publiable.
 - Secrets .env, compte de service Firebase, configurations Firebase générées, caches et builds exclus. Une clé Brevo trouvée dans backend/.env.example a été retirée avant publication ; le fichier d’exemple correspond à nouveau à la version distante, le .env local reste intact.
 - Publication prévue sur les branches main avec vérification du parent attendu, sans réécriture de l’historique. Les identifiants finaux seront consignés après vérification distante.
+
+### Publication GitHub vérifiée — 30 octobre 2026
+- Publication sur main avec contrôle du parent attendu et sans force push : Express 9e639e92f495c5a9368355a0642af6907550cf8c (15 fichiers), Admin cda06ccfb7ef65fd6b4de3ff61fd39304387af89 (9 fichiers), Backend 3b45ffd52cfeacfb729bf57c3d7d854aa6d38020 (29 fichiers). Dely déjà à jour : ee52dcb4441b98176fba5bb6bd1d45a3c92c6b3b.
+- Empreintes de tous les fichiers publiés et conservation des fichiers distants non modifiés vérifiées dans les nouveaux arbres ; branches main relues après publication.
+- Vérifications : 21 tests Express, 6 tests Admin, compilation TypeScript et 4 fichiers de tests backend ciblés réussis. Suites complètes non confirmées après l’interruption ; CI GitHub non vérifiée.
+- Secrets locaux, JSON du compte de service Firebase, fichiers Firebase générés, caches et builds exclus. Aucune modification de service externe ou déploiement.
+- Ce reçu est local et ajouté après les commits ; les journaux de préparation sont inclus dans les commits publiés.
+
+
+## Vérification Mapbox — 2026-10-30
+
+- Périmètre : Express et Core API ; endpoints cartographiques utilisés pour Admin.
+- Objectif : contrôler l’intégration après saisie des jetons locaux.
+- Vérifié : jetons publics au format valide, pays ci, profil driving, style streets-v12, mode démonstration désactivé ; module Maps enregistré et écrans Express raccordés ; permissions GPS Android/iOS présentes.
+- Tests : compilation TypeScript réussie ; fichier backend test/maps.test.cjs réussi ; 8 tests Flutter maps_test.dart/address_map_picker_test.dart réussis ; analyse Flutter ciblée cartes, sélection adresse et suivi : aucun problème. Quatre requêtes réelles Mapbox HTTP 200 : tuile Express, géocodage temporaire (1 résultat), Directions (1 itinéraire), image statique Admin. Aucun jeton imprimé.
+- Limites : résultat du contrôle permanent et du test temps réel non récupéré (session outil perdue), donc non validés. Pas de parcours authentifié complet, de rendu visuel ni de test sur téléphone. Disponibilité API locale non confirmée hors sandbox.
+- Configuration manquante : MAPS_DELIVERY_AREAS contient zéro périmètre ; coverage retourne configured=false, aucune zone géographique servie. API_BASE_URL Express pointe sur localhost, à adapter pour un téléphone physique.
+- Fichiers modifiés : journaux PROJECT_STATE.md Express et backend uniquement ; aucun changement de code, contrat, table ou événement.
+- Prochaine étape : définir les périmètres réels et valider le parcours adresse/livraison avec API démarrée et application recompilée ; confirmer le géocodage permanent.
+
+
+## Correction du JDK Flutter Android — 2026-10-30
+
+- Périmètre : outillage Flutter local, compilation Express Android.
+- Cause : Java 25.0.3 utilisé avec Gradle 8.14.3 (Unsupported class file major version 69).
+- Correction : flutter config --jdk-dir=/usr/lib/jvm/java-17-openjdk-amd64 ; configuration locale commune aux projets Flutter. Gradle/AGP et code applicatif inchangés.
+- Vérifié : flutter doctor -v confirme OpenJDK 17.0.20.1, licences Android acceptées et téléphone détecté ; aucun problème signalé.
+- Validation : compilation APK debug lancée avec --no-pub --dart-define-from-file=.env ; résultat à consigner.
+- Aucun changement API, table ou événement.
+
+
+## Lancement Android USB avec configuration — 2026-10-30
+
+- Périmètre : Express Android et services locaux Core API.
+- Cause de l’écran d’indisponibilité : garde main.dart lorsque API_BASE_URL compilée manque/est invalide ; lancement Android sans profil chargeant .env.
+- Correction : profils VS Code racine/Express Android USB avec Dart defines ; script run-android-usb.sh préparant Firebase et adb reverse ; accès HTTP loopback limité au manifeste debug ; procédure README.
+- Fichiers : .vscode/{launch,tasks}.json, express/.vscode/{launch,tasks}.json, express/scripts/run-android-usb.sh, express/android/app/src/debug/AndroidManifest.xml et res/xml/debug_network_security_config.xml, express/README.md et journaux.
+- Vérifié : JSON/XML valides, bash -n réussi, script prepare-only réussi, APK debug compilé en 106,9 s avec .env, adb install -r réussi, activité lancée. Capture du téléphone : écran Zone de livraison avec zones visibles, message d’indisponibilité absent. Aucun choix de zone effectué par l’agent.
+- Services : Docker Desktop redémarré, PostgreSQL/Redis disponibles ; API native démarrée, health/ready OK. USB redirige port 3000.
+- Limite : téléchargement image MinIO refusé par le registre ; stockage non rétabli. Aucun test de paiement, de livraison complète ou de carte sur téléphone. Avertissements futurs Gradle/AGP/Kotlin non bloquants.
+- API/tables/événements : aucun changement. Prochaine étape : utiliser le profil Android USB, garder API et services locaux actifs ; traiter séparément MinIO.
+
+
+## Adresse réseau locale Express — 2026-10-30
+- Demande : changer l’adresse dans l’environnement. express/.env vérifié : API_BASE_URL=http://192.168.1.166:3000/api/v1 et DEV_API_HOST=192.168.1.166.
+- Lot Wi-Fi précédent : API écoute sur 0.0.0.0, origines CORS locales ajoutées, hôte HTTP debug explicitement autorisé côté Dart et manifeste Android ; profils VS Code Wi-Fi et USB adaptés.
+- Vérifications précédentes : 4 tests environnement réussis, 1 ignoré ; JSON/XML valides ; API HTTP 200 sur IP LAN et serveur Web HTTP 200 sur port 8080. Chargement Web complet et nouvel APK non confirmés après interruption.
+- Relancer/recompiler avec --dart-define-from-file=.env pour appliquer la valeur. Téléphone et PC sur le même réseau.
