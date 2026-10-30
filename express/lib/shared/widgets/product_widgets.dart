@@ -21,22 +21,24 @@ class FoodImage extends StatelessWidget {
   final double radius;
   final BoxFit fit;
 
+  Widget _placeholder() => Container(
+    width: width, height: height, color: AppColors.surfaceSoft,
+    child: const Icon(Icons.restaurant_menu, color: AppColors.primary),
+  );
+
   @override
-  Widget build(BuildContext context) => ClipRRect(
-        borderRadius: BorderRadius.circular(radius),
-        child: Image.asset(
-          asset,
-          width: width,
-          height: height,
-          fit: fit,
-          errorBuilder: (_, __, ___) => Container(
-            width: width,
-            height: height,
-            color: AppColors.surfaceSoft,
-            child: const Icon(Icons.restaurant_menu, color: AppColors.primary),
-          ),
-        ),
-      );
+  Widget build(BuildContext context) {
+    final uri = Uri.tryParse(asset);
+    final remote = uri != null && (uri.scheme == 'https' || uri.scheme == 'http') && uri.host.isNotEmpty;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: asset.isEmpty ? _placeholder() : remote
+        ? Image.network(asset, width: width, height: height, fit: fit,
+            errorBuilder: (_, _, _) => _placeholder())
+        : Image.asset(asset, width: width, height: height, fit: fit,
+            errorBuilder: (_, _, _) => _placeholder()),
+    );
+  }
 }
 
 class ProductBadgeChip extends StatelessWidget {

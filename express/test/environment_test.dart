@@ -47,8 +47,11 @@ void main() {
     await app.main();
     await tester.pumpAndSettle();
     expect(
-      find.textContaining('Configuration de connexion manquante'),
+      find.textContaining('L’application est temporairement indisponible'),
       findsOneWidget,
     );
+    expect(find.textContaining('API_BASE_URL'), findsNothing);
+    expect(find.textContaining('.env'), findsNothing);
+    expect(find.textContaining('--dart-define'), findsNothing);
   }, skip: AppEnvironment.apiConfigured || AppEnvironment.useDemoData);
 }

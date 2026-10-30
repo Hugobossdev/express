@@ -7,6 +7,7 @@ import '../../core/config/app_environment.dart';
 import '../../core/state/session_controller.dart';
 import '../../nav.dart';
 import '../../core/validation/form_validators.dart';
+import '../../core/validation/auth_error_message.dart';
 import '../../shared/widgets/app_state_views.dart';
 import '../../shared/widgets/brand_widgets.dart';
 import '../../theme.dart';
@@ -53,7 +54,12 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
       context.push('${AppRoutes.otp}?phone=${Uri.encodeComponent(full)}');
     } catch (e) {
       debugPrint('requestOtp failed: $e');
-      if (mounted) setState(() => _error = e.toString());
+      if (mounted) {
+        setState(() => _error = authErrorMessage(
+          e,
+          fallback: 'Impossible d’envoyer le code. Vérifie tes coordonnées et réessaie.',
+        ));
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -177,7 +183,7 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
                   AppNotice(
                     message: _error!,
                     tone: AppNoticeTone.danger,
-                    icon: Icons.wifi_off,
+                    icon: Icons.error_outline,
                   ),
                 ],
                 const SizedBox(height: AppSpacing.l),
@@ -188,7 +194,7 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
                     tone: AppNoticeTone.warning,
                     icon: Icons.science_outlined,
                   )
-                else
+                else if (_error == null)
                   AppNotice(
                     title: _channel == 'email'
                         ? 'Vérification par email'

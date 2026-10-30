@@ -7,6 +7,45 @@ import 'package:http/testing.dart';
 import 'package:miadounou/core/repositories/http_repositories.dart';
 
 void main() {
+  test('loads a 40-dish menu beyond the server default page of 20', () async {
+    final menu = List.generate(40, (index) => {
+          'id': 'product-$index',
+          'name': 'Plat $index',
+          'basePriceMinor': 3500,
+          'available': false,
+          'category': {'id': 'cat-1', 'name': 'Plats', 'slug': 'cat_bowls'},
+        });
+    final repository = HttpCatalogRepository(
+      baseUrl: 'https://api.example.test/api/v1',
+      client: MockClient((request) async {
+        final limit =
+            int.tryParse(request.url.queryParameters['limit'] ?? '') ?? 20;
+        return http.Response(
+          jsonEncode({'data': menu.take(limit).toList()}),
+          200,
+        );
+      }),
+    );
+
+    final products = await repository.fetchProducts();
+    expect(products, hasLength(40));
+    expect(products.last.id, 'product-39');
+    expect(products.every((product) => !product.available), isTrue);
+  });
+
+  test('uses the exact product photo and no unrelated category photo', () async {
+    final repository = HttpCatalogRepository(
+      baseUrl: 'https://api.example.test/api/v1',
+      client: MockClient((request) async => http.Response(jsonEncode({'data': [
+        {'id':'photo','name':'Plat','basePriceMinor':3500,'imageUrl':'https://images.example.test/plat.jpg'},
+        {'id':'missing','name':'Sans photo','basePriceMinor':3500,'imageUrl':null},
+      ]}),200)),
+    );
+    final products = await repository.fetchProducts();
+    expect(products[0].imageAsset, 'https://images.example.test/plat.jpg');
+    expect(products[1].imageAsset, isEmpty);
+  });
+
   test('maps the backend catalog envelope to app models', () async {
     final client = MockClient((request) async {
       if (request.url.path.endsWith('/catalog/categories')) {

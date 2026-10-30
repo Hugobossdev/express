@@ -1497,3 +1497,83 @@ Validation : build TypeScript réussi ; tests backend drivers/maps : 48 réussis
 Limites : aucun trajet GPS physique ni échange Mapbox réel testé ; MAPBOX_PUBLIC_TOKEN et MAPBOX_SERVER_TOKEN restent vides. Les tests cartes utilisent des fournisseurs simulés. Le worker d’événements n’a pas été démarré : diffusion instantanée des changements de statut dépend de ce worker ; interrogation REST de secours active sans lui. La diffusion GPS directe ne dépend pas du worker. Aucun changement de schéma, aucune donnée métier créée.
 Prochaine étape : renseigner localement les clés Mapbox, activer le worker avec sa configuration complète et valider une livraison autorisée Dely → Express sur appareils réels.
 Validation complémentaire : compilation Web réussie dans express/build/web-tracking (45,4 secondes). Aperçu Flutter sur 8080 recompilé par hot restart ; aucun navigateur client connecté au moment du redémarrage, donc rendu visuel non vérifié. La revue automatique avait initialement refusé l’entrée terminal faute d’identification ; nouvelle tentative acceptée après vérification en lecture seule du processus Flutter sur 8080.
+
+## 29 octobre 2026 — lancement Express et message de configuration
+
+- Périmètre : CLIENT Express et outillage VS Code racine.
+- Objectif : corriger le lancement sans injection de `.env` signalé par capture.
+- Réalisé : profils VS Code Web avec préparation Firebase et injection explicite du `.env` existant ; écran de blocage sans détails techniques. Validation URL, HTTPS release et absence de secours inchangées.
+- Fichiers : `.vscode/{launch,tasks}.json`, `express/.vscode/{launch,tasks}.json`, `express/lib/main.dart`, `express/test/environment_test.dart`, `README.md`, journaux projet.
+- API / tables / événements : aucun changement.
+- Vérifications : 4 tests Flutter environnement réussis ; 6 tests Python de préparation réussis ; analyse Dart des deux fichiers sans problème ; JSON des 4 configurations valide ; syntaxe Bash valide.
+- Exécution : lanceur Express lancé avec `.env`, configuration publique Firebase régénérée ; compilation Web en cours au moment du contrôle. API locale non joignable sur le port 3000.
+- Non vérifié : parcours navigateur et E2E backend ; suites complètes des applications.
+- Décision : conserver le blocage de sécurité ; aucune URL de secours, aucun secret ajouté.
+- Prochaine étape : vérifier Express sur le port 8080 après compilation et démarrer le backend pour les parcours réels.
+
+## 29 octobre 2026 — carte Express de 40 plats persistants
+- Périmètre : BACKEND catalogue et CLIENT Express.
+- Demande : créer au moins 35 plats après vidage de la base ; propriétaire a choisi « Composer 40 plats avec des prix proposés ».
+- Réalisé : 40 produits ACTIVE, 5 catégories (16 plats et bols, 8 grillades, 6 burgers, 6 pizzas, 4 menus), marque Miadounou Express et cuisine inactive. Prix proposés 2 500–9 500 FCFA, descriptions, options et propositions d’ingrédients enregistrés en PostgreSQL.
+- Données non fournies : stocks à zéro, available=false, recettes/allergènes/prix à valider, images nulles. Cuisine inactive, capacité technique provisoire 1 (contrainte SQL positive), adresse/horaires/zones à renseigner. Aucun compte, commande, stock d’ingrédients, recette de production ou zone inventé.
+- Fichiers : backend/data/catalogue-express.v1.json, backend/scripts/import-catalogue-express.cjs, backend/data/README.md ; express/lib/core/repositories/http_repositories.dart et express/test/http_catalog_repository_test.dart ; journaux racine/backend/express.
+- Correction d’intégration : Express demande désormais 100 produits au lieu des 20 par défaut pour afficher les 40 fiches. Limite actuelle : pas de pagination au-delà de 100.
+- Validation : 40 DTO/règles catalogue et prix de base contrôlés par le moteur serveur ; import transactionnel réussi, deuxième passage crée 0 et préserve 40 ; API réelle retourne 40 identifiants distincts et 5 catégories ; 4 tests Flutter réussis dont régression 40 produits et lecture de toutes les fiches via l’API réelle.
+- Lancement : hot restart du serveur Express sur 8080 réussi en 3,5 secondes.
+- Incidents résolus : première transaction annulée par kitchen_capacity_positive (capacité zéro), relancée avec capacité provisoire 1 et cuisine inactive. Premier test live lancé avant import terminé a échoué sur catalogue vide ; rejoué après import, réussi.
+- Contrats/schéma : aucun changement. Tables alimentées : products, categories, brands, Kitchen. Import local idempotent préservant les modifications administrateur.
+- Non vérifié : vente/paiement/livraison, prestataires, recettes réelles, rendu navigateur, suite globale. Aucune disponibilité commerciale réelle prétendue.
+- Prochaine étape : valider carte/prix/recettes puis renseigner le stock et la cuisine réelle avant ouverture des commandes.
+
+## 29 octobre 2026 — reconstruction du .env et diagnostic OTP
+- Périmètre : BACKEND configuration locale ; finalisation des corrections CLIENT de connexion commencées avant la demande de nettoyage.
+- Réalisé : backend/.env réorganisé en sections, 79 variables initiales vers 51 (34 entrées inactives/vide retirées, 6 limites de sécurité explicitées). Paramètres non configurés Twilio/CinetPay/Firebase serveur/Mapbox/antivirus retirés du fichier actif ; modèle .env.example conservé pour activation ultérieure. Secrets, URL de base et identifiants de stockage conservés exactement ; permissions 0600.
+- Configuration ajustée : AUTH_DEV_OTP=false, BUSINESS_TIMEZONE=Africa/Abidjan, CATALOG_KITCHEN_ID lié à la cuisine existante de la carte de 40 plats. Paiement mock local conservé. Aucun changement des données métier.
+- Sauvegarde protégée : /tmp/miadounou-backend-env-before-cleanup-1793296722373.env (0600).
+- Vérifications : round-trip dotenv et égalité des secrets protégés ; validateEnvironment réussi ; IdentityConfig.devOtp=false ; docker compose config --quiet réussi ; configuration publique Express valide sans secret backend. API et worker natifs redémarrés.
+- Brevo : réponse 401 explicitement motivée par une IP non reconnue. Le premier diagnostic attribuant ce refus à une clé invalide était trop général. La validité complète du compte/expéditeur et la réception ne sont pas prouvées ; autoriser l’IP dans Brevo avant nouvelle vérification. Aucun email ni SMS envoyé par l’agent, aucune protection Brevo désactivée.
+- CLIENT : erreurs OTP affichées sans préfixe ApiException, instruction Brevo ni configuration serveur ; message d’indisponibilité et erreur adaptée aux statuts serveur/limitation ; notice promettant un envoi masquée après échec. Même présentation pour renvoi et vérification.
+- Fichiers CLIENT : core/validation/auth_error_message.dart, core/repositories/http_repositories.dart, core/state/session_controller.dart, features/auth/phone_login_page.dart, features/auth/otp_page.dart, test/auth_flow_test.dart.
+- Tests CLIENT : 29 réussis (auth_flow, auth_lifecycle, http_api_repositories) ; contrôles 320/360 px et texte 130 %, refus conservé des OTP de développement, aucun débordement reproduit par ces tests. Assertion clavier Firefox et débordement de la capture non reproduits dans le navigateur ; pas déclarés corrigés.
+- Aperçu : rechargement à chaud expiré, serveur relancé sur 8080 avec compilation réussie. Modifications de schéma/contrat : aucune. Envoi réel, rendu final mobile et suites globales non vérifiés.
+- Suite : autoriser l’IP de sortie du serveur dans Brevo, vérifier compte et expéditeur puis réception d’un code demandé par le propriétaire.
+
+
+## 29 octobre 2026 — variables Express manquantes
+- Demande : compléter express/.env sans modifier les valeurs existantes.
+- Ajout : USE_DEMO_DATA, OTP_SMS_ENABLED depuis express/.env.example.
+- Vérification : toutes les clés du modèle présentes ; valeurs préexistantes conservées à l’identique. Aucun secret affiché ni ajouté.
+- Limites : MAPBOX_PUBLIC_TOKEN reste vide ; activation réelle des services non testée. Relance/recompilation nécessaire pour injecter les options. Aucun code ni contrat modifié.
+
+
+## 29 octobre 2026 — préparation vérifiable des 40 plats
+- Périmètre : CLIENT Express / ADMIN Flutter / Core API. Objectif : auditer les 40 plats et préparer leur ouverture sans inventer le stock ni valider des données commerciales à la place du propriétaire.
+- État réel relu en base : 40 ACTIVE, 40 descriptions et 40 compositions minimales valides ; 0 disponible, 0 stock libre positif, 0 recette de production, 0 ingrédient, 0 photo, 0 zone. Cuisine inactive, adresse et horaires vides, capacité technique provisoire 1. Les prix restent proposés.
+- Sauvegarde : backend/.tmp/backups/avant-preparation-catalogue-20261029.dump (143343 octets, permissions 0600), pg_dump complet ; catalogue pg_restore lisible. Restauration non exécutée. Aucune donnée métier de la base réelle modifiée dans ce lot.
+- Réalisé : GET /admin/catalog/preparation, lecture protégée par catalog.read et périmètre cuisine ; tableau Admin Catalogue → Préparer la mise en vente (tableau grand écran, liste compacte mobile), fiches distinguant état/propositions, quantités indicatives brut/sec/cuit, allergènes non exhaustifs à confirmer, options conservées et brief photo par plat. Formulaire de portions réellement comptées sans valeur par défaut, permission inventory.write, registre existant de mutations, blocage après résultat incertain, suppression de l’affichage après changement de cuisine/session.
+- Corrections techniques : préparation du catalogue/ingrédients/recettes autorisée pour une cuisine inactive, sans activer cette cuisine ; prévisualisation administrative priceOnly=true utilisant le même moteur de prix sans exiger un stock déjà ouvert. Les contrôles de commande restent inchangés. Express utilise imageUrl pour les photos ; aucun plat sans photo n’emprunte désormais l’image d’un autre plat. Illustration neutre en absence/erreur. Les options ne sont plus présentées comme une liste vérifiée d’ingrédients ; texte allergènes manquants explicite.
+- Livrables : backend/data/catalogue-express-audit.html et .json (40 lignes détaillées) ; scripts/audit-catalogue-express.cjs en lecture seule et répétable ; backend/data/README.md. Aucun prix, identifiant, personnalisation ni disponibilité réelle écrasé.
+- API/contrats : nouvel endpoint de lecture, ajout priceOnly au contrat de prévisualisation ; aucun schéma/table/événement modifié. OpenAPI exporté, copies Admin/backend identiques. Générateur de types habituel indisponible (timeout npm sur change-case) : ajout ciblé généré depuis OpenAPI par scripts/sync-preparation-types.cjs ; contrôle TypeScript et répétabilité à l’identique réussis. Aucune dépendance ajoutée au projet.
+- Tests backend : build et suite complète 270 tests, 265 réussis, 5 intégrations optionnelles ignorées, 0 échec. Audit réel : 40 projections Admin/Express cohérentes, 270 choix d’options et 40 compositions minimales calculés par le moteur serveur. Vérification PostgreSQL catalogue isolée réussie : concurrence, permissions, versions et préparation sur cuisine inactive.
+- Tests HTTP/PostgreSQL/Redis : première suite 16/16 réussie ; après ajout du test du nouvel endpoint, les 16 contrôles plateforme réussissent (dont accès authentifié, refus client/hors cuisine et invariance des stocks). Test migration isolé expiré sous pression mémoire durant compilation Flutter ; relance ciblée réussie sans changement des assertions ni des délais. Dernière unité manquante donc revalidée séparément. Paiements exclusivement simulés, aucune transaction réelle.
+- Express : 5 tests ciblés réussis dont lecture réelle des 40 fiches après redémarrage API ; analyse des fichiers modifiés sans erreur ni avertissement, 9 informations de style préexistantes. Premier test live sans API a échoué puis a été rejoué avec succès après démarrage.
+- Limites commerciales : aucune validation reçue pour prix/recettes/allergènes/quantités et cuisine ; aucune photo réelle autorisée fournie, aucune photographie générique substituée. Les propositions ne sont pas des recettes de production persistées.
+- Limites techniques ouvertes : horaires Kitchen.schedules non appliqués automatiquement par le checkout ; consommation des ingrédients définie par produit, sans ventilation par variante/option. Leur résolution reste requise avant exploitation des compositions variables. Aucune aptitude production ni mise en vente des 40 plats déclarée.
+- Prochaine étape : recevoir en une fois les prix définitifs, recettes/grammages et allergènes confirmés, photos autorisées, quantités comptées, adresse/horaires/capacité et zones/frais/délais ; finaliser les contrôles horaires/consommations d’options puis ouvrir quelques plats et faire une recette réelle complète.
+
+### Clôture des contrôles de préparation — 29 octobre 2026
+- ADMIN : 4 tests du bilan/formulaire réussis à 360 et 1280 px, plus le test existant de conflit de version catalogue réussi. Captures avec thème réel et navigation retour ; seule la police Arial est substituée par DejaVu Sans dans les captures de test. Espacement des champs corrigé après revue visuelle ; nouvelle revue sans point bloquant. Ce contrôle utilise des données synthétiques, pas une session propriétaire.
+- Analyse Dart Admin des 4 fichiers concernés : aucun problème. Express : 15 tests supplémentaires du dépôt HTTP réussis, dont intégration prix/livraison et authentification ; ils complètent les 5 tests catalogue/live déjà documentés.
+- Dernière relecture réelle : 40 plats, 270 choix tarifés, 40 projections Admin/Express concordantes, 0 plat activé avec stock positif. Les 40 partagent les 11 blocages détaillés dans le rapport HTML/JSON.
+- Procédure répétable : audit en lecture seule ; aucune écriture métier réelle dans ce lot. La sauvegarde préalable reste disponible. Les journaux et rapports ne constituent pas une validation commerciale.
+- Restent non réalisés : photos de produits réels, validation propriétaire, contrôle serveur des horaires, consommation différenciée des ingrédients par option, parcours client réel complet avec ces plats et prestataire de paiement réel. Aucun feu vert à l’ouverture commerciale.
+- Accès vérifié en base : 0 compte ADMIN. Le tableau est intégré à l’Admin et testé avec des sessions synthétiques ; sa consultation réelle nécessite la création du compte propriétaire. Le rapport HTML local permet déjà de consulter les 40 fiches sans créer de compte ni modifier la base. Aucun compte inventé.
+- API locale : health/ready répond ok, PostgreSQL et Redis up après le dernier audit.
+- Aperçu Admin final : compilation Web réussie en 183,6 s ; serveur local lancé sur http://127.0.0.1:3001. La connexion réelle au tableau n’a pas été testée, aucun compte ADMIN n’étant présent.
+
+### Préparation publication GitHub — 30 octobre 2026
+- Demande utilisateur : publier les changements locaux des quatre composants. Comparaison avec main distant en conservant les fichiers distants absents de l’export local et les exclusions Git existantes.
+- Contrôles réussis : compilation TypeScript ; fichiers de tests backend admin-catalog, catalog-preparation, identity/otp-delivery, notifications ; 21 tests Flutter Express ; 6 tests Flutter Admin.
+- Suites complètes non confirmées après interruption ; les résultats ci-dessus correspondent aux tests ciblés terminés à la reprise. Dely ne présente aucune différence publiable.
+- Secrets .env, compte de service Firebase, configurations Firebase générées, caches et builds exclus. Une clé Brevo trouvée dans backend/.env.example a été retirée avant publication ; le fichier d’exemple correspond à nouveau à la version distante, le .env local reste intact.
+- Publication prévue sur les branches main avec vérification du parent attendu, sans réécriture de l’historique. Les identifiants finaux seront consignés après vérification distante.

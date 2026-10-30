@@ -1,0 +1,19 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Express Web — configuration locale",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "${workspaceFolder}",
+      "program": "${workspaceFolder}/lib/main.dart",
+      "deviceId": "web-server",
+      "preLaunchTask": "express:prepare-web",
+      "toolArgs": [
+        "--dart-define-from-file=${workspaceFolder}/.env",
+        "--web-hostname=127.0.0.1",
+        "--web-port=8080"
+      ]
+    }
+  ]
+}

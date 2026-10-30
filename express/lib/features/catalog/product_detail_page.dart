@@ -122,13 +122,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               background: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Image.asset(product.imageAsset,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(
-                            color: AppColors.surfaceSoft,
-                            child: const Icon(Icons.restaurant_menu,
-                                size: 54, color: AppColors.primary),
-                          )),
+                  FoodImage(asset: product.imageAsset, radius: 0),
                   Align(
                     alignment: Alignment.bottomCenter,
                     child: Container(
@@ -270,7 +264,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                     ),
                   ],
                   const SizedBox(height: AppSpacing.l),
-                  Text('Ingrédients', style: t.titleMedium),
+                  if (product.imageAsset.isEmpty) const Text('Photo du plat à venir.'),
+                  Text('Personnalisation proposée', style: t.titleMedium),
                   const SizedBox(height: AppSpacing.s),
                   Wrap(
                     spacing: 8,
@@ -291,12 +286,12 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   ),
                   const SizedBox(height: AppSpacing.l),
                   AppNotice(
-                    title: 'Allergènes',
+                    title: 'Allergènes à confirmer',
                     tone: AppNoticeTone.warning,
                     icon: Icons.warning_amber_rounded,
                     message: product.allergens.isEmpty
-                        ? 'Aucun allergène majeur déclaré. Préparé dans une cuisine partagée : la présence de traces ne peut pas être exclue.'
-                        : '${product.allergens.join(', ')}. Préparé dans une cuisine partagée : la présence de traces ne peut pas être exclue.',
+                        ? 'Informations sur les allergènes non renseignées. Demandez confirmation à la cuisine avant de commander. La présence de traces ne peut pas être exclue.'
+                        : 'Informations déclarées : ${product.allergens.join(', ')}. À confirmer auprès de la cuisine avant commande. Préparé dans une cuisine partagée : la présence de traces ne peut pas être exclue.',
                   ),
                   if (!product.configurable) ...[
                     const SizedBox(height: AppSpacing.l),
@@ -380,13 +375,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           .take(10)
           .toList();
     }
-    final words = p.description
-        .split(RegExp(r'[,.]'))
-        .map((e) => e.trim())
-        .where((e) => e.length > 3 && e.length < 32)
-        .take(6)
-        .toList();
-    return words.isEmpty ? ['Produits frais du jour'] : words;
+    return ['Composition détaillée à confirmer par la cuisine'];
   }
 }
 

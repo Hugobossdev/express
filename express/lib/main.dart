@@ -32,9 +32,8 @@ Future<void> main() async {
             child: Padding(
               padding: EdgeInsets.all(24),
               child: Text(
-                'Configuration de connexion manquante. '
-                'Renseigne API_BASE_URL dans .env et relance l’application '
-                'avec --dart-define-from-file=.env.',
+                'L’application est temporairement indisponible. '
+                'Veuillez réessayer plus tard.',
                 textAlign: TextAlign.center,
               ),
             ),

@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../data/demo_catalog.dart';
 import '../models/order_models.dart';
 import '../repositories/repositories.dart';
+import '../validation/auth_error_message.dart';
 import '../notifications/notification_permission_service.dart';
 import '../notifications/notification_token_service.dart';
 
@@ -182,7 +183,10 @@ class SessionController extends ChangeNotifier {
       }
       authError = credentialsIssued
           ? 'La connexion n’a pas pu être finalisée. Demande un nouveau code.'
-          : error.toString();
+          : authErrorMessage(
+              error,
+              fallback: 'Le code n’a pas pu être vérifié. Réessaie ou demande un nouveau code.',
+            );
       notifyListeners();
       return false;
     }

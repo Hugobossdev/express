@@ -7,6 +7,7 @@ import '../../core/config/app_environment.dart';
 import '../../core/state/catalog_controller.dart';
 import '../../core/state/engagement_controller.dart';
 import '../../core/state/session_controller.dart';
+import '../../core/validation/auth_error_message.dart';
 import '../../nav.dart';
 import '../../shared/widgets/app_state_views.dart';
 import '../../theme.dart';
@@ -189,7 +190,10 @@ class _OtpPageState extends State<OtpPage> {
                             if (!context.mounted) return;
                             setState(() {
                               _secondsLeft = 0;
-                              _error = error.toString();
+                              _error = authErrorMessage(
+                                error,
+                                fallback: 'Impossible de renvoyer le code. Réessaie.',
+                              );
                             });
                           } finally {
                             if (mounted) setState(() => _loading = false);

@@ -58,7 +58,9 @@ class HttpCatalogRepository implements CatalogRepository {
     String? categoryId,
     String? query,
   }) async {
-    final queryParameters = <String, String>{};
+    // Request the API's full page so catalogues larger than its default 20
+    // products (including the current 40-dish menu) are not truncated.
+    final queryParameters = <String, String>{'limit': '100'};
     if (query != null && query.trim().isNotEmpty) {
       queryParameters['search'] = query.trim();
     }
@@ -212,10 +214,9 @@ class HttpCatalogRepository implements CatalogRepository {
       description: description,
       categoryId: _string(category['id'], fallback: 'plats'),
       basePrice: basePrice,
-      imageAsset: _imageForCategory(
-        category['slug'] as String?,
-        _string(category['name']),
-      ),
+      // Only the photo attached to this product may represent the actual dish.
+      // An empty source renders the shared neutral placeholder.
+      imageAsset: _string(json['imageUrl']),
       // This repository consumes the active-products endpoints only.
       available: json['available'] as bool? ?? true,
       configurable:
@@ -435,7 +436,8 @@ class HttpAuthRepository implements AuthRepository {
     }
     if (payload.containsKey('devOtp')) {
       throw const ApiException(
-        'L’API est en mode OTP de développement : aucun message n’a été envoyé. Configure Brevo et désactive AUTH_DEV_OTP côté serveur.',
+        'L’envoi des codes est momentanément indisponible. Aucun code n’a été envoyé. Réessaie plus tard ou continue sans compte.',
+        code: 'OTP_DELIVERY_UNAVAILABLE',
       );
     }
     if (attempt != _authenticationAttempt) {
@@ -1031,7 +1033,7 @@ class HttpOrderRepository implements OrderRepository {
           return OrderItem(
             id: _string(item['id'], fallback: '${json['id']}-item'),
             productName: _string(item['productName'], fallback: 'Article'),
-            imageAsset: _string(item['imageAsset'], fallback: AppImages.jollof),
+            imageAsset: _string(item['imageUrl'], fallback: _string(item['imageAsset'])),
             details: _string(item['details']),
             unitPrice: _int(item['unitPrice']),
             quantity: _int(item['quantity']),
@@ -1539,7 +1541,7 @@ class HttpEngagementRepository
       description: _string(json['description']),
       categoryId: '',
       basePrice: _int(json['basePriceMinor']),
-      imageAsset: AppImages.jollof,
+      imageAsset: _string(json['imageUrl']),
       available: true,
       configurable: json['configurable'] as bool? ?? false,
       prepMinutes: _int(json['prepMinutes'], fallback: 20),

@@ -1,0 +1,16 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "express:prepare-web",
+      "type": "process",
+      "command": "python3",
+      "args": [
+        "${workspaceFolder}/scripts/prepare-environment.py",
+        "--target",
+        "web"
+      ],
+      "problemMatcher": []
+    }
+  ]
+}

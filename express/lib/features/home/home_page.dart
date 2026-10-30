@@ -669,14 +669,7 @@ class _BuilderCallout extends StatelessWidget {
                     backgroundColor: AppColors.white,
                     side: const BorderSide(color: AppColors.border),
                     avatar: ClipOval(
-                      child: Image.asset(p.imageAsset,
-                          width: 24,
-                          height: 24,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => const Icon(
-                              Icons.restaurant,
-                              size: 16,
-                              color: AppColors.primary)),
+                      child: FoodImage(asset: p.imageAsset, width: 24, height: 24),
                     ),
                     label: Text(p.name),
                     onPressed: () =>
