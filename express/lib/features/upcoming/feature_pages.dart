@@ -445,6 +445,7 @@ class _VoiceOrderPageState extends State<VoiceOrderPage> {
     setState(() => _listening = false);
     try {
       final result = await context.read<EngagementController>().interpretOrder(text);
+      if (!mounted) return;
       final products = context.read<CatalogController>().products;
       final productId = result.items.firstOrNull?.productId;
       if (mounted) {

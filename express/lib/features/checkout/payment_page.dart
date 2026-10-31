@@ -137,10 +137,11 @@ class _PaymentPageState extends State<PaymentPage> {
           uri,
           mode: LaunchMode.externalApplication,
         );
-        if (!opened)
+        if (!opened) {
           throw const ApiException(
             'Impossible d’ouvrir la page de paiement sécurisée.',
           );
+        }
       }
       await cart.clear();
       if (!mounted) return;

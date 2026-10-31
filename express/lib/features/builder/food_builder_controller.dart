@@ -103,8 +103,9 @@ class FoodBuilderController extends ChangeNotifier {
     // Reverse incompatibility declared on an already-selected option.
     for (final g in product.modifierGroups) {
       for (final o in g.options) {
-        if (selected.contains(o.id) && o.incompatibleWith.contains(option.id))
+        if (selected.contains(o.id) && o.incompatibleWith.contains(option.id)) {
           return true;
+        }
       }
     }
     return false;
@@ -112,8 +113,9 @@ class FoodBuilderController extends ChangeNotifier {
 
   String? blockedReason(ModifierGroup group, ModifierOption option) {
     if (!option.available) return option.note ?? 'Momentanément indisponible';
-    if (isBlocked(group, option))
+    if (isBlocked(group, option)) {
       return option.note ?? 'Incompatible avec tes choix actuels';
+    }
     return null;
   }
 

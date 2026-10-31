@@ -15,11 +15,12 @@ class PrivacyTools extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final session = context.watch<SessionController>();
-    if (!session.isAuthenticated)
+    if (!session.isAuthenticated) {
       return OutlinedButton(
         onPressed: () => context.push(AppRoutes.login),
         child: const Text('Se connecter pour gérer mes données'),
       );
+    }
     return ChangeNotifierProvider(
       key: ValueKey(session.user?.id),
       create: (_) => PrivacyController(context.read<AuthRepository>()),
@@ -78,10 +79,11 @@ class _PrivacyActions extends StatelessWidget {
               await Clipboard.setData(
                 ClipboardData(text: controller.exportJson!),
               );
-              if (context.mounted)
+              if (context.mounted) {
                 ScaffoldMessenger.of(
                   context,
                 ).showSnackBar(const SnackBar(content: Text('Export copié.')));
+              }
             },
             child: const Text('Copier l’export JSON'),
           ),

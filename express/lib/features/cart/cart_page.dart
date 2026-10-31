@@ -254,8 +254,9 @@ class CartItemCard extends StatelessWidget {
                   TextButton.icon(
                     onPressed: () async {
                       await cart.removeItem(item.id);
-                      if (context.mounted)
+                      if (context.mounted) {
                         context.push('${AppRoutes.builder}/${item.productId}');
+                      }
                     },
                     icon: const Icon(Icons.tune, size: 16),
                     label: const Text('Modifier'),

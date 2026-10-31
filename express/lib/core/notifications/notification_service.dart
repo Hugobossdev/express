@@ -25,8 +25,7 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 }
 
 class NotificationService {
-  NotificationService({NotificationParser parser = const NotificationParser()})
-    : _parser = parser;
+  NotificationService({this._parser = const NotificationParser()});
 
   final NotificationParser _parser;
   final StreamController<ParsedNotification> _events =

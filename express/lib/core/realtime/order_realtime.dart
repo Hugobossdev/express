@@ -53,8 +53,9 @@ class OrderRealtime {
           if (!current()) return;
           final authorized = value is Map && value['ok'] == true;
           onConnection(authorized);
-          if (authorized)
+          if (authorized) {
             onChanged(); // recover all updates missed while disconnected
+          }
         },
       );
     });

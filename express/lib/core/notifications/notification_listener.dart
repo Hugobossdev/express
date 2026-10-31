@@ -111,8 +111,9 @@ class _NotificationListenerState extends State<NotificationListener> {
     final notification = _pending;
     if (notification == null ||
         _session?.isAuthenticated != true ||
-        _session!.needsProfile)
+        _session!.needsProfile) {
       return;
+    }
     final path = AppRouter.router.routeInformationProvider.value.uri.path;
     // OTP/profile screens finish their own navigation before consuming the click.
     if ([
@@ -120,8 +121,9 @@ class _NotificationListenerState extends State<NotificationListener> {
       AppRoutes.otp,
       AppRoutes.signup,
       AppRoutes.splash,
-    ].contains(path))
+    ].contains(path)) {
       return;
+    }
     _pending = null;
     final engagement = context.read<EngagementController>();
     final id = notification.notificationId;

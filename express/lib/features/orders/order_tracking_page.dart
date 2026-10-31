@@ -526,8 +526,9 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
     try {
       await context.read<OrderController>().refreshOrder(orderId);
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         setState(() => _error = 'Impossible de charger la commande. Réessaie.');
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }

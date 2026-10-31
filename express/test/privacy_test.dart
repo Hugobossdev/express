@@ -26,21 +26,23 @@ void main() {
       baseUrl: 'https://api.example.test/api/v1',
       client: MockClient((request) async {
         expect(request.headers['Authorization'], 'Bearer token');
-        if (request.url.path.endsWith('/me'))
+        if (request.url.path.endsWith('/me')) {
           return ok({
             'id': 'customer',
             'email': 'demo@example.test',
             'passwordHash': 'must-not-export',
           });
+        }
         if (request.url.path.endsWith('/addresses')) {
           if (fail) return http.Response('{}', 503);
-          if (request.url.queryParameters['cursor'] == null)
+          if (request.url.queryParameters['cursor'] == null) {
             return ok({
               'items': [
                 {'id': 'address-1'},
               ],
               'nextCursor': 'next',
             });
+          }
           expect(request.url.queryParameters['cursor'], 'next');
           return ok({
             'items': [

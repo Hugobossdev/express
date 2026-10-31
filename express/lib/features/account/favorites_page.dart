@@ -37,8 +37,9 @@ class FavoritesPage extends StatelessWidget {
               separatorBuilder: (_, __) =>
                   const SizedBox(height: AppSpacing.s + 4),
               itemBuilder: (context, i) {
-                if (i == favorites.length)
+                if (i == favorites.length) {
                   return const Center(child: DemoDataBadge());
+                }
                 final p = favorites[i];
                 return ProductListCard(
                   product: p,

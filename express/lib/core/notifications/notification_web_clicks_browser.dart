@@ -17,8 +17,9 @@ Stream<Map<String, dynamic>> webNotificationClicks() {
   late StreamController<Map<String, dynamic>> controller;
   final listener = ((_MessageEvent event) {
     final value = event.data.dartify();
-    if (value is! Map || value['type'] != 'miadounou-notification-click')
+    if (value is! Map || value['type'] != 'miadounou-notification-click') {
       return;
+    }
     final data = value['data'];
     if (data is Map) controller.add(Map<String, dynamic>.from(data));
   }).toJS;

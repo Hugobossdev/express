@@ -302,8 +302,9 @@ class _CakeBuilderPageState extends State<CakeBuilderPage> {
                     selected: _selectedFillings,
                     multiple: true,
                     onTap: (l) => setState(() {
-                      if (!_selectedFillings.remove(l))
+                      if (!_selectedFillings.remove(l)) {
                         _selectedFillings.add(l);
+                      }
                     }),
                   ),
                 ] else if (_step == 2) ...[
@@ -358,8 +359,9 @@ class _CakeBuilderPageState extends State<CakeBuilderPage> {
                     selected: _selectedDecorations,
                     multiple: true,
                     onTap: (l) => setState(() {
-                      if (!_selectedDecorations.remove(l))
+                      if (!_selectedDecorations.remove(l)) {
                         _selectedDecorations.add(l);
+                      }
                     }),
                   ),
                   const SizedBox(height: AppSpacing.l),

@@ -27,8 +27,9 @@ void main() {
         final api = HttpApiClient(
           baseUrl: 'https://example.test/api/v1',
           client: MockClient((req) async {
-            if (req.url.path.endsWith('/request'))
+            if (req.url.path.endsWith('/request')) {
               return response({'challengeId': 'challenge'});
+            }
             if (req.url.path.endsWith('/verify')) return response(credentials);
             if (req.url.path.endsWith('/logout')) return response({});
             expect(req.headers['Authorization'], 'Bearer access-old');
@@ -67,8 +68,9 @@ void main() {
     final api = HttpApiClient(
       baseUrl: 'https://example.test/api/v1',
       client: MockClient((req) async {
-        if (req.url.path.endsWith('/request'))
+        if (req.url.path.endsWith('/request')) {
           return response({'challengeId': 'challenge'});
+        }
         if (req.url.path.endsWith('/verify')) return response(credentials);
         if (req.url.path.endsWith('/logout')) {
           revoked = true;

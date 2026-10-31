@@ -333,8 +333,9 @@ class HttpAuthRepository implements AuthRepository {
   @override
   Future<Map<String, dynamic>> exportAccountData() async {
     final profile = await _api.get('/me', authenticated: true);
-    if (profile is! Map<String, dynamic>)
+    if (profile is! Map<String, dynamic>) {
       throw const ApiException('Profil invalide pour l’export.');
+    }
     final data = <String, dynamic>{
       'formatVersion': 1,
       'generatedAt': DateTime.now().toUtc().toIso8601String(),
@@ -368,17 +369,20 @@ class HttpAuthRepository implements AuthRepository {
         final path =
             '/me/data-export/$section?limit=100${cursor == null ? '' : '&cursor=${Uri.encodeQueryComponent(cursor)}'}';
         final page = await _api.get(path, authenticated: true);
-        if (page is! Map<String, dynamic> || page['items'] is! List)
+        if (page is! Map<String, dynamic> || page['items'] is! List) {
           throw const ApiException('Export incomplet. Réessaie.');
+        }
         rows.addAll(page['items'] as List);
         final next = page['nextCursor'];
-        if (next != null && (next is! String || next.isEmpty))
+        if (next != null && (next is! String || next.isEmpty)) {
           throw const ApiException('Pagination export invalide.');
+        }
         cursor = next as String?;
-        if (cursor != null && (!cursors.add(cursor) || cursors.length > 1000))
+        if (cursor != null && (!cursors.add(cursor) || cursors.length > 1000)) {
           throw const ApiException(
             'Export trop volumineux. Contacte l’assistance.',
           );
+        }
       } while (cursor != null);
       data[section] = rows;
     }
@@ -386,8 +390,9 @@ class HttpAuthRepository implements AuthRepository {
   }
 
   Map<String, bool> _preferences(dynamic payload) {
-    if (payload is! Map<String, dynamic>)
+    if (payload is! Map<String, dynamic>) {
       throw const ApiException('Préférences invalides.');
+    }
     final value = payload['notificationPreferences'];
     if (value == null) return {};
     if (value is! Map) throw const ApiException('Préférences invalides.');
@@ -977,11 +982,13 @@ class HttpOrderRepository implements OrderRepository {
       ),
       body: {'quoteId': quoteId, 'paymentMethod': 'cinetpay'},
     );
-    if (createdPayload is! Map<String, dynamic>)
+    if (createdPayload is! Map<String, dynamic>) {
       throw const ApiException('Commande invalide dans la réponse serveur.');
+    }
     final orderId = createdPayload['id'];
-    if (orderId is! String || orderId.isEmpty)
+    if (orderId is! String || orderId.isEmpty) {
       throw const ApiException('Identifiant de commande absent.');
+    }
     final intent = await _api.post(
       '/payment-intents',
       authenticated: true,
@@ -992,8 +999,9 @@ class HttpOrderRepository implements OrderRepository {
       body: {'orderId': orderId},
     );
     final merged = <String, dynamic>{...createdPayload};
-    if (intent is Map<String, dynamic>)
+    if (intent is Map<String, dynamic>) {
       merged['checkoutUrl'] = intent['checkoutUrl'];
+    }
     return _orderFromJson(merged);
   }
 
@@ -1010,8 +1018,9 @@ class HttpOrderRepository implements OrderRepository {
       '/orders/$orderId/tracking',
       authenticated: true,
     );
-    if (payload is! Map<String, dynamic>)
+    if (payload is! Map<String, dynamic>) {
       throw const ApiException('Suivi invalide dans la réponse serveur.');
+    }
     final position = payload['courierPosition'] is Map<String, dynamic>
         ? payload['courierPosition'] as Map<String, dynamic>
         : const <String, dynamic>{};

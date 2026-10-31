@@ -9,9 +9,7 @@ import '../repositories/repositories.dart';
 /// is selected.
 class CartController extends ChangeNotifier {
   CartController(
-      {required CartRepository cart, required PricingRepository pricing})
-      : _cart = cart,
-        _pricing = pricing;
+      {required this._cart, required this._pricing});
 
   final CartRepository _cart;
   final PricingRepository _pricing;

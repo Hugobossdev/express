@@ -10,14 +10,11 @@ import '../notifications/notification_token_service.dart';
 /// Holds onboarding, authenticated session and delivery-zone state.
 class SessionController extends ChangeNotifier {
   SessionController({
-    required AuthRepository auth,
-    required DeliveryRepository delivery,
-    NotificationTokenService? notificationTokens,
-    NotificationPermissionService? notificationPermissions,
-  }) : _auth = auth,
-       _delivery = delivery,
-       _notificationTokens = notificationTokens,
-       _notificationPermissions = notificationPermissions;
+    required this._auth,
+    required this._delivery,
+    this._notificationTokens,
+    this._notificationPermissions,
+  });
 
   final AuthRepository _auth;
   final DeliveryRepository _delivery;
@@ -90,8 +87,9 @@ class SessionController extends ChangeNotifier {
         ...notificationPreferences,
         key: enabled,
       });
-      if (user?.id == currentUserId && isAuthenticated)
+      if (user?.id == currentUserId && isAuthenticated) {
         notificationPreferences = saved;
+      }
     } catch (error) {
       preferencesError = 'La préférence n’a pas été enregistrée. Réessaie.';
     } finally {
@@ -277,8 +275,9 @@ class SessionController extends ChangeNotifier {
         explicitlyEnabled: true,
       );
       notifPush = enabled && isAuthenticated;
-      if (!notifPush)
+      if (!notifPush) {
         pushError = 'Activation impossible. Vérifie ta connexion et réessaie.';
+      }
       return notifPush;
     } catch (_) {
       pushError = 'Les notifications sont indisponibles sur cet appareil ou ne sont pas configurées.';

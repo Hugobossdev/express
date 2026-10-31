@@ -45,16 +45,19 @@ class NotificationTokenService {
     _active = false;
     try {
       final prefs = await SharedPreferences.getInstance();
-      if (!explicitlyEnabled && prefs.getBool(_disabledKey) == true)
+      if (!explicitlyEnabled && prefs.getBool(_disabledKey) == true) {
         return false;
+      }
       final status = await _messaging.status();
       if (status != AuthorizationStatus.authorized &&
-          status != AuthorizationStatus.provisional)
+          status != AuthorizationStatus.provisional) {
         return false;
+      }
       if (kIsWeb && AppEnvironment.fcmWebVapidKey.isEmpty) return false;
       final token = await _messaging.token();
-      if (generation != _generation || token == null || token.isEmpty)
+      if (generation != _generation || token == null || token.isEmpty) {
         return false;
+      }
       _active = true;
       await _queueSend(token, generation);
       if (generation != _generation) return false;

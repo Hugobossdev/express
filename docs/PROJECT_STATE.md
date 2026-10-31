@@ -1625,3 +1625,38 @@ Validation complémentaire : compilation Web réussie dans express/build/web-tra
 - Lot Wi-Fi précédent : API écoute sur 0.0.0.0, origines CORS locales ajoutées, hôte HTTP debug explicitement autorisé côté Dart et manifeste Android ; profils VS Code Wi-Fi et USB adaptés.
 - Vérifications précédentes : 4 tests environnement réussis, 1 ignoré ; JSON/XML valides ; API HTTP 200 sur IP LAN et serveur Web HTTP 200 sur port 8080. Chargement Web complet et nouvel APK non confirmés après interruption.
 - Relancer/recompiler avec --dart-define-from-file=.env pour appliquer la valeur. Téléphone et PC sur le même réseau.
+
+## Audit opérationnel Express — 31 octobre 2026
+
+- Périmètre : CLIENT et dépendances BACKEND/INFRA ; demande de vérification, sans activation ni modification métier.
+- Tests : suite Express complète, 73 réussis et 1 ignoré (core_api_live_test sans LIVE_API_TESTS). Analyse lib/test : aucune erreur ni avertissement, 41 informations ; analyse globale : 16 erreurs et 43 informations, les erreurs provenant du fichier documentaire docs/testing/admin_audit_probes_test.dart et de ses références Admin introuvables. L’analyse globale ne passe donc pas.
+- Disponibilité actuelle : connexion refusée sur health/ready à 127.0.0.1:3000 et 192.168.1.166:3000, y compris hors sandbox. PostgreSQL et Redis Docker healthy ; seuls ces deux conteneurs tournent. Heartbeat worker Redis absent. Aucun téléphone détecté par adb. Aucun service redémarré pour cet audit.
+- Lecture PostgreSQL dans une transaction READ ONLY : 8 cuisines actives, capacité 40 ; 16 produits actifs avec image, tous à Tiama ; les 7 autres cuisines ont 0 produit actif. 10 produits disponibles avec stock libre, 200 portions au total (stocks de test précédemment autorisés). 4 catégories, 28 zones served=true. Aucun stock ni statut modifié.
+- Configuration : Express utilise l’API LAN et USE_DEMO_DATA=false ; jeton public Mapbox présent. Backend PAYMENT_PROVIDER=mock, AUTH_DEV_OTP=false. Le fichier de périmètres couvre 15 zones sur 28 ; 13 limites restent manquantes. Le checkout ne consulte toujours pas Kitchen.schedules.
+- Email : GET Brevo /v3/senders HTTP 200 ; l’expéditeur configuré est maintenant enregistré et actif, contrairement au diagnostic historique. Aucun code envoyé ; réception réelle et parcours de connexion non testés. Aucun secret ni destinataire affiché.
+- Push : diagnostic local Firebase réussi ; 0 appareil actif avec autorisation et token FCM en base, heartbeat worker absent. Livraison réelle non validée, aucun push envoyé.
+- Fonctions avancées explicitement incomplètes dans l’interface : parrainage non exposé par le contrat, paiement groupé, paiement récurrent et transcription audio non activés.
+- Non effectué : nouvelle compilation mobile, parcours connecté, appel Mapbox externe, paiement réel, commande complète, préparation/livraison et réception de notifications sur appareil. Aucun déploiement, changement de code, contrat, table ou événement ; seul ce journal est modifié.
+- Conclusion : les tests locaux réussissent mais Express n’est pas entièrement opérationnel. Priorité : rétablir API/worker et vérifier le parcours réel ; compléter catalogues/stocks réels par cuisine, paiement fournisseur, horaires et périmètres ; traiter séparément les erreurs d’analyse des documents Admin.
+
+## Corrections après audit — 31 octobre 2026
+
+- API locale et worker rétablis comme services utilisateur systemd : lancement et redémarrage via scripts/project.sh services, API LAN HTTP 200, heartbeat worker récent. Les services restent actifs après fermeture du terminal ; relancer après une nouvelle session système. Procédure dans README racine.
+- Analyse Flutter complète : zéro problème. Le document historique docs/testing/admin_audit_probes_test.dart, propre à Admin, est exclu explicitement. Quarante corrections de style/constructeurs appliquées à 18 fichiers ; garde mounted ajoutée dans VoiceOrderPage après interpretOrder avant lecture du contexte. Aucun comportement métier remplacé.
+- Suite Express avec .env et LIVE_API_TESTS=true : 73 tests réussis, 1 test de configuration absente ignoré ; le test catalogue réel est activé. Aucun code OTP ni push réel envoyé par l’agent.
+- Horaires contrôlés par le Core API au devis et à la commande : 07:00–23:00 pour les huit cuisines ; heure actuelle pour l’immédiat et heure de remise en cuisine pour une livraison programmée. Message français si fermé, aucune réservation de stock en cas de refus. Les jours/fuseaux et créneaux nocturnes sont testés.
+- Backend : compilation et suite complète réussies (293 réussis/5 ignorés), 17 tests HTTP/PostgreSQL/Redis réussis en environnement isolé. Les OTP et paiements de cette recette restent simulés.
+- Catalogues et stocks conservés : 16 plats actifs à Tiama, sept autres catalogues vides, 200 portions de test, 28 zones dont 13 sans périmètre GPS. Aucun prix/stock/adresse inventé.
+- Restent externes/non validés : identifiants marchands CinetPay absents, paiement mock ; MinIO indisponible dans ses registres testés ; téléphone non connecté, réception réelle OTP/push et parcours natif complet non vérifiés. Pas de changement des fonctionnalités avancées encore annoncées comme indisponibles.
+- Fichiers modifiés : analysis_options.yaml, 19 fichiers Dart sous lib/test, journaux et corrections backend décrites dans son PROJECT_STATE. Aucun contrat de succès ni schéma modifié, aucune publication GitHub ni déploiement pour ce lot.
+- Compilation Android terminée : flutter build apk --debug --no-pub --dart-define-from-file=.env réussi (assembleDebug 186,5 s), build/app/outputs/flutter-apk/app-debug.apk. Avertissements futurs Gradle/AGP/Kotlin et SDK XML non bloquants ; dépendances Android inchangées. Pas d’installation ni de test natif complet faute de téléphone connecté.
+
+
+## Synchronisation GitHub — 31 octobre 2026
+
+- Demande explicite : envoyer tous les changements locaux ; le propriétaire confirme les quatre dépôts privés existants Hugobossdev/backend, admin, dely et express.
+- Préparation : comparaison par empreintes Git avec les derniers arbres main ; arborescences distantes conservées, fichiers distants absents des exports locaux préservés. Rapports, captures et outils communs rangés dans backend/workspace, selon la convention déjà publiée.
+- Périmètre : sources et documentation locales, notamment lots Admin L01–L06, corrections communes et évolutions Express antérieures non encore publiées. Aucun changement fonctionnel supplémentaire pour cet envoi.
+- Validations déjà acquises : L06 — 346 succès backend, 143 Admin, 18 Dely, 17 plateforme/migrations, deux clients Dart HTTP, build Web JavaScript et 14 captures ; tests conditionnels et limites détaillés dans le rapport L06. GeniusPay Payout reste désactivé et à raccorder après activation.
+- Confidentialité : fichiers .env réels, compte de service, configurations Firebase générées, bases de données, caches et builds exclus ; recherche de secrets dans les fichiers à publier sans afficher leurs valeurs.
+- Publication : commits descendants des parents distants vérifiés, mise à jour de main avec contrôle du parent attendu, sans force push. Les identifiants et la relecture des arbres seront consignés dans le reçu de publication après l’envoi. Aucun déploiement ni activation de prestataire demandé.

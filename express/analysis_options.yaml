@@ -31,6 +31,8 @@ linter:
 # here keeps `flutter pub get` from rewriting this file.
 analyzer:
   exclude:
+    # Historical Admin probes are documentation, executed from the Admin project.
+    - docs/testing/admin_audit_probes_test.dart
     - build/**
     - android/**
     - ios/**
