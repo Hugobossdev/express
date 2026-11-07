@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import 'cart_models.dart';
 
 @immutable
@@ -20,35 +21,36 @@ class AppUser {
   });
 
   AppUser copyWith({String? fullName, String? phone, String? email}) => AppUser(
-        id: id,
-        fullName: fullName ?? this.fullName,
-        phone: phone ?? this.phone,
-        email: email ?? this.email,
-        createdAt: createdAt,
-        updatedAt: DateTime.now(),
-      );
+    id: id,
+    fullName: fullName ?? this.fullName,
+    phone: phone ?? this.phone,
+    email: email ?? this.email,
+    createdAt: createdAt,
+    updatedAt: DateTime.now(),
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'fullName': fullName,
-        'phone': phone,
-        'email': email,
-        'createdAt': createdAt.toIso8601String(),
-        'updatedAt': updatedAt.toIso8601String(),
-      };
+    'id': id,
+    'fullName': fullName,
+    'phone': phone,
+    'email': email,
+    'createdAt': createdAt.toIso8601String(),
+    'updatedAt': updatedAt.toIso8601String(),
+  };
 
   factory AppUser.fromJson(Map<String, dynamic> json) => AppUser(
-        id: json['id'] as String,
-        fullName: json['fullName'] as String,
-        phone: json['phone'] as String,
-        email: json['email'] as String?,
-        createdAt: DateTime.parse(json['createdAt'] as String),
-        updatedAt: DateTime.parse(json['updatedAt'] as String),
-      );
+    id: json['id'] as String,
+    fullName: json['fullName'] as String,
+    phone: json['phone'] as String,
+    email: json['email'] as String?,
+    createdAt: DateTime.parse(json['createdAt'] as String),
+    updatedAt: DateTime.parse(json['updatedAt'] as String),
+  );
 }
 
 @immutable
 class DeliveryZone {
+  final String? kitchenId;
   final String id;
   final String name;
   final String city;
@@ -57,6 +59,7 @@ class DeliveryZone {
   final int etaMinutes;
 
   const DeliveryZone({
+    this.kitchenId,
     required this.id,
     required this.name,
     required this.city,
@@ -110,87 +113,140 @@ class Address {
     bool? isDefault,
     double? latitude,
     double? longitude,
-  }) =>
-      Address(
-        id: id,
-        userId: userId,
-        label: label ?? this.label,
-        line1: line1 ?? this.line1,
-        district: district ?? this.district,
-        city: city ?? this.city,
-        zoneId: zoneId ?? this.zoneId,
-        instructions: instructions ?? this.instructions,
-        isDefault: isDefault ?? this.isDefault,
-        latitude: latitude ?? this.latitude,
-        longitude: longitude ?? this.longitude,
-        createdAt: createdAt,
-        updatedAt: DateTime.now(),
-      );
+  }) => Address(
+    id: id,
+    userId: userId,
+    label: label ?? this.label,
+    line1: line1 ?? this.line1,
+    district: district ?? this.district,
+    city: city ?? this.city,
+    zoneId: zoneId ?? this.zoneId,
+    instructions: instructions ?? this.instructions,
+    isDefault: isDefault ?? this.isDefault,
+    latitude: latitude ?? this.latitude,
+    longitude: longitude ?? this.longitude,
+    createdAt: createdAt,
+    updatedAt: DateTime.now(),
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'userId': userId,
-        'label': label,
-        'line1': line1,
-        'district': district,
-        'city': city,
-        'zoneId': zoneId,
-        'instructions': instructions,
-        'isDefault': isDefault,
-        'createdAt': createdAt.toIso8601String(),
-        'updatedAt': updatedAt.toIso8601String(),
-        'lat': latitude,
-        'lng': longitude,
-      };
+    'id': id,
+    'userId': userId,
+    'label': label,
+    'line1': line1,
+    'district': district,
+    'city': city,
+    'zoneId': zoneId,
+    'instructions': instructions,
+    'isDefault': isDefault,
+    'createdAt': createdAt.toIso8601String(),
+    'updatedAt': updatedAt.toIso8601String(),
+    'lat': latitude,
+    'lng': longitude,
+  };
 
   factory Address.fromJson(Map<String, dynamic> json) => Address(
-        id: json['id'] as String,
-        userId: json['userId'] as String,
-        label: json['label'] as String,
-        line1: json['line1'] as String,
-        district: json['district'] as String,
-        city: json['city'] as String,
-        zoneId: json['zoneId'] as String,
-        instructions: json['instructions'] as String?,
-        isDefault: json['isDefault'] as bool? ?? false,
-        createdAt: DateTime.parse(json['createdAt'] as String),
-        updatedAt: DateTime.parse(json['updatedAt'] as String),
-        latitude: (json['lat'] as num?)?.toDouble(),
-        longitude: (json['lng'] as num?)?.toDouble(),
-      );
+    id: json['id'] as String,
+    userId: json['userId'] as String,
+    label: json['label'] as String,
+    line1: json['line1'] as String,
+    district: json['district'] as String,
+    city: json['city'] as String,
+    zoneId: json['zoneId'] as String,
+    instructions: json['instructions'] as String?,
+    isDefault: json['isDefault'] as bool? ?? false,
+    createdAt: DateTime.parse(json['createdAt'] as String),
+    updatedAt: DateTime.parse(json['updatedAt'] as String),
+    latitude: (json['lat'] as num?)?.toDouble(),
+    longitude: (json['lng'] as num?)?.toDouble(),
+  );
 }
 
-enum PaymentStatus { pending, paid, failed, refunded }
+enum PaymentStatus {
+  pending,
+  processing,
+  paid,
+  failed,
+  cancelled,
+  partiallyRefunded,
+  refunded,
+  unknown,
+}
 
-enum ProductionStatus { queued, preparing, ready }
+enum ProductionStatus {
+  notStarted,
+  queued,
+  preparing,
+  ready,
+  handedOff,
+  cancelled,
+  unknown,
+}
 
-enum DeliveryStatus { waiting, assigned, onTheWay, delivered, cancelled }
+enum DeliveryStatus {
+  waiting,
+  offered,
+  assigned,
+  toPickup,
+  atPickup,
+  pickedUp,
+  onTheWay,
+  delivered,
+  cancelled,
+  failed,
+  returnRequired,
+  unknown,
+}
+
+enum OrderStatus {
+  created,
+  confirmed,
+  fulfilling,
+  completed,
+  cancelled,
+  unknown,
+}
 
 extension PaymentStatusX on PaymentStatus {
   String get label => switch (this) {
-        PaymentStatus.pending => 'Paiement en attente',
-        PaymentStatus.paid => 'Paiement confirmé',
-        PaymentStatus.failed => 'Paiement échoué',
-        PaymentStatus.refunded => 'Remboursé',
-      };
+    PaymentStatus.pending => 'Paiement en attente',
+    PaymentStatus.processing => 'Paiement en cours',
+    PaymentStatus.cancelled => 'Paiement annulé',
+    PaymentStatus.partiallyRefunded => 'Partiellement remboursé',
+    PaymentStatus.unknown => 'État du paiement inconnu',
+    PaymentStatus.paid => 'Paiement confirmé',
+    PaymentStatus.failed => 'Paiement échoué',
+    PaymentStatus.refunded => 'Remboursé',
+  };
 }
 
 extension ProductionStatusX on ProductionStatus {
   String get label => switch (this) {
-        ProductionStatus.queued => 'En file de production',
-        ProductionStatus.preparing => 'En préparation',
-        ProductionStatus.ready => 'Prêt',
-      };
+    ProductionStatus.notStarted => 'Production non démarrée',
+    ProductionStatus.handedOff => 'Remis au coursier',
+    ProductionStatus.cancelled => 'Production annulée',
+    ProductionStatus.unknown => 'État de production inconnu',
+    ProductionStatus.queued => 'En file de production',
+    ProductionStatus.preparing => 'En préparation',
+    ProductionStatus.ready => 'Prêt',
+  };
 }
 
 extension DeliveryStatusX on DeliveryStatus {
   String get label => switch (this) {
-        DeliveryStatus.waiting => 'En attente de coursier',
-        DeliveryStatus.assigned => 'Coursier assigné',
-        DeliveryStatus.onTheWay => 'En route',
-        DeliveryStatus.delivered => 'Livré',
-        DeliveryStatus.cancelled => 'Annulée',
-      };
+    DeliveryStatus.waiting => 'En attente de coursier',
+    DeliveryStatus.offered => 'Mission proposée aux coursiers',
+    DeliveryStatus.toPickup => 'Coursier vers la cuisine',
+    DeliveryStatus.atPickup => 'Coursier arrivé en cuisine',
+    DeliveryStatus.pickedUp => 'Colis retiré',
+    DeliveryStatus.failed => 'Livraison en échec',
+    DeliveryStatus.returnRequired => 'Retour requis',
+    DeliveryStatus.unknown => 'État de livraison inconnu',
+    DeliveryStatus.assigned => 'Coursier assigné',
+    DeliveryStatus.onTheWay => 'En route',
+    DeliveryStatus.delivered => 'Livré',
+    DeliveryStatus.cancelled => 'Annulée',
+  };
 }
 
 @immutable
@@ -214,35 +270,43 @@ class OrderItem {
   int get lineTotal => unitPrice * quantity;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'productName': productName,
-        'imageAsset': imageAsset,
-        'details': details,
-        'unitPrice': unitPrice,
-        'quantity': quantity,
-      };
+    'id': id,
+    'productName': productName,
+    'imageAsset': imageAsset,
+    'details': details,
+    'unitPrice': unitPrice,
+    'quantity': quantity,
+  };
 
   factory OrderItem.fromJson(Map<String, dynamic> json) => OrderItem(
-        id: json['id'] as String,
-        productName: json['productName'] as String,
-        imageAsset: json['imageAsset'] as String,
-        details: json['details'] as String? ?? '',
-        unitPrice: (json['unitPrice'] as num).toInt(),
-        quantity: (json['quantity'] as num).toInt(),
-      );
+    id: json['id'] as String,
+    productName: json['productName'] as String,
+    imageAsset: json['imageAsset'] as String,
+    details: json['details'] as String? ?? '',
+    unitPrice: (json['unitPrice'] as num).toInt(),
+    quantity: (json['quantity'] as num).toInt(),
+  );
 
   factory OrderItem.fromCartItem(CartItem item) => OrderItem(
-        id: item.id,
-        productName: item.productName,
-        imageAsset: item.imageAsset,
-        details: item.summaryLine,
-        unitPrice: item.unitPrice,
-        quantity: item.quantity,
-      );
+    id: item.id,
+    productName: item.productName,
+    imageAsset: item.imageAsset,
+    details: item.summaryLine,
+    unitPrice: item.unitPrice,
+    quantity: item.quantity,
+  );
 }
+
+enum PaymentEnvironment { unknown, test, live }
 
 @immutable
 class DemoOrder {
+  final OrderStatus orderStatus;
+  final int? serverTotal;
+  final String? rawOrderStatus,
+      rawPaymentStatus,
+      rawProductionStatus,
+      rawDeliveryStatus;
   final String id;
   final String userId;
   final List<OrderItem> items;
@@ -252,6 +316,8 @@ class DemoOrder {
   final int serviceFee;
   final int discount;
   final String paymentMethodLabel;
+  final bool simulatedPayment;
+  final PaymentEnvironment paymentEnvironment;
   final PaymentStatus paymentStatus;
   final ProductionStatus productionStatus;
   final DeliveryStatus deliveryStatus;
@@ -261,6 +327,12 @@ class DemoOrder {
   final String? paymentUrl;
 
   const DemoOrder({
+    this.orderStatus = OrderStatus.created,
+    this.serverTotal,
+    this.rawOrderStatus,
+    this.rawPaymentStatus,
+    this.rawProductionStatus,
+    this.rawDeliveryStatus,
     required this.id,
     required this.userId,
     required this.items,
@@ -277,94 +349,160 @@ class DemoOrder {
     this.discount = 0,
     this.slot,
     this.paymentUrl,
+    this.simulatedPayment = false,
+    this.paymentEnvironment = PaymentEnvironment.unknown,
   });
 
-  int get total => subtotal + deliveryFee + serviceFee - discount;
+  int get total =>
+      serverTotal ?? subtotal + deliveryFee + serviceFee - discount;
   int get itemCount => items.fold(0, (s, i) => s + i.quantity);
 
   bool get isTerminated =>
+      orderStatus == OrderStatus.completed ||
+      orderStatus == OrderStatus.cancelled ||
       deliveryStatus == DeliveryStatus.delivered ||
       deliveryStatus == DeliveryStatus.cancelled;
 
-  /// 0..3 progress index used by the tracking timeline.
   int get timelineIndex {
-    if (deliveryStatus == DeliveryStatus.delivered) return 3;
-    if (deliveryStatus == DeliveryStatus.onTheWay ||
-        deliveryStatus == DeliveryStatus.assigned) {
+    if (![
+          OrderStatus.confirmed,
+          OrderStatus.fulfilling,
+          OrderStatus.completed,
+        ].contains(orderStatus) ||
+        ![
+          PaymentStatus.paid,
+          PaymentStatus.partiallyRefunded,
+          PaymentStatus.refunded,
+        ].contains(paymentStatus)) {
+      return -1;
+    }
+    if (deliveryStatus == DeliveryStatus.delivered) return 5;
+    if (deliveryStatus == DeliveryStatus.onTheWay) return 4;
+    if (deliveryStatus == DeliveryStatus.pickedUp) return 3;
+    if ([
+      DeliveryStatus.assigned,
+      DeliveryStatus.toPickup,
+      DeliveryStatus.atPickup,
+    ].contains(deliveryStatus)) {
       return 2;
     }
-    if (productionStatus == ProductionStatus.preparing ||
-        productionStatus == ProductionStatus.ready) {
+    if ([
+      ProductionStatus.preparing,
+      ProductionStatus.ready,
+      ProductionStatus.handedOff,
+    ].contains(productionStatus)) {
       return 1;
     }
-    return 0;
+    if ([
+      OrderStatus.confirmed,
+      OrderStatus.fulfilling,
+      OrderStatus.completed,
+    ].contains(orderStatus)) {
+      return 0;
+    }
+    return -1;
   }
 
   DemoOrder copyWith({
+    PaymentEnvironment? paymentEnvironment,
     PaymentStatus? paymentStatus,
     ProductionStatus? productionStatus,
     DeliveryStatus? deliveryStatus,
-  }) =>
-      DemoOrder(
-        id: id,
-        userId: userId,
-        items: items,
-        address: address,
-        subtotal: subtotal,
-        deliveryFee: deliveryFee,
-        serviceFee: serviceFee,
-        discount: discount,
-        paymentMethodLabel: paymentMethodLabel,
-        paymentStatus: paymentStatus ?? this.paymentStatus,
-        productionStatus: productionStatus ?? this.productionStatus,
-        deliveryStatus: deliveryStatus ?? this.deliveryStatus,
-        slot: slot,
-        createdAt: createdAt,
-        updatedAt: DateTime.now(),
-        paymentUrl: paymentUrl,
-      );
+  }) => DemoOrder(
+    orderStatus: orderStatus,
+    serverTotal: serverTotal,
+    rawOrderStatus: rawOrderStatus,
+    rawPaymentStatus: rawPaymentStatus,
+    rawProductionStatus: rawProductionStatus,
+    rawDeliveryStatus: rawDeliveryStatus,
+    id: id,
+    userId: userId,
+    items: items,
+    address: address,
+    subtotal: subtotal,
+    deliveryFee: deliveryFee,
+    serviceFee: serviceFee,
+    discount: discount,
+    paymentMethodLabel: paymentMethodLabel,
+    simulatedPayment: simulatedPayment,
+    paymentEnvironment: paymentEnvironment ?? this.paymentEnvironment,
+    paymentStatus: paymentStatus ?? this.paymentStatus,
+    productionStatus: productionStatus ?? this.productionStatus,
+    deliveryStatus: deliveryStatus ?? this.deliveryStatus,
+    slot: slot,
+    createdAt: createdAt,
+    updatedAt: DateTime.now(),
+    paymentUrl: paymentUrl,
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'userId': userId,
-        'items': items.map((i) => i.toJson()).toList(),
-        'address': address.toJson(),
-        'subtotal': subtotal,
-        'deliveryFee': deliveryFee,
-        'serviceFee': serviceFee,
-        'discount': discount,
-        'paymentMethodLabel': paymentMethodLabel,
-        'paymentStatus': paymentStatus.name,
-        'productionStatus': productionStatus.name,
-        'deliveryStatus': deliveryStatus.name,
-        'slot': slot,
-        'createdAt': createdAt.toIso8601String(),
-        'updatedAt': updatedAt.toIso8601String(),
-      };
+    'orderStatus': orderStatus.name,
+    'serverTotal': serverTotal,
+    'rawOrderStatus': rawOrderStatus,
+    'rawPaymentStatus': rawPaymentStatus,
+    'rawProductionStatus': rawProductionStatus,
+    'rawDeliveryStatus': rawDeliveryStatus,
+    'id': id,
+    'userId': userId,
+    'items': items.map((i) => i.toJson()).toList(),
+    'address': address.toJson(),
+    'subtotal': subtotal,
+    'deliveryFee': deliveryFee,
+    'serviceFee': serviceFee,
+    'discount': discount,
+    'paymentMethodLabel': paymentMethodLabel,
+    'simulatedPayment': simulatedPayment,
+    'paymentEnvironment': paymentEnvironment.name,
+    'paymentStatus': paymentStatus.name,
+    'productionStatus': productionStatus.name,
+    'deliveryStatus': deliveryStatus.name,
+    'slot': slot,
+    'createdAt': createdAt.toIso8601String(),
+    'updatedAt': updatedAt.toIso8601String(),
+  };
 
   factory DemoOrder.fromJson(Map<String, dynamic> json) => DemoOrder(
-        id: json['id'] as String,
-        userId: json['userId'] as String,
-        items: (json['items'] as List)
-            .map((e) => OrderItem.fromJson(e as Map<String, dynamic>))
-            .toList(),
-        address: Address.fromJson(json['address'] as Map<String, dynamic>),
-        subtotal: (json['subtotal'] as num).toInt(),
-        deliveryFee: (json['deliveryFee'] as num).toInt(),
-        serviceFee: (json['serviceFee'] as num).toInt(),
-        discount: (json['discount'] as num?)?.toInt() ?? 0,
-        paymentMethodLabel: json['paymentMethodLabel'] as String,
-        paymentStatus: PaymentStatus.values
-            .firstWhere((e) => e.name == json['paymentStatus']),
-        productionStatus: ProductionStatus.values
-            .firstWhere((e) => e.name == json['productionStatus']),
-        deliveryStatus: DeliveryStatus.values
-            .firstWhere((e) => e.name == json['deliveryStatus']),
-        slot: json['slot'] as String?,
-        createdAt: DateTime.parse(json['createdAt'] as String),
-        updatedAt: DateTime.parse(json['updatedAt'] as String),
-        paymentUrl: json['paymentUrl'] as String?,
-      );
+    orderStatus:
+        OrderStatus.values
+            .where((v) => v.name == json['orderStatus'])
+            .firstOrNull ??
+        OrderStatus.unknown,
+    serverTotal: json['serverTotal'] as int?,
+    rawOrderStatus: json['rawOrderStatus'] as String?,
+    rawPaymentStatus: json['rawPaymentStatus'] as String?,
+    rawProductionStatus: json['rawProductionStatus'] as String?,
+    rawDeliveryStatus: json['rawDeliveryStatus'] as String?,
+    id: json['id'] as String,
+    userId: json['userId'] as String,
+    items: (json['items'] as List)
+        .map((e) => OrderItem.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    address: Address.fromJson(json['address'] as Map<String, dynamic>),
+    subtotal: (json['subtotal'] as num).toInt(),
+    deliveryFee: (json['deliveryFee'] as num).toInt(),
+    serviceFee: (json['serviceFee'] as num).toInt(),
+    discount: (json['discount'] as num?)?.toInt() ?? 0,
+    paymentMethodLabel: json['paymentMethodLabel'] as String,
+    simulatedPayment: json['simulatedPayment'] as bool? ?? false,
+    paymentEnvironment:
+        PaymentEnvironment.values
+            .where((value) => value.name == json['paymentEnvironment'])
+            .firstOrNull ??
+        PaymentEnvironment.unknown,
+    paymentStatus: PaymentStatus.values.firstWhere(
+      (e) => e.name == json['paymentStatus'],
+    ),
+    productionStatus: ProductionStatus.values.firstWhere(
+      (e) => e.name == json['productionStatus'],
+    ),
+    deliveryStatus: DeliveryStatus.values.firstWhere(
+      (e) => e.name == json['deliveryStatus'],
+    ),
+    slot: json['slot'] as String?,
+    createdAt: DateTime.parse(json['createdAt'] as String),
+    updatedAt: DateTime.parse(json['updatedAt'] as String),
+    paymentUrl: json['paymentUrl'] as String?,
+  );
 }
 
 @immutable
@@ -391,10 +529,10 @@ enum TicketStatus { open, inProgress, resolved }
 
 extension TicketStatusX on TicketStatus {
   String get label => switch (this) {
-        TicketStatus.open => 'Ouvert',
-        TicketStatus.inProgress => 'En cours',
-        TicketStatus.resolved => 'Résolu',
-      };
+    TicketStatus.open => 'Ouvert',
+    TicketStatus.inProgress => 'En cours',
+    TicketStatus.resolved => 'Résolu',
+  };
 }
 
 @immutable
@@ -432,15 +570,16 @@ class SupportTicket {
     this.orderId,
   });
 
-  SupportTicket copyWith(
-          {TicketStatus? status, List<SupportMessage>? messages}) =>
-      SupportTicket(
-        id: id,
-        subject: subject,
-        orderId: orderId,
-        status: status ?? this.status,
-        messages: messages ?? this.messages,
-        createdAt: createdAt,
-        updatedAt: DateTime.now(),
-      );
+  SupportTicket copyWith({
+    TicketStatus? status,
+    List<SupportMessage>? messages,
+  }) => SupportTicket(
+    id: id,
+    subject: subject,
+    orderId: orderId,
+    status: status ?? this.status,
+    messages: messages ?? this.messages,
+    createdAt: createdAt,
+    updatedAt: DateTime.now(),
+  );
 }

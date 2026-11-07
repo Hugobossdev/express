@@ -1,4 +1,4 @@
-import 'dart:convert';
+import 'fixtures/api_fixtures.dart';
 import 'package:miadounou/core/maps/maps_config.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -49,7 +49,7 @@ void main() {
           expect(request.url.queryParameters['input'], 'Rue & maison');
           expect(request.url.queryParameters['sessionToken'], token);
           return http.Response(
-              jsonEncode({
+              encodeApiFixture({
                 'data': {
                   'suggestions': [
                     {'placeId': 'place', 'text': 'Adresse'}
@@ -71,7 +71,7 @@ void main() {
         client: MockClient((request) async {
           expect(request.url.path, '/api/v1/client/maps/orders/order/route');
           return http.Response(
-              jsonEncode({
+              encodeApiFixture({
                 'data': {'available': false, 'reason': 'POSITION_UNAVAILABLE'}
               }),
               200);

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' hide Category;
 
 import 'package:miadounou/core/models/cart_models.dart';
 import 'package:miadounou/core/models/catalog_models.dart';
+import 'package:miadounou/core/models/modifier_choices.dart';
 
 /// A single step of the Food Builder: one or more modifier groups presented
 /// together. Steps are derived from the `step` index of each ModifierGroup.
@@ -10,8 +11,11 @@ class BuilderStep {
   final int index;
   final String title;
   final List<ModifierGroup> groups;
-  const BuilderStep(
-      {required this.index, required this.title, required this.groups});
+  const BuilderStep({
+    required this.index,
+    required this.title,
+    required this.groups,
+  });
 }
 
 /// Drives the multi-step meal configurator.
@@ -22,13 +26,50 @@ class BuilderStep {
 /// - incompatibilities (both directions) disable conflicting options
 /// - price recomputed on every change (demo only; backend stays authoritative)
 class FoodBuilderController extends ChangeNotifier {
-  FoodBuilderController(this.product) {
-    _applyDefaults();
+  FoodBuilderController(
+    this.product, {
+    String? variantId,
+    CartItem? initialItem,
+  }) : original = initialItem {
+    _choices = ModifierChoices(product.modifierGroups);
+    if (initialItem != null) {
+      for (final modifier in initialItem.modifiers) {
+        _choices.selected
+            .putIfAbsent(modifier.groupId, () => {})
+            .add(modifier.optionId);
+      }
+      _quantity = initialItem.quantity;
+      final saved = initialItem.preferences;
+      _instructions = saved?.instructions ?? initialItem.note ?? '';
+      if (saved != null) {
+        _spiceLevel = saved.spiceLevel ?? 'Normal';
+        _preferences.addAll(saved.tags);
+      }
+    } else {
+      _choices.applyDefaults();
+    }
+    final wanted = initialItem?.variantId ?? variantId;
+    final available = product.variants.where((v) => v.available).toList();
+    _variant = wanted != null
+        ? available.where((v) => v.id == wanted).firstOrNull
+        : available.where((v) => v.isDefault).firstOrNull ??
+              available.firstOrNull;
   }
 
   final Product product;
+  final CartItem? original;
+  late final ModifierChoices _choices;
+  ProductVariant? _variant;
+  ProductVariant? get variant => _variant;
+  bool get legacyNote => original != null && original!.preferences == null;
+  bool get genericSpiceAllowed =>
+      !legacyNote && !product.modifierGroups.any((g) => g.id == 'piment');
+  bool get genericPreferencesAllowed => !legacyNote;
+  bool submitting = false;
+  bool get variantSatisfied =>
+      product.variants.isEmpty || _variant?.available == true;
+  int get basePrice => product.basePrice + (_variant?.priceDelta ?? 0);
 
-  final Map<String, Set<String>> _selection = {};
   int _stepIndex = 0;
   int _quantity = 1;
   String _instructions = '';
@@ -39,7 +80,7 @@ class FoodBuilderController extends ChangeNotifier {
     'Sans piment',
     'Doux',
     'Normal',
-    'Épicé'
+    'Épicé',
   ];
   static const List<String> preferenceTags = [
     'Sans oignon',
@@ -66,17 +107,22 @@ class FoodBuilderController extends ChangeNotifier {
     final result = <BuilderStep>[];
     for (var i = 0; i < keys.length; i++) {
       final groups = byStep[keys[i]]!;
-      result.add(BuilderStep(
-        index: i,
-        title: groups.length == 1 ? groups.first.title : 'Personnalisation',
-        groups: groups,
-      ));
+      result.add(
+        BuilderStep(
+          index: i,
+          title: groups.length == 1 ? groups.first.title : 'Personnalisation',
+          groups: groups,
+        ),
+      );
     }
     // Final recap / preferences step.
-    result.add(BuilderStep(
+    result.add(
+      BuilderStep(
         index: result.length,
         title: 'Préférences et récapitulatif',
-        groups: const []));
+        groups: const [],
+      ),
+    );
     return result;
   }
 
@@ -84,45 +130,23 @@ class FoodBuilderController extends ChangeNotifier {
   bool get isLastStep => _stepIndex >= totalSteps - 1;
   List<String> get stepLabels => steps.map((s) => s.title).toList();
 
-  Set<String> selectedIn(String groupId) => _selection[groupId] ?? <String>{};
+  Set<String> selectedIn(String groupId) => _choices.inGroup(groupId);
   bool isSelected(String groupId, String optionId) =>
       selectedIn(groupId).contains(optionId);
 
   /// Every option id currently selected, across all groups.
-  Set<String> get allSelectedOptionIds =>
-      _selection.values.expand((e) => e).toSet();
+  Set<String> get allSelectedOptionIds => _choices.all;
 
   // ------------------------------------------------------------------- rules
 
   /// Options incompatible with the current selection are blocked.
-  bool isBlocked(ModifierGroup group, ModifierOption option) {
-    if (!option.available) return true;
-    final selected = allSelectedOptionIds;
-    // Direct incompatibility declared on the option itself.
-    if (option.incompatibleWith.any(selected.contains)) return true;
-    // Reverse incompatibility declared on an already-selected option.
-    for (final g in product.modifierGroups) {
-      for (final o in g.options) {
-        if (selected.contains(o.id) && o.incompatibleWith.contains(option.id)) {
-          return true;
-        }
-      }
-    }
-    return false;
-  }
+  bool isBlocked(ModifierGroup group, ModifierOption option) =>
+      _choices.blockedReason(group, option) != null;
 
-  String? blockedReason(ModifierGroup group, ModifierOption option) {
-    if (!option.available) return option.note ?? 'Momentanément indisponible';
-    if (isBlocked(group, option)) {
-      return option.note ?? 'Incompatible avec tes choix actuels';
-    }
-    return null;
-  }
+  String? blockedReason(ModifierGroup group, ModifierOption option) =>
+      _choices.blockedReason(group, option);
 
-  bool groupSatisfied(ModifierGroup group) {
-    final n = selectedIn(group.id).length;
-    return n >= group.min && n <= group.max;
-  }
+  bool groupSatisfied(ModifierGroup group) => _choices.satisfied(group);
 
   bool stepSatisfied(int index) {
     final list = steps;
@@ -130,95 +154,68 @@ class FoodBuilderController extends ChangeNotifier {
     return list[index].groups.every(groupSatisfied);
   }
 
-  bool get canContinue => stepSatisfied(_stepIndex);
-  bool get isComplete => product.modifierGroups.every(groupSatisfied);
+  bool get canContinue => variantSatisfied && stepSatisfied(_stepIndex);
+  bool get isComplete =>
+      product.available && variantSatisfied && _choices.complete;
 
-  List<String> get missingRequirements => product.modifierGroups
-      .where((g) => !groupSatisfied(g))
-      .map((g) => g.min == g.max
-          ? '${g.title} : ${g.min} choix requis'
-          : '${g.title} : entre ${g.min} et ${g.max} choix')
-      .toList();
+  List<String> get missingRequirements => [
+    if (!product.available) 'Ce produit est momentanément indisponible.',
+    if (!variantSatisfied) 'Choisis une variante disponible.',
+    ...product.modifierGroups
+        .where((g) => !groupSatisfied(g))
+        .map(
+          (g) => g.min == g.max
+              ? '${g.title} : ${g.min} choix requis'
+              : '${g.title} : entre ${g.min} et ${g.max} choix',
+        ),
+  ];
 
   // ----------------------------------------------------------------- actions
 
-  void _applyDefaults() {
-    for (final g in product.modifierGroups) {
-      if (g.selection == ModifierSelection.single && g.min > 0) {
-        final first = g.options.where((o) => o.available).toList();
-        if (first.isNotEmpty) _selection[g.id] = {first.first.id};
-      }
-    }
-  }
-
   void toggle(ModifierGroup group, ModifierOption option) {
-    if (isBlocked(group, option)) return;
-    final current = Set<String>.from(selectedIn(group.id));
-    if (group.selection == ModifierSelection.single) {
-      if (current.contains(option.id) && group.min == 0) {
-        current.clear();
-      } else {
-        current
-          ..clear()
-          ..add(option.id);
-      }
-    } else {
-      if (current.contains(option.id)) {
-        current.remove(option.id);
-      } else {
-        if (current.length >= group.max) return;
-        current.add(option.id);
-      }
-    }
-    _selection[group.id] = current;
-    _pruneIncompatible();
+    if (submitting) return;
+    _choices.toggle(group, option);
     notifyListeners();
   }
 
-  /// Drop selections that became incompatible after the last change.
-  void _pruneIncompatible() {
-    var changed = true;
-    while (changed) {
-      changed = false;
-      for (final g in product.modifierGroups) {
-        final selected = Set<String>.from(selectedIn(g.id));
-        for (final id in selected) {
-          final option = g.options.where((o) => o.id == id).toList();
-          if (option.isEmpty) continue;
-          final others = allSelectedOptionIds..remove(id);
-          final conflicts = option.first.incompatibleWith.any(others.contains);
-          if (conflicts) {
-            final updated = Set<String>.from(selectedIn(g.id))..remove(id);
-            _selection[g.id] = updated;
-            changed = true;
-            break;
-          }
-        }
-        if (changed) break;
-      }
+  void setVariant(ProductVariant value) {
+    if (submitting || !value.available || !product.variants.contains(value)) {
+      return;
     }
+    _variant = value;
+    notifyListeners();
+  }
+
+  void setSubmitting(bool value) {
+    submitting = value;
+    notifyListeners();
   }
 
   void setQuantity(int value) {
+    if (submitting) return;
     _quantity = value.clamp(1, 20);
     notifyListeners();
   }
 
   void setInstructions(String value) {
+    if (submitting) return;
     _instructions = value;
   }
 
   void setSpiceLevel(String value) {
+    if (submitting) return;
     _spiceLevel = value;
     notifyListeners();
   }
 
   void togglePreference(String tag) {
+    if (submitting) return;
     if (!_preferences.remove(tag)) _preferences.add(tag);
     notifyListeners();
   }
 
   void goTo(int index) {
+    if (submitting) return;
     _stepIndex = index.clamp(0, totalSteps - 1);
     notifyListeners();
   }
@@ -237,13 +234,15 @@ class FoodBuilderController extends ChangeNotifier {
     for (final g in product.modifierGroups) {
       for (final o in g.options) {
         if (isSelected(g.id, o.id)) {
-          result.add(SelectedModifier(
-            groupId: g.id,
-            groupTitle: g.title,
-            optionId: o.id,
-            optionLabel: o.label,
-            priceDelta: o.priceDelta,
-          ));
+          result.add(
+            SelectedModifier(
+              groupId: g.id,
+              groupTitle: g.title,
+              optionId: o.id,
+              optionLabel: o.label,
+              priceDelta: o.priceDelta,
+            ),
+          );
         }
       }
     }
@@ -252,7 +251,7 @@ class FoodBuilderController extends ChangeNotifier {
 
   int get modifiersTotal =>
       selectedModifiers.fold(0, (s, m) => s + m.priceDelta);
-  int get unitPrice => product.basePrice + modifiersTotal;
+  int get unitPrice => basePrice + modifiersTotal;
   int get totalPrice => unitPrice * _quantity;
 
   /// Allergens of the product plus those carried by selected options.
@@ -268,30 +267,48 @@ class FoodBuilderController extends ChangeNotifier {
 
   String get composedNote {
     final parts = <String>[];
-    if (_spiceLevel != 'Normal') parts.add('Piment : $_spiceLevel');
-    if (_preferences.isNotEmpty) parts.add(_preferences.join(', '));
+    if (genericSpiceAllowed && _spiceLevel != 'Normal') {
+      parts.add('Piment : $_spiceLevel');
+    }
+    if (genericPreferencesAllowed && _preferences.isNotEmpty) {
+      parts.add(_preferences.join(', '));
+    }
     if (_instructions.trim().isNotEmpty) parts.add(_instructions.trim());
     return parts.join(' · ');
   }
 
   CartItem buildCartItem() {
+    if (!isComplete) {
+      throw StateError('Complète les choix disponibles et compatibles.');
+    }
     final note = composedNote;
     final item = CartItem.fromBuilder(
-      id: 'ci_${DateTime.now().microsecondsSinceEpoch}',
+      id: original?.id ?? 'ci_${DateTime.now().microsecondsSinceEpoch}',
       product: product,
-      variant: null,
+      variant: _variant,
       modifiers: selectedModifiers,
       quantity: _quantity,
       note: note.isEmpty ? null : note,
     );
     return CartItem(
+      kitchenId: item.kitchenId,
+      provenance: item.provenance,
+      preferences: legacyNote
+          ? null
+          : CustomerPreferences(
+              spiceLevel: genericSpiceAllowed ? _spiceLevel : null,
+              tags: List.of(_preferences),
+              instructions: _instructions.trim(),
+            ),
       id: item.id,
       productId: item.productId,
       productName: item.productName,
       imageAsset: item.imageAsset,
       unitBasePrice: item.unitBasePrice,
+      variantId: item.variantId,
+      variantLabel: item.variantLabel,
       quantity: item.quantity,
-      createdAt: item.createdAt,
+      createdAt: original?.createdAt ?? item.createdAt,
       updatedAt: item.updatedAt,
       modifiers: item.modifiers,
       note: item.note,

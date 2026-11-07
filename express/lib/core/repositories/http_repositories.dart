@@ -1,3 +1,6 @@
+import 'api_values.dart';
+import 'catalog_decoder.dart';
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -10,6 +13,37 @@ import '../models/engagement_models.dart';
 import '../models/order_models.dart';
 import 'http_api_client.dart';
 import 'repositories.dart';
+
+CartItem _serverCartLine(dynamic value) {
+  final j = ApiValues.map(value, 'ligne panier');
+  for (final key in ['id', 'productId', 'productName']) {
+    ApiValues.text(j[key], key);
+  }
+  ApiValues.integer(j['unitBasePrice'], 'prix panier');
+  ApiValues.integer(j['quantity'], 'quantité panier', min: 1, max: 20);
+  ApiValues.date(j['createdAt'], 'création ligne');
+  ApiValues.date(j['updatedAt'], 'actualisation ligne');
+  for (final modifier in ApiValues.list(
+    j['modifiers'] ?? [],
+    'options panier',
+  )) {
+    final m = ApiValues.map(modifier, 'option panier');
+    for (final key in ['groupId', 'groupTitle', 'optionId', 'optionLabel']) {
+      ApiValues.text(m[key], key);
+    }
+    ApiValues.integer(m['priceDelta'], 'supplément panier', min: -2147483647);
+  }
+  final line = CartItem.fromJson(j);
+  if (line.unitPrice < 0 ||
+      (j['unitPrice'] != null &&
+          ApiValues.integer(j['unitPrice'], 'prix unitaire') !=
+              line.unitPrice) ||
+      (j['lineTotal'] != null &&
+          ApiValues.integer(j['lineTotal'], 'total ligne') != line.lineTotal)) {
+    throw const ApiException('Montants de la ligne panier incohérents.');
+  }
+  return line;
+}
 
 class CatalogApiException implements Exception {
   const CatalogApiException(this.message, {this.statusCode});
@@ -57,10 +91,14 @@ class HttpCatalogRepository implements CatalogRepository {
   Future<List<Product>> fetchProducts({
     String? categoryId,
     String? query,
+    String? kitchenId,
   }) async {
     // Request the API's full page so catalogues larger than its default 20
     // products (including the current 40-dish menu) are not truncated.
-    final queryParameters = <String, String>{'limit': '100'};
+    final queryParameters = <String, String>{
+      'limit': '100',
+      if (kitchenId != null) 'kitchenId': kitchenId,
+    };
     if (query != null && query.trim().isNotEmpty) {
       queryParameters['search'] = query.trim();
     }
@@ -73,14 +111,30 @@ class HttpCatalogRepository implements CatalogRepository {
       }
     }
 
-    final payload = await _get(
-      '/catalog/products',
-      queryParameters: queryParameters,
-    );
-    return _asList(payload)
-        .whereType<Map<String, dynamic>>()
-        .map(_productFromJson)
-        .toList(growable: false);
+    final result = <Product>[];
+    final ids = <String>{};
+    String? cursor;
+    do {
+      final payload = await _get(
+        '/catalog/products',
+        queryParameters: {
+          ...queryParameters,
+          if (cursor != null) 'cursor': cursor,
+        },
+      );
+      final rows = _asList(payload).whereType<Map<String, dynamic>>().toList();
+      for (final row in rows) {
+        final product = _productFromJson(row);
+        if (ids.add(product.id)) result.add(product);
+      }
+      if (rows.length < 100) break;
+      final next = rows.last['id'] as String?;
+      if (next == null || next == cursor) {
+        throw const CatalogApiException('Pagination du catalogue invalide.');
+      }
+      cursor = next;
+    } while (true);
+    return result;
   }
 
   @override
@@ -154,126 +208,33 @@ class HttpCatalogRepository implements CatalogRepository {
     return decoded;
   }
 
-  List<dynamic> _asList(dynamic payload) =>
-      payload is List<dynamic> ? payload : const [];
+  List<dynamic> _asList(dynamic payload) {
+    if (payload is! List ||
+        payload.any((row) => row is! Map<String, dynamic>)) {
+      throw const CatalogApiException('Réponse catalogue invalide.');
+    }
+    return payload;
+  }
 
   Category _categoryFromJson(Map<String, dynamic> json) {
-    final name = _string(json['name'], fallback: 'Catégorie');
+    final name = ApiValues.text(json['name'], 'nom catégorie');
     return Category(
-      id: _string(json['id'], fallback: name),
+      id: ApiValues.text(json['id'], 'identifiant catégorie'),
       name: name,
       imageAsset: _imageForCategory(json['slug'] as String?, name),
-      tagline: 'Préparé avec soin',
+      tagline: '',
       slug: _string(json['slug']),
     );
   }
 
   Product _productFromJson(Map<String, dynamic> json) {
-    final category = json['category'] is Map<String, dynamic>
-        ? json['category'] as Map<String, dynamic>
-        : const <String, dynamic>{};
-    final name = _string(json['name'], fallback: 'Produit');
-    final description = _string(
-      json['description'],
-      fallback: 'Une recette MIADOUNOU.',
-    );
-    final basePrice = _int(json['basePriceMinor']);
-    final variants =
-        (json['variants'] is List<dynamic>
-                ? json['variants'] as List<dynamic>
-                : const [])
-            .whereType<Map<String, dynamic>>()
-            .map(
-              (variant) => ProductVariant(
-                id: _string(
-                  variant['id'],
-                  fallback: _string(variant['name'], fallback: 'option'),
-                ),
-                label: _string(variant['name'], fallback: 'Option'),
-                priceDelta: _int(variant['priceMinor']) - basePrice,
-                available: variant['available'] as bool? ?? true,
-              ),
-            )
-            .toList(growable: false);
-    final modifierGroups = _modifierGroups(json['modifierGroups']);
-    final metadata = json['metadata'] is Map<String, dynamic>
-        ? json['metadata'] as Map<String, dynamic>
-        : const <String, dynamic>{};
-    final badge = switch ('${metadata['badge'] ?? ''}') {
-      'populaire' => ProductBadge.populaire,
-      'nouveau' => ProductBadge.nouveau,
-      'bestSeller' => ProductBadge.bestSeller,
-      'promo' => ProductBadge.promo,
-      _ => ProductBadge.none,
-    };
-
-    return Product(
-      id: _string(json['id'], fallback: name),
-      name: name,
-      shortDescription: description,
-      description: description,
-      categoryId: _string(category['id'], fallback: 'plats'),
-      basePrice: basePrice,
-      // Only the photo attached to this product may represent the actual dish.
-      // An empty source renders the shared neutral placeholder.
-      imageAsset: _string(json['imageUrl']),
-      // This repository consumes the active-products endpoints only.
-      available: json['available'] as bool? ?? true,
-      configurable:
-          json['configurable'] as bool? ??
-          (variants.isNotEmpty || modifierGroups.isNotEmpty),
-      prepMinutes: _int(json['prepMinutes'], fallback: 20),
-      badge: badge,
-      allergens: _strings(json['allergens']),
-      variants: variants,
-      modifierGroups: modifierGroups,
-      tags: _strings(json['tags']),
-      createdAt:
-          DateTime.tryParse(_string(json['createdAt'])) ?? DateTime.now(),
-      updatedAt:
-          DateTime.tryParse(_string(json['updatedAt'])) ?? DateTime.now(),
-    );
-  }
-
-  List<ModifierGroup> _modifierGroups(dynamic value) {
-    if (value is! List) return const [];
-    return value
-        .whereType<Map<String, dynamic>>()
-        .map((group) {
-          final options = group['options'] is List
-              ? (group['options'] as List)
-                    .whereType<Map<String, dynamic>>()
-                    .map(
-                      (option) => ModifierOption(
-                        id: _string(option['id'], fallback: 'option'),
-                        label: _string(
-                          option['label'],
-                          fallback: _string(option['name'], fallback: 'Option'),
-                        ),
-                        priceDelta: _int(option['priceDelta']),
-                        available: option['available'] as bool? ?? true,
-                        allergens: _strings(option['allergens']),
-                        incompatibleWith: _strings(option['incompatibleWith']),
-                        note: option['note'] as String?,
-                      ),
-                    )
-                    .toList(growable: false)
-              : const <ModifierOption>[];
-          final selection = '${group['selection']}' == 'single'
-              ? ModifierSelection.single
-              : ModifierSelection.multiple;
-          return ModifierGroup(
-            id: _string(group['id'], fallback: 'group'),
-            title: _string(group['title'], fallback: 'Personnalisation'),
-            subtitle: group['subtitle'] as String?,
-            selection: selection,
-            min: _int(group['min']),
-            max: _int(group['max'], fallback: options.length),
-            step: _int(group['step'], fallback: 1),
-            options: options,
-          );
-        })
-        .toList(growable: false);
+    try {
+      return decodeCatalogProduct(json);
+    } on FormatException catch (e) {
+      throw CatalogApiException(e.message);
+    } on TypeError {
+      throw const CatalogApiException('Réponse produit invalide.');
+    }
   }
 
   String _imageForCategory(String? slug, String name) {
@@ -282,10 +243,18 @@ class HttpCatalogRepository implements CatalogRepository {
       case 'drinks':
         return AppImages.juice;
       case 'desserts':
+      case 'cat_cakes':
         return AppImages.cake;
       case 'accompagnements':
+      case 'accompagnements-africains':
       case 'sides':
         return AppImages.plantain;
+      case 'saveurs-ivoiriennes':
+        return AppImages.stew;
+      case 'braises-et-alloco':
+        return AppImages.fish;
+      case 'cat_bowls':
+        return AppImages.salad;
       default:
         return AppImages.jollof;
     }
@@ -296,19 +265,15 @@ class HttpCatalogRepository implements CatalogRepository {
 
   String _string(dynamic value, {String fallback = ''}) =>
       value is String && value.isNotEmpty ? value : fallback;
-
-  int _int(dynamic value, {int fallback = 0}) =>
-      value is num ? value.round() : int.tryParse('$value') ?? fallback;
-
-  List<String> _strings(dynamic value) => value is List
-      ? value.whereType<String>().toList(growable: false)
-      : const [];
 }
 
 class HttpAuthRepository implements AuthRepository {
   HttpAuthRepository(this._api);
   int _authenticationAttempt = 0;
   String? _deletionKey;
+  void clearPrivateCache() {
+    _deletionKey = null;
+  }
 
   @override
   Future<String> requestAccountDeletion() async {
@@ -361,6 +326,7 @@ class HttpAuthRepository implements AuthRepository {
       'messages',
       'schedules',
       'subscriptions',
+      'reviews',
     ]) {
       final rows = <dynamic>[];
       final cursors = <String>{};
@@ -409,9 +375,16 @@ class HttpAuthRepository implements AuthRepository {
 
   @override
   Future<Map<String, bool>> saveNotificationPreferences(
-    Map<String, bool> preferences,
-  ) async => _preferences(
-    await _api.patch('/me', body: {'notificationPreferences': preferences}),
+    Map<String, bool> preferences, {
+    bool confirmMarketingConsent = false,
+  }) async => _preferences(
+    await _api.patch(
+      '/me',
+      body: {
+        'notificationPreferences': preferences,
+        if (confirmMarketingConsent) 'marketingConsentPolicy': 'offers-v1',
+      },
+    ),
   );
 
   final HttpApiClient _api;
@@ -435,7 +408,8 @@ class HttpAuthRepository implements AuthRepository {
           ? {'channel': 'email', 'email': normalized}
           : {'phone': normalized},
     );
-    if (payload is! Map<String, dynamic> || payload['challengeId'] is! String ||
+    if (payload is! Map<String, dynamic> ||
+        payload['challengeId'] is! String ||
         (payload['challengeId'] as String).trim().isEmpty) {
       throw const ApiException('Le serveur n’a pas fourni de challenge OTP.');
     }
@@ -511,7 +485,8 @@ class HttpAuthRepository implements AuthRepository {
       '/me',
       body: {'displayName': user.fullName},
     );
-    if (payload is! Map<String, dynamic> || payload['id'] != user.id ||
+    if (payload is! Map<String, dynamic> ||
+        payload['id'] != user.id ||
         payload['displayName'] is! String ||
         (payload['displayName'] as String).trim().isEmpty) {
       throw const ApiException('Profil invalide dans la réponse serveur.');
@@ -524,10 +499,12 @@ class HttpAuthRepository implements AuthRepository {
     final attempt = ++_authenticationAttempt;
     _challengeId = null;
     _destination = null;
+    final request = _api.post('/auth/logout', authenticated: true);
+    if (attempt == _authenticationAttempt) _api.clearTokens();
     try {
-      await _api.post('/auth/logout', authenticated: true);
-    } finally {
-      if (attempt == _authenticationAttempt) _api.clearTokens();
+      await request;
+    } on ApiException catch (e) {
+      if (e.statusCode != 401) rethrow;
     }
   }
 
@@ -603,23 +580,23 @@ class HttpDeliveryRepository implements DeliveryRepository {
   }
 
   List<dynamic> _list(dynamic payload) =>
-      payload is List<dynamic> ? payload : const [];
+      ApiValues.list(payload, 'zones/adresses');
 
   DeliveryZone _zoneFromJson(dynamic value) {
-    final json = value as Map<String, dynamic>;
+    final json = ApiValues.map(value, 'zone');
     return DeliveryZone(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      city: json['city'] as String,
-      served: json['served'] as bool? ?? false,
-      deliveryFee: (json['deliveryFee'] as num?)?.toInt() ?? 0,
-      etaMinutes: (json['etaMinutes'] as num?)?.toInt() ?? 0,
+      id: ApiValues.text(json['id'], 'identifiant zone'),
+      name: ApiValues.text(json['name'], 'nom zone'),
+      city: ApiValues.text(json['city'], 'ville zone'),
+      kitchenId: ApiValues.text(json['kitchenId'], 'cuisine de la zone'),
+      served: ApiValues.boolean(json['served'], 'desserte zone'),
+      deliveryFee: ApiValues.integer(json['deliveryFee'], 'frais zone'),
+      etaMinutes: ApiValues.integer(json['etaMinutes'], 'délai zone'),
     );
   }
 
   Address _addressFromJson(dynamic value) {
     final json = value as Map<String, dynamic>;
-    final now = DateTime.now();
     return Address(
       id: json['id'] as String,
       userId: json['userId'] as String? ?? '',
@@ -632,8 +609,8 @@ class HttpDeliveryRepository implements DeliveryRepository {
       isDefault: json['isDefault'] as bool? ?? false,
       latitude: (json['lat'] as num?)?.toDouble(),
       longitude: (json['lng'] as num?)?.toDouble(),
-      createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ?? now,
-      updatedAt: DateTime.tryParse(json['updatedAt'] as String? ?? '') ?? now,
+      createdAt: ApiValues.date(json['createdAt'], 'création adresse'),
+      updatedAt: ApiValues.date(json['updatedAt'], 'modification adresse'),
     );
   }
 }
@@ -649,6 +626,7 @@ class HttpPricingRepository implements PricingRepository {
     required DeliveryZone? zone,
     String? addressId,
     Coupon? coupon,
+    DateTime? requestedTime,
   }) async {
     if (items.isEmpty) {
       return const PriceQuote(subtotal: 0, deliveryFee: 0, serviceFee: 0);
@@ -669,6 +647,8 @@ class HttpPricingRepository implements PricingRepository {
       idempotencyKey: HttpApiClient.newIdempotencyKey(),
       body: {
         'addressId': addressId,
+        if (requestedTime != null)
+          'requestedTime': requestedTime.toUtc().toIso8601String(),
         'items': items.map(_lineJson).toList(growable: false),
         if (coupon != null && coupon.code.trim().isNotEmpty)
           'couponCode': coupon.code.trim().toUpperCase(),
@@ -677,12 +657,34 @@ class HttpPricingRepository implements PricingRepository {
     if (payload is! Map<String, dynamic>) {
       throw const ApiException('Devis invalide dans la réponse serveur.');
     }
+    final subtotal = ApiValues.integer(payload['subtotal'], 'sous-total devis');
+    final deliveryFee = ApiValues.integer(
+      payload['deliveryFee'],
+      'livraison devis',
+    );
+    final serviceFee = ApiValues.integer(
+      payload['serviceFee'],
+      'service devis',
+    );
+    final discount = ApiValues.integer(payload['discount'], 'remise devis');
+    final total = ApiValues.integer(payload['total'], 'total devis');
+    if (total != subtotal + deliveryFee + serviceFee - discount) {
+      throw const ApiException('Montants du devis incohérents. Réessaie.');
+    }
     return PriceQuote(
-      quoteId: payload['id'] as String?,
-      subtotal: _int(payload['subtotal']),
-      deliveryFee: _int(payload['deliveryFee']),
-      serviceFee: _int(payload['serviceFee']),
-      discount: _int(payload['discount']),
+      quoteId: ApiValues.text(payload['id'], 'identifiant devis'),
+      expiresAt: ApiValues.date(payload['expiresAt'], 'expiration devis'),
+      items: payload['snapshot'] == null
+          ? null
+          : ApiValues.list(
+              ApiValues.map(payload['snapshot'], 'snapshot devis')['items'],
+              'lignes devis',
+            ).map(_serverCartLine).toList(),
+      subtotal: subtotal,
+      deliveryFee: deliveryFee,
+      serviceFee: serviceFee,
+      discount: discount,
+      serverTotal: total,
     );
   }
 
@@ -717,61 +719,159 @@ class HttpPricingRepository implements PricingRepository {
         )
         .toList(growable: false),
     if (item.note != null) 'note': item.note,
+    if (item.preferences != null) 'preferences': item.preferences!.toJson(),
   };
-
-  int _int(dynamic value) =>
-      value is num ? value.toInt() : int.tryParse('$value') ?? 0;
 }
 
 class HttpCartRepository implements CartRepository {
   HttpCartRepository(this._api);
-
   final HttpApiClient _api;
-  List<CartItem> _guestItems = const [];
-
+  List<CartItem> _guestItems = [];
+  String? _updatedAt;
+  bool _loaded = false;
+  String? _pendingBody, _pendingKey;
+  String? _pendingPath;
+  Map<String, dynamic>? _pendingPayload;
+  bool _pendingPost = false;
   @override
-  Future<List<CartItem>> load() async {
-    if (_api.accessToken == null) return List.unmodifiable(_guestItems);
-    final payload = await _api.get('/cart', authenticated: true);
-    if (payload is! Map<String, dynamic>) return const [];
-    final items = payload['items'];
-    if (items is! List) return const [];
-    return items
-        .whereType<Map<String, dynamic>>()
-        .map(CartItem.fromJson)
-        .toList(growable: false);
+  bool get hasPendingMutation => _pendingBody != null;
+  @override
+  Future<CartSnapshot> retryPending() {
+    if (_pendingBody == null) return loadSnapshot();
+    return _write(_pendingPath!, _pendingPayload!, post: _pendingPost);
   }
 
   @override
-  Future<void> save(List<CartItem> items) async {
-    _guestItems = List.unmodifiable(items);
-    if (_api.accessToken == null) return;
-    await _api.put(
-      '/cart',
-      authenticated: true,
-      idempotencyKey: HttpApiClient.newIdempotencyKey(),
-      body: {
-        'items': items
-            .map(
-              (item) => {
-                'id': item.id,
-                'productId': item.productId,
-                'variantId': item.variantId,
-                'quantity': item.quantity,
-                'modifiers': item.modifiers
-                    .map(
-                      (modifier) => {
-                        'groupId': modifier.groupId,
-                        'optionId': modifier.optionId,
-                      },
-                    )
-                    .toList(growable: false),
-                if (item.note != null) 'note': item.note,
-              },
-            )
-            .toList(growable: false),
-      },
+  List<CartItem> takeGuestItems() {
+    final result = _guestItems;
+    _guestItems = [];
+    return result;
+  }
+
+  @override
+  void resetLocal() {
+    _guestItems = [];
+    _updatedAt = null;
+    _loaded = false;
+    _pendingBody = null;
+    _pendingKey = null;
+    _pendingPayload = null;
+    _pendingPath = null;
+  }
+
+  CartSnapshot _snapshot(dynamic data) {
+    if (data is! Map<String, dynamic> || data['items'] is! List) {
+      throw const ApiException('Panier invalide. Réessaie.');
+    }
+    final result = CartSnapshot(
+      (data['items'] as List).map(_serverCartLine).toList(),
+      updatedAt: data['updatedAt'] as String?,
     );
+    _updatedAt = result.updatedAt;
+    _loaded = true;
+    return result;
+  }
+
+  @override
+  Future<List<CartItem>> load() async => (await loadSnapshot()).items;
+  @override
+  Future<void> save(List<CartItem> items) async {
+    await saveSnapshot(items);
+  }
+
+  @override
+  Future<CartSnapshot> loadSnapshot() async {
+    if (_api.accessToken == null) return CartSnapshot(List.of(_guestItems));
+    if (hasPendingMutation) {
+      throw const ApiException("Vérifie d’abord l’enregistrement en attente.");
+    }
+    return _snapshot(await _api.get('/cart', authenticated: true));
+  }
+
+  Future<CartSnapshot> _write(
+    String path,
+    Map<String, dynamic> body, {
+    bool post = false,
+  }) async {
+    final generation = _api.sessionGeneration;
+    final encoded = '$path:${jsonEncode(body)}';
+    if (_pendingBody != null && _pendingBody != encoded) {
+      throw const ApiException(
+        'Une sauvegarde reste à confirmer. Réessaie la même action ou recharge le panier.',
+      );
+    }
+    _pendingBody = encoded;
+    _pendingPath = path;
+    _pendingPayload = body;
+    _pendingPost = post;
+    _pendingKey ??= HttpApiClient.newIdempotencyKey();
+    try {
+      final data = post
+          ? await _api.post(
+              path,
+              authenticated: true,
+              idempotencyKey: _pendingKey,
+              body: body,
+            )
+          : await _api.put(path, idempotencyKey: _pendingKey, body: body);
+      final result = _snapshot(post ? data['cart'] : data);
+      _pendingBody = null;
+      _pendingKey = null;
+      return result;
+    } on ApiException catch (e) {
+      if (generation == _api.sessionGeneration &&
+          e.statusCode != null &&
+          e.statusCode! >= 400 &&
+          e.statusCode! < 500 &&
+          e.statusCode != 408) {
+        _pendingBody = null;
+        _pendingKey = null;
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<CartSnapshot> saveSnapshot(List<CartItem> items) async {
+    if (_api.accessToken == null) {
+      _guestItems = List.of(items);
+      return CartSnapshot(List.of(items));
+    }
+    final generation = _api.sessionGeneration;
+    if (!_loaded) await loadSnapshot();
+    if (generation != _api.sessionGeneration) {
+      throw const ApiException('La session a changé.', statusCode: 401);
+    }
+    return _write('/cart', {
+      'expectedUpdatedAt': _updatedAt,
+      'items': items
+          .map(
+            (i) => {
+              'id': i.id,
+              'productId': i.productId,
+              'variantId': i.variantId,
+              'quantity': i.quantity,
+              'modifiers': i.modifiers
+                  .map((m) => {'groupId': m.groupId, 'optionId': m.optionId})
+                  .toList(),
+              if (i.note != null) 'note': i.note,
+              if (i.preferences != null) 'preferences': i.preferences!.toJson(),
+            },
+          )
+          .toList(),
+    });
+  }
+
+  @override
+  Future<CartSnapshot> reorder(String orderId) async {
+    final generation = _api.sessionGeneration;
+    if (!_loaded) await loadSnapshot();
+    if (generation != _api.sessionGeneration) {
+      throw const ApiException('La session a changé.', statusCode: 401);
+    }
+    return _write('/orders/$orderId/reorder', {
+      'expectedUpdatedAt': _updatedAt,
+    }, post: true);
   }
 }
 
@@ -894,12 +994,74 @@ class HttpOrderRepository implements OrderRepository {
   HttpOrderRepository(this._api);
   // A retry of the same server quote must replay the same financial actions,
   // including when the first HTTP response was lost after server commit.
-  final Map<String, String> _orderKeys = {};
+  OrderCreationAttempt? _creationAttempt;
+  bool _creating = false;
+  @override
+  OrderCreationAttempt? get creationAttempt => _creationAttempt;
+  @override
+  void acknowledgeCartConsumption(String orderId) {
+    if (_creationAttempt?.order?.id == orderId) _creationAttempt = null;
+  }
+
+  final Map<String, ({String key, String outcome})> _simulationAttempts = {};
   final Map<String, String> _paymentKeys = {};
   final Map<String, String> _cancelKeys = {};
+  void resetLocal() {
+    _creationAttempt = null;
+    _creating = false;
+    _simulationAttempts.clear();
+    _paymentKeys.clear();
+    _cancelKeys.clear();
+  }
 
   @override
-  Future<Uri> resumePayment(String orderId) async {
+  Future<PaymentOptions> fetchPaymentOptions() async {
+    final value = await _api.get(
+      '/checkout/payment-options',
+      authenticated: true,
+    );
+    if (value is Map<String, dynamic>) {
+      if (value['provider'] == 'mock' && value['mode'] == 'simulation') {
+        return const PaymentOptions(
+          provider: 'mock',
+          mode: PaymentMode.simulation,
+        );
+      }
+      if (['cinetpay', 'paydunya'].contains(value['provider']) &&
+          value['mode'] == 'redirect') {
+        return PaymentOptions(
+          provider: value['provider'] as String,
+          mode: PaymentMode.redirect,
+          environment: _paymentEnvironment(value['environment']),
+        );
+      }
+    }
+    throw const ApiException(
+      'Le paiement est indisponible. Réessaie avant de créer une commande.',
+    );
+  }
+
+  @override
+  Future<void> simulatePayment(String intentId, String outcome) async {
+    final attempt = _simulationAttempts.putIfAbsent(
+      intentId,
+      () => (key: HttpApiClient.newIdempotencyKey(), outcome: outcome),
+    );
+    if (attempt.outcome != outcome) {
+      throw const ApiException(
+        'Vérifie d’abord le résultat de la simulation précédente.',
+      );
+    }
+    await _api.post(
+      '/payment-intents/$intentId/simulate',
+      authenticated: true,
+      idempotencyKey: attempt.key,
+      body: {'outcome': attempt.outcome},
+    );
+  }
+
+  @override
+  Future<PaymentLaunch> resumePayment(String orderId) async {
     final intent = await _api.post(
       '/payment-intents',
       authenticated: true,
@@ -909,11 +1071,26 @@ class HttpOrderRepository implements OrderRepository {
       ),
       body: {'orderId': orderId},
     );
+    if (intent is Map<String, dynamic> &&
+        intent['mock'] == true &&
+        intent['provider'] == 'mock' &&
+        intent['id'] is String &&
+        (intent['id'] as String).isNotEmpty &&
+        intent['amount'] is int &&
+        (intent['amount'] as int) >= 0 &&
+        intent['currency'] == 'XOF') {
+      return SimulationPayment(
+        id: intent['id'] as String,
+        amount: intent['amount'] as int,
+        currency: 'XOF',
+      );
+    }
     final uri = Uri.tryParse(
       intent is Map<String, dynamic> ? '${intent['checkoutUrl'] ?? ''}' : '',
     );
     if (intent is! Map<String, dynamic> ||
         intent['mock'] == true ||
+        !['cinetpay', 'paydunya'].contains(intent['provider']) ||
         uri == null ||
         uri.scheme != 'https' ||
         uri.host.isEmpty ||
@@ -922,7 +1099,27 @@ class HttpOrderRepository implements OrderRepository {
         'Le paiement sécurisé est indisponible. Réessaie plus tard.',
       );
     }
-    return uri;
+    return RedirectPayment(
+      uri,
+      environment: _paymentEnvironment(intent['environment']),
+    );
+  }
+
+  @override
+  Future<void> refreshPayment(String orderId) async {
+    final result = await _api.post(
+      '/orders/$orderId/payment/refresh',
+      authenticated: true,
+      idempotencyKey: HttpApiClient.newIdempotencyKey(),
+      body: const {},
+    );
+    if (result is! Map<String, dynamic> ||
+        result['orderId'] != orderId ||
+        _paymentStatus(result['paymentStatus']) == PaymentStatus.unknown) {
+      throw const ApiException(
+        'Le résultat du paiement n’a pas pu être vérifié.',
+      );
+    }
   }
 
   @override
@@ -949,17 +1146,30 @@ class HttpOrderRepository implements OrderRepository {
   final HttpApiClient _api;
 
   @override
-  Future<List<DemoOrder>> fetchOrders() async {
-    final payload = await _api.get('/orders?limit=100', authenticated: true);
+  Future<List<DemoOrder>> fetchOrders() async => (await fetchPage()).items;
+  @override
+  Future<OrderPageResult<DemoOrder>> fetchPage({String? before}) async {
+    final payload = await _api.get(
+      '/orders?limit=100${before == null ? '' : '&before=${Uri.encodeQueryComponent(before)}'}',
+      authenticated: true,
+    );
     final items = payload is Map<String, dynamic> ? payload['items'] : payload;
-    return _list(items).map(_orderFromJson).toList(growable: false);
+    return OrderPageResult(
+      ApiValues.list(items, 'liste des commandes').map(_orderFromJson).toList(),
+      nextCursor: payload is Map<String, dynamic>
+          ? payload['nextCursor'] as String?
+          : null,
+    );
   }
 
   @override
   Future<DemoOrder?> fetchOrder(String orderId) async {
     try {
       final payload = await _api.get('/orders/$orderId', authenticated: true);
-      return payload is Map<String, dynamic> ? _orderFromJson(payload) : null;
+      if (payload is! Map<String, dynamic>) {
+        throw const ApiException('Réponse commande invalide. Réessaie.');
+      }
+      return _orderFromJson(payload);
     } on ApiException catch (error) {
       if (error.statusCode == 404) return null;
       rethrow;
@@ -967,42 +1177,92 @@ class HttpOrderRepository implements OrderRepository {
   }
 
   @override
-  Future<DemoOrder> createOrder(DemoOrder order, {String? quoteId}) async {
+  Future<DemoOrder> createOrder(
+    DemoOrder order, {
+    String? quoteId,
+    String? instructions,
+  }) async {
+    if (_creating || _creationAttempt != null) {
+      throw const ApiException(
+        'Vérifie la création précédente avant de commander à nouveau.',
+      );
+    }
     if (quoteId == null || quoteId.isEmpty) {
       throw const ApiException(
         'Le devis serveur a expiré. Recalcule le panier avant de payer.',
       );
     }
-    final createdPayload = await _api.post(
-      '/orders',
-      authenticated: true,
-      idempotencyKey: _orderKeys.putIfAbsent(
-        quoteId,
-        HttpApiClient.newIdempotencyKey,
-      ),
-      body: {'quoteId': quoteId, 'paymentMethod': 'cinetpay'},
-    );
-    if (createdPayload is! Map<String, dynamic>) {
-      throw const ApiException('Commande invalide dans la réponse serveur.');
+    _creating = true;
+    final generation = _api.sessionGeneration;
+    try {
+      final options = await fetchPaymentOptions();
+      if (generation != _api.sessionGeneration) {
+        throw const ApiException('La session a changé.', statusCode: 401);
+      }
+      final attempt = OrderCreationAttempt(
+        key: HttpApiClient.newIdempotencyKey(),
+        items: order.items,
+        body: {
+          'quoteId': quoteId,
+          'paymentMethod': options.provider,
+          if (instructions != null && instructions.trim().isNotEmpty)
+            'instructions': instructions.trim(),
+        },
+      );
+      _creationAttempt = attempt;
+      return await _sendCreation(attempt);
+    } finally {
+      if (generation == _api.sessionGeneration) _creating = false;
     }
-    final orderId = createdPayload['id'];
-    if (orderId is! String || orderId.isEmpty) {
-      throw const ApiException('Identifiant de commande absent.');
+  }
+
+  @override
+  Future<DemoOrder> retryOrderCreation() async {
+    final attempt = _creationAttempt;
+    if (_creating || attempt == null) {
+      throw const ApiException('Aucune création à vérifier.');
     }
-    final intent = await _api.post(
-      '/payment-intents',
-      authenticated: true,
-      idempotencyKey: _paymentKeys.putIfAbsent(
-        orderId,
-        HttpApiClient.newIdempotencyKey,
-      ),
-      body: {'orderId': orderId},
-    );
-    final merged = <String, dynamic>{...createdPayload};
-    if (intent is Map<String, dynamic>) {
-      merged['checkoutUrl'] = intent['checkoutUrl'];
+    if (attempt.order != null) return attempt.order!;
+    _creating = true;
+    final generation = _api.sessionGeneration;
+    try {
+      return await _sendCreation(attempt);
+    } finally {
+      if (generation == _api.sessionGeneration) _creating = false;
     }
-    return _orderFromJson(merged);
+  }
+
+  Future<DemoOrder> _sendCreation(OrderCreationAttempt attempt) async {
+    try {
+      final payload = await _api.post(
+        '/orders',
+        authenticated: true,
+        idempotencyKey: attempt.key,
+        body: attempt.body,
+      );
+      if (payload is! Map<String, dynamic> ||
+          payload['id'] is! String ||
+          (payload['id'] as String).isEmpty) {
+        throw const ApiException(
+          'Réponse de création inconnue. Vérifie la création.',
+        );
+      }
+      final order = _orderFromJson(payload);
+      if (identical(_creationAttempt, attempt)) attempt.order = order;
+      return order;
+    } on ApiException catch (error) {
+      final status = error.statusCode;
+      // An HTTP timeout or server failure does not prove a rollback.
+      if (status != null &&
+          status >= 400 &&
+          status < 500 &&
+          status != 408 &&
+          status != 429 &&
+          identical(_creationAttempt, attempt)) {
+        _creationAttempt = null;
+      }
+      rethrow;
+    }
   }
 
   @override
@@ -1035,17 +1295,40 @@ class HttpOrderRepository implements OrderRepository {
 
   DemoOrder _orderFromJson(dynamic value) {
     final json = value as Map<String, dynamic>;
-    final now = DateTime.now();
-    final items = _list(json['items'])
-        .whereType<Map<String, dynamic>>()
-        .map((item) {
+    final subtotal = ApiValues.integer(json['subtotal'], 'sous-total commande');
+    final deliveryFee = ApiValues.integer(
+      json['deliveryFee'],
+      'frais de livraison',
+    );
+    final serviceFee = ApiValues.integer(
+      json['serviceFee'],
+      'frais de service',
+    );
+    final discount = ApiValues.integer(json['discount'], 'remise');
+    final total = ApiValues.integer(json['total'], 'total commande');
+    if (total != subtotal + deliveryFee + serviceFee - discount) {
+      throw const ApiException(
+        'Les montants de la commande sont incohérents. Réessaie ou contacte le support.',
+      );
+    }
+    final items = ApiValues.list(json['items'], 'articles commande')
+        .map((raw) {
+          final item = ApiValues.map(raw, 'article commande');
           return OrderItem(
-            id: _string(item['id'], fallback: '${json['id']}-item'),
-            productName: _string(item['productName'], fallback: 'Article'),
-            imageAsset: _string(item['imageUrl'], fallback: _string(item['imageAsset'])),
+            id: ApiValues.text(item['id'], 'identifiant ligne'),
+            productName: ApiValues.text(item['productName'], 'nom article'),
+            imageAsset: _string(
+              item['imageUrl'],
+              fallback: _string(item['imageAsset']),
+            ),
             details: _string(item['details']),
-            unitPrice: _int(item['unitPrice']),
-            quantity: _int(item['quantity']),
+            unitPrice: ApiValues.integer(item['unitPrice'], 'prix article'),
+            quantity: ApiValues.integer(
+              item['quantity'],
+              'quantité article',
+              min: 1,
+              max: 20,
+            ),
           );
         })
         .toList(growable: false);
@@ -1053,7 +1336,7 @@ class HttpOrderRepository implements OrderRepository {
         ? json['address'] as Map<String, dynamic>
         : const <String, dynamic>{};
     final address = Address(
-      id: _string(addressJson['id'], fallback: 'address-${json['id']}'),
+      id: ApiValues.text(addressJson['id'], 'adresse commande'),
       userId: _string(addressJson['userId']),
       label: _string(addressJson['label'], fallback: 'Adresse de livraison'),
       line1: _string(addressJson['line1']),
@@ -1064,61 +1347,94 @@ class HttpOrderRepository implements OrderRepository {
       latitude: (addressJson['lat'] as num?)?.toDouble(),
       longitude: (addressJson['lng'] as num?)?.toDouble(),
       isDefault: addressJson['isDefault'] as bool? ?? false,
-      createdAt:
-          DateTime.tryParse(addressJson['createdAt'] as String? ?? '') ?? now,
-      updatedAt:
-          DateTime.tryParse(addressJson['updatedAt'] as String? ?? '') ?? now,
+      createdAt: ApiValues.date(addressJson['createdAt'], 'création adresse'),
+      updatedAt: ApiValues.date(
+        addressJson['updatedAt'],
+        'modification adresse',
+      ),
     );
     return DemoOrder(
-      id: json['id'] as String,
+      orderStatus: _orderStatus(json['status']),
+      serverTotal: total,
+      rawOrderStatus: json['status'] as String?,
+      rawPaymentStatus: json['paymentStatus'] as String?,
+      rawProductionStatus: json['productionStatus'] as String?,
+      rawDeliveryStatus: json['deliveryStatus'] as String?,
+      id: ApiValues.text(json['id'], 'identifiant commande'),
       userId: _string(json['customerId']),
       items: items,
       address: address,
-      subtotal: _int(json['subtotal']),
-      deliveryFee: _int(json['deliveryFee']),
-      serviceFee: _int(json['serviceFee']),
-      discount: _int(json['discount']),
-      paymentMethodLabel: _string(json['paymentMethod'], fallback: 'Paiement'),
+      subtotal: subtotal,
+      deliveryFee: deliveryFee,
+      serviceFee: serviceFee,
+      discount: discount,
+      simulatedPayment: json['paymentMethod'] == 'mock',
+      paymentEnvironment: _paymentEnvironment(json['paymentEnvironment']),
+      paymentMethodLabel: switch (json['paymentMethod']) {
+        'mock' => 'Paiement simulé — aucun débit',
+        'paydunya' =>
+          json['paymentEnvironment'] == 'test' ? 'PayDunya (test)' : 'PayDunya',
+        'cinetpay' => 'CinetPay',
+        _ => _string(json['paymentMethod'], fallback: 'Paiement'),
+      },
       paymentStatus: _paymentStatus(json['paymentStatus']),
       productionStatus: _productionStatus(json['productionStatus']),
-      deliveryStatus: _deliveryStatus(json['deliveryStatus'], json['status']),
+      deliveryStatus: _deliveryStatus(json['deliveryStatus']),
       slot: json['requestedAt'] as String?,
-      createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ?? now,
-      updatedAt: DateTime.tryParse(json['updatedAt'] as String? ?? '') ?? now,
+      createdAt: ApiValues.date(json['createdAt'], 'création commande'),
+      updatedAt: ApiValues.date(json['updatedAt'], 'modification commande'),
       paymentUrl: json['checkoutUrl'] as String?,
     );
   }
 
+  PaymentEnvironment _paymentEnvironment(dynamic value) => switch (value) {
+    'test' => PaymentEnvironment.test,
+    'live' => PaymentEnvironment.live,
+    _ => PaymentEnvironment.unknown,
+  };
+
+  OrderStatus _orderStatus(dynamic value) => switch ('$value') {
+    'CREATED' => OrderStatus.created,
+    'CONFIRMED' => OrderStatus.confirmed,
+    'FULFILLING' => OrderStatus.fulfilling,
+    'COMPLETED' => OrderStatus.completed,
+    'CANCELED' => OrderStatus.cancelled,
+    _ => OrderStatus.unknown,
+  };
   PaymentStatus _paymentStatus(dynamic value) => switch ('$value') {
+    'PENDING' => PaymentStatus.pending,
+    'PROCESSING' => PaymentStatus.processing,
     'SUCCEEDED' => PaymentStatus.paid,
     'FAILED' => PaymentStatus.failed,
-    'REFUNDED' || 'PARTIALLY_REFUNDED' => PaymentStatus.refunded,
-    _ => PaymentStatus.pending,
+    'CANCELED' => PaymentStatus.cancelled,
+    'PARTIALLY_REFUNDED' => PaymentStatus.partiallyRefunded,
+    'REFUNDED' => PaymentStatus.refunded,
+    _ => PaymentStatus.unknown,
   };
-
   ProductionStatus _productionStatus(dynamic value) => switch ('$value') {
+    'NOT_STARTED' => ProductionStatus.notStarted,
+    'QUEUED' => ProductionStatus.queued,
     'PREPARING' || 'IN_PROGRESS' => ProductionStatus.preparing,
     'READY' || 'COMPLETED' => ProductionStatus.ready,
-    _ => ProductionStatus.queued,
+    'HANDED_OFF' => ProductionStatus.handedOff,
+    'CANCELED' => ProductionStatus.cancelled,
+    _ => ProductionStatus.unknown,
+  };
+  DeliveryStatus _deliveryStatus(dynamic value) => switch ('$value') {
+    'UNASSIGNED' => DeliveryStatus.waiting,
+    'OFFERED' => DeliveryStatus.offered,
+    'ASSIGNED' => DeliveryStatus.assigned,
+    'TO_PICKUP' => DeliveryStatus.toPickup,
+    'AT_PICKUP' => DeliveryStatus.atPickup,
+    'PICKED_UP' => DeliveryStatus.pickedUp,
+    'TO_DROPOFF' || 'ARRIVED' => DeliveryStatus.onTheWay,
+    'DELIVERED' => DeliveryStatus.delivered,
+    'CANCELED' => DeliveryStatus.cancelled,
+    'FAILED' => DeliveryStatus.failed,
+    'RETURN_REQUIRED' => DeliveryStatus.returnRequired,
+    _ => DeliveryStatus.unknown,
   };
 
-  DeliveryStatus _deliveryStatus(dynamic value, dynamic orderStatus) =>
-      '$orderStatus' == 'CANCELED' || '$orderStatus' == 'CANCELLED'
-      ? DeliveryStatus.cancelled
-      : switch ('$value') {
-          'DELIVERED' => DeliveryStatus.delivered,
-          'CANCELED' || 'CANCELLED' => DeliveryStatus.cancelled,
-          'PICKED_UP' || 'TO_DROPOFF' || 'ARRIVED' => DeliveryStatus.onTheWay,
-          'ASSIGNED' || 'OFFERED' => DeliveryStatus.assigned,
-          _ =>
-            '$orderStatus' == 'CANCELED'
-                ? DeliveryStatus.cancelled
-                : DeliveryStatus.waiting,
-        };
-
-  List<dynamic> _list(dynamic value) => value is List ? value : const [];
-  int _int(dynamic value) =>
-      value is num ? value.toInt() : int.tryParse('$value') ?? 0;
   String _string(dynamic value, {String fallback = ''}) =>
       value is String && value.isNotEmpty ? value : fallback;
 }
@@ -1256,6 +1572,18 @@ class HttpEngagementRepository
         .map((value) {
           final json = value as Map<String, dynamic>;
           return Coupon(
+            startsAt: ApiValues.date(json['startsAt'], 'début coupon'),
+            expiresAt: ApiValues.date(json['expiresAt'], 'expiration coupon'),
+            active: ApiValues.boolean(json['active'], 'statut coupon'),
+            minimumTotal: ApiValues.integer(
+              json['minimumTotal'],
+              'minimum coupon',
+            ),
+            usedCount: ApiValues.integer(
+              json['usedCount'],
+              'utilisations coupon',
+            ),
+            maxUses: ApiValues.integer(json['maxUses'], 'limite coupon'),
             code: _string(json['code']),
             label: json['freeDelivery'] == true
                 ? 'Livraison offerte'
@@ -1415,9 +1743,14 @@ class HttpEngagementRepository
   }
 
   @override
-  Future<List<Product>> fetchRecommendations({int? budget, String? tag}) async {
+  Future<List<Product>> fetchRecommendations({
+    int? budget,
+    String? tag,
+    String? kitchenId,
+  }) async {
     final query = <String, String>{
       if (budget != null) 'budget': '$budget',
+      if (kitchenId != null) 'kitchenId': kitchenId,
       if (tag != null && tag.trim().isNotEmpty) 'tag': tag.trim(),
       'limit': '4',
     };
@@ -1425,14 +1758,20 @@ class HttpEngagementRepository
       '/assistant/recommendations?${Uri(queryParameters: query).query}',
     );
     final items = payload is Map<String, dynamic> ? payload['items'] : payload;
-    return _list(items).map(_assistantProductFromJson).toList(growable: false);
+    return ApiValues.list(
+      items,
+      'recommandations',
+    ).map(_assistantProductFromJson).toList(growable: false);
   }
 
   @override
-  Future<AssistantInterpretation> interpretOrder(String text) async {
+  Future<AssistantInterpretation> interpretOrder(
+    String text, {
+    String? kitchenId,
+  }) async {
     final payload = await _api.post(
       '/assistant/interpret',
-      body: {'text': text},
+      body: {'text': text, if (kitchenId != null) 'kitchenId': kitchenId},
     );
     if (payload is! Map<String, dynamic>) {
       throw const ApiException('Réponse de l’assistant invalide.');
@@ -1541,26 +1880,8 @@ class HttpEngagementRepository
     );
   }
 
-  Product _assistantProductFromJson(dynamic value) {
-    final json = value as Map<String, dynamic>;
-    return Product(
-      id: _string(json['id']),
-      name: _string(json['name'], fallback: 'Produit'),
-      shortDescription: _string(json['description']),
-      description: _string(json['description']),
-      categoryId: '',
-      basePrice: _int(json['basePriceMinor']),
-      imageAsset: _string(json['imageUrl']),
-      available: true,
-      configurable: json['configurable'] as bool? ?? false,
-      prepMinutes: _int(json['prepMinutes'], fallback: 20),
-      tags: _strings(json['tags']),
-      createdAt:
-          DateTime.tryParse(_string(json['createdAt'])) ?? DateTime.now(),
-      updatedAt:
-          DateTime.tryParse(_string(json['updatedAt'])) ?? DateTime.now(),
-    );
-  }
+  Product _assistantProductFromJson(dynamic value) =>
+      decodeCatalogProduct(value);
 
   AppNotification _notificationFromJson(dynamic value) {
     final json = value as Map<String, dynamic>;
@@ -1572,9 +1893,13 @@ class HttpEngagementRepository
       createdAt:
           DateTime.tryParse(_string(json['createdAt'])) ?? DateTime.now(),
       readAt: DateTime.tryParse(_string(json['readAt'])),
-      data: json['data'] is Map<String, dynamic>
-          ? json['data'] as Map<String, dynamic>
-          : const {},
+      data: {
+        if (json['data'] is Map<String, dynamic>)
+          ...json['data'] as Map<String, dynamic>,
+        // The inbox envelope carries the canonical action, like push payloads.
+        for (final field in ['action', 'route', 'entityType', 'entityId'])
+          if (json[field] is String) field: json[field],
+      },
     );
   }
 
@@ -1583,7 +1908,4 @@ class HttpEngagementRepository
       value is num ? value.toInt() : int.tryParse('$value') ?? fallback;
   String _string(dynamic value, {String fallback = ''}) =>
       value is String && value.isNotEmpty ? value : fallback;
-  List<String> _strings(dynamic value) => value is List
-      ? value.whereType<String>().toList(growable: false)
-      : const [];
 }

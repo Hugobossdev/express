@@ -1,13 +1,19 @@
+export '../models/payment_models.dart';
+import '../models/payment_models.dart';
 import '../models/cart_models.dart';
 import '../models/catalog_models.dart';
 import '../models/engagement_models.dart';
 import '../models/order_models.dart';
 
 /// Repository contracts. HTTP implementations consume the versioned Core API;
-/// mock implementations remain available only behind explicit demo mode.
+/// synthetic implementations are isolated under test/fixtures.
 abstract class CatalogRepository {
   Future<List<Category>> fetchCategories();
-  Future<List<Product>> fetchProducts({String? categoryId, String? query});
+  Future<List<Product>> fetchProducts({
+    String? categoryId,
+    String? query,
+    String? kitchenId,
+  });
   Future<Product> fetchProduct(String id);
 }
 
@@ -17,6 +23,7 @@ abstract class PricingRepository {
     required DeliveryZone? zone,
     String? addressId,
     Coupon? coupon,
+    DateTime? requestedTime,
   });
   Future<Coupon?> validateCoupon(String code);
   Future<void> validateCustomization(CartItem item);
@@ -25,15 +32,33 @@ abstract class PricingRepository {
 abstract class CartRepository {
   Future<List<CartItem>> load();
   Future<void> save(List<CartItem> items);
+  bool get hasPendingMutation;
+  Future<CartSnapshot> retryPending();
+  Future<CartSnapshot> loadSnapshot();
+  Future<CartSnapshot> saveSnapshot(List<CartItem> items);
+  Future<CartSnapshot> reorder(String orderId);
+  List<CartItem> takeGuestItems();
+  void resetLocal();
 }
 
 abstract class OrderRepository {
   Future<List<DemoOrder>> fetchOrders();
-  Future<DemoOrder> createOrder(DemoOrder order, {String? quoteId});
+  Future<OrderPageResult<DemoOrder>> fetchPage({String? before});
+  Future<DemoOrder> createOrder(
+    DemoOrder order, {
+    String? quoteId,
+    String? instructions,
+  });
   Future<DemoOrder> advance(String orderId);
   Future<DemoOrder?> fetchOrder(String orderId);
   Future<TrackingSnapshot> fetchTracking(String orderId);
-  Future<Uri> resumePayment(String orderId);
+  Future<PaymentLaunch> resumePayment(String orderId);
+  Future<PaymentOptions> fetchPaymentOptions();
+  Future<void> refreshPayment(String orderId);
+  Future<void> simulatePayment(String intentId, String outcome);
+  OrderCreationAttempt? get creationAttempt;
+  Future<DemoOrder> retryOrderCreation();
+  void acknowledgeCartConsumption(String orderId);
   Future<DemoOrder> cancelOrder(String orderId, String reason);
 }
 
@@ -47,8 +72,9 @@ abstract class AuthRepository {
   Future<void> logout();
   Future<Map<String, bool>> fetchNotificationPreferences();
   Future<Map<String, bool>> saveNotificationPreferences(
-    Map<String, bool> preferences,
-  );
+    Map<String, bool> preferences, {
+    bool confirmMarketingConsent = false,
+  });
 }
 
 abstract class DeliveryRepository {
@@ -101,18 +127,19 @@ abstract class EngagementRepository {
   Future<MealSubscription> createSubscription(String plan);
   Future<MealSubscription> pauseSubscription(String id);
   Future<MealSubscription> cancelSubscription(String id);
-  Future<List<Product>> fetchRecommendations({int? budget, String? tag});
-  Future<AssistantInterpretation> interpretOrder(String text);
+  Future<List<Product>> fetchRecommendations({
+    int? budget,
+    String? tag,
+    String? kitchenId,
+  });
+  Future<AssistantInterpretation> interpretOrder(
+    String text, {
+    String? kitchenId,
+  });
 }
 
 abstract class FavoritesRepository {
   Future<List<String>> fetch();
   Future<void> add(String productId);
   Future<void> remove(String productId);
-}
-
-/// Toggle to exercise the error states of the UI.
-class MockFailureSwitches {
-  static bool catalogFails = false;
-  static bool offline = false;
 }

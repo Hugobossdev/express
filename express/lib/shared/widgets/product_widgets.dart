@@ -1,3 +1,9 @@
+import 'package:miadounou/shared/widgets/accessible_actions.dart';
+import 'package:provider/provider.dart';
+
+import '../../core/state/catalog_controller.dart';
+import 'data_notices.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../core/models/catalog_models.dart';
@@ -22,21 +28,38 @@ class FoodImage extends StatelessWidget {
   final BoxFit fit;
 
   Widget _placeholder() => Container(
-    width: width, height: height, color: AppColors.surfaceSoft,
+    width: width,
+    height: height,
+    color: AppColors.surfaceSoft,
     child: const Icon(Icons.restaurant_menu, color: AppColors.primary),
   );
 
   @override
   Widget build(BuildContext context) {
     final uri = Uri.tryParse(asset);
-    final remote = uri != null && (uri.scheme == 'https' || uri.scheme == 'http') && uri.host.isNotEmpty;
+    final remote =
+        uri != null &&
+        (uri.scheme == 'https' || uri.scheme == 'http') &&
+        uri.host.isNotEmpty;
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
-      child: asset.isEmpty ? _placeholder() : remote
-        ? Image.network(asset, width: width, height: height, fit: fit,
-            errorBuilder: (_, _, _) => _placeholder())
-        : Image.asset(asset, width: width, height: height, fit: fit,
-            errorBuilder: (_, _, _) => _placeholder()),
+      child: asset.isEmpty
+          ? _placeholder()
+          : remote
+          ? Image.network(
+              asset,
+              width: width,
+              height: height,
+              fit: fit,
+              errorBuilder: (_, _, _) => _placeholder(),
+            )
+          : Image.asset(
+              asset,
+              width: width,
+              height: height,
+              fit: fit,
+              errorBuilder: (_, _, _) => _placeholder(),
+            ),
     );
   }
 }
@@ -58,21 +81,29 @@ class ProductBadgeChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-          color: color, borderRadius: BorderRadius.circular(AppRadius.pill)),
-      child: Text(label,
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: Colors.white, fontWeight: FontWeight.w800, fontSize: 11)),
+        color: color,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: Colors.white,
+          fontWeight: FontWeight.w800,
+          fontSize: 11,
+        ),
+      ),
     );
   }
 }
 
 /// Horizontal product card used in list sections.
 class ProductListCard extends StatelessWidget {
-  const ProductListCard(
-      {super.key,
-      required this.product,
-      required this.onTap,
-      required this.onAdd});
+  const ProductListCard({
+    super.key,
+    required this.product,
+    required this.onTap,
+    required this.onAdd,
+  });
   final Product product;
   final VoidCallback onTap;
   final VoidCallback onAdd;
@@ -105,10 +136,13 @@ class ProductListCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(AppRadius.md),
                         ),
                         alignment: Alignment.center,
-                        child: Text('Épuisé',
-                            style: t.labelSmall?.copyWith(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w800)),
+                        child: Text(
+                          'Épuisé',
+                          style: t.labelSmall?.copyWith(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
                       ),
                     ),
                 ],
@@ -122,39 +156,57 @@ class ProductListCard extends StatelessWidget {
                     Row(
                       children: [
                         Expanded(
-                          child: Text(product.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: t.titleSmall?.copyWith(fontSize: 15)),
+                          child: Text(
+                            product.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: t.titleSmall?.copyWith(fontSize: 15),
+                          ),
                         ),
                         if (product.badge != ProductBadge.none)
                           ProductBadgeChip(badge: product.badge),
                       ],
                     ),
                     const SizedBox(height: 4),
-                    Text(product.shortDescription,
-                        maxLines: 1,
-                        softWrap: true,
-                        overflow: TextOverflow.ellipsis,
-                        style: t.bodySmall
-                            ?.copyWith(color: AppColors.secondaryText)),
+                    ProvenanceNotice(
+                      provenance: product.provenance,
+                      compact: true,
+                    ),
+                    Text(
+                      product.shortDescription,
+                      maxLines: 1,
+                      softWrap: true,
+                      overflow: TextOverflow.ellipsis,
+                      style: t.bodySmall?.copyWith(
+                        color: AppColors.secondaryText,
+                      ),
+                    ),
                     const SizedBox(height: 6),
                     Row(
                       children: [
-                        Icon(Icons.schedule,
-                            size: 13, color: AppColors.secondaryText),
+                        Icon(
+                          Icons.schedule,
+                          size: 13,
+                          color: AppColors.secondaryText,
+                        ),
                         const SizedBox(width: 4),
-                        Text('${product.prepMinutes} min',
-                            style: t.labelSmall
-                                ?.copyWith(color: AppColors.secondaryText)),
+                        Text(
+                          '${product.prepMinutes} min',
+                          style: t.labelSmall?.copyWith(
+                            color: AppColors.secondaryText,
+                          ),
+                        ),
                         if (product.configurable) ...[
                           const SizedBox(width: 10),
                           Icon(Icons.tune, size: 13, color: AppColors.primary),
                           const SizedBox(width: 4),
-                          Text('Composable',
-                              style: t.labelSmall?.copyWith(
-                                  color: AppColors.primary,
-                                  fontWeight: FontWeight.w800)),
+                          Text(
+                            'Composable',
+                            style: t.labelSmall?.copyWith(
+                              color: AppColors.primary,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
                         ],
                       ],
                     ),
@@ -168,11 +220,21 @@ class ProductListCard extends StatelessWidget {
                                 : Formatters.price(product.basePrice),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: t.titleMedium
-                                ?.copyWith(fontWeight: FontWeight.w800),
+                            style: t.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
                         ),
-                        AddButton(onPressed: product.available ? onAdd : null),
+                        AddButton(
+                          onPressed:
+                              (product.available &&
+                                  (context
+                                          .watch<CatalogController?>()
+                                          ?.canOrder ??
+                                      true))
+                              ? onAdd
+                              : null,
+                        ),
                       ],
                     ),
                   ],
@@ -188,11 +250,12 @@ class ProductListCard extends StatelessWidget {
 
 /// Vertical card used in horizontal carousels.
 class ProductTile extends StatelessWidget {
-  const ProductTile(
-      {super.key,
-      required this.product,
-      required this.onTap,
-      required this.onAdd});
+  const ProductTile({
+    super.key,
+    required this.product,
+    required this.onTap,
+    required this.onAdd,
+  });
   final Product product;
   final VoidCallback onTap;
   final VoidCallback onAdd;
@@ -221,14 +284,16 @@ class ProductTile extends StatelessWidget {
                 Stack(
                   children: [
                     FoodImage(
-                        asset: product.imageAsset,
-                        width: double.infinity,
-                        height: 112),
+                      asset: product.imageAsset,
+                      width: double.infinity,
+                      height: 112,
+                    ),
                     if (product.badge != ProductBadge.none)
                       Positioned(
-                          top: 8,
-                          left: 8,
-                          child: ProductBadgeChip(badge: product.badge)),
+                        top: 8,
+                        left: 8,
+                        child: ProductBadgeChip(badge: product.badge),
+                      ),
                     if (!product.available)
                       Positioned.fill(
                         child: Container(
@@ -237,25 +302,32 @@ class ProductTile extends StatelessWidget {
                             borderRadius: BorderRadius.circular(AppRadius.md),
                           ),
                           alignment: Alignment.center,
-                          child: Text('Épuisé',
-                              style: t.labelMedium?.copyWith(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w800)),
+                          child: Text(
+                            'Épuisé',
+                            style: t.labelMedium?.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
                         ),
                       ),
                   ],
                 ),
                 const SizedBox(height: AppSpacing.s + 2),
-                Text(product.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: t.titleSmall?.copyWith(fontSize: 15)),
+                Text(
+                  product.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: t.titleSmall?.copyWith(fontSize: 15),
+                ),
                 const SizedBox(height: 2),
-                Text(product.shortDescription,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style:
-                        t.bodySmall?.copyWith(color: AppColors.secondaryText)),
+                ProvenanceNotice(provenance: product.provenance, compact: true),
+                Text(
+                  product.shortDescription,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: t.bodySmall?.copyWith(color: AppColors.secondaryText),
+                ),
                 const SizedBox(height: AppSpacing.s + 2),
                 Row(
                   children: [
@@ -266,12 +338,20 @@ class ProductTile extends StatelessWidget {
                             : Formatters.price(product.basePrice),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style:
-                            t.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                        style: t.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
                     AddButton(
-                        onPressed: product.available ? onAdd : null, size: 34),
+                      onPressed:
+                          (product.available &&
+                              (context.watch<CatalogController?>()?.canOrder ??
+                                  true))
+                          ? onAdd
+                          : null,
+                      size: 34,
+                    ),
                   ],
                 ),
               ],
@@ -290,28 +370,29 @@ class AddButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: onPressed == null ? AppColors.border : AppColors.primary,
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onPressed,
-          child: SizedBox(
-            width: size,
-            height: size,
-            child: Icon(Icons.add, color: Colors.white, size: size * 0.55),
-          ),
-        ),
-      );
+    color: onPressed == null ? AppColors.border : AccessibleActions.action,
+    shape: const CircleBorder(),
+    child: InkWell(
+      customBorder: const CircleBorder(),
+      onTap: onPressed,
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: Icon(Icons.add, color: Colors.white, size: size * 0.55),
+      ),
+    ),
+  );
 }
 
 /// Section header with optional "Voir tout" action.
 class SectionHeader extends StatelessWidget {
-  const SectionHeader(
-      {super.key,
-      required this.title,
-      this.actionLabel,
-      this.onAction,
-      this.subtitle});
+  const SectionHeader({
+    super.key,
+    required this.title,
+    this.actionLabel,
+    this.onAction,
+    this.subtitle,
+  });
   final String title;
   final String? subtitle;
   final String? actionLabel;
@@ -319,94 +400,98 @@ class SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title,
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleLarge
-                        ?.copyWith(fontSize: 19)),
-                if (subtitle != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(subtitle!,
-                        style: Theme.of(context)
-                            .textTheme
-                            .bodySmall
-                            ?.copyWith(color: AppColors.secondaryText)),
-                  ),
-              ],
+    crossAxisAlignment: CrossAxisAlignment.center,
+    children: [
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(fontSize: 19),
             ),
-          ),
-          if (actionLabel != null && onAction != null)
-            TextButton(onPressed: onAction, child: Text(actionLabel!)),
-        ],
-      );
+            if (subtitle != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(
+                  subtitle!,
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: AppColors.secondaryText),
+                ),
+              ),
+          ],
+        ),
+      ),
+      if (actionLabel != null && onAction != null)
+        TextButton(onPressed: onAction, child: Text(actionLabel!)),
+    ],
+  );
 }
 
 class CategoryBubble extends StatelessWidget {
-  const CategoryBubble(
-      {super.key,
-      required this.category,
-      required this.onTap,
-      this.selected = false});
+  const CategoryBubble({
+    super.key,
+    required this.category,
+    required this.onTap,
+    this.selected = false,
+  });
   final Category category;
   final VoidCallback onTap;
   final bool selected;
 
   @override
   Widget build(BuildContext context) => SizedBox(
-        width: 84,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          onTap: onTap,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                      color: selected ? AppColors.primary : AppColors.border,
-                      width: selected ? 2 : 1),
-                ),
-                child: ClipOval(
-                  child: Image.asset(
-                    category.imageAsset,
-                    width: 62,
-                    height: 62,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(
-                      width: 62,
-                      height: 62,
-                      color: AppColors.surfaceSoft,
-                      child: const Icon(Icons.lunch_dining,
-                          color: AppColors.primary),
-                    ),
+    width: 84,
+    child: InkWell(
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      onTap: onTap,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: selected ? AppColors.primary : AppColors.border,
+                width: selected ? 2 : 1,
+              ),
+            ),
+            child: ClipOval(
+              child: Image.asset(
+                category.imageAsset,
+                width: 62,
+                height: 62,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Container(
+                  width: 62,
+                  height: 62,
+                  color: AppColors.surfaceSoft,
+                  child: const Icon(
+                    Icons.lunch_dining,
+                    color: AppColors.primary,
                   ),
                 ),
               ),
-              const SizedBox(height: 6),
-              Text(
-                category.name,
-                maxLines: 2,
-                textAlign: TextAlign.center,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: selected ? AppColors.primary : AppColors.text,
-                      height: 1.2,
-                    ),
-              ),
-            ],
+            ),
           ),
-        ),
-      );
+          const SizedBox(height: 6),
+          Text(
+            category.name,
+            maxLines: 2,
+            textAlign: TextAlign.center,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: selected ? AppColors.primary : AppColors.text,
+              height: 1.2,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class QuantityStepper extends StatelessWidget {
@@ -424,54 +509,78 @@ class QuantityStepper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(
-          color: AppColors.surfaceSoft,
-          borderRadius: BorderRadius.circular(AppRadius.pill),
+    decoration: BoxDecoration(
+      color: AppColors.surfaceSoft,
+      borderRadius: BorderRadius.circular(AppRadius.pill),
+    ),
+    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _StepIcon(
+          icon: value <= min ? Icons.delete_outline : Icons.remove,
+          label: value <= min ? 'Retirer l\'article' : 'Diminuer la quantité',
+          onTap: () => onChanged(value - 1),
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _StepIcon(
-              icon: value <= min ? Icons.delete_outline : Icons.remove,
-              onTap: () => onChanged(value - 1),
-            ),
-            SizedBox(
-              width: 34,
-              child: Text('$value',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleSmall
-                      ?.copyWith(fontWeight: FontWeight.w800)),
-            ),
-            _StepIcon(
-                icon: Icons.add,
-                onTap: value >= max ? null : () => onChanged(value + 1)),
-          ],
+        SizedBox(
+          width: 34,
+          child: Text(
+            '$value',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleSmall
+                ?.copyWith(fontWeight: FontWeight.w800),
+          ),
         ),
-      );
+        _StepIcon(
+          icon: Icons.add,
+          label: 'Augmenter la quantité',
+          onTap: value >= max ? null : () => onChanged(value + 1),
+        ),
+      ],
+    ),
+  );
 }
 
 class _StepIcon extends StatelessWidget {
-  const _StepIcon({required this.icon, required this.onTap});
+  const _StepIcon({required this.icon, required this.label, required this.onTap});
   final IconData icon;
+  final String label;
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => Material(
-        color: AppColors.white,
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onTap,
-          child: SizedBox(
-            width: 32,
-            height: 32,
-            child: Icon(icon,
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    enabled: onTap != null,
+    label: label,
+    excludeSemantics: true,
+    onTap: onTap,
+    child: Tooltip(
+      message: label,
+      child: InkResponse(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        radius: 22,
+        // Cible tactile de 44 px ; seul le disque visuel reste à 32 px.
+        child: SizedBox(
+          width: 44,
+          height: 44,
+          child: Center(
+            child: Container(
+              width: 32,
+              height: 32,
+              decoration: const BoxDecoration(
+                color: AppColors.white,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                icon,
                 size: 17,
-                color: onTap == null ? AppColors.border : AppColors.text),
+                color: onTap == null ? AppColors.border : AppColors.text,
+              ),
+            ),
           ),
         ),
-      );
+      ),
+    ),
+  );
 }

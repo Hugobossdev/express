@@ -1,4 +1,4 @@
-import 'dart:convert';
+import 'fixtures/api_fixtures.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -26,7 +26,7 @@ void main() {
             cancelled = true;
           }
           return http.Response(
-            jsonEncode({
+            encodeApiFixture({
               'data': {
                 'id': 'order-1',
                 'status': cancelled ? 'CANCELED' : 'CREATED',
@@ -58,10 +58,10 @@ void main() {
       await tester.tap(find.text('Réessayer'));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
-        find.text('Reprendre le paiement sécurisé'),
+        find.text('Reprendre le paiement'),
         250,
       );
-      expect(find.text('Reprendre le paiement sécurisé'), findsOneWidget);
+      expect(find.text('Reprendre le paiement'), findsOneWidget);
       final cancel = find.text('Annuler la commande');
       await tester.ensureVisible(cancel);
       await tester.tap(cancel);
@@ -75,7 +75,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(cancelled, isTrue);
       expect(controller.byId('order-1')!.isTerminated, isTrue);
-      expect(find.text('Reprendre le paiement sécurisé'), findsNothing);
+      expect(find.text('Reprendre le paiement'), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
       controller.dispose();
     },

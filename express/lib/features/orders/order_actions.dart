@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:go_router/go_router.dart';
+import 'package:miadounou/nav.dart';
 
 import 'package:miadounou/core/config/app_environment.dart';
 import 'package:miadounou/core/models/order_models.dart';
@@ -12,19 +13,8 @@ class OrderActions extends StatelessWidget {
   const OrderActions({super.key, required this.order});
   final DemoOrder order;
 
-  Future<void> _resume(BuildContext context) async {
-    final controller = context.read<OrderController>();
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      final uri = await controller.resumePayment(order.id);
-      if (!context.mounted) return;
-      if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-        throw StateError('Impossible d’ouvrir le paiement. Réessaie.');
-      }
-    } catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text('$error')));
-    }
-  }
+  void _resume(BuildContext context) =>
+      context.push('${AppRoutes.payment}?commande=${order.id}');
 
   Future<void> _cancel(BuildContext context) async {
     final controller = context.read<OrderController>();
@@ -78,7 +68,7 @@ class OrderActions extends StatelessWidget {
           OutlinedButton.icon(
             onPressed: busy ? null : () => _resume(context),
             icon: const Icon(Icons.payment_outlined),
-            label: const Text('Reprendre le paiement sécurisé'),
+            label: const Text('Reprendre le paiement'),
           ),
         if (order.productionStatus == ProductionStatus.queued &&
             order.deliveryStatus == DeliveryStatus.waiting)

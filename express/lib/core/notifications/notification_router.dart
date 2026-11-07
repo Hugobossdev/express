@@ -16,7 +16,7 @@ class NotificationRouter {
       case NotificationConstants.openPayment when id != null:
         _router.go('${AppRoutes.payment}?commande=$id');
       case NotificationConstants.rateOrder when id != null:
-        _router.go(AppRoutes.reviews);
+        _router.go('${AppRoutes.reviews}?commande=$id');
       case NotificationConstants.openPromotion:
         _router.go(AppRoutes.coupons);
       case NotificationConstants.openReward:

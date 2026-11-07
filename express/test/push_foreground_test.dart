@@ -5,7 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:miadounou/core/notifications/notification_listener.dart' as push;
 import 'package:miadounou/core/notifications/notification_service.dart';
 import 'package:miadounou/core/notifications/notification_models.dart';
-import 'package:miadounou/core/repositories/mock_repositories.dart';
+import 'fixtures/mock_repositories.dart';
 import 'package:miadounou/core/state/session_controller.dart';
 import 'package:miadounou/core/state/engagement_controller.dart';
 

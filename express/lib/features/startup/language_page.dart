@@ -23,7 +23,7 @@ class _LanguagePageState extends State<LanguagePage> {
 
   static const List<(String, String, String)> _langs = [
     ('fr', 'Français', 'Langue par défaut de l\'application'),
-    ('en', 'English', 'Interface partiellement traduite (démo)'),
+    ('en', 'English', 'Bientôt disponible'),
     ('ee', 'Ewe', 'Bientôt disponible'),
   ];
 
@@ -31,7 +31,12 @@ class _LanguagePageState extends State<LanguagePage> {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(leading: widget.fromSettings ? const AppBackButton(fallback: AppRoutes.account) : null, title: const Text('Langue')),
+      appBar: AppBar(
+        leading: widget.fromSettings
+            ? const AppBackButton(fallback: AppRoutes.account)
+            : null,
+        title: const Text('Langue'),
+      ),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.l),
@@ -41,13 +46,13 @@ class _LanguagePageState extends State<LanguagePage> {
               Text('Choisis ta langue', style: t.headlineSmall),
               const SizedBox(height: AppSpacing.s),
               Text(
-                  'Tu pourras la modifier à tout moment depuis les paramètres.',
-                  style:
-                      t.bodyMedium?.copyWith(color: AppColors.secondaryText)),
+                'Le français est disponible. Les autres langues seront proposées ultérieurement.',
+                style: t.bodyMedium?.copyWith(color: AppColors.secondaryText),
+              ),
               const SizedBox(height: AppSpacing.l),
               ..._langs.map((l) {
                 final selected = _code == l.$1;
-                final enabled = l.$1 != 'ee';
+                final enabled = l.$1 == 'fr';
                 return Padding(
                   padding: const EdgeInsets.only(bottom: AppSpacing.s + 4),
                   child: AppCard(
@@ -62,8 +67,8 @@ class _LanguagePageState extends State<LanguagePage> {
                               : Icons.radio_button_unchecked,
                           color: enabled
                               ? (selected
-                                  ? AppColors.primary
-                                  : AppColors.secondaryText)
+                                    ? AppColors.primary
+                                    : AppColors.secondaryText)
                               : AppColors.border,
                         ),
                         const SizedBox(width: AppSpacing.m),
@@ -72,9 +77,12 @@ class _LanguagePageState extends State<LanguagePage> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(l.$2, style: t.titleSmall),
-                              Text(l.$3,
-                                  style: t.bodySmall?.copyWith(
-                                      color: AppColors.secondaryText)),
+                              Text(
+                                l.$3,
+                                style: t.bodySmall?.copyWith(
+                                  color: AppColors.secondaryText,
+                                ),
+                              ),
                             ],
                           ),
                         ),
@@ -90,7 +98,9 @@ class _LanguagePageState extends State<LanguagePage> {
                 onPressed: () {
                   context.read<SessionController>().setLanguage(_code);
                   if (widget.fromSettings) {
-                    context.canPop() ? context.pop() : context.go(AppRoutes.account);
+                    context.canPop()
+                        ? context.pop()
+                        : context.go(AppRoutes.account);
                   } else {
                     context.go(AppRoutes.zone);
                   }

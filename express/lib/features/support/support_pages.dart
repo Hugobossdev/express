@@ -6,6 +6,7 @@ import 'package:miadounou/core/config/app_environment.dart';
 import 'package:miadounou/core/models/order_models.dart';
 import 'package:miadounou/core/state/catalog_controller.dart';
 import 'package:miadounou/core/state/support_controller.dart';
+import 'package:miadounou/core/state/session_controller.dart';
 import 'package:miadounou/core/utils/formatters.dart';
 import 'package:miadounou/nav.dart';
 import 'package:miadounou/core/validation/form_validators.dart';
@@ -20,7 +21,7 @@ List<({String question, String answer})> get kFaq => [
   ),
   (
     question: 'Quels sont les délais de livraison ?',
-    answer: 'Les délais varient de 28 à 50 minutes selon la zone sélectionnée. Le créneau choisi au checkout reste indicatif jusqu’à confirmation par le Core API.',
+    answer: 'Les estimations dépendent du plat, de la zone et du créneau choisis. Elles sont vérifiées lors du calcul du devis et ne constituent pas une mesure du trajet en cours.',
   ),
   (
     question: 'Comment utiliser un code promotionnel ?',
@@ -30,7 +31,7 @@ List<({String question, String answer})> get kFaq => [
     question: 'Les paiements sont-ils réels ?',
     answer: AppEnvironment.useDemoData
         ? 'Le mode démonstration ne débite aucun moyen de paiement réel.'
-        : 'Les paiements en ligne sont redirigés vers CinetPay et confirmés par le Core API avant le démarrage de la préparation.',
+        : 'Le mode est indiqué avant le paiement. Un paiement simulé ne débite rien. En mode réel, la page sécurisée du prestataire recueille le paiement ; la confirmation vient du serveur.',
   ),
   (
     question: 'Comment signaler un problème sur une commande ?',
@@ -51,6 +52,11 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          (!AppEnvironment.useDemoData &&
+              !context.read<SessionController>().isAuthenticated)) {
+        return;
+      }
       final c = context.read<SupportController>();
       if (c.state == LoadState.idle) c.load();
     });
@@ -59,6 +65,9 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
   @override
   Widget build(BuildContext context) {
     final support = context.watch<SupportController>();
+    final authenticated =
+        AppEnvironment.useDemoData ||
+        context.watch<SessionController>().isAuthenticated;
     final t = Theme.of(context).textTheme;
 
     return Scaffold(
@@ -76,39 +85,42 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
           const SizedBox(height: AppSpacing.s),
           AppCard(
             padding: EdgeInsets.zero,
-            child: Column(
-              children: kFaq
-                  .map(
-                    (f) => Theme(
-                      data: Theme.of(context)
-                          .copyWith(dividerColor: Colors.transparent),
-                      child: ExpansionTile(
-                        iconColor: AppColors.primary,
-                        collapsedIconColor: AppColors.secondaryText,
-                        title: Text(
-                          f.question,
-                          style: t.titleSmall?.copyWith(fontSize: 14.5),
-                        ),
-                        childrenPadding: const EdgeInsets.fromLTRB(
-                          16,
-                          0,
-                          16,
-                          AppSpacing.m,
-                        ),
-                        expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            f.answer,
-                            style: t.bodySmall?.copyWith(
-                              color: AppColors.secondaryText,
-                              height: 1.5,
-                            ),
+            child: Material(
+              color: Colors.transparent,
+              child: Column(
+                children: kFaq
+                    .map(
+                      (f) => Theme(
+                        data: Theme.of(context)
+                            .copyWith(dividerColor: Colors.transparent),
+                        child: ExpansionTile(
+                          iconColor: AppColors.primary,
+                          collapsedIconColor: AppColors.secondaryText,
+                          title: Text(
+                            f.question,
+                            style: t.titleSmall?.copyWith(fontSize: 14.5),
                           ),
-                        ],
+                          childrenPadding: const EdgeInsets.fromLTRB(
+                            16,
+                            0,
+                            16,
+                            AppSpacing.m,
+                          ),
+                          expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              f.answer,
+                              style: t.bodySmall?.copyWith(
+                                color: AppColors.secondaryText,
+                                height: 1.5,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  )
-                  .toList(),
+                    )
+                    .toList(),
+              ),
             ),
           ),
           const SizedBox(height: AppSpacing.l),
@@ -123,7 +135,17 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
             ],
           ),
           const SizedBox(height: AppSpacing.s),
-          if (support.state == LoadState.loading)
+          if (!authenticated)
+            TextButton.icon(
+              onPressed: () {
+                context.read<SessionController>().returnLocation =
+                    AppRoutes.helpCenter;
+                context.push(AppRoutes.login);
+              },
+              icon: const Icon(Icons.login),
+              label: const Text('Se connecter pour voir mes réclamations'),
+            )
+          else if (support.state == LoadState.loading)
             const CatalogSkeleton(itemCount: 2)
           else if (support.state == LoadState.error)
             AppNotice(
@@ -391,6 +413,11 @@ class _TicketPageState extends State<TicketPage> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          (!AppEnvironment.useDemoData &&
+              !context.read<SessionController>().isAuthenticated)) {
+        return;
+      }
       final c = context.read<SupportController>();
       if (c.state == LoadState.idle) c.load();
     });
@@ -574,180 +601,6 @@ class _TicketPageState extends State<TicketPage> {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// EX-39 — Avis et notes.
-class ReviewsPage extends StatefulWidget {
-  const ReviewsPage({super.key});
-
-  @override
-  State<ReviewsPage> createState() => _ReviewsPageState();
-}
-
-class _ReviewsPageState extends State<ReviewsPage> {
-  int _rating = 5;
-  final _comment = TextEditingController();
-
-  static const List<({String author, int stars, String body, String dish})>
-  _demoReviews = [
-    (
-      author: 'Aïcha K.',
-      stars: 5,
-      dish: 'Bol Miadounou',
-      body: 'Composition parfaite, la sauce arachide est excellente. Livraison rapide.',
-    ),
-    (
-      author: 'Serge D.',
-      stars: 4,
-      dish: 'Burger Express',
-      body: 'Très bon burger, j\'aurais aimé un peu plus de cheddar.',
-    ),
-    (
-      author: 'Mariam T.',
-      stars: 5,
-      dish: 'Poisson braisé entier',
-      body: 'Le meilleur poisson braisé livré à Cocody, vraiment.',
-    ),
-  ];
-
-  @override
-  void dispose() {
-    _comment.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('Avis et notes')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.m,
-          AppSpacing.s,
-          AppSpacing.m,
-          AppSpacing.l,
-        ),
-        children: [
-          Text('Laisser un avis', style: t.titleMedium),
-          const SizedBox(height: AppSpacing.s),
-          AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: List.generate(
-                    5,
-                    (i) => IconButton(
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(
-                        minWidth: 40,
-                        minHeight: 40,
-                      ),
-                      icon: Icon(
-                        i < _rating
-                            ? Icons.star_rounded
-                            : Icons.star_border_rounded,
-                        size: 30,
-                        color: AppColors.warning,
-                      ),
-                      onPressed: () => setState(() => _rating = i + 1),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.s),
-                TextField(
-                  controller: _comment,
-                  maxLines: 3,
-                  maxLength: 240,
-                  decoration: const InputDecoration(
-                    hintText: 'Partage ton expérience…',
-                    counterText: '',
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.s),
-                ElevatedButton(
-                  onPressed: () {
-                    if (_comment.text.trim().isEmpty) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Écris un commentaire avant d\'envoyer.',
-                          ),
-                        ),
-                      );
-                      return;
-                    }
-                    _comment.clear();
-                    setState(() => _rating = 5);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          AppEnvironment.useDemoData
-                              ? 'Merci ! Avis enregistré (démonstration).'
-                              : 'Merci ! Avis enregistré.',
-                        ),
-                      ),
-                    );
-                  },
-                  child: const Text('Publier mon avis'),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.l),
-          Text('Avis vérifiés', style: t.titleMedium),
-          const SizedBox(height: AppSpacing.s),
-          ..._demoReviews.map(
-            (r) => Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.s + 4),
-              child: AppCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            r.author,
-                            style: t.titleSmall?.copyWith(fontSize: 14),
-                          ),
-                        ),
-                        Row(
-                          children: List.generate(
-                            5,
-                            (i) => Icon(
-                              i < r.stars
-                                  ? Icons.star_rounded
-                                  : Icons.star_border_rounded,
-                              size: 15,
-                              color: AppColors.warning,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      r.dish,
-                      style: t.labelSmall?.copyWith(
-                        color: AppColors.primaryDark,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(r.body, style: t.bodySmall?.copyWith(height: 1.45)),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          const Center(child: DemoDataBadge()),
-        ],
       ),
     );
   }

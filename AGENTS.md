@@ -12,7 +12,6 @@
 - **Miadounou Dely** : application **livreurs**.
 - **Miadounou Admin** : application **administration / cuisine / logistique / finance**.
 - **Miadounou Core API** : backend mutualisé, source des règles métier.
-- **« El Corazon » est l'ancien nom du projet : ne pas le réintroduire** dans le branding, les nouveaux fichiers ni l'interface. Si des références historiques subsistent, les migrer proprement sans casser les liens ou contrats existants.
 
 **Promesse produit :** permettre au client de composer un repas, vérifier sa faisabilité, le commander, le payer, suivre sa préparation et sa livraison ; permettre au livreur d'accomplir sa mission ; permettre à l'administration de piloter toutes les opérations.
 

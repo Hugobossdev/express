@@ -8,7 +8,7 @@ import 'package:provider/provider.dart';
 import 'package:miadounou/core/repositories/repositories.dart';
 import 'package:miadounou/core/repositories/http_api_client.dart';
 import 'package:miadounou/core/repositories/http_repositories.dart';
-import 'package:miadounou/core/repositories/mock_repositories.dart';
+import 'fixtures/mock_repositories.dart';
 import 'package:miadounou/core/state/privacy_controller.dart';
 import 'package:miadounou/core/state/session_controller.dart';
 import 'package:miadounou/features/account/privacy_tools.dart';
@@ -61,6 +61,7 @@ void main() {
     expect(data['addresses'], hasLength(2));
     expect(controller.exportJson, isNot(contains('must-not-export')));
     expect(data['subscriptions'], isEmpty);
+    expect(data['reviews'], isEmpty);
     fail = true;
     await controller.export();
     expect(controller.exportJson, isNull);

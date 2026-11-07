@@ -38,6 +38,9 @@ class HttpApiClient {
   String? refreshToken;
   Future<void>? _refreshing;
   int _sessionGeneration = 0;
+  int get sessionGeneration => _sessionGeneration;
+  final _sessionChanges = StreamController<int>.broadcast(sync: true);
+  Stream<int> get sessionChanges => _sessionChanges.stream;
   void Function()? onSessionExpired;
 
   Future<dynamic> get(String path, {bool authenticated = false}) =>
@@ -130,7 +133,9 @@ class HttpApiClient {
     }
 
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      if (authenticated && response.statusCode == 401) {
+      if (authenticated &&
+          response.statusCode == 401 &&
+          accessAtStart != null) {
         clearTokens();
         onSessionExpired?.call();
       }
@@ -142,6 +147,7 @@ class HttpApiClient {
   void setTokens(Map<String, dynamic> json) {
     _storeTokens(json);
     _sessionGeneration++;
+    _sessionChanges.add(_sessionGeneration);
     _refreshing = null;
   }
 
@@ -160,6 +166,7 @@ class HttpApiClient {
 
   void clearTokens() {
     _sessionGeneration++;
+    _sessionChanges.add(_sessionGeneration);
     _refreshing = null;
     accessToken = null;
     refreshToken = null;

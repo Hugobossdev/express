@@ -1,0 +1,127 @@
+import '../models/catalog_models.dart';
+import 'api_values.dart';
+
+Product decodeCatalogProduct(dynamic value) {
+  final j = ApiValues.map(value, 'produit');
+  final price = ApiValues.integer(j['basePriceMinor'], 'prix');
+  final category = j['category'] == null
+      ? null
+      : ApiValues.map(j['category'], 'catégorie');
+  final metadata = j['metadata'] == null
+      ? <String, dynamic>{}
+      : ApiValues.map(j['metadata'], 'métadonnées');
+  final variants = ApiValues.list(j['variants'] ?? [], 'variantes').map((raw) {
+    final v = ApiValues.map(raw, 'variante');
+    return ProductVariant(
+      id: ApiValues.text(v['id'], 'identifiant variante'),
+      label: ApiValues.text(v['name'], 'nom variante'),
+      priceDelta: ApiValues.integer(v['priceMinor'], 'prix variante') - price,
+      available: ApiValues.boolean(v['available'], 'disponibilité variante'),
+      isDefault: v['isDefault'] == null
+          ? false
+          : ApiValues.boolean(v['isDefault'], 'variante par défaut'),
+    );
+  }).toList();
+  final groups = ApiValues.list(j['modifierGroups'] ?? [], 'groupes').map((
+    raw,
+  ) {
+    final g = ApiValues.map(raw, 'groupe');
+    if (!['single', 'multiple'].contains(g['selection'])) {
+      ApiValues.invalid('sélection');
+    }
+    final options = ApiValues.list(g['options'], 'options').map((raw) {
+      final o = ApiValues.map(raw, 'option');
+      return ModifierOption(
+        id: ApiValues.text(o['id'], 'identifiant option'),
+        label: ApiValues.text(o['label'] ?? o['name'], 'nom option'),
+        priceDelta: ApiValues.integer(
+          o['priceDelta'],
+          'supplément',
+          min: -2147483647,
+        ),
+        available: ApiValues.boolean(o['available'], 'disponibilité option'),
+        isDefault: o['isDefault'] == null
+            ? false
+            : ApiValues.boolean(o['isDefault'], 'choix par défaut'),
+        allergens: ApiValues.strings(o['allergens'] ?? [], 'allergènes option'),
+        incompatibleWith: ApiValues.strings(
+          o['incompatibleWith'] ?? [],
+          'incompatibilités',
+        ),
+        note: o['note'] as String?,
+      );
+    }).toList();
+    final min = ApiValues.integer(g['min'], 'minimum', max: 100);
+    final max = ApiValues.integer(g['max'], 'maximum', min: min, max: 100);
+    if (options.map((o) => o.id).toSet().length != options.length ||
+        (g['selection'] == 'single' && max > 1)) {
+      ApiValues.invalid('contraintes des options');
+    }
+    return ModifierGroup(
+      id: ApiValues.text(g['id'], 'identifiant groupe'),
+      title: ApiValues.text(g['title'], 'titre groupe'),
+      subtitle: g['subtitle'] as String?,
+      selection: g['selection'] == 'single'
+          ? ModifierSelection.single
+          : ModifierSelection.multiple,
+      min: min,
+      max: max,
+      step: ApiValues.integer(g['step'] ?? 1, 'étape', min: 1, max: 100),
+      options: options,
+    );
+  }).toList();
+  if (variants.map((v) => v.id).toSet().length != variants.length ||
+      groups.map((g) => g.id).toSet().length != groups.length) {
+    ApiValues.invalid('identifiants dupliqués');
+  }
+  final cake = metadata['cakeBuilder'];
+  if (cake != null) {
+    final policy = ApiValues.map(cake, 'politique gâteau');
+    ApiValues.integer(
+      policy['minimumLeadHours'],
+      'délai gâteau',
+      min: 1,
+      max: 4320,
+    );
+    ApiValues.integer(
+      policy['maximumAdvanceDays'] ?? 180,
+      'anticipation gâteau',
+      min: 1,
+      max: 180,
+    );
+  }
+  if (j['currency'] != 'XOF') ApiValues.invalid('devise');
+  return Product(
+    id: ApiValues.text(j['id'], 'identifiant produit'),
+    name: ApiValues.text(j['name'], 'nom produit'),
+    kitchenId: j['kitchenId'] == null
+        ? null
+        : ApiValues.text(j['kitchenId'], 'cuisine'),
+    provenance: DataProvenance.fromJson(metadata),
+    shortDescription: j['description'] as String? ?? '',
+    description: j['description'] as String? ?? '',
+    portion: metadata['portion'] as String?,
+    categoryId: category == null
+        ? ''
+        : ApiValues.text(category['id'], 'identifiant catégorie'),
+    basePrice: price,
+    imageAsset: j['imageUrl'] as String? ?? '',
+    available: ApiValues.boolean(j['available'], 'disponibilité'),
+    configurable: ApiValues.boolean(j['configurable'], 'personnalisation'),
+    prepMinutes: ApiValues.integer(j['prepMinutes'], 'préparation', max: 10080),
+    badge:
+        ProductBadge.values
+            .where((b) => b.name == metadata['badge'])
+            .firstOrNull ??
+        ProductBadge.none,
+    allergens: ApiValues.strings(j['allergens'] ?? [], 'allergènes'),
+    tags: ApiValues.strings(j['tags'] ?? [], 'tags'),
+    variants: variants,
+    modifierGroups: groups,
+    cakePolicy: cake == null
+        ? null
+        : CakePolicy.fromJson(Map<String, dynamic>.from(cake)),
+    createdAt: ApiValues.date(j['createdAt'], 'création produit'),
+    updatedAt: ApiValues.date(j['updatedAt'], 'mise à jour produit'),
+  );
+}

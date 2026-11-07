@@ -5,6 +5,18 @@ import '../repositories/repositories.dart';
 import 'catalog_controller.dart';
 
 class SupportController extends ChangeNotifier {
+  bool _disposed = false;
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
   SupportController(this._repo);
   final SupportRepository _repo;
 
@@ -35,8 +47,11 @@ class SupportController extends ChangeNotifier {
     }
   }
 
-  Future<SupportTicket> createTicket(String subject, String body,
-      {String? orderId}) async {
+  Future<SupportTicket> createTicket(
+    String subject,
+    String body, {
+    String? orderId,
+  }) async {
     final ticket = await _repo.createTicket(subject, body, orderId: orderId);
     await load();
     return ticket;

@@ -1,3 +1,7 @@
+import 'fixtures/api_fixtures.dart';
+
+import 'package:miadounou/core/repositories/repositories.dart';
+
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -8,13 +12,15 @@ import 'package:miadounou/core/models/cart_models.dart';
 import 'package:miadounou/core/models/order_models.dart';
 import 'package:miadounou/core/repositories/http_api_client.dart';
 import 'package:miadounou/core/repositories/http_repositories.dart';
-import 'package:miadounou/core/repositories/mock_repositories.dart';
+
+import 'fixtures/mock_repositories.dart';
+
 import 'package:miadounou/core/state/session_controller.dart';
 
 Map<String, String> _headers() => const {'content-type': 'application/json'};
 
 http.Response _ok(dynamic data) => http.Response(
-  jsonEncode({
+  encodeApiFixture({
     'data': data,
     'meta': {'requestId': 'test'},
   }),
@@ -23,6 +29,67 @@ http.Response _ok(dynamic data) => http.Response(
 );
 
 void main() {
+  test('L09 campaign inbox uses the canonical action instead of defaulting to an order', () async {
+    final api = HttpApiClient(
+      baseUrl: 'https://api.example.test/api/v1',
+      client: MockClient(
+        (r) async => _ok({
+          'items': [
+            {
+              'id': 'campaign-notification',
+              'type': 'PROMOTION_AVAILABLE',
+              'title': 'Offre synthétique',
+              'body': 'Test',
+              'createdAt': '2026-10-31T10:00:00Z',
+              'action': 'OPEN_PROMOTION',
+              'entityType': 'campaign',
+              'entityId': 'campaign-id',
+              'data': {'action': 'OPEN_ORDER'},
+            },
+          ],
+        }),
+      ),
+    )..accessToken = 'synthetic';
+    final notification = (await HttpEngagementRepository(
+      api,
+    ).fetchNotifications()).single;
+    expect(notification.data['action'], 'OPEN_PROMOTION');
+    expect(notification.data['entityType'], 'campaign');
+  });
+
+  test('L09 only an explicit offers choice carries consent policy', () async {
+    final bodies = <Map<String, dynamic>>[];
+    final api = HttpApiClient(
+      baseUrl: 'https://api.example.test/api/v1',
+      client: MockClient((r) async {
+        if (r.method == 'GET') {
+          return _ok({
+            'notificationPreferences': {'promotions': false},
+          });
+        }
+        final body = jsonDecode(r.body) as Map<String, dynamic>;
+        bodies.add(body);
+        return _ok({
+          'notificationPreferences': body['notificationPreferences'],
+        });
+      }),
+    )..accessToken = 'synthetic';
+    final auth = HttpAuthRepository(api);
+    await auth.saveNotificationPreferences({
+      'promotions': false,
+      'loyalty': true,
+    });
+    expect(bodies.single.containsKey('marketingConsentPolicy'), isFalse);
+    await auth.saveNotificationPreferences({
+      'promotions': true,
+    }, confirmMarketingConsent: true);
+    expect(bodies.last['marketingConsentPolicy'], 'offers-v1');
+    await auth.saveNotificationPreferences({
+      'promotions': false,
+    }, confirmMarketingConsent: true);
+    expect(bodies.last['notificationPreferences'], {'promotions': false});
+  });
+
   test('preferences preserve unrelated server keys and failed save preserves selection', () async {
     var fail = true;
     final api = HttpApiClient(
@@ -35,6 +102,7 @@ void main() {
           });
         }
         expect(jsonDecode(request.body), {
+          'marketingConsentPolicy': 'offers-v1',
           'notificationPreferences': {'promotions': false, 'support': false},
         });
         if (fail) return http.Response('{}', 503, headers: _headers());
@@ -69,6 +137,7 @@ void main() {
     () async {
       dynamic response = {
         'checkoutUrl': 'https://checkout.example.test/pay',
+        'provider': 'paydunya',
         'mock': false,
       };
       final keys = <String?>[];
@@ -84,12 +153,32 @@ void main() {
       );
       api.accessToken = 'token';
       final repository = HttpOrderRepository(api);
-      expect((await repository.resumePayment('order-1')).scheme, 'https');
+      expect(
+        (await repository.resumePayment(
+          'order-1',
+        ) as RedirectPayment).url.scheme,
+        'https',
+      );
       for (final value in [
-        {'checkoutUrl': 'http://checkout.example.test/pay'},
-        {'checkoutUrl': 'javascript:alert(1)'},
-        {'checkoutUrl': 'https://user:password@checkout.example.test/pay'},
+        {
+          'provider': 'paydunya',
+          'checkoutUrl': 'http://checkout.example.test/pay',
+        },
+        {'provider': 'paydunya', 'checkoutUrl': 'javascript:alert(1)'},
+        {
+          'provider': 'paydunya',
+          'checkoutUrl': 'https://user:password@checkout.example.test/pay',
+        },
+        {
+          'provider': 'unknown',
+          'checkoutUrl': 'https://checkout.example.test/pay',
+        },
         {'checkoutUrl': 'https://checkout.example.test/pay', 'mock': true},
+        {
+          'checkoutUrl': 'https://checkout.example.test/pay',
+          'mock': false,
+          'provider': 'mock',
+        },
         <String, dynamic>{},
       ]) {
         response = value;
@@ -142,23 +231,27 @@ void main() {
         'Changement de programme',
       );
       expect(cancelled.isTerminated, isTrue);
-      expect(cancelled.paymentStatus, PaymentStatus.pending);
+      expect(cancelled.paymentStatus, PaymentStatus.processing);
       expect(keys.first, isNotEmpty);
       expect(keys.toSet(), hasLength(1));
     },
   );
   test(
-    'checkout retry replays order and payment keys after provider failure',
+    'payment retries use the same intent key without recreating the order',
     () async {
       final orderKeys = <String?>[];
       final paymentKeys = <String?>[];
       final api = HttpApiClient(
         baseUrl: 'https://api.example.test/api/v1',
         client: MockClient((request) async {
+          if (request.url.path.endsWith('/checkout/payment-options')) {
+            return _ok({'provider': 'cinetpay', 'mode': 'redirect'});
+          }
           if (request.method == 'GET') {
-            return _ok({'id': 'draft'});
+            return _ok({'id': 'draft', 'status': 'CREATED', 'items': []});
           }
           if (request.url.path.endsWith('/orders')) {
+            expect(jsonDecode(request.body)['instructions'], 'Portail bleu');
             orderKeys.add(request.headers['Idempotency-Key']);
             return _ok({'id': 'order-1', 'paymentStatus': 'PENDING'});
           }
@@ -166,7 +259,10 @@ void main() {
           if (paymentKeys.length == 1) {
             return http.Response('{}', 503, headers: _headers());
           }
-          return _ok({'checkoutUrl': 'https://checkout.example.test/pay'});
+          return _ok({
+            'provider': 'cinetpay',
+            'checkoutUrl': 'https://checkout.example.test/pay',
+          });
         }),
       );
       api.accessToken = 'test-token';
@@ -174,18 +270,27 @@ void main() {
       final draft = (await repository.fetchOrder('draft'))!;
       orderKeys.clear();
       paymentKeys.clear();
+      final created = await repository.createOrder(
+        draft,
+        quoteId: 'quote-1',
+        instructions: 'Portail bleu',
+      );
+      expect(paymentKeys, isEmpty);
       await expectLater(
-        repository.createOrder(draft, quoteId: 'quote-1'),
+        repository.resumePayment(created.id),
         throwsA(isA<ApiException>()),
       );
-      final created = await repository.createOrder(draft, quoteId: 'quote-1');
-      expect(orderKeys.length, 2);
+      final payment = await repository.resumePayment(created.id);
+      expect(orderKeys.length, 1);
       expect(orderKeys.first, isNotEmpty);
       expect(orderKeys.toSet().length, 1);
       expect(paymentKeys.length, 2);
       expect(paymentKeys.first, isNotEmpty);
       expect(paymentKeys.toSet().length, 1);
-      expect(created.paymentUrl, 'https://checkout.example.test/pay');
+      expect(
+        (payment as RedirectPayment).url.toString(),
+        'https://checkout.example.test/pay',
+      );
     },
   );
   test('real authentication never presents a development OTP as an actual delivery', () async {
@@ -296,7 +401,7 @@ void main() {
         if (protectedCalls == 1) {
           expect(request.headers['authorization'], 'Bearer access-1');
           return http.Response(
-            jsonEncode({
+            encodeApiFixture({
               'error': {'code': 'UNAUTHORIZED', 'message': 'Session expirée'},
             }),
             401,
@@ -464,9 +569,11 @@ void main() {
           );
           final body = jsonDecode(request.body) as Map<String, dynamic>;
           expect(body['addressId'], 'address-1');
+          expect(body['requestedTime'], '2026-11-02T12:30:00.000Z');
           expect((body['items'] as List).single['productId'], 'product-1');
           return _ok({
             'id': 'quote-1',
+            'expiresAt': '2026-11-02T12:00:00.000Z',
             'subtotal': 4500,
             'deliveryFee': 1000,
             'serviceFee': 0,
@@ -479,6 +586,7 @@ void main() {
       final now = DateTime.utc(2026, 10, 11);
 
       final quote = await repository.quote(
+        requestedTime: DateTime.utc(2026, 11, 2, 12, 30),
         addressId: 'address-1',
         zone: null,
         items: [
@@ -497,6 +605,7 @@ void main() {
 
       expect(quote.quoteId, 'quote-1');
       expect(quote.total, 5500);
+      expect(quote.expiresAt, DateTime.utc(2026, 11, 2, 12));
     },
   );
 

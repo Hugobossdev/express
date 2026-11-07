@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import 'catalog_models.dart';
 
 /// A frozen (immutable) selected modifier line recorded at add-to-cart time.
@@ -19,12 +20,12 @@ class SelectedModifier {
   });
 
   Map<String, dynamic> toJson() => {
-        'groupId': groupId,
-        'groupTitle': groupTitle,
-        'optionId': optionId,
-        'optionLabel': optionLabel,
-        'priceDelta': priceDelta,
-      };
+    'groupId': groupId,
+    'groupTitle': groupTitle,
+    'optionId': optionId,
+    'optionLabel': optionLabel,
+    'priceDelta': priceDelta,
+  };
 
   factory SelectedModifier.fromJson(Map<String, dynamic> json) =>
       SelectedModifier(
@@ -37,7 +38,33 @@ class SelectedModifier {
 }
 
 @immutable
+class CustomerPreferences {
+  const CustomerPreferences({
+    this.spiceLevel,
+    this.tags = const [],
+    this.instructions = '',
+  });
+  final String? spiceLevel;
+  final List<String> tags;
+  final String instructions;
+  Map<String, dynamic> toJson() => {
+    'spiceLevel': spiceLevel,
+    'tags': tags,
+    'instructions': instructions,
+  };
+  factory CustomerPreferences.fromJson(Map<String, dynamic> j) =>
+      CustomerPreferences(
+        spiceLevel: j['spiceLevel'] as String?,
+        tags: (j['tags'] as List).cast<String>(),
+        instructions: j['instructions'] as String,
+      );
+}
+
+@immutable
 class CartItem {
+  final String? kitchenId;
+  final DataProvenance provenance;
+  final CustomerPreferences? preferences;
   final String id;
   final String productId;
   final String productName;
@@ -53,6 +80,9 @@ class CartItem {
   final DateTime updatedAt;
 
   const CartItem({
+    this.kitchenId,
+    this.provenance = const DataProvenance(),
+    this.preferences,
     required this.id,
     required this.productId,
     required this.productName,
@@ -76,60 +106,73 @@ class CartItem {
       ? (variantLabel ?? 'Recette classique')
       : [
           if (variantLabel != null) variantLabel!,
-          ...modifiers.map((m) => m.optionLabel)
+          ...modifiers.map((m) => m.optionLabel),
         ].join(' • ');
 
   CartItem copyWith({int? quantity, String? note}) => CartItem(
-        id: id,
-        productId: productId,
-        productName: productName,
-        imageAsset: imageAsset,
-        unitBasePrice: unitBasePrice,
-        quantity: quantity ?? this.quantity,
-        createdAt: createdAt,
-        updatedAt: DateTime.now(),
-        variantId: variantId,
-        variantLabel: variantLabel,
-        modifiers: modifiers,
-        note: note ?? this.note,
-        allergens: allergens,
-      );
+    kitchenId: kitchenId,
+    provenance: provenance,
+    preferences: preferences,
+    id: id,
+    productId: productId,
+    productName: productName,
+    imageAsset: imageAsset,
+    unitBasePrice: unitBasePrice,
+    quantity: quantity ?? this.quantity,
+    createdAt: createdAt,
+    updatedAt: DateTime.now(),
+    variantId: variantId,
+    variantLabel: variantLabel,
+    modifiers: modifiers,
+    note: note ?? this.note,
+    allergens: allergens,
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'productId': productId,
-        'productName': productName,
-        'imageAsset': imageAsset,
-        'variantId': variantId,
-        'variantLabel': variantLabel,
-        'modifiers': modifiers.map((m) => m.toJson()).toList(),
-        'unitBasePrice': unitBasePrice,
-        'quantity': quantity,
-        'note': note,
-        'allergens': allergens,
-        'createdAt': createdAt.toIso8601String(),
-        'updatedAt': updatedAt.toIso8601String(),
-      };
+    'kitchenId': kitchenId,
+    'provenance': provenance.toJson(),
+    if (preferences != null) 'preferences': preferences!.toJson(),
+    'id': id,
+    'productId': productId,
+    'productName': productName,
+    'imageAsset': imageAsset,
+    'variantId': variantId,
+    'variantLabel': variantLabel,
+    'modifiers': modifiers.map((m) => m.toJson()).toList(),
+    'unitBasePrice': unitBasePrice,
+    'quantity': quantity,
+    'note': note,
+    'allergens': allergens,
+    'createdAt': createdAt.toUtc().toIso8601String(),
+    'updatedAt': updatedAt.toUtc().toIso8601String(),
+  };
 
   factory CartItem.fromJson(Map<String, dynamic> json) => CartItem(
-        id: json['id'] as String,
-        productId: json['productId'] as String,
-        productName: json['productName'] as String,
-        imageAsset: json['imageAsset'] as String,
-        unitBasePrice: (json['unitBasePrice'] as num).toInt(),
-        quantity: (json['quantity'] as num).toInt(),
-        variantId: json['variantId'] as String?,
-        variantLabel: json['variantLabel'] as String?,
-        modifiers: (json['modifiers'] as List?)
-                ?.map(
-                    (e) => SelectedModifier.fromJson(e as Map<String, dynamic>))
-                .toList() ??
-            const [],
-        note: json['note'] as String?,
-        allergens: (json['allergens'] as List?)?.cast<String>() ?? const [],
-        createdAt: DateTime.parse(json['createdAt'] as String),
-        updatedAt: DateTime.parse(json['updatedAt'] as String),
-      );
+    kitchenId: json['kitchenId'] as String?,
+    provenance: DataProvenance.fromJson(json['provenance']),
+    preferences: json['preferences'] == null
+        ? null
+        : CustomerPreferences.fromJson(
+            Map<String, dynamic>.from(json['preferences']),
+          ),
+    id: json['id'] as String,
+    productId: json['productId'] as String,
+    productName: json['productName'] as String,
+    imageAsset: json['imageAsset'] as String,
+    unitBasePrice: (json['unitBasePrice'] as num).toInt(),
+    quantity: (json['quantity'] as num).toInt(),
+    variantId: json['variantId'] as String?,
+    variantLabel: json['variantLabel'] as String?,
+    modifiers:
+        (json['modifiers'] as List?)
+            ?.map((e) => SelectedModifier.fromJson(e as Map<String, dynamic>))
+            .toList() ??
+        const [],
+    note: json['note'] as String?,
+    allergens: (json['allergens'] as List?)?.cast<String>() ?? const [],
+    createdAt: DateTime.parse(json['createdAt'] as String),
+    updatedAt: DateTime.parse(json['updatedAt'] as String),
+  );
 
   static CartItem fromBuilder({
     required String id,
@@ -142,6 +185,8 @@ class CartItem {
     final now = DateTime.now();
     final allergens = <String>{...product.allergens};
     return CartItem(
+      kitchenId: product.kitchenId,
+      provenance: product.provenance,
       id: id,
       productId: product.id,
       productName: product.name,
@@ -161,12 +206,26 @@ class CartItem {
 
 @immutable
 class Coupon {
+  final DateTime? startsAt, expiresAt;
+  final bool? active;
+  final int? minimumTotal, usedCount, maxUses;
+  bool get unavailable =>
+      active == false ||
+      (startsAt?.isAfter(DateTime.now()) ?? false) ||
+      (expiresAt != null && !expiresAt!.isAfter(DateTime.now())) ||
+      (usedCount != null && maxUses != null && usedCount! >= maxUses!);
   final String code;
   final String label;
   final int discount;
   final bool freeDelivery;
 
   const Coupon({
+    this.startsAt,
+    this.expiresAt,
+    this.active,
+    this.minimumTotal,
+    this.usedCount,
+    this.maxUses,
     required this.code,
     required this.label,
     this.discount = 0,
@@ -174,36 +233,72 @@ class Coupon {
   });
 
   Map<String, dynamic> toJson() => {
-        'code': code,
-        'label': label,
-        'discount': discount,
-        'freeDelivery': freeDelivery
-      };
+    'startsAt': startsAt?.toIso8601String(),
+    'expiresAt': expiresAt?.toIso8601String(),
+    'active': active,
+    'minimumTotal': minimumTotal,
+    'usedCount': usedCount,
+    'maxUses': maxUses,
+    'code': code,
+    'label': label,
+    'discount': discount,
+    'freeDelivery': freeDelivery,
+  };
 
   factory Coupon.fromJson(Map<String, dynamic> json) => Coupon(
-        code: json['code'] as String,
-        label: json['label'] as String,
-        discount: (json['discount'] as num?)?.toInt() ?? 0,
-        freeDelivery: json['freeDelivery'] as bool? ?? false,
-      );
+    startsAt: json['startsAt'] == null
+        ? null
+        : DateTime.parse(json['startsAt']),
+    expiresAt: json['expiresAt'] == null
+        ? null
+        : DateTime.parse(json['expiresAt']),
+    active: json['active'] as bool?,
+    minimumTotal: json['minimumTotal'] as int?,
+    usedCount: json['usedCount'] as int?,
+    maxUses: json['maxUses'] as int?,
+    code: json['code'] as String,
+    label: json['label'] as String,
+    discount: (json['discount'] as num?)?.toInt() ?? 0,
+    freeDelivery: json['freeDelivery'] as bool? ?? false,
+  );
 }
 
 @immutable
 class PriceQuote {
+  final int? serverTotal;
   final int subtotal;
   final int deliveryFee;
   final int serviceFee;
   final int discount;
   final String? quoteId;
+  final DateTime? expiresAt;
+  final List<CartItem>? items;
 
   const PriceQuote({
+    this.serverTotal,
     required this.subtotal,
     required this.deliveryFee,
     required this.serviceFee,
     this.discount = 0,
     this.quoteId,
+    this.expiresAt,
+    this.items,
   });
 
   int get total =>
+      serverTotal ??
       (subtotal + deliveryFee + serviceFee - discount).clamp(0, 1 << 31);
+}
+
+/// Confirmed server cart. A null timestamp represents a cart not created yet.
+class CartSnapshot {
+  const CartSnapshot(this.items, {this.updatedAt});
+  final List<CartItem> items;
+  final String? updatedAt;
+}
+
+class OrderPageResult<T> {
+  const OrderPageResult(this.items, {this.nextCursor});
+  final List<T> items;
+  final String? nextCursor;
 }

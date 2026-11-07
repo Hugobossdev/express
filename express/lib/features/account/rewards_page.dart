@@ -35,7 +35,11 @@ class RewardsPage extends StatelessWidget {
       appBar: AppBar(title: const Text('Fidélité')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
-            AppSpacing.m, AppSpacing.s, AppSpacing.m, AppSpacing.l),
+          AppSpacing.m,
+          AppSpacing.s,
+          AppSpacing.m,
+          AppSpacing.l,
+        ),
         children: [
           if (engagement.loyaltyState == LoadState.loading && account == null)
             const LinearProgressIndicator(),
@@ -60,17 +64,27 @@ class RewardsPage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Tes points Miadounou',
-                    style: t.labelMedium?.copyWith(
-                        color: Colors.white.withValues(alpha: 0.85))),
+                Text(
+                  'Tes points Miadounou',
+                  style: t.labelMedium?.copyWith(
+                    color: Colors.white.withValues(alpha: 0.85),
+                  ),
+                ),
                 const SizedBox(height: 4),
-                Text('$points',
-                    style: t.displaySmall
-                        ?.copyWith(color: Colors.white, fontSize: 40)),
+                Text(
+                  '$points',
+                  style: t.displaySmall?.copyWith(
+                    color: Colors.white,
+                    fontSize: 40,
+                  ),
+                ),
                 const SizedBox(height: AppSpacing.s),
-                Text('Les points sont calculés par le serveur sur les commandes éligibles.',
-                    style: t.bodySmall
-                        ?.copyWith(color: Colors.white.withValues(alpha: 0.9))),
+                Text(
+                  'Les points sont calculés par le serveur sur les commandes éligibles.',
+                  style: t.bodySmall?.copyWith(
+                    color: Colors.white.withValues(alpha: 0.9),
+                  ),
+                ),
               ],
             ),
           ),
@@ -89,31 +103,39 @@ class RewardsPage extends StatelessWidget {
                     Row(
                       children: [
                         Icon(
-                            unlocked
-                                ? Icons.card_giftcard_rounded
-                                : Icons.lock_outline,
-                            color: unlocked
-                                ? AppColors.success
-                                : AppColors.secondaryText),
+                          unlocked
+                              ? Icons.card_giftcard_rounded
+                              : Icons.lock_outline,
+                          color: unlocked
+                              ? AppColors.success
+                              : AppColors.secondaryText,
+                        ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(reward.label,
-                                  style:
-                                      t.titleSmall?.copyWith(fontSize: 14.5)),
-                              Text(reward.available
-                                  ? 'Disponible après validation du solde'
-                                  : 'Non disponible pour le moment',
-                                  style: t.bodySmall?.copyWith(
-                                      color: AppColors.secondaryText)),
+                              Text(
+                                reward.label,
+                                style: t.titleSmall?.copyWith(fontSize: 14.5),
+                              ),
+                              Text(
+                                reward.available
+                                    ? 'Disponible après validation du solde'
+                                    : 'Non disponible pour le moment',
+                                style: t.bodySmall?.copyWith(
+                                  color: AppColors.secondaryText,
+                                ),
+                              ),
                             ],
                           ),
                         ),
-                        Text('${reward.points} pts',
-                            style: t.labelLarge
-                                ?.copyWith(color: AppColors.primaryDark)),
+                        Text(
+                          '${reward.points} pts',
+                          style: t.labelLarge?.copyWith(
+                            color: AppColors.primaryDark,
+                          ),
+                        ),
                       ],
                     ),
                     const SizedBox(height: AppSpacing.s + 2),
@@ -138,8 +160,9 @@ class RewardsPage extends StatelessWidget {
                                   .redeemReward(reward.code);
                               if (!context.mounted) return;
                               ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text(
-                                    'Coupon ${coupon.code} créé.')),
+                                SnackBar(
+                                  content: Text('Coupon ${coupon.code} créé.'),
+                                ),
                               );
                             } catch (e) {
                               if (!context.mounted) return;
@@ -190,7 +213,11 @@ class CouponsPage extends StatelessWidget {
       appBar: AppBar(title: const Text('Coupons et offres')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
-            AppSpacing.m, AppSpacing.s, AppSpacing.m, AppSpacing.l),
+          AppSpacing.m,
+          AppSpacing.s,
+          AppSpacing.m,
+          AppSpacing.l,
+        ),
         children: [
           if (engagement.coupons.isEmpty &&
               engagement.loyaltyState == LoadState.ready)
@@ -199,52 +226,69 @@ class CouponsPage extends StatelessWidget {
               title: 'Aucun coupon',
               message: 'Les coupons personnels obtenus apparaîtront ici.',
             ),
-          ...engagement.coupons.map((c) => Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.s + 4),
-                child: AppCard(
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 46,
-                        height: 46,
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceSoft,
-                          borderRadius: BorderRadius.circular(AppRadius.sm),
-                        ),
-                        child: const Icon(Icons.local_offer_outlined,
-                            color: AppColors.primary),
+          ...engagement.coupons.map(
+            (c) => Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.s + 4),
+              child: AppCard(
+                child: Row(
+                  children: [
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceSoft,
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(c.code, style: t.titleSmall),
-                            Text(c.label,
-                                style: t.bodySmall
-                                    ?.copyWith(color: AppColors.secondaryText)),
-                          ],
-                        ),
+                      child: const Icon(
+                        Icons.local_offer_outlined,
+                        color: AppColors.primary,
                       ),
-                      TextButton(
-                        onPressed: () async {
-                          await context
-                              .read<CartController>()
-                              .applyCoupon(c.code);
-                          if (!context.mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                                content:
-                                    Text('Code ${c.code} appliqué au panier')),
-                          );
-                          context.go(AppRoutes.cart);
-                        },
-                        child: const Text('Utiliser'),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(c.code, style: t.titleSmall),
+                          Text(
+                            c.unavailable
+                                ? 'Coupon indisponible ou expiré'
+                                : c.label,
+                            style: t.bodySmall?.copyWith(
+                              color: AppColors.secondaryText,
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                    TextButton(
+                      onPressed: c.unavailable
+                          ? null
+                          : () async {
+                              await context.read<CartController>().applyCoupon(
+                                c.code,
+                              );
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    context
+                                            .read<CartController>()
+                                            .couponValidated
+                                        ? 'Remise ${c.code} validée par le serveur'
+                                        : 'Code ${c.code} saisi ; validation au devis',
+                                  ),
+                                ),
+                              );
+                              context.go(AppRoutes.cart);
+                            },
+                      child: const Text('Utiliser'),
+                    ),
+                  ],
                 ),
-              )),
+              ),
+            ),
+          ),
           const SizedBox(height: AppSpacing.s),
           AppNotice(
             icon: Icons.info_outline,
@@ -273,15 +317,21 @@ class ReferralPage extends StatelessWidget {
       appBar: AppBar(title: const Text('Parrainage')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
-            AppSpacing.m, AppSpacing.s, AppSpacing.m, AppSpacing.l),
+          AppSpacing.m,
+          AppSpacing.s,
+          AppSpacing.m,
+          AppSpacing.l,
+        ),
         children: [
           AppCard(
             color: AppColors.surfaceSoft,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Invite un ami, gagnez tous les deux',
-                    style: t.titleMedium),
+                Text(
+                  'Invite un ami, gagnez tous les deux',
+                  style: t.titleMedium,
+                ),
                 const SizedBox(height: 6),
                 Text(
                   'Ton ami reçoit 1 000 FCFA sur sa première commande, et tu gagnes 250 points de fidélité.',
@@ -298,23 +348,34 @@ class ReferralPage extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                      AppEnvironment.useDemoData
-                          ? session.referralCode
-                          : 'Parrainage non disponible',
-                      style: t.titleLarge
-                          ?.copyWith(fontSize: 19, letterSpacing: 1.2)),
+                    AppEnvironment.useDemoData
+                        ? session.referralCode
+                        : 'Parrainage non disponible',
+                    style: t.titleLarge?.copyWith(
+                      fontSize: 19,
+                      letterSpacing: 1.2,
+                    ),
+                  ),
                 ),
                 IconButton(
-                  icon:
-                      const Icon(Icons.copy_rounded, color: AppColors.primary),
-                  onPressed: AppEnvironment.useDemoData ? () {
-                    Clipboard.setData(
-                        ClipboardData(text: session.referralCode));
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                          content: Text('Code copié dans le presse-papiers')),
-                    );
-                  } : null,
+                  icon: const Icon(
+                    Icons.copy_rounded,
+                    color: AppColors.primary,
+                  ),
+                  onPressed: AppEnvironment.useDemoData
+                      ? () {
+                          Clipboard.setData(
+                            ClipboardData(text: session.referralCode),
+                          );
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Code copié dans le presse-papiers',
+                              ),
+                            ),
+                          );
+                        }
+                      : null,
                 ),
               ],
             ),
@@ -323,9 +384,12 @@ class ReferralPage extends StatelessWidget {
           ElevatedButton.icon(
             onPressed: AppEnvironment.useDemoData
                 ? () => ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                          content: Text('Partage natif disponible en version complète.')),
-                    )
+                    const SnackBar(
+                      content: Text(
+                        'Partage natif disponible en version complète.',
+                      ),
+                    ),
+                  )
                 : null,
             icon: const Icon(Icons.share_outlined, size: 19),
             label: const Text('Partager mon code'),
@@ -337,8 +401,7 @@ class ReferralPage extends StatelessWidget {
                 ? 'Code de parrainage de démonstration.'
                 : 'Le parrainage n’est pas encore exposé par le contrat Core API.',
           ),
-          if (AppEnvironment.useDemoData)
-            const Center(child: DemoDataBadge()),
+          if (AppEnvironment.useDemoData) const Center(child: DemoDataBadge()),
         ],
       ),
     );

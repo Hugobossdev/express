@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import 'package:miadounou/core/data/demo_catalog.dart';
 import 'package:miadounou/core/models/order_models.dart';
 import 'package:miadounou/core/state/cart_controller.dart';
 import 'package:miadounou/core/state/session_controller.dart';
@@ -202,7 +201,7 @@ class _AddressEditPageState extends State<AddressEditPage> {
   final _line1 = TextEditingController();
   final _district = TextEditingController();
   final _instructions = TextEditingController();
-  String _zoneId = DemoCatalog.zones.first.id;
+  String _zoneId = '';
   bool _isDefault = false;
   bool _saving = false;
   Address? _existing;

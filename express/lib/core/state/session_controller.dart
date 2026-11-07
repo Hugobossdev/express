@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 
-import '../data/demo_catalog.dart';
 import '../models/order_models.dart';
 import '../repositories/repositories.dart';
 import '../validation/auth_error_message.dart';
@@ -21,15 +20,40 @@ class SessionController extends ChangeNotifier {
   final NotificationTokenService? _notificationTokens;
   final NotificationPermissionService? _notificationPermissions;
 
+  int revision = 0;
+  void Function(bool)? onSessionChanged;
+  String? returnLocation;
+  String takeReturnLocation() {
+    final value = returnLocation;
+    returnLocation = null;
+    return value ?? '/accueil';
+  }
+
+  void _boundary(bool authenticated) {
+    revision++;
+    onSessionChanged?.call(authenticated);
+  }
+
   bool onboardingDone = false;
   String languageCode = 'fr';
   bool isAuthenticated = false;
   AppUser? user;
 
-  DeliveryZone _zone = DemoCatalog.zones.first;
+  DeliveryZone _zone = const DeliveryZone(
+    id: '',
+    name: 'Choisir une zone',
+    city: '',
+    served: false,
+    deliveryFee: 0,
+    etaMinutes: 0,
+  );
   DeliveryZone get zone => _zone;
 
-  List<DeliveryZone> _zones = DemoCatalog.zones;
+  List<DeliveryZone> _zones = [];
+  bool zonesLoading = false;
+  DateTime? zonesLastSuccessfulRead;
+  int _zonesGeneration = 0;
+  bool get zonesStale => zonesLastSuccessfulRead != null && zonesError != null;
   List<DeliveryZone> get allZones => List.unmodifiable(_zones);
   String? zonesError;
 
@@ -38,7 +62,7 @@ class SessionController extends ChangeNotifier {
   bool addressesLoading = false;
   String? addressesError;
 
-  String referralCode = 'MIA-DEMO-2024';
+  String referralCode = '';
   final Set<String> dietPreferences = <String>{};
 
   void toggleDietPreference(String tag) {
@@ -86,7 +110,7 @@ class SessionController extends ChangeNotifier {
       final saved = await _auth.saveNotificationPreferences({
         ...notificationPreferences,
         key: enabled,
-      });
+      }, confirmMarketingConsent: key == 'promotions');
       if (user?.id == currentUserId && isAuthenticated) {
         notificationPreferences = saved;
       }
@@ -104,8 +128,14 @@ class SessionController extends ChangeNotifier {
   bool get needsProfile => user == null || user!.fullName.trim().isEmpty;
 
   void setLanguage(String code) {
-    languageCode = code;
+    languageCode = 'fr';
     notifyListeners();
+  }
+
+  /// A saved address of [zone] (default first), or null when none exists.
+  Address? _addressIn(DeliveryZone zone) {
+    final inZone = addresses.where((a) => a.zoneId == zone.id);
+    return inZone.where((a) => a.isDefault).firstOrNull ?? inZone.firstOrNull;
   }
 
   void completeOnboarding() {
@@ -115,14 +145,30 @@ class SessionController extends ChangeNotifier {
 
   void setZone(DeliveryZone zone) {
     _zone = zone;
+    if (selectedAddress?.zoneId != zone.id) selectedAddress = _addressIn(zone);
     notifyListeners();
   }
 
   Future<void> loadZones() async {
+    final generation = ++_zonesGeneration;
     zonesError = null;
+    zonesLoading = true;
+    notifyListeners();
     try {
       final zones = await _delivery.fetchZones();
-      if (zones.isNotEmpty) {
+      if (generation != _zonesGeneration) return;
+      zonesLastSuccessfulRead = DateTime.now();
+      _zones = zones;
+      if (zones.isEmpty) {
+        _zone = const DeliveryZone(
+          id: '',
+          name: 'Aucune zone desservie',
+          city: '',
+          served: false,
+          deliveryFee: 0,
+          etaMinutes: 0,
+        );
+      } else {
         _zones = zones;
         final selected = _zones
             .where((item) => item.id == _zone.id)
@@ -133,6 +179,9 @@ class SessionController extends ChangeNotifier {
       zonesError = e.toString();
       debugPrint('loadZones failed: $e');
     }
+    if (generation != _zonesGeneration) return;
+    if (selectedAddress?.zoneId != _zone.id) selectedAddress = _addressIn(_zone);
+    zonesLoading = false;
     notifyListeners();
   }
 
@@ -146,23 +195,32 @@ class SessionController extends ChangeNotifier {
   Future<bool> verifyOtp(String code) async {
     authError = null;
     bool credentialsIssued = false;
+    var generation = revision;
     try {
       final ok = await _auth.verifyOtp(pendingPhone ?? '', code);
+      if (generation != revision) return false;
       if (ok) {
         credentialsIssued = true;
-        user = await _auth.fetchCurrentUser();
+        final loadedUser = await _auth.fetchCurrentUser();
+        if (generation != revision) return false;
+        user = loadedUser;
         if (user == null) {
           throw StateError('Impossible de charger le profil. Reconnecte-toi.');
         }
         isAuthenticated = true;
+        _boundary(true);
+        generation = revision;
         addresses = [];
         selectedAddress = null;
         notifyListeners();
         await loadAddresses();
+        if (generation != revision) return false;
         try {
-          notifPush =
+          final registered =
               await _notificationTokens?.register(locale: languageCode) ??
               false;
+          if (generation != revision) return false;
+          notifPush = registered;
           notifyListeners();
         } catch (error) {
           debugPrint('FCM registration failed: $error');
@@ -171,6 +229,7 @@ class SessionController extends ChangeNotifier {
       if (!ok) authError = 'Code incorrect ou expiré. Demande un nouveau code.';
       return ok;
     } catch (error) {
+      if (generation != revision) return false;
       if (credentialsIssued) {
         try {
           await _auth.logout();
@@ -213,40 +272,43 @@ class SessionController extends ChangeNotifier {
   }
 
   Future<void> signOut() async {
+    // Start revocations before dropping local state; no wait before hiding data.
+    final revokePush = _notificationTokens?.unregister();
+    final revokeSession = _auth.logout();
+    expireSession(message: null);
     try {
-      await _notificationTokens?.unregister();
-    } catch (error) {
-      debugPrint('FCM unregister failed: $error');
+      await revokeSession;
+    } catch (e) {
+      debugPrint('Remote logout unavailable: $e');
     }
     try {
-      await _auth.logout();
-    } catch (error) {
-      debugPrint('Remote logout unavailable: $error');
-    } finally {
-      notifPush = false;
-      isAuthenticated = false;
-      user = null;
-      pendingPhone = null;
-      pendingChannel = 'sms';
-      addresses = [];
-      selectedAddress = null;
-      notificationPreferences = {};
-      preferencesReady = false;
-      preferencesError = null;
-      notifyListeners();
+      await revokePush;
+    } catch (e) {
+      debugPrint('Push revocation unavailable: $e');
     }
   }
 
-  void expireSession() {
+  void expireSession({
+    String? message = 'Ta session a expiré. Reconnecte-toi.',
+  }) {
     isAuthenticated = false;
     user = null;
     notifPush = false;
     pendingPhone = null;
+    pendingChannel = 'sms';
     addresses = [];
     selectedAddress = null;
     notificationPreferences = {};
     preferencesReady = false;
-    authError = 'Ta session a expiré. Reconnecte-toi.';
+    preferencesError = null;
+    preferencesLoading = false;
+    addressesLoading = false;
+    addressesError = null;
+    dietPreferences.clear();
+    shareUsageData = false;
+    returnLocation = null;
+    _boundary(false);
+    authError = message;
     notifyListeners();
   }
 
@@ -274,7 +336,8 @@ class SessionController extends ChangeNotifier {
         locale: languageCode,
         explicitlyEnabled: true,
       );
-      notifPush = enabled && isAuthenticated;
+      if (!isAuthenticated || user?.id != userId) return false;
+      notifPush = enabled;
       if (!notifPush) {
         pushError = 'Activation impossible. Vérifie ta connexion et réessaie.';
       }
@@ -318,11 +381,14 @@ class SessionController extends ChangeNotifier {
   }
 
   Future<void> loadAddresses() async {
+    final generation = revision;
     addressesLoading = true;
     addressesError = null;
     notifyListeners();
     try {
-      addresses = await _delivery.fetchAddresses();
+      final loaded = await _delivery.fetchAddresses();
+      if (generation != revision) return;
+      addresses = loaded;
       selectedAddress ??=
           addresses.where((a) => a.isDefault).firstOrNull ??
           addresses.firstOrNull;
@@ -331,24 +397,32 @@ class SessionController extends ChangeNotifier {
           .firstOrNull;
       if (zoneMatch != null) _zone = zoneMatch;
     } catch (e) {
+      if (generation != revision) return;
       addressesError = e.toString();
       debugPrint('loadAddresses failed: $e');
     } finally {
-      addressesLoading = false;
-      notifyListeners();
+      if (generation == revision) {
+        addressesLoading = false;
+        notifyListeners();
+      }
     }
   }
 
   Future<void> saveAddress(Address address) async {
+    final generation = revision;
     final saved = await _delivery.upsertAddress(address);
+    if (generation != revision) return;
     await loadAddresses();
+    if (generation != revision) return;
     selectAddress(
       addresses.where((item) => item.id == saved.id).firstOrNull ?? saved,
     );
   }
 
   Future<void> deleteAddress(String id) async {
+    final generation = revision;
     await _delivery.deleteAddress(id);
+    if (generation != revision) return;
     if (selectedAddress?.id == id) selectedAddress = null;
     await loadAddresses();
   }

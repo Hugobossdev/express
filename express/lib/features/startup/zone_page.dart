@@ -26,6 +26,10 @@ class _ZonePageState extends State<ZonePage> {
   Widget build(BuildContext context) {
     final session = context.watch<SessionController>();
     final t = Theme.of(context).textTheme;
+    if (session.allZones.isNotEmpty &&
+        !session.allZones.any((z) => z.id == _zone.id)) {
+      _zone = session.zone;
+    }
     return Scaffold(
       appBar: AppBar(title: const Text('Zone de livraison')),
       body: SafeArea(
@@ -34,47 +38,71 @@ class _ZonePageState extends State<ZonePage> {
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.l, AppSpacing.s, AppSpacing.l, AppSpacing.l),
+                  AppSpacing.l,
+                  AppSpacing.s,
+                  AppSpacing.l,
+                  AppSpacing.l,
+                ),
                 children: [
                   Text('Où veux-tu être livré ?', style: t.headlineSmall),
                   const SizedBox(height: AppSpacing.s),
-                  Text('Les frais et délais dépendent de ta zone.',
-                      style: t.bodyMedium
-                          ?.copyWith(color: AppColors.secondaryText)),
+                  Text(
+                    'Les frais et délais dépendent de ta zone.',
+                    style: t.bodyMedium?.copyWith(
+                      color: AppColors.secondaryText,
+                    ),
+                  ),
                   const SizedBox(height: AppSpacing.l),
+                  if (session.zonesLoading) const LinearProgressIndicator(),
+                  if (session.zonesError != null) ...[
+                    const Text('Impossible de charger les zones de livraison.'),
+                    TextButton(
+                      onPressed: session.loadZones,
+                      child: const Text('Réessayer'),
+                    ),
+                  ],
+                  if (!session.zonesLoading &&
+                      session.zonesError == null &&
+                      session.allZones.isEmpty)
+                    const Text('Aucune zone disponible pour le moment.'),
                   ...session.allZones.map((z) {
                     final selected = z.id == _zone.id;
                     return Padding(
                       padding: const EdgeInsets.only(bottom: AppSpacing.s + 4),
                       child: AppCard(
                         onTap: () => setState(() => _zone = z),
-                        color:
-                            selected ? AppColors.surfaceSoft : AppColors.white,
+                        color: selected
+                            ? AppColors.surfaceSoft
+                            : AppColors.white,
                         child: Row(
                           children: [
                             Icon(
-                                selected
-                                    ? Icons.check_circle
-                                    : Icons.circle_outlined,
-                                color: selected
-                                    ? AppColors.primary
-                                    : AppColors.secondaryText),
+                              selected
+                                  ? Icons.check_circle
+                                  : Icons.circle_outlined,
+                              color: selected
+                                  ? AppColors.primary
+                                  : AppColors.secondaryText,
+                            ),
                             const SizedBox(width: AppSpacing.m),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text('${z.name} · ${z.city}',
-                                      style: t.titleSmall),
+                                  Text(
+                                    '${z.name} · ${z.city}',
+                                    style: t.titleSmall,
+                                  ),
                                   const SizedBox(height: 2),
                                   Text(
                                     z.served
                                         ? 'Livraison ${Formatters.price(z.deliveryFee)} · ~${z.etaMinutes} min'
                                         : 'Zone non desservie pour le moment',
                                     style: t.bodySmall?.copyWith(
-                                        color: z.served
-                                            ? AppColors.secondaryText
-                                            : AppColors.danger),
+                                      color: z.served
+                                          ? AppColors.secondaryText
+                                          : AppColors.danger,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -91,16 +119,22 @@ class _ZonePageState extends State<ZonePage> {
             ),
             StickyActionBar(
               child: ElevatedButton(
-                onPressed: () {
-                  context.read<SessionController>().setZone(_zone);
-                  context.read<CartController>().setZone(_zone);
-                  if (!_zone.served) {
-                    context.go(
-                        '${AppRoutes.zoneUnavailable}?zone=${Uri.encodeComponent(_zone.name)}');
-                  } else {
-                    context.go(AppRoutes.home);
-                  }
-                },
+                onPressed:
+                    session.zonesLoading ||
+                        session.zonesError != null ||
+                        session.allZones.isEmpty
+                    ? null
+                    : () {
+                        context.read<SessionController>().setZone(_zone);
+                        context.read<CartController>().setZone(_zone);
+                        if (!_zone.served) {
+                          context.go(
+                            '${AppRoutes.zoneUnavailable}?zone=${Uri.encodeComponent(_zone.name)}',
+                          );
+                        } else {
+                          context.go(AppRoutes.home);
+                        }
+                      },
                 child: const Text('Valider ma zone'),
               ),
             ),

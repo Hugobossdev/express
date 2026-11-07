@@ -1,12 +1,19 @@
 import 'dart:math';
 
-import '../data/app_images.dart';
-import '../data/demo_catalog.dart';
-import '../models/cart_models.dart';
-import '../models/catalog_models.dart';
-import '../models/engagement_models.dart';
-import '../models/order_models.dart';
-import 'repositories.dart';
+import 'package:miadounou/core/data/app_images.dart';
+
+import 'demo_catalog.dart';
+
+import 'package:miadounou/core/models/cart_models.dart';
+import 'package:miadounou/core/models/catalog_models.dart';
+import 'package:miadounou/core/models/engagement_models.dart';
+import 'package:miadounou/core/models/order_models.dart';
+import 'package:miadounou/core/repositories/repositories.dart';
+
+class MockFailureSwitches {
+  static bool catalogFails = false;
+  static bool offline = false;
+}
 
 const Duration _kShortDelay = Duration(milliseconds: 420);
 const Duration _kLongDelay = Duration(milliseconds: 900);
@@ -40,6 +47,7 @@ class MockCatalogRepository implements CatalogRepository {
   Future<List<Product>> fetchProducts({
     String? categoryId,
     String? query,
+    String? kitchenId,
   }) async {
     await Future<void>.delayed(_kShortDelay);
     _guardOffline();
@@ -82,6 +90,7 @@ class MockPricingRepository implements PricingRepository {
     required DeliveryZone? zone,
     String? addressId,
     Coupon? coupon,
+    DateTime? requestedTime,
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 180));
     final subtotal = items.fold<int>(0, (s, i) => s + i.lineTotal);
@@ -117,6 +126,28 @@ class MockPricingRepository implements PricingRepository {
 }
 
 class MockCartRepository implements CartRepository {
+  @override
+  bool get hasPendingMutation => false;
+  @override
+  Future<CartSnapshot> retryPending() => loadSnapshot();
+  @override
+  Future<CartSnapshot> loadSnapshot() async => CartSnapshot(await load());
+  @override
+  Future<CartSnapshot> saveSnapshot(List<CartItem> items) async {
+    await save(items);
+    return CartSnapshot(await load());
+  }
+
+  @override
+  Future<CartSnapshot> reorder(String orderId) async =>
+      throw MockApiException('La reprise fidèle nécessite le serveur.');
+  @override
+  List<CartItem> takeGuestItems() => const [];
+  @override
+  void resetLocal() {
+    _items = [];
+  }
+
   List<CartItem> _items = [];
 
   @override
@@ -128,7 +159,26 @@ class MockCartRepository implements CartRepository {
 
 class MockOrderRepository implements OrderRepository {
   @override
-  Future<Uri> resumePayment(String orderId) async {
+  Future<void> refreshPayment(String orderId) async {}
+  @override
+  OrderCreationAttempt? get creationAttempt => null;
+  @override
+  void acknowledgeCartConsumption(String orderId) {}
+  @override
+  Future<DemoOrder> retryOrderCreation() async =>
+      throw MockApiException('Aucune création à vérifier.');
+  @override
+  Future<PaymentOptions> fetchPaymentOptions() async =>
+      const PaymentOptions(provider: 'mock', mode: PaymentMode.simulation);
+  @override
+  Future<void> simulatePayment(String intentId, String outcome) async =>
+      throw MockApiException('Aucun paiement backend en démonstration.');
+  @override
+  Future<OrderPageResult<DemoOrder>> fetchPage({String? before}) async =>
+      OrderPageResult(before == null ? await fetchOrders() : []);
+
+  @override
+  Future<PaymentLaunch> resumePayment(String orderId) async {
     throw MockApiException('Aucun paiement réel en démonstration.');
   }
 
@@ -286,7 +336,11 @@ class MockOrderRepository implements OrderRepository {
   }
 
   @override
-  Future<DemoOrder> createOrder(DemoOrder order, {String? quoteId}) async {
+  Future<DemoOrder> createOrder(
+    DemoOrder order, {
+    String? quoteId,
+    String? instructions,
+  }) async {
     await Future<void>.delayed(_kLongDelay);
     _seed();
     _orders.insert(0, order);
@@ -351,8 +405,9 @@ class MockAuthRepository implements AuthRepository {
 
   @override
   Future<Map<String, bool>> saveNotificationPreferences(
-    Map<String, bool> preferences,
-  ) async {
+    Map<String, bool> preferences, {
+    bool confirmMarketingConsent = false,
+  }) async {
     _guardOffline();
     _preferences = Map.of(preferences);
     return Map.of(_preferences);
@@ -806,7 +861,11 @@ class MockEngagementRepository
       createSubscription('ESSENTIEL');
 
   @override
-  Future<List<Product>> fetchRecommendations({int? budget, String? tag}) async {
+  Future<List<Product>> fetchRecommendations({
+    int? budget,
+    String? tag,
+    String? kitchenId,
+  }) async {
     return DemoCatalog.products()
         .where(
           (product) =>
@@ -818,7 +877,10 @@ class MockEngagementRepository
   }
 
   @override
-  Future<AssistantInterpretation> interpretOrder(String text) async {
+  Future<AssistantInterpretation> interpretOrder(
+    String text, {
+    String? kitchenId,
+  }) async {
     final query = text.trim().toLowerCase();
     final products = DemoCatalog.products();
     final product = products

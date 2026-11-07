@@ -1,4 +1,4 @@
-import 'dart:convert';
+import 'fixtures/api_fixtures.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -21,7 +21,7 @@ void main() {
         final limit =
             int.tryParse(request.url.queryParameters['limit'] ?? '') ?? 20;
         return http.Response(
-          jsonEncode({'data': menu.take(limit).toList()}),
+          encodeApiFixture({'data': menu.take(limit).toList()}),
           200,
         );
       }),
@@ -36,7 +36,7 @@ void main() {
   test('uses the exact product photo and no unrelated category photo', () async {
     final repository = HttpCatalogRepository(
       baseUrl: 'https://api.example.test/api/v1',
-      client: MockClient((request) async => http.Response(jsonEncode({'data': [
+      client: MockClient((request) async => http.Response(encodeApiFixture({'data': [
         {'id':'photo','name':'Plat','basePriceMinor':3500,'imageUrl':'https://images.example.test/plat.jpg'},
         {'id':'missing','name':'Sans photo','basePriceMinor':3500,'imageUrl':null},
       ]}),200)),
@@ -50,7 +50,7 @@ void main() {
     final client = MockClient((request) async {
       if (request.url.path.endsWith('/catalog/categories')) {
         return http.Response(
-          jsonEncode({
+          encodeApiFixture({
             'data': [
               {'id': 'cat-1', 'name': 'Plats', 'slug': 'plats', 'sortOrder': 1},
             ],
@@ -61,7 +61,7 @@ void main() {
       }
 
       return http.Response(
-        jsonEncode({
+        encodeApiFixture({
           'data': [
             {
               'id': 'product-1',
@@ -128,7 +128,7 @@ void main() {
     final repository = HttpCatalogRepository(
       baseUrl: 'https://api.example.test/api/v1',
       client: MockClient((_) async => http.Response(
-            jsonEncode({
+            encodeApiFixture({
               'error': {'code': 'NOT_FOUND', 'message': 'Produit introuvable'},
             }),
             404,

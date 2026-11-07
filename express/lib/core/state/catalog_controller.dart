@@ -6,54 +6,128 @@ import 'package:miadounou/core/repositories/repositories.dart';
 enum LoadState { idle, loading, ready, error }
 
 class CatalogController extends ChangeNotifier {
+  bool _disposed = false;
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
   CatalogController(this._repo, {FavoritesRepository? favorites})
-      : _favoritesRepo = favorites;
+    : _favoritesRepo = favorites;
   final CatalogRepository _repo;
   final FavoritesRepository? _favoritesRepo;
 
   LoadState state = LoadState.idle;
   String? error;
+  String? kitchenId;
+  DateTime? lastSuccessfulRead;
+  int _generation = 0;
+  bool scopeAvailable = true;
+  bool contextVerified = true;
+  void setContextVerified(bool value) {
+    if (contextVerified == value) return;
+    contextVerified = value;
+    notifyListeners();
+  }
+
+  bool get stale => lastSuccessfulRead != null && state == LoadState.error;
+  bool get refreshing =>
+      lastSuccessfulRead != null && state == LoadState.loading;
+  bool get canOrder =>
+      scopeAvailable &&
+      contextVerified &&
+      state == LoadState.ready &&
+      error == null;
+  bool get needsRefresh =>
+      lastSuccessfulRead == null ||
+      DateTime.now().difference(lastSuccessfulRead!) >
+          const Duration(minutes: 1);
+
+  void setKitchen(String? value, {bool available = true}) {
+    if (kitchenId == value &&
+        scopeAvailable == available &&
+        state != LoadState.idle) {
+      return;
+    }
+    _generation++;
+    kitchenId = value;
+    scopeAvailable = available;
+    products = [];
+    categories = [];
+    lastSuccessfulRead = null;
+    if (available) {
+      load();
+    } else {
+      state = LoadState.ready;
+      error = null;
+      notifyListeners();
+    }
+  }
+
+  List<String> get suggestions => products
+      .where((p) => p.available)
+      .map((p) => p.name)
+      .toSet()
+      .take(8)
+      .toList();
   List<Category> categories = [];
   List<Product> products = [];
 
-  List<Product> _withCatalogFallback(Iterable<Product> source) {
-    final selected = source.toList();
-    return selected.isNotEmpty ? selected : products.take(6).toList();
-  }
-
-  List<Product> get popular => _withCatalogFallback(
-        products.where((p) =>
-            p.badge == ProductBadge.populaire || p.tags.contains('populaire')),
-      );
-  List<Product> get novelties => _withCatalogFallback(
-        products.where((p) => p.badge == ProductBadge.nouveau),
-      );
-  List<Product> get bestSellers => _withCatalogFallback(
-        products.where((p) => p.badge == ProductBadge.bestSeller),
-      );
+  List<Product> get discover =>
+      products.where((p) => p.available).take(6).toList();
+  List<Product> get popular => products
+      .where(
+        (p) =>
+            p.available &&
+            (p.badge == ProductBadge.populaire || p.tags.contains('populaire')),
+      )
+      .toList();
+  List<Product> get novelties => products
+      .where((p) => p.available && p.badge == ProductBadge.nouveau)
+      .toList();
+  List<Product> get bestSellers => products
+      .where((p) => p.available && p.badge == ProductBadge.bestSeller)
+      .toList();
   List<Product> get configurables =>
-      products.where((p) => p.configurable).toList();
+      products
+          .where((p) => p.configurable && !p.isCake && p.available)
+          .toList();
+  List<Category> get populatedCategories => categories
+      .where((category) => products.any((p) => p.categoryId == category.id))
+      .toList();
 
   static const Set<String> _traditionalCategories = {'cat_bowls', 'cat_grill'};
   static const Set<String> _fastFoodCategories = {
     'cat_burger',
     'cat_pizza',
-    'cat_sides'
+    'cat_sides',
   };
   static const Set<String> _drinkCategories = {'cat_drinks', 'cat_cakes'};
 
   List<Product> _productsForCategories(Set<String> slugs) {
     final ids = categories
-        .where((category) =>
-            slugs.contains(category.slug) || slugs.contains(category.id))
+        .where(
+          (category) =>
+              slugs.contains(category.slug) || slugs.contains(category.id),
+        )
         .map((category) => category.id)
         .toSet();
-    return products.where((product) => ids.contains(product.categoryId)).toList();
+    return products
+        .where((product) => ids.contains(product.categoryId))
+        .toList();
   }
 
-  List<Product> get traditional => _productsForCategories(_traditionalCategories);
+  List<Product> get traditional =>
+      _productsForCategories(_traditionalCategories);
   List<Product> get fastFood => _productsForCategories(_fastFoodCategories);
-  List<Product> get drinksAndDesserts => _productsForCategories(_drinkCategories);
+  List<Product> get drinksAndDesserts =>
+      _productsForCategories(_drinkCategories);
 
   /// Deterministic "recommendations": available products sorted by prep time.
   List<Product> get recommended {
@@ -126,25 +200,47 @@ class CatalogController extends ChangeNotifier {
   }
 
   Future<void> load() async {
+    final generation = ++_generation;
+    if (!scopeAvailable) {
+      state = LoadState.ready;
+      notifyListeners();
+      return;
+    }
     state = LoadState.loading;
     error = null;
     notifyListeners();
     try {
-      final results =
-          await Future.wait([_repo.fetchCategories(), _repo.fetchProducts()]);
-      categories = results[0] as List<Category>;
+      final results = await Future.wait([
+        _repo.fetchCategories(),
+        _repo.fetchProducts(kitchenId: kitchenId),
+      ]);
+      if (_disposed || generation != _generation) return;
       products = results[1] as List<Product>;
-      await refreshFavorites();
+      categories = (results[0] as List<Category>)
+          .where((c) => products.any((p) => p.categoryId == c.id))
+          .toList();
+      lastSuccessfulRead = DateTime.now();
       state = LoadState.ready;
+      await refreshFavorites();
     } catch (e) {
+      if (_disposed || generation != _generation) return;
       error = e.toString();
       state = LoadState.error;
-      debugPrint('CatalogController.load failed: $e');
     } finally {
-      notifyListeners();
+      if (!_disposed && generation == _generation) notifyListeners();
     }
   }
 
-  Future<List<Product>> search(String query) =>
-      _repo.fetchProducts(query: query);
+  Future<List<Product>> search(String query) async {
+    final generation = _generation;
+    if (!scopeAvailable) return [];
+    final result = await _repo.fetchProducts(
+      query: query,
+      kitchenId: kitchenId,
+    );
+    if (_disposed || generation != _generation) {
+      throw StateError('La zone a changé. Relance la recherche.');
+    }
+    return result;
+  }
 }

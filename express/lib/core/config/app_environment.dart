@@ -16,8 +16,14 @@ class AppEnvironment {
     final uri = Uri.tryParse(value);
     return uri != null &&
         (uri.scheme == 'https' ||
-            (!release && uri.scheme == 'http' &&
-                (const ['localhost', '127.0.0.1', '::1', '10.0.2.2'].contains(uri.host) ||
+            (!release &&
+                uri.scheme == 'http' &&
+                (const [
+                      'localhost',
+                      '127.0.0.1',
+                      '::1',
+                      '10.0.2.2',
+                    ].contains(uri.host) ||
                     (devApiHost.isNotEmpty && uri.host == devApiHost)))) &&
         uri.host.isNotEmpty &&
         uri.userInfo.isEmpty;
@@ -40,11 +46,9 @@ class AppEnvironment {
     );
   }
 
-  /// Demo mode is opt-in. The real API remains the default runtime path.
-  static const useDemoData = bool.fromEnvironment(
-    'USE_DEMO_DATA',
-    defaultValue: false,
-  );
+  /// Retained for source compatibility. Business demo mode has been removed;
+  /// USE_DEMO_DATA cannot reconnect the application to synthetic repositories.
+  static const bool useDemoData = false;
 
   /// Public Web Push key provided by the environment at build time.
   static const fcmWebVapidKey = String.fromEnvironment('FCM_WEB_VAPID_KEY');

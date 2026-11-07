@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import 'package:miadounou/core/repositories/repositories.dart';
 import 'package:miadounou/core/config/app_environment.dart';
 import 'package:miadounou/core/state/catalog_controller.dart';
 import 'package:miadounou/core/state/engagement_controller.dart';
@@ -68,60 +67,65 @@ class _NotificationsPageState extends State<NotificationsPage> {
           const SizedBox(height: AppSpacing.s),
           AppCard(
             padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                SwitchListTile(
-                  value: session.notifPush,
-                  activeThumbColor: AppColors.primary,
-                  title: Text(
-                    'Notifications push',
-                    style: t.titleSmall?.copyWith(fontSize: 14.5),
-                  ),
-                  subtitle: Text(
-                    'Suivi de commande et offres',
-                    style: t.bodySmall?.copyWith(
-                      color: AppColors.secondaryText,
+            child: Material(
+              type: MaterialType.transparency,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  SwitchListTile(
+                    value: session.notifPush,
+                    activeThumbColor: AppColors.primary,
+                    title: Text(
+                      'Notifications push',
+                      style: t.titleSmall?.copyWith(fontSize: 14.5),
                     ),
+                    subtitle: Text(
+                      'Suivi de commande et offres',
+                      style: t.bodySmall?.copyWith(
+                        color: AppColors.secondaryText,
+                      ),
+                    ),
+                    onChanged: session.pushBusy
+                        ? null
+                        : (v) => _togglePush(context, v),
                   ),
-                  onChanged: session.pushBusy
-                      ? null
-                      : (v) => _togglePush(context, v),
-                ),
-                const Divider(height: 1),
-                SwitchListTile(
-                  value: session.notifSms,
-                  activeThumbColor: AppColors.primary,
-                  title: Text(
-                    'SMS',
-                    style: t.titleSmall?.copyWith(fontSize: 14.5),
+                  const Divider(height: 1),
+                  SwitchListTile(
+                    value: session.notifSms,
+                    activeThumbColor: AppColors.primary,
+                    title: Text(
+                      'SMS',
+                      style: t.titleSmall?.copyWith(fontSize: 14.5),
+                    ),
+                    subtitle: AppEnvironment.useDemoData
+                        ? null
+                        : const Text('Canal de notification non activé'),
+                    onChanged: !AppEnvironment.useDemoData
+                        ? null
+                        : (v) => context
+                              .read<SessionController>()
+                              .setNotificationPrefs(sms: v),
                   ),
-                  subtitle: AppEnvironment.useDemoData
-                      ? null
-                      : const Text('Canal de notification non activé'),
-                  onChanged: !AppEnvironment.useDemoData
-                      ? null
-                      : (v) => context
-                            .read<SessionController>()
-                            .setNotificationPrefs(sms: v),
-                ),
-                const Divider(height: 1),
-                SwitchListTile(
-                  value: session.notifEmail,
-                  activeThumbColor: AppColors.primary,
-                  title: Text(
-                    'E-mail',
-                    style: t.titleSmall?.copyWith(fontSize: 14.5),
+                  const Divider(height: 1),
+                  SwitchListTile(
+                    value: session.notifEmail,
+                    activeThumbColor: AppColors.primary,
+                    title: Text(
+                      'E-mail',
+                      style: t.titleSmall?.copyWith(fontSize: 14.5),
+                    ),
+                    subtitle: AppEnvironment.useDemoData
+                        ? null
+                        : const Text('Canal de notification non activé'),
+                    onChanged: !AppEnvironment.useDemoData
+                        ? null
+                        : (v) => context
+                              .read<SessionController>()
+                              .setNotificationPrefs(email: v),
                   ),
-                  subtitle: AppEnvironment.useDemoData
-                      ? null
-                      : const Text('Canal de notification non activé'),
-                  onChanged: !AppEnvironment.useDemoData
-                      ? null
-                      : (v) => context
-                            .read<SessionController>()
-                            .setNotificationPrefs(email: v),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
           const SizedBox(height: AppSpacing.l),
@@ -130,34 +134,45 @@ class _NotificationsPageState extends State<NotificationsPage> {
             const SizedBox(height: AppSpacing.s),
             AppCard(
               padding: EdgeInsets.zero,
-              child: Column(
-                children: [
-                  SwitchListTile(
-                    title: const Text('Offres et promotions'),
-                    value:
-                        session.notificationPreferences['promotions'] ?? true,
-                    onChanged:
-                        session.preferencesLoading || !session.preferencesReady
-                        ? null
-                        : (value) => session.saveNotificationPreference(
-                            'promotions',
-                            value,
-                          ),
-                  ),
-                  SwitchListTile(
-                    title: const Text('Actualités fidélité'),
-                    value: session.notificationPreferences['loyalty'] ?? true,
-                    onChanged:
-                        session.preferencesLoading || !session.preferencesReady
-                        ? null
-                        : (value) => session.saveNotificationPreference(
-                            'loyalty',
-                            value,
-                          ),
-                  ),
-                  if (session.preferencesLoading)
-                    const LinearProgressIndicator(),
-                ],
+              child: Material(
+                type: MaterialType.transparency,
+                borderRadius: BorderRadius.circular(AppRadius.lg),
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  children: [
+                    SwitchListTile(
+                      title: const Text('Offres et promotions'),
+                      subtitle: const Text(
+                        'J’accepte de recevoir les offres Miadounou dans l’application et par notification push. Je peux retirer mon accord ici à tout moment.',
+                      ),
+                      value:
+                          session.notificationPreferences['promotions'] ??
+                          false,
+                      onChanged:
+                          session.preferencesLoading ||
+                              !session.preferencesReady
+                          ? null
+                          : (value) => session.saveNotificationPreference(
+                              'promotions',
+                              value,
+                            ),
+                    ),
+                    SwitchListTile(
+                      title: const Text('Actualités fidélité'),
+                      value: session.notificationPreferences['loyalty'] ?? true,
+                      onChanged:
+                          session.preferencesLoading ||
+                              !session.preferencesReady
+                          ? null
+                          : (value) => session.saveNotificationPreference(
+                              'loyalty',
+                              value,
+                            ),
+                    ),
+                    if (session.preferencesLoading)
+                      const LinearProgressIndicator(),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: AppSpacing.s),
@@ -165,12 +180,21 @@ class _NotificationsPageState extends State<NotificationsPage> {
               'Ces choix sont enregistrés sur ton compte. Les notifications nécessaires aux commandes et paiements restent actives.',
             ),
             if (session.preferencesError != null)
-              AppStateMessage(
-                icon: Icons.sync_problem,
-                title: 'Préférences indisponibles',
-                message: session.preferencesError!,
-                actionLabel: 'Réessayer',
-                onAction: session.loadNotificationPreferences,
+              ElevatedButtonTheme(
+                data: ElevatedButtonThemeData(
+                  style: Theme.of(context).elevatedButtonTheme.style?.copyWith(
+                    foregroundColor: const WidgetStatePropertyAll(
+                      AppColors.text,
+                    ),
+                  ),
+                ),
+                child: AppStateMessage(
+                  icon: Icons.sync_problem,
+                  title: 'Préférences indisponibles',
+                  message: session.preferencesError!,
+                  actionLabel: 'Réessayer',
+                  onAction: session.loadNotificationPreferences,
+                ),
               ),
             const SizedBox(height: AppSpacing.l),
           ],
@@ -444,7 +468,7 @@ class DietPreferencesPage extends StatelessWidget {
           const AppNotice(
             tone: AppNoticeTone.warning,
             icon: Icons.warning_amber_rounded,
-            message: 'Ces préférences sont indicatives. La cuisine est partagée : la présence de traces ne peut pas être exclue.',
+            message: 'Ces préférences restent sur cet appareil pour cette session. Elles ne filtrent pas le catalogue et ne sont pas transmises à la cuisine. La cuisine est partagée : la présence de traces ne peut pas être exclue.',
           ),
           const SizedBox(height: AppSpacing.m),
           const Center(child: DemoDataBadge()),
@@ -633,54 +657,6 @@ class _SettingsPageState extends State<SettingsPage> {
           AppSpacing.l,
         ),
         children: [
-          if (AppEnvironment.useDemoData) ...[
-            Text('Simulation', style: t.titleMedium),
-            const SizedBox(height: AppSpacing.s),
-            AppCard(
-              padding: EdgeInsets.zero,
-              child: Column(
-                children: [
-                  SwitchListTile(
-                    value: MockFailureSwitches.offline,
-                    activeThumbColor: AppColors.primary,
-                    title: Text(
-                      'Mode hors ligne',
-                      style: t.titleSmall?.copyWith(fontSize: 14.5),
-                    ),
-                    subtitle: Text(
-                      'Teste les écrans d\'erreur réseau',
-                      style: t.bodySmall?.copyWith(
-                        color: AppColors.secondaryText,
-                      ),
-                    ),
-                    onChanged: (v) {
-                      setState(() => MockFailureSwitches.offline = v);
-                      context.read<CatalogController>().load();
-                    },
-                  ),
-                  const Divider(height: 1),
-                  SwitchListTile(
-                    value: MockFailureSwitches.catalogFails,
-                    activeThumbColor: AppColors.primary,
-                    title: Text(
-                      'Erreur catalogue',
-                      style: t.titleSmall?.copyWith(fontSize: 14.5),
-                    ),
-                    subtitle: Text(
-                      'Simule un échec de chargement du menu',
-                      style: t.bodySmall?.copyWith(
-                        color: AppColors.secondaryText,
-                      ),
-                    ),
-                    onChanged: (v) {
-                      setState(() => MockFailureSwitches.catalogFails = v);
-                      context.read<CatalogController>().load();
-                    },
-                  ),
-                ],
-              ),
-            ),
-          ],
           const SizedBox(height: AppSpacing.l),
           Text('À propos', style: t.titleMedium),
           const SizedBox(height: AppSpacing.s),

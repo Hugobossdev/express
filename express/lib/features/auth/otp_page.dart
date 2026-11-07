@@ -70,7 +70,7 @@ class _OtpPageState extends State<OtpPage> {
       context.go(
         context.read<SessionController>().needsProfile
             ? AppRoutes.signup
-            : AppRoutes.home,
+            : context.read<SessionController>().takeReturnLocation(),
       );
     } else {
       setState(
@@ -192,7 +192,8 @@ class _OtpPageState extends State<OtpPage> {
                               _secondsLeft = 0;
                               _error = authErrorMessage(
                                 error,
-                                fallback: 'Impossible de renvoyer le code. Réessaie.',
+                                fallback:
+                                    'Impossible de renvoyer le code. Réessaie.',
                               );
                             });
                           } finally {

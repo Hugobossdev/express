@@ -1,4 +1,4 @@
-import 'dart:convert';
+import 'fixtures/api_fixtures.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -13,7 +13,7 @@ void main() {
       {'id': 'uuid-burger', 'name': 'Burgers', 'slug': 'cat_burger'},
       {'id': 'uuid-drink', 'name': 'Boissons', 'slug': 'cat_drinks'},
     ];
-    final client = MockClient((request) async => http.Response(jsonEncode({
+    final client = MockClient((request) async => http.Response(encodeApiFixture({
       'data': request.url.path.endsWith('/categories')
           ? categories
           : categories.map((category) => {

@@ -1,3 +1,4 @@
+import 'fixtures/api_fixtures.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -6,11 +7,11 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:miadounou/core/repositories/http_api_client.dart';
 import 'package:miadounou/core/repositories/http_repositories.dart';
-import 'package:miadounou/core/repositories/mock_repositories.dart';
+import 'fixtures/mock_repositories.dart';
 import 'package:miadounou/core/state/session_controller.dart';
 
 http.Response response(Object data, [int status = 200]) => http.Response(
-  jsonEncode({'data': data}),
+  encodeApiFixture({'data': data}),
   status,
   headers: {'content-type': 'application/json'},
 );

@@ -46,7 +46,7 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
         fullName: _name.text.trim(),
       );
       if (!mounted) return;
-      context.go(AppRoutes.home);
+      context.go(context.read<SessionController>().takeReturnLocation());
     } catch (error) {
       if (mounted) setState(() => _error = error.toString());
     } finally {

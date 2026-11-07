@@ -1014,7 +1014,7 @@ Prochaine tâche recommandée : exécuter `flutter pub get`, `flutter analyze`, 
 
 ### Déploiement SMS terminé, rejet fournisseur constaté — 2026-10-15
 - Activation otp:sms:activate terminée avec code 0 ; images migrate/api/worker construites et services recréés. Les 7 migrations sont à jour. API, worker, PostgreSQL, Redis et MinIO healthy après déploiement.
-- Ancienne pile Docker arrêtée explicitement à la demande/avec accord du propriétaire : sept conteneurs elcorazon stoppés ; conteneurs et volumes conservés. Aucune suppression de données.
+- Ancienne pile Docker arrêtée explicitement à la demande/avec accord du propriétaire : sept conteneurs de l'ancienne pile stoppés ; conteneurs et volumes conservés. Aucune suppression de données.
 - Test SMS réel demandé via Core API Docker : HTTP 200, expiresIn 300, aucun devOtp. Brevo activity filtrée uniquement sur la destination autorisée : HTTP 200, événement rejected. L’événement ne contient pas de champ reason ; cause exacte non déterminée. La réponse /account ne présente qu’un plan email gratuit ; cela ne prouve pas à elle seule l’absence de crédits SMS.
 - État : intégration et déploiement SMS terminés, livraison et connexion SMS non validées, blocage fournisseur. Demande de vérification du Sender ID Miadounou pour Côte d’Ivoire, des crédits SMS et des logs détaillés transmise au propriétaire. Aucun renvoi après le rejet.
 - Référence fournisseur vérifiée : https://help.brevo.com/hc/en-us/articles/28255350696466-Register-a-Sender-ID-to-send-SMS-messages (enregistrement Sender ID par pays).
@@ -1660,3 +1660,279 @@ Validation complémentaire : compilation Web réussie dans express/build/web-tra
 - Validations déjà acquises : L06 — 346 succès backend, 143 Admin, 18 Dely, 17 plateforme/migrations, deux clients Dart HTTP, build Web JavaScript et 14 captures ; tests conditionnels et limites détaillés dans le rapport L06. GeniusPay Payout reste désactivé et à raccorder après activation.
 - Confidentialité : fichiers .env réels, compte de service, configurations Firebase générées, bases de données, caches et builds exclus ; recherche de secrets dans les fichiers à publier sans afficher leurs valeurs.
 - Publication : commits descendants des parents distants vérifiés, mise à jour de main avec contrôle du parent attendu, sans force push. Les identifiants et la relecture des arbres seront consignés dans le reçu de publication après l’envoi. Aucun déploiement ni activation de prestataire demandé.
+
+
+## L09 — campagnes et promotions — 31 octobre 2026
+
+- Périmètre : Core API/worker, Admin Flutter et Express ; vérification Dely sans modification de son code. Demande : « L09 — campagnes et promotions ». Plan préalable docs/plans/ADMIN_L09_IMPLEMENTATION.md à la racine.
+- Réalisé : campagnes versionnées, aperçu de clients consentants et d’appareils client, validation explicite immédiate ou planifiée, audience figée, traitement par appareil, résultats partiels/échecs/inconnus, annulation et archivage. Droits marketing globaux vérifiés en transaction ; motifs, idempotence, audit et outbox. Ancien broadcast fermé (410).
+- Consentement : Express recueille offers-v1 uniquement sur choix explicite, conserve le dernier état confirmé en erreur et ouvre les coupons depuis l’action canonique de notification. Historique promos:true insuffisant ; retrait/reconsentement invalident les anciennes audiences. Commandes/paiements préservés ; un message déjà pris en charge peut encore arriver. Dely exclu des offres client.
+- Coupons : version et protection des récompenses personnelles, périodes/plafonds vérifiés, code utilisé immuable, devis périmé après édition. Coupon associé revérifié jusqu’à l’envoi ; utilisations toutes sources confondues, pas de conversion payée attribuée à la campagne.
+- Fichiers : modules notifications/identity/admin/commerce, worker, schéma/migration/scripts/tests, détail marketing et formulaires/API Admin, préférences/repository Express, contrats et cadrage PRODUCT.md. Inventaire exact docs/testing/evidence/l09/changed-files.txt à la racine.
+- API / données : 3 chemins ajoutés (preview/approve/cancel), 208 chemins OpenAPI synchronisés backend/Admin. Migration additive 202610310008_marketing_campaigns : MarketingConsent, CampaignRecipient, états UNKNOWN/CANCELED, versions et relations restrictives ; 21 migrations appliquées sur bases jetables. Les événements campagne ne publient pas de destinataires ni d’envois transactionnels génériques.
+- Tests : 361 succès backend/5 ignorés conditionnels ; 176 Admin consolidés/2 ignorés, 75 Express consolidés/1 ignoré, 18 Dely, 17 plateforme/migrations. 20 scénarios HTTP/PostgreSQL/Redis et 1 test réel Dart par client Admin/Express, 5 appels au transport synthétique. Migration depuis données L08 prouve la conservation des coupons utilisés et brouillons. Reruns ciblés sans double comptage, détails dans le rapport.
+- Qualité : build/typecheck/export backend, analyses Admin/Express et build Web JavaScript réussis. Dely : analyse lib/test code 0 avec une dépréciation antérieure ; analyse globale non verte à cause d’une sonde documentaire Admin hors projet et de cette dépréciation. 44 captures, revue indépendante puis cinq corrections jugées résolues, conformité à l’incumbent documentée. Aucun verdict navigateur/appareil extrapolé.
+- Non effectué : publication GitHub L09, déploiement, migration métier, SMS/email marketing, Firebase réel, réception physique, attribution de ventes, navigateur multi-moteurs, émulateur/appareil, lecteur d’écran, grossissement système, charge. Wasm non validé ; avertissement CupertinoIcons antérieur.
+- Décisions/limites : résultat inconnu sans relance automatique ; source d’exécution PostgreSQL, reprise de file bornée. Reprise de formulaire en mémoire de session. Thèmes conservés ; corrections locales de libellés/champs/contraste. Politique de conservation/anonymisation à définir, sans suppression automatique des nouvelles preuves. GeniusPay Payout désactivé en attente externe.
+- Environnement : bases HTTP aléatoires supprimées, deux conteneurs et volume L09 retirés ; Docker Desktop rétabli arrêté avec l’autorisation antérieure concernant les deux services partagés. Aucune base métier migrée.
+- Réversibilité : sauvegarde /tmp/miadounou-l09-20261031/before.tar, patch/empreintes et inverse à blanc dans les preuves. Ne pas remettre un ancien worker sur des campagnes en cours ; conserver consentements/destinataires/résultats et réconcilier les PROCESSING/UNKNOWN. Aucun rollback de base exécuté, verrous inchangés.
+- Preuves : docs/testing/ADMIN_L09_VALIDATION.md et evidence/l09 à la racine ; backend/docs/api/ADMIN_MARKETING.md. Prochaine tranche : L10 — reporting, exports et catalogue avancé. La plateforme entière n’est pas déclarée prête pour la production.
+
+## L11 et fonctions complémentaires — 1er novembre 2026
+
+- Périmètre : TRANSVERSE, Core API / Admin / Express et compatibilité Dely.
+- Objectif : finaliser L11 et les fonctions métier demandées avec les décisions explicites du propriétaire.
+- Réalisé : routes Admin et dossiers, protections de contexte, menu clavier/responsive, Manrope locale ; devis Cake demande/proposition/acceptation avec paiement intégral avant production ; coûts matière historiques figés et couverture des rapports ; inventaire et préparation immuable des demandes de suppression.
+- Fichiers : navigation/shell et formulaires Admin, Cake Express, modules commerce/admin/customers, schéma Prisma, trois migrations additives, contrats partagés, tests/sondes et documentation. Inventaire exact dans docs/testing/evidence/l11/changed-files.txt à la racine.
+- API / tables : neuf nouveaux chemins Cake/préparation, CakeQuote, PrivacyPreparation, StockMovement.unitCostMinor/orderId ; définition des rapports l11-v2. Prix, permissions, capacité et transitions restent serveur.
+- Vérification : 374 tests backend, 196 Admin consolidés, 81 Express, 18 Dely ; 17 plateforme/migration, 8 groupes HTTP L11, 9 groupes de rapports L10, trois clients Dart réels. Analyses et builds Web release réussis, 60 captures. Ignorés et limites détaillés dans le rapport L11.
+- Décisions : GeniusPay Payout toujours non activé, versements bloqués ; paiement Cake intégral avant production ; politique de conservation obligatoire, sans durées légales inventées.
+- Non fait : aucun effacement effectif (aucun exécuteur/endpoint), aucune recette Payout, appareils réels, matrice complète navigateurs/lecteurs d’écran et charge de production. La configuration de conservation seule n’active rien.
+- État : qualification locale, revue indépendante ship limitée aux deux corrections évaluées. Pas de déploiement ni migration partagée. Ressources jetables supprimées, Docker restauré arrêté.
+- Prochaine étape : valider le lot sur l’environnement de recette et les appareils cibles ; faire approuver les durées/catégories et le traitement des copies externes avant un lot d’effacement ; activer GeniusPay Payout et obtenir son contrat/sandbox avant raccordement.
+
+## Audit fonctionnel Express — 1er novembre 2026
+
+- Périmètre : CLIENT ; lecture des contrats et services Core API concernés. Demande : « Analyse les fonctionnalités de express ». Analyse de l’implémentation actuelle, distincte d’une recette de production.
+- Objectif du lot : inventorier les parcours disponibles, distinguer raccordement HTTP, démonstration et fonctions partielles, vérifier les écarts concrets et la suite locale.
+- Fonctionnalités réellement terminées pendant ce lot : audit uniquement ; aucun correctif applicatif, activation, déploiement, migration ou changement de données métier.
+
+### Inventaire vérifié dans le code
+
+| Domaine | Fonctionnement présent | Limites observées |
+| --- | --- | --- |
+| Accès et compte | Onboarding, navigation invitée, OTP email/SMS, création après vérification, nom de profil, renouvellement et déconnexion | Jetons et état d’onboarding en mémoire ; pas de restauration de session après redémarrage. L’activation effective des fournisseurs OTP n’est pas retestée. |
+| Catalogue | Catégories, recherche serveur, fiches, images, variantes, disponibilités, favoris serveur | Une seule page de 100 produits ; aucune pagination au-delà. Carrousel promotionnel statique, identifiants de produits de démo et offres non chargées depuis les campagnes. Les sections populaires/recommandées ne sont pas des statistiques de commandes par zone. |
+| Food Builder | Groupes min/max, incompatibilités, quantités, prix indicatif, allergènes, préférences et notes par article, validation serveur avant ajout | Dépend du catalogue/configuration ; les préférences alimentaires du compte ne filtrent pas ce parcours. |
+| Cake | En mode réel, liste paginée de devis, demande depuis produits/adresses serveur, date/heure, options, message, lien d’image, proposition de cuisine, acceptation/annulation et paiement | Paiement intégral avant production ; disponibilité dépend des produits Cake, de la cuisine et du fournisseur. Référence par URL, pas d’import de photo depuis l’appareil dans ce formulaire. Ancien configurateur à prix locaux réservé au mode démo. |
+| Panier | Ajout simple/configuré, quantités, retrait, panier invité en mémoire, persistance HTTP authentifiée, coupons, devis serveur avec adresse | Synchronisation après connexion et remise à zéro lors du changement de compte incomplètes ; consignes générales non transmises à la commande. |
+| Adresses et livraison | Création/édition/suppression, adresse par défaut, repères, carte, GPS, recherche/géocodage, couverture et zones via API | Dépend de Mapbox et des périmètres configurés. Les zones de démo initiales restent dans SessionController en cas d’échec du chargement ; l’écran Zone ne présente pas zonesError. |
+| Checkout et paiement | Devis serveur, création idempotente, intention de paiement, ouverture HTTPS, reprise et annulation | Créneaux génériques affichés sans transmission de requestedTime. Fournisseur local PAYMENT_PROVIDER=mock ; espèces désactivées en mode réel. Aucun paiement réel validé durant cet audit. |
+| Commandes | En cours/historique, détail, récapitulatif de facture, suivi production/livraison, WebSocket et rafraîchissement de secours, position/itinéraire du livreur | Liste limitée à 100 sans pages suivantes ; recommander ne reconstitue pas les variantes/options ; caches conservés à la déconnexion. |
+| Assistance | Tickets, réclamations liées à une commande, messages et statuts | Livraison des réponses et parcours complet avec opérateur non testés ici. |
+| Fidélité et offres | Solde/historique, récompenses, échange en coupon et validation au devis | Parrainage explicitement non disponible ; les avantages affichés sur sa page ne constituent pas un mécanisme actif. |
+| Notifications | Boîte de réception, lus/non lus, FCM, permission et enregistrement d’appareil, consentement explicite aux offres | Réception réelle non testée ; canaux de notification SMS/email désactivés dans l’interface (distincts des OTP). |
+| Confidentialité | Export JSON paginé des sections prévues et demande de suppression avec ticket | Demande de suppression seulement ; aucun effacement automatique effectif. |
+| Groupe | Créer/rejoindre une session, code et participants côté serveur | Pas de panier collectif synchronisé dans ce parcours : les suggestions alimentent CartController individuel. Paiement groupé indisponible. |
+| Programmation et abonnements | Créneaux hebdomadaires enregistrés/activables ; catalogue de formules, demande, statut et pause | Pas de commande automatique ni paiement récurrent ; création de créneau sans composition des articles dans l’écran actuel. |
+| Assistant et voix | Recommandations par filtre de budget ; interprétation textuelle serveur | Pas d’IA générative constatée ; choix d’envie sans effet serveur, microphone sans capture ; seul le premier produit interprété est affiché et l’ajout simple ne reprend pas sa quantité. |
+| Avis, préférences et langues | Écrans présents | Avis non enregistrés et exemples statiques dits « vérifiés » ; préférences alimentaires en mémoire sans application au catalogue ; sélection English sans système de traduction global, Ewe désactivé. |
+
+### Écarts prioritaires et preuves
+
+1. **Priorité 1 — données chargées conservées après déconnexion.** `SessionController.signOut()` nettoie la session/adresses mais les contrôleurs globaux de commandes, panier, engagement, support et favoris ne sont pas réinitialisés. `OrdersPage` recharge seulement si son état est idle. Sonde widget reproduite : après suppression des tokens et passage invité, la commande synthétique du précédent client reste visible sans nouvel appel HTTP. Il s’agit de données déjà chargées côté client ; aucun contournement des permissions serveur n’est allégué. Sources : `lib/main.dart`, `lib/core/state/session_controller.dart:215`, `lib/features/orders/orders_page.dart:28`.
+2. **Priorité 1 — programmation du checkout non appliquée.** La liste `kDeliverySlots` est statique et `deliverySlot` reste un libellé local ; `HttpPricingRepository.quote()` n’envoie pas `requestedTime`, pourtant prévu et contrôlé côté Core API. Choisir « Demain » ne programme donc pas la commande ordinaire. Le nouveau parcours Cake transmet bien sa date séparément. Sources : `lib/features/checkout/checkout_page.dart:16`, `lib/core/repositories/http_repositories.dart:656`, backend `commerce.service.ts` et `commerce/README.md`.
+3. **Priorité 1 — consignes générales perdues.** `cart.orderInstructions` est affiché dans le récapitulatif, mais `POST /orders` transmet seulement quoteId/paymentMethod ; le backend accepte pourtant instructions. Les notes propres aux articles et celles des adresses sont distinctes et bien sérialisées. Sources : `lib/core/state/cart_controller.dart:33`, `lib/features/checkout/checkout_page.dart:193`, `lib/core/repositories/http_repositories.dart:979`.
+4. **Priorité 1 — confirmation d’avis trompeuse.** « Publier mon avis » vide le champ et affiche « Avis enregistré » sans repository ni HTTP ; les avis statiques apparaissent sous « Avis vérifiés » également en mode réel. Sonde widget reproduite sans aucun fournisseur/repository injecté. Source : `lib/features/support/support_pages.dart:575`.
+5. **Priorité 2 — reprise de panier et de commande incomplète.** Le panier est initialisé avant authentification ; le succès OTP recharge favoris/fidélité/notifications mais ne recharge ni ne fusionne le panier serveur. Recommander recherche le produit par son nom, force variant=null et modifiers=[], convertit le détail ancien en note : aucune reproduction fidèle des personnalisations. Sources : `lib/main.dart:113`, `lib/features/auth/otp_page.dart:50`, `lib/features/orders/reorder_page.dart:35`.
+6. **Priorité 2 — préférences et promesses de contenu.** Préférences alimentaires non persistées ni appliquées, langue non traduite, humeur sans effet sur les recommandations, bannières promotionnelles figées, catalogue/historique plafonnés. Ces fonctions doivent être raccordées ou leur portée annoncée précisément avant qualification commerciale.
+
+### Vérifications et suite
+
+- Tests effectués : `flutter test --no-pub --concurrency=1 --reporter expanded` : **81 réussis, 1 ignoré** (`core_api_live_test`, LIVE_API_TESTS absent). `flutter analyze --no-pub` : **aucun problème**. Deux sondes temporaires supplémentaires : **2 réussies**, reproduisant les défauts avis/déconnexion ; elles décrivent l’état défectueux observé et ne sont pas des tests de correction.
+- Accès au cache SDK : première tentative de tests bloquée en lecture seule ; relance autorisée hors sandbox réussie. Fichiers de preuve dans `docs/testing/evidence/functional-20261101/` : suites, analyse, sondes et source des sondes archivée en `.dart.txt` pour ne pas polluer l’analyse documentaire.
+- Environnement lu sans divulgation de secrets : Express USE_DEMO_DATA=false, OTP_SMS_ENABLED=true ; backend AUTH_DEV_OTP=false, PAYMENT_PROVIDER=mock. Sonde GET `/api/v1/health/ready` sur l’hôte LAN configuré : connexion refusée, y compris hors sandbox. Disponibilité limitée à cet instant ; aucun service redémarré.
+- Tests non effectués : recette connectée de bout en bout, nouveaux builds Android/iOS/Web, paiement marchand, OTP livré, push reçu, Mapbox réel, cuisine/livraison, navigateur/appareil réel. Aucun niveau de couverture en pourcentage ni état production déduit des tests locaux.
+- Fichiers modifiés : ce journal, journal central `../docs/PROJECT_STATE.md` depuis le dossier Express, quatre fichiers de preuve. API / tables / événements modifiés : aucun.
+- Décision : maintenir cet audit séparé des corrections ; le journal historique L11 décrit l’implémentation des devis Cake plus récente que la décision de cadrage L10.
+- Prochaine tâche recommandée : corriger d’abord isolation des données par session, transmission date/consignes et avis ; fiabiliser panier/recommande ; ensuite remettre l’API de recette à disposition et valider le parcours complet avec paiement/fournisseurs et appareils cibles.
+
+
+## 2026-11-01 — Plan de correction Express C01–C06 (implémentation)
+
+- Périmètre : Express, Core API et modération Admin ; Dely conserve son contrat.
+- C01 : controllers privés recréés à chaque identité, données masquées immédiatement à la déconnexion ; choix fusion/conservation/remplacement du panier invité ; sauvegardes versionnées, retour serveur et reprise de requête incertaine avec clé stable.
+- C02 : date/heure réelle vers le devis, consignes vers la commande, invalidation/expiration du devis, prix des lignes issus du snapshot serveur ; création séparée du paiement et reprise par identifiant ; résultat lu sur le serveur.
+- C03 : avis réel unique par commande livrée possédée, note 1–5/commentaire 1–240, auteur public « Client vérifié », publication après modération ; états PENDING/PUBLISHED/REJECTED/HIDDEN, version, motif, audit et périmètre cuisine ; export et inventaire vie privée étendus.
+- C04 : recommande par endpoint serveur avec confirmation de remplacement et contrôle de version ; catalogue et commandes paginés.
+- C05 : promotions fictives réservées à la démo, zones réelles sans substitution, français actif et sélecteurs localisés ; préférences alimentaires locales clairement indiquées ; assistant par budget, interprétation de tous les articles/quantités, erreurs et limites des modules avancés explicites.
+- C06 : migration additive `202611010004_order_reviews` appliquée uniquement sur `miadounou_platform_test`, Redis 15 ; Docker Desktop démarré après autorisation. Les 18 tests HTTP/PostgreSQL/Redis passent, y compris commande → paiement mock → KDS → livraison → avis/modération. Aucun fournisseur réel activé ni migration de la base de développement.
+- Vérifications intermédiaires : backend 376 réussis/5 ignorés ; Express 96 réussis/1 ignoré avant les derniers contrôles visuels ; Dely 18 réussis. Qualification finale et détails consignés dans `docs/testing/EXPRESS_CORRECTIONS_20261101.md` à la racine de l’écosystème.
+- Revue Impeccable : captures WidgetTester 360/768/1280 ; corrections locales du contraste et du préremplissage du créneau demandées par le relecteur indépendant ; verdict de reprise encore attendu à cette étape.
+- Limites : session en mémoire conservée ; appareils natifs, paiement marchand, OTP/push externes non qualifiés. Déploiement applicatif et migration partagée restant des opérations distinctes.
+
+
+## 2026-11-01 — Corrections Express C01–C06 : qualification finale
+
+- Implémentation terminée dans Express, Admin et Core API. La reprise d’une recommande après réponse incertaine réinitialise aussi les anciens créneau, coupon et consignes une fois le serveur confirmé.
+- Suites : Express **100 réussis / 1 ignoré**, Admin **200 / 2**, backend **376 / 5**, intégration isolée **18 / 0**, Dely **18 / 0** ; aucun échec. Les 9 tests ciblés du panier ont été rejoués après le dernier ajustement, sans double comptage. Analyses Express et Admin : aucun problème.
+- Revue indépendante finale : **ship limité aux constats F1/F2**, contraste local des actions/erreurs et préremplissage du créneau corrigés. 27 captures WidgetTester aux largeurs 360/768/1280, dont 21 Express et 6 Admin ; compte rendu UI et preuves reliés au rapport.
+- Contrats OpenAPI/types backend et Admin synchronisés. Migration additive `202611010004_order_reviews` appliquée seulement à `miadounou_platform_test` sur PostgreSQL :5434, Redis 15 sur :6380 ; paiement mock et fixtures synthétiques. Aucun déploiement, migration de la base partagée ou activation de fournisseur réel.
+- Rapport consolidé : `docs/testing/EXPRESS_CORRECTIONS_20261101.md` à la racine de l’écosystème ; documentation visuelle : `docs/testing/EXPRESS_UI_REVIEW_20261101.md` ; preuves : `docs/testing/evidence/express-corrections-20261101/`.
+- Prérequis de déploiement : migration de la base cible avant backend/clients. Validation sur appareils Android/iOS, OTP/push/Mapbox externes et paiement marchand restant hors qualification locale ; session en mémoire conservée.
+
+
+## 2026-11-01 — Réanalyse Express après migrations et relance
+
+- Périmètre : audit fonctionnel Express et contrats backend concernés ; aucun correctif applicatif ni écriture métier sur la base partagée. Rapport central : `docs/testing/EXPRESS_REANALYSE_20261101.md` ; preuves `docs/testing/evidence/express-reaudit-20261101/`.
+- État actuel pris en compte : 26 migrations déployées sur `miadounou`, API et worker relancés dans la session précédente. API LAN configurée dans Express désormais joignable, HTTP santé OK et dépendances PostgreSQL/Redis disponibles.
+- Vérifié pendant cette passe : analyse Flutter sans problème ; suite Express avec `.env` et `LIVE_API_TESTS=true` **100 réussis / 1 ignoré**, catalogue réel activé, scénario configuration absente ignoré. Quatre sondes diagnostiques confirment des défauts, sans les corriger ; une sonde backend confirme le refus de fournisseur avant accès DB.
+- R1/P1 : requête privée en visiteur (favori, validation du Food Builder) reçoit 401, déclenche une expiration de session inexistante et peut effacer le panier invité. R2/P1 : réponse de création perdue puis expiration/recalcul du devis produit deux POST de création avec clés distinctes ; risque de doublon si le premier a été validé, sans double commande réelle créée par l’audit. R3/P2 : les classements de l’accueil utilisent les six premiers produits à défaut de badges ; actuellement les mêmes six produits indisponibles dans les trois listes.
+- Configuration bloquante C1 : client réel envoie `paymentMethod=cinetpay`, backend `PAYMENT_PROVIDER=mock` ; refus 400 confirmé. Aucune activation de fournisseur effectuée.
+- Données publiques courantes : 16 produits dont 10 disponibles avec stock de test, aucun configurable ; 16 statuts allergènes UNVERIFIED ; 28 zones desservies ; endpoint avis public 200, liste vide.
+- Limites : pas de nouvelle recette authentifiée sur base partagée, OTP/push/paiement réel, appareils ou build release. Session en mémoire conservée conformément au périmètre retenu. Prochaine tranche : R1/R2, alignement explicite de l’environnement de recette, R3 et données de personnalisation, puis recette complète sur appareils.
+
+
+## 2026-11-01 — Express R1/R2/R3 et paiement mock explicite (plan appliqué)
+
+- **Date / périmètre :** 1 novembre 2026 ; Express, Core API, contrats partagés et services locaux.
+- **Objectif :** préserver le panier invité, récupérer une création incertaine sans doublon, supprimer les classements inventés et permettre la simulation locale choisie par le propriétaire.
+- **Terminé :** 401 visiteur sans expiration ; favori vers connexion/retour produit ; FAQ sans tickets privés en visiteur ; Food Builder local avec validation serveur lors du transfert. Tentative de création figée dans le repository de session, reprise visible dans panier/checkout sans devis valide, URL canonique de commande, retrait confirmé des seules quantités commandées. Paiement commun ordinaire/Cake/historique, mode fourni par l’API, résultat typé, succès/échec simulés explicites et état serveur relu ; libellé sans débit dans les commandes. Accueil « À découvrir » / « Prêts rapidement » et état indisponible honnête.
+- **Fichiers :** repositories/client HTTP, modèles paiement/commande, contrôleurs cart/catalog/order, écrans invités, accueil, checkout et commandes ; backend commerce/payments/controller/DTO ; tests et contrats OpenAPI/types. Liste complète dans le rapport lié.
+- **API / tables / événements :** GET `/checkout/payment-options`, POST `/payment-intents/:id/simulate` authentifiés CUSTOMER ; simulation réservée au propriétaire, mock et développement/test, montant serveur, événement stable et transaction du webhook signé réutilisée. Aucune table ni migration ajoutée. Contrats backend/Admin identiques.
+- **Vérifications :** Express : 123 réussis/1 ignoré ; backend : 382 réussis/5 ignorés ; intégration isolée PostgreSQL/Redis : 19 réussis ; Admin : 200 réussis/2 ignorés ; Dely : 18 réussis. Ciblés UI : 20 réussis, 24 captures à 360/768/1280 px. Revue indépendante : F1/F2 résolus, verdict `ship` local ; documentation vérifiée. Analyse Flutter finale sans anomalie ; preuves détaillées dans le rapport.
+- **Exploitation :** API et worker locaux redémarrés ; PID 150087/150095, services actifs, 0 redémarrage automatique au contrôle. API prête (PostgreSQL/Redis up), route capacités : 401 sans authentification, heartbeat 15:06:09 → 15:07:44 UTC. Aucun nouveau déploiement de migration nécessaire.
+- **Décisions / limites :** simulation locale assumée et indiquée, aucun débit marchand. Reprise en mémoire pendant la session, pas de persistance après arrêt du processus. Aucun changement du catalogue partagé, stocks, prix ou allergènes. Pas de test sur appareil physique, de geste natif ou d’encaissement réel ; aucune déclaration de préparation à la production.
+- **Prochaine étape recommandée :** recette sur appareils Android/iOS des parcours validés localement ; activation du prestataire réel uniquement dans un lot explicitement configuré et testé.
+- **Rapport et preuves :** [Corrections Express](../../docs/testing/EXPRESS_RECOVERY_20261101.md).
+
+
+## 2026-11-02 — Connexion Express Web à l’API locale
+
+- Date / périmètre : 2 novembre 2026 ; Express Web et services Core API locaux.
+- Objectif : corriger `loadZones failed` / `ERR_CONNECTION_TIMED_OUT` vers `192.168.1.166:3000`.
+- Diagnostic vérifié : le PC utilise désormais `10.131.100.68` ; l’ancienne IP LAN ne répond plus. API et worker systemd inactifs, aucun serveur sur :3000 ; PostgreSQL :5434 et Redis :6380 déjà en écoute. Express Web utilise le loopback :8080.
+- Terminé : `express/.env` pointe vers `http://localhost:3000/api/v1` pour le navigateur du PC. Backend recompilé avec Node 24 ; API et worker relancés avec le script existant, actifs et sans redémarrage automatique au contrôle. Serveur Flutter arrêté puis relancé avec le fichier corrigé.
+- Fichiers modifiés : `express/.env`, `COMMANDES_LANCEMENT.md`, journaux central/Express/backend ; artefacts de compilation régénérés. API / tables / événements : inchangés ; aucune migration ni import de données.
+- Vérifications : compilation TypeScript réussie ; HTTP 200 pour health/ready (PostgreSQL et Redis up), delivery/zones (28), catalog/categories (4), catalog/products (16). En-tête CORS présent pour `http://127.0.0.1:8080`. Tests Flutter existants environnement + catalogue réel : 5 réussis, 1 ignoré (configuration absente, incompatible avec le .env injecté), aucun échec.
+- Tests non effectués : suite complète, parcours authentifiés, appareils physiques, fournisseurs externes.
+- Décision / limites : localhost convient au navigateur du PC et au lanceur Android USB avec redirection ; pour un appareil Wi-Fi, configurer l’IP actuelle du PC et les autorisations de développement correspondantes. Configuration des autres applications conservée. Les services systemd restent transitoires et doivent être relancés après une nouvelle session système.
+- Prochaine étape : rouvrir Express sur http://127.0.0.1:8080 ; suivre le dépannage ajouté au guide si le réseau change à nouveau.
+- Contrôle final : pré-requête CORS HTTP 204 ; compilation Flutter Web terminée et service disponible sur http://127.0.0.1:8080. Écran d’accueil initial (onboarding) affiché dans le navigateur intégré, aucune entrée error/warn remontée lors du contrôle. Catalogue réel validé par le test Flutter ; parcours navigateur au-delà de cet écran non effectué.
+
+
+### 2026-11-02 — Libération du port Express pour le terminal utilisateur
+
+- Le lancement manuel échouait car le serveur Flutter PID 7834, lancé par Codex pendant la vérification précédente, occupait encore 127.0.0.1:8080.
+- Arrêt propre via `q` dans la session Flutter existante ; sortie 0. Liaison temporaire au port 8080 réussie puis refermée ; API health/ready toujours HTTP 200.
+- Aucun code ni paramètre modifié, aucun nouveau serveur Flutter lancé. L’utilisateur peut reprendre `bash scripts/project.sh express` dans son terminal.
+- Pas de nouvelle suite applicative : intervention limitée au cycle de vie du processus local. Journaux central et Express actualisés.
+
+### 2026-11-02 — Diagnostic du crash Chromium et validation de la fiche produit
+
+- Périmètre / objectif : Express Web ; crash « code 9 », badges à 360 px et assertion clavier.
+- Diagnostic : deux processus Chromium tués par le noyau pour épuisement mémoire à 14:58:03 et 14:58:18. Le `Wrap` des badges et le test de mise en page étaient déjà présents à l’inspection ; validés sans nouveau changement Dart.
+- Fichiers modifiés : guide central `COMMANDES_LANCEMENT.md`, journaux central et Express, six captures régénérées dans `docs/testing/evidence/product-layout-20261102/`. API / tables / événements inchangés.
+- Tests : `flutter test --no-pub test/product_detail_layout_test.dart --dart-define=CAPTURE_PRODUCT_LAYOUT=true` : 6/6 réussis à 320/360/768 px, composable/signature. Captures signature aux trois largeurs et composable à 360 px inspectées. Analyse statique de la fiche produit et du test : aucune anomalie.
+- Non effectué : suite complète, reproduction sur Chromium de l’utilisateur ou appareil physique, lancement/mesure du mode profile. Fixtures locales uniquement pour les captures.
+- Décision / risques : aucune modification du SDK local 3.47.9, aucun masquage de l’assertion ViewInsets. Correctif moteur amont identifié : c59df99ac2d443e93ba5c42fe2c6b4c1009e9a6b ; absent du code local inspecté, à qualifier séparément sur les trois apps. Aucun processus utilisateur arrêté ni nouveau serveur lancé.
+- Prochaine étape : libérer de la mémoire en fermant les applications inutilisées, effectuer un hot restart puis recharger après sélection du profil mobile DevTools. Le guide présente aussi `bash scripts/project.sh express --profile` comme aperçu compilé optionnel, sans gain mémoire mesuré ni promesse de correction du clavier.
+
+
+## 2026-11-02 — Mémoire du build Android Express
+
+- Date / périmètre : 2 novembre 2026 ; CLIENT Express, configuration de compilation Android locale.
+- Objectif : corriger « Gradle build daemon disappeared unexpectedly » pendant le lancement sur le téléphone 23090RA98G.
+- Diagnostic confirmé : le noyau Linux a tué le PID Java 13201 à 15:32:51 pour épuisement mémoire ; ce PID correspond exactement au daemon Gradle du log utilisateur. Machine : 7,6 Gio de RAM et 2 Gio de swap. Preuve conservée dans `express/docs/testing/evidence/android-build-20261102/oom-kernel.log` depuis la racine de l’écosystème.
+- Terminé : tas Gradle 3 Gio → 1536 Mio, metaspace 1 Gio → 512 Mio, cache de code 256 → 128 Mio ; un worker au lieu de deux, parallélisme désactivé conservé ; Kotlin dans le processus Gradle au lieu d’un daemon séparé ; JVM de build libérée après compilation. Les allocations natives et Flutter restent hors de ces plafonds.
+- Fichiers modifiés : `express/android/gradle.properties`, `COMMANDES_LANCEMENT.md`, journaux central et Express, preuves de diagnostic/build. Aucun changement d’API, table, événement ou logique Dart.
+- Vérifications déjà effectuées : syntaxe Bash du lanceur USB valide ; téléphone connecté et architecture arm64-v8a confirmée ; API locale health/ready HTTP 200. Firebase Android régénéré par le script existant depuis `.env`, sans divulgation de valeurs.
+- Validation Android : `flutter build apk --debug --target-platform android-arm64 --no-pub --dart-define-from-file=.env` réussi, sortie 0, assembleDebug 161,8 s ; APK de 129 Mio dans `express/build/app/outputs/flutter-apk/app-debug.apk`. Aucun nouvel OOM noyau depuis le début du build ; mémoire disponible remontée à environ 2,9 Gio après fermeture du processus Gradle.
+- Validation téléphone : lanceur USB avec `--no-pub --no-resident --use-application-binary=build/app/outputs/flutter-apk/app-debug.apk`, sortie 0 ; installation en 13,6 s, moteur Flutter chargé et processus `com.miadounou.express` PID 29860 actif. Redirection adb tcp:3000 → tcp:3000 confirmée ; aucun processus Flutter de contrôle maintenu après ce lancement. Preuves `build.log` et `run.log` dans le même dossier que le diagnostic OOM.
+- Limite du contrôle visuel : téléphone en veille (`mWakefulness=Dozing`), capture noire ; écran et navigation non qualifiés. Des messages constructeur/GPU sont présents dans logcat ; aucune assertion Dart ni exception fatale repérée dans l’extrait inspecté, sans conclusion sur tous les parcours. Déverrouiller le téléphone pour poursuivre la recette.
+- Tests non effectués : suites fonctionnelles complètes, build release/iOS et parcours commande/paiement ; ce lot porte sur les ressources de compilation.
+- Décisions / limites : conserver les versions Gradle 8.14.3, AGP 8.11.1 et Kotlin 2.2.20. Leurs avertissements de fin de support et le décalage SDK XML restent visibles ; aucune validation contournée. La montée de versions doit être qualifiée séparément. Le profil mémoire peut ralentir les compilations et ne garantit pas de supporter des applications lourdes simultanées.
+- Prochaine étape : utiliser `bash express/scripts/run-android-usb.sh` depuis la racine pour charger `.env` et rediriger l’API ; éviter plusieurs compilations concurrentes.
+
+## 2026-11-03 — Analyse catalogue et personnalisation Express
+
+- Périmètre : CLIENT, parcours catalogue/recherche/fiche/ajout rapide/Food Builder/panier ; inspection du backend catalogue et appels publics en lecture seule. Aucune correction ni publication demandée dans ce lot.
+- État réel : 16 produits, 10 disponibles, 4 catégories ; aucun composable, variante, groupe d’options ni gâteau public. Bol et gâteau préparés précédemment restent des brouillons ; la création d’ingrédients et de recettes de test dans l’Admin ne les expose pas dans Express.
+- Fonctions vérifiées : catégories reçues, pagination, filtres/tri, variantes et prix, contraintes et incompatibilités, annulation d’édition sans perte, remplacement sans doublon, recherche désordonnée/effacée et navigation Cake conservée après connexion.
+- Écarts : allergènes absents de l’encart d’ajout rapide pour les listes vides (4 plats disponibles concernés), contraste blanc/corail 3,24:1, préférences de piment contradictoires à l’édition, notes des plats classiques non éditables depuis le panier, recherche sensible aux accents et suggestions anciennes, section composable vide, erreur réseau traitée comme plat disparu, boutons de quantité 32 px sans nom sémantique.
+- Tests : `flutter analyze --no-pub` sans problème ; 25 tests existants réussis ; 9 sondes finales confirment les défauts observés. Captures 390 px avec Manrope inspectées. Calibration du banc de test documentée, sans modification de l’application.
+- Fichiers : rapport central `docs/audits/EXPRESS_CATALOGUE_PERSONNALISATION_20261103.md` et preuves `docs/testing/evidence/express-catalog-personalisation-review-20261103/` depuis la racine de l’écosystème, ce journal et journal central. Aucun endpoint, contrat, table, événement, stock ni statut modifié.
+- Non testé / suite : pas de lecteur d’écran/appareil, paiement, production ni performance réelle. Corriger et revérifier les écarts avant ouverture des composables ; conserver la décision de publication séparée.
+
+
+## 2026-11-03 — Corrections de traçabilité Express L1–L5 autorisées
+
+- Périmètre : Express et backend central, selon le plan explicitement autorisé.
+- Terminé : L1–L5, provenance et politique TEST, fraîcheur et contexte cuisine, états et montants fidèles, préférences compatibles, contenus/politiques documentés. Détail et fichiers dans le journal central `../../docs/PROJECT_STATE.md`, le rapport `../../docs/audits/EXPRESS_DATA_TRACEABILITY_CORRECTIONS_20261103.md` et le manifeste des preuves.
+- Contrats : extensions additives, OpenAPI/déclarations backend/Admin synchronisés. Aucune route, table, migration ni donnée métier modifiée ; aucun brouillon publié.
+- Vérification : Flutter 163 tests réussis (2 optionnels ignorés), 21 cas de traçabilité repris et 2 tests visuels complémentaires ; analyse sans problème. Backend compilé, contrats vérifiés, 8 fichiers de tests isolés réussis. Les passes recoupées ne s’additionnent pas. Captures 390/1280 px inspectées.
+- DB/API : preuve READ ONLY réussie à 16 h 47 UTC/Abidjan ; dernière tentative bloquée par indisponibilité des services. Cycle Admin en mémoire, pas de transaction réelle. Aucun paiement, commande, migration, seed ni relance de service.
+- Risques / suite : déploiement backend avant Express ; recette sur services disponibles/appareils ; A15 stock implicite 100 conservée pour un lot de migration distinct. Stocks TEST/allergènes non vérifiés non validés automatiquement.
+
+
+## 2026-11-03 — Retrait des données opérationnelles TEST/DEMO
+
+- Instruction propriétaire exécutée sur la base locale : 56 ingrédients, 18 recettes TEST, 3 fournisseurs fictifs et 56 mouvements supprimés ; 200 portions TEST retirées de 10 produits. Produits/brouillons approuvés, clients, adresses, panier et historique préservés.
+- Express utilise uniquement HTTP ; mode démo non réactivable par drapeau, anciens tarifs Cake/promotions statiques retirés. Fixtures déplacées sous test/ ; seed/import TEST désactivés ; modèle de proposition Cake approuvé conservé séparément.
+- Contrats et schéma inchangés ; aucune migration, publication, commande ou paiement. Seules données ciblées, versions/révisions et traces de nettoyage modifiées.
+- Tests : Flutter 166 réussis (2 optionnels ignorés), 6 tests environnement avec drapeau démo forcé, analyse sans problème ; backend compilé, 83 scénarios réussis dans 5 fichiers, dont 8 de nettoyage. DB/API READ ONLY : 16 publics, 0 disponible, 42 non publics refusés, aucun marqueur opérationnel TEST restant.
+- Rapport/manifeste : ../../docs/maintenance/TEST_DEMO_REMOVAL_20261103.md et ../../docs/testing/evidence/test-demo-cleanup-20261103/. Sauvegarde privée ciblée réalisée avant la transaction. Docker Desktop relancé ; aucune API principale/worker ou migration lancé.
+- Limites/suite : saisir des stocks réels avant remise en vente. Historique et fixtures de test légitimes conservés hors parcours applicatifs.
+
+
+## 2026-11-03 — Passage du paiement Express à PayDunya
+
+- Périmètre / objectif : paiement partagé backend–Express, PayDunya sélectionné par le propriétaire.
+- Livré : adaptateur PAR, webhook authentifié puis confirmation serveur, validation du montant et de la référence, règlement transactionnel idempotent, prévention des factures multiples après réponse perdue, reprise de la facture confirmée ; ancien CinetPay conservé pour l’existant. Client Express et route de retour compatibles, état PROCESSING reprenable, libellés et URL sécurisés. Contrats backend/Admin synchronisés.
+- Fichiers / preuves : manifeste ../../docs/testing/evidence/paydunya-20261103/files-changed.json ; rapport ../../docs/maintenance/PAYDUNYA_INTEGRATION_20261103.md ; configuration ../../backend/docs/api/PAYDUNYA.md.
+- API / données : webhook PayDunya additionnel et enums étendus ; schéma et migrations inchangés. Aucune mutation métier ni transaction réelle, aucun retour de données TEST/demo dans les parcours. .env privé sélectionnant paydunya/live ; clés et URL publiques absentes, paiement explicitement indisponible.
+- Tests : backend compilé, 85 tests isolés réussis ; Flutter complet 171 réussis, 2 optionnels ignorés ; quatre cas PayDunya et première sélection de 40 cas repris sans additionner les passes ; analyse sans problème ; typecheck strict et copies de contrats identiques/idempotentes ; six captures nouvelles à 390/1280 px.
+- Non testé / limites : prestataire réel, PostgreSQL concurrent, Admin authentifié, appareils et déploiement ; API/worker non relancés. Remboursements automatiques PayDunya indisponibles, restent PENDING pour rapprochement opérateur. Encaissements tardifs ou création incertaine sans preuve : rapprochement requis, aucune fausse confirmation ou simulation.
+- Suite : renseigner les variables privées et URL HTTPS réelles, déployer backend avant Express, valider le compte et les liens applicatifs lors d’une recette distincte autorisée ; intégrer un contrat de remboursement approuvé avant exploitation financière complète.
+
+
+## 2026-11-03 — Chargement des zones Android rétabli
+
+- Périmètre / objectif : corriger `loadZones failed: ApiException(null): Le serveur est indisponible` dans Express Android, sans données de secours.
+- Cause vérifiée : appareil USB autorisé et redirection tcp:3000 déjà correcte ; PostgreSQL/Redis sains, API arrêtée puis redémarrage bloqué par PAYDUNYA_NOTIFY_URL manquante avec des identifiants partiels. La validation du paiement bloquait toute l’API locale.
+- Terminé : liste des paramètres PayDunya requis centralisée ; configuration incomplète autorisée pour démarrer l’API en développement/test, avec paiement unavailable et nouvelles commandes refusées. Staging/production et configurations complètes restent stricts. Valeurs privées préservées, aucune clé ou URL inventée. API recompilée et relancée seule via miadounou-api.service, Node 24 ; worker laissé inactif.
+- Fichiers : backend/src/modules/commerce/paydunya-config.ts, backend/src/config/env.validation.ts, backend/test/paydunya.test.cjs, backend/docs/api/PAYDUNYA.md ; rapport docs/maintenance/ANDROID_ZONES_RECOVERY_20261103.md, preuves docs/testing/evidence/android-zones-recovery-20261103/, journaux central/backend/Express.
+- API / tables / événements : contrats, routes, schéma et sources Flutter inchangés. Aucun paiement, commande réelle, publication, seed, migration ou message déclenché par l’agent. API active avec sa maintenance interne existante ; pas de worker financier lancé.
+- Vérifications : compilation TypeScript réussie ; 7 tests PayDunya, 4 environnement et 1 commerce ciblé réussis (12 au total). HTTP 200 live/ready, PostgreSQL/Redis up ; 28 zones et 16 produits observés côté PC ; HTTP 200 et 28 zones avec kitchenId depuis le téléphone vers localhost:3000 via adb reverse. Configuration PayDunya test : trois URL absentes, capacités unavailable ; aucun appel prestataire. Preuves expurgées, aucune valeur privée exportée.
+- Non effectué / limites : rendu de l’écran après réessai non observé ; aucune source client changée, pas de nouvelle analyse/suite Flutter ni de compilation Android. Identifiants PayDunya présents mais non vérifiés ; notification/retour/annulation à renseigner avant recette sandbox.
+- Suite : appuyer Réessayer/Actualiser les zones dans Express ou remettre l’application au premier plan ; conserver l’API et le tunnel USB actifs. Compléter PayDunya séparément sans masquer les erreurs réseau par des données fictives.
+
+
+## 2026-11-03 — PayDunya : finalisation du parcours sandbox local
+
+- Périmètre / instruction : backend partagé, Express Android et identification Admin ; propriétaire ayant renseigné les clés, demande de finaliser le paiement en développement.
+- Terminé : les URL d’action sont facultatives uniquement en test + development/test. Nouveau POST /api/v1/orders/:id/payment/refresh propriétaire CUSTOMER, clé UUID et quota Redis 20/min ; contrôle du token enregistré auprès de PayDunya, montant/référence/mode/compte vérifiés, même règlement sérialisable/idempotent que l’IPN. Aucun token, montant ou statut client n’est accepté comme preuve et aucun contrôle ne crée de facture.
+- Contrats : environment facultatif sur capacités/intention, paymentEnvironment projeté sur commandes à partir du snapshot JSON ; mode enregistré avant création distante. OpenAPI/types backend et copies Admin synchronisés, typecheck strict et génération idempotente réussis. Routes existantes, pagination, enveloppes et schéma conservés ; aucune migration.
+- Éléments établis sur le vrai sandbox : clés acceptées, facture technique 200 FCFA créée et relue, état PENDING, référence et mode test confirmés. Minimum de 200 FCFA appris de la réponse 4003 : refus avant commande/intention, sans augmenter artificiellement le total. Deux origines officielles strictement validées (paydunya.com observée réellement, app.paydunya.com compatible documentation). Deux factures techniques créées pendant l’ajustement, aucune commande DB métier ni paiement réel. Token de contrôle privé sous backend/.tmp/paydunya-dev-check/, empreinte seule exportée.
+- Express : mode test visible, vérification au retour au premier plan et bouton Vérifier le paiement ; pas de navigation prématurée vers une confirmation, erreur conservée, message de confirmation explicite après preuve serveur. Mode inconnu si absent, cache/copy compatibles. Admin identifie les paiements sandbox sans modifier le prestataire brut. Registre sandbox dans customer_payments_test / paydunya_test_clearing, distinct des encaissements réels.
+- Fichiers : sources paiement/configuration/contrôleur/service/DTO, configuration exemple/Compose, génération types/contrats, modèles/repository/écran Express et tests, modèle/libellé Admin et test ; documentation et journaux. Liste et empreintes : docs/testing/evidence/paydunya-dev-final-20261103/files-changed.json ; rapport docs/maintenance/PAYDUNYA_DEV_FINAL_20261103.md.
+- Vérification : compilation TypeScript ; 92 tests backend réussis dans cinq fichiers. Flutter complet final 174 réussis, 2 optionnels ignorés, commande terminée avec succès ; 44 ciblés et 7 PayDunya repris séparément, passes non additionnées. Première passe globale ayant affiché les réussites mais terminé par signal rejouée séquentiellement. Analyses Express et Admin sans problème ; 2 tests Admin réussis. Captures 390/1280 px, erreurs et confirmation test inspectées. Contrats stricts/identiques/idempotents validés.
+- Environnement exécuté : NODE_ENV=development, PAYMENT_PROVIDER=paydunya, PAYDUNYA_MODE=test, clés conservées dans le .env privé sans modification ni export ; trois URL laissées vides, capacités redirect/test. API seule relancée, santé PostgreSQL/Redis HTTP 200 ; worker laissé inactif. 16 produits / 0 disponible et 28 zones observés, sans imposer les anciens effectifs.
+- Téléphone : reconnexion USB confirmée par le propriétaire ; tunnel 3000 rétabli, application installée ouverte, Flutter attach puis hot restart réussi en 14 131 ms ; détachement laissant l’app active. Code Dart de la session mis à jour et zones lues depuis le téléphone HTTP 200 / 28 zones. Première tentative native interrompue sur téléchargement Gradle, puis compilation APK debug ARM64 hors ligne réussie en 10 min 11 s (197 tâches, 16 exécutées). APK installé par adb install -r, données conservées, démarrage à froid et accès aux 28 zones HTTP 200 vérifiés. Preuves android-build-result.json et android-runtime.json ; avertissements Gradle/AGP/Kotlin existants à traiter séparément.
+- Non effectué / limites : aucune commande/stock/recette/brouillon métier créé, modifié ou publié pour tester ; aucun débit réel, transfert, remboursement, migration, seed ni notification externe déclenché par l’agent. Succès/échec des commandes validés en mémoire, facture distante laissée en attente ; pas de recette client complète sur un produit disponible. Remboursements automatiques PayDunya indisponibles ; création incertaine et encaissement tardif restent soumis au rapprochement. Staging/production stricts, test interdit, URL live obligatoires.
+- Suite : utiliser un panier de produits disponibles validés dans Admin, ouvrir PayDunya test puis revenir dans Express ou Vérifier le paiement. Les données métier de démonstration ne sont pas réintroduites. APK autonome disponible dans express/build/app/outputs/flutter-apk/app-debug.apk et installé sur le téléphone ; préparer séparément URL publiques et contrat de remboursement pour le réel.
+
+
+## 2026-11-06 — Correction des écarts catalogue Express (F01–F08)
+
+- Périmètre : CLIENT. Relecture des huit écarts de `docs/audits/EXPRESS_CATALOGUE_PERSONNALISATION_20261103.md` contre le code actuel.
+- Déjà corrigés dans le code (constatés, non retouchés) : F01 avertissement allergènes toujours affiché à l'ajout rapide ; F03 préférences/piment structurés ; F04 « Modifier » disponible pour tout plat non Cake ; F05 recherche sans accents côté serveur et suggestions issues du catalogue ; F06 section « À composer » masquée si vide ; F07 état d'erreur distinct sur la fiche.
+- Corrigés dans ce lot : F02 contraste (`AccessibleActions` appliqué au catalogue, à l'ajout rapide, à la fiche produit et au bouton d'ajout, corail `#AD351E`) ; F08 boutons de quantité avec zone tactile de 44 px, libellés et infobulles (« Augmenter la quantité », « Diminuer la quantité », « Retirer l'article »).
+- Fichiers : `lib/shared/widgets/product_widgets.dart`, `lib/features/catalog/catalog_page.dart`, `lib/features/catalog/product_detail_page.dart`, `lib/features/cart/quick_add_sheet.dart`, nouveau test `test/quantity_stepper_a11y_test.dart`.
+- Vérifications : `flutter analyze` sans problème ; `flutter test` : tous réussis (2 ignorés), dont 2 nouveaux.
+- Non fait : aucune donnée catalogue modifiée (allergènes UNVERIFIED, stocks TEST, produits composables en brouillon : décisions métier via l'Admin) ; pas de contrôle visuel ni sur appareil.
+
+
+## 2026-11-06 — Parcours navigateur et corrections de l'accueil/Explorer
+
+- Parcours Express Web vérifié dans le navigateur intégré (mode profile, API locale) : zone, accueil, catégories, catalogue, fiche, ajout panier, quantité 1→2 (3 500 → 7 000 FCFA), redirection vers la connexion. Non fait : compte client/OTP, paiement PayDunya test.
+- Corrigé : images de catégories distinctes (`lib/core/repositories/http_repositories.dart`) ; bloc « Compose ton repas » et section « À composer » limités aux produits composables disponibles (`lib/core/state/catalog_controller.dart`). Analyse sans problème, suite Flutter réussie.
+- Constats : le mode release web refuse `http://` (seul https accepté) ; utiliser `bash scripts/project.sh express --profile` pour tester en local. Les 18 produits appartiennent tous à la cuisine Hôtel Tiama — Plateau ; seules les 4 zones de cette cuisine ont une offre, les 24 autres affichent « Aucune offre pour cette zone ». À décider côté métier (rattacher des produits aux autres cuisines ou limiter les zones proposées).
+
+
+## 2026-11-06 — Corrections du parcours commande (zone, adresse, panier)
+
+- Constatés pendant le parcours navigateur : message « ajouté au panier » qui reste affiché et recouvre le bouton du bas ; adresse du checkout perdue au changement de zone ; « Revalider les articles » sans effet pour un plat d'une autre cuisine.
+- Corrigé : les SnackBars avec action ne persistent plus (`persist: false`, 4 s) sur fiche, ajout rapide et Food Builder ; `SessionController` sélectionne l'adresse enregistrée de la nouvelle zone (par défaut d'abord) au lieu de n'en laisser aucune ; `CartController.revalidateContext(catalog:)` remplace un plat simple (sans variante ni options) par le même plat (même nom) de la cuisine courante et renvoie le nombre d'articles restants ; la page panier l'annonce et demande de retirer les autres.
+- Fichiers : `lib/features/catalog/product_detail_page.dart`, `lib/features/cart/quick_add_sheet.dart`, `lib/features/builder/food_builder_page.dart`, `lib/core/state/session_controller.dart`, `lib/core/state/cart_controller.dart`, `lib/features/cart/cart_page.dart`, nouveau test `test/cart_zone_fixes_test.dart`.
+- Vérifications : `flutter analyze` sans problème ; suite complète réussie (3 nouveaux tests). Non fait : nouveau contrôle visuel dans le navigateur après ces corrections.
+- Limites : le remplacement se fait par nom de plat ; un plat personnalisé ou avec variante reste signalé comme incompatible. La commande de test `2f347c1e-dfe9-47fd-81f4-4fc6d92897c2` reste en attente de paiement PayDunya sandbox.
+
+
+## 2026-11-06 — Vérification des fonctions de personnalisation
+
+- Constat code/tests : Food Builder (6 étapes), Cake (demandes de devis), notes par plat, préférences et incompatibilités couverts par les suites existantes (`catalog_builder_fixes_test`, `cake_quotes_test`, `catalog_operations_test`) ; tous réussis.
+- Constat navigateur (Bol à composer, zone Adjamé — Tiama, accès direct `#/food-builder/<id>`) : étapes Base, Protéine, Sauce, Garnitures (max 3 respecté, 4e option grisée « Limite de choix atteinte »), Niveau de piment, Préférences/récapitulatif ; sélections par défaut ; suppléments (+1 500 bœuf, +500 avocat) ; prix indicatif recalculé 2 500 → 4 500 FCFA ; récapitulatif exact ; avertissements allergènes présents.
+- Corrigé : pour un plat indisponible, le bouton final et l'encadré disaient « Choix obligatoires manquants » ; ils disent désormais « Produit indisponible » (`lib/features/builder/food_builder_page.dart`, test `test/builder_unavailable_label_test.dart`).
+- Non vérifié : ajout au panier d'une composition et demande de devis Cake réels, car « Bol à composer » et « Gâteau personnalisé » sont indisponibles (brouillons non publiés) et n'existent que dans la cuisine Hôtel Tiama.
+- Constat : accès direct à la composition d'un produit indisponible possible par URL ; seule l'étape finale le bloque.

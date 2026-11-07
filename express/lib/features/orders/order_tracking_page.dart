@@ -26,6 +26,8 @@ import 'package:miadounou/features/orders/order_actions.dart';
 const List<String> kTrackingSteps = [
   'Commande confirmée',
   'En préparation',
+  'Coursier attribué',
+  'Colis retiré',
   'Coursier en route',
   'Livrée',
 ];
@@ -158,14 +160,31 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
     final order = controller.byId(widget.orderId);
     final t = Theme.of(context).textTheme;
 
-    if (controller.state == LoadState.loading ||
-        controller.state == LoadState.idle) {
+    if (order == null &&
+        (controller.state == LoadState.loading ||
+            controller.state == LoadState.idle)) {
       return Scaffold(
         backgroundColor: AppColors.background,
         appBar: AppBar(title: const Text('Suivi')),
         body: const Padding(
           padding: EdgeInsets.all(AppSpacing.m),
           child: CatalogSkeleton(itemCount: 2),
+        ),
+      );
+    }
+    if (order == null &&
+        (controller.state == LoadState.error ||
+            controller.refreshErrors[widget.orderId] != null)) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Suivi')),
+        body: AppStateMessage(
+          icon: Icons.wifi_off,
+          title: 'Lecture du suivi impossible',
+          message:
+              controller.refreshErrors[widget.orderId] ??
+              'Impossible de lire les commandes. Réessaie.',
+          actionLabel: 'Réessayer',
+          onAction: _refreshLiveData,
         ),
       );
     }
@@ -206,12 +225,50 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
           AppSpacing.l,
         ),
         children: [
+          if (controller.trackingErrors[widget.orderId] != null) ...[
+            AppNotice(
+              tone: AppNoticeTone.warning,
+              title: 'Position indisponible',
+              message: controller.trackingErrors[widget.orderId]!,
+            ),
+            if (controller.trackingLastSuccessfulRead[widget.orderId] != null)
+              Text(
+                'Dernière lecture de position : ${Formatters.dateTime(controller.trackingLastSuccessfulRead[widget.orderId]!)}',
+              ),
+            TextButton(
+              onPressed: _refreshLiveData,
+              child: const Text('Réessayer la position'),
+            ),
+          ],
+          if (controller.refreshErrors[widget.orderId] != null) ...[
+            AppNotice(
+              tone: AppNoticeTone.warning,
+              title: 'Suivi à actualiser',
+              message: controller.refreshErrors[widget.orderId]!,
+            ),
+            TextButton(
+              onPressed: _refreshLiveData,
+              child: const Text('Réessayer'),
+            ),
+          ],
+          if (controller.lastSuccessfulRead[widget.orderId] != null)
+            Text(
+              'Dernière lecture réussie : ${TimeOfDay.fromDateTime(controller.lastSuccessfulRead[widget.orderId]!.toLocal()).format(context)}',
+            ),
+          if (order.timelineIndex < 0)
+            Text(
+              order.orderStatus == OrderStatus.created
+                  ? 'Commande créée · confirmation en attente'
+                  : 'État de commande non confirmé',
+            ),
           if (!AppEnvironment.useDemoData)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: Text(
                 order.isTerminated
                     ? 'Commande terminée'
+                    : controller.stale(widget.orderId)
+                    ? 'Derniers états reçus · actualisation en échec'
                     : _live
                     ? 'Suivi en direct connecté'
                     : 'Actualisation automatique toutes les 10 secondes',
@@ -237,7 +294,9 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
           const SizedBox(height: AppSpacing.m),
           OrderTimeline(
             currentStep: step,
-            cancelled: order.deliveryStatus == DeliveryStatus.cancelled,
+            cancelled:
+                order.orderStatus == OrderStatus.cancelled ||
+                order.deliveryStatus == DeliveryStatus.cancelled,
           ),
           const SizedBox(height: AppSpacing.l),
           if (step >= 2 && order.deliveryStatus != DeliveryStatus.cancelled)
@@ -396,7 +455,9 @@ class OrderTimeline extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        active ? 'En cours…' : (done ? 'Terminé' : 'À venir'),
+                        active && i != kTrackingSteps.length - 1
+                            ? 'En cours…'
+                            : (done ? 'Terminé' : 'À venir'),
                         style: t.labelSmall?.copyWith(
                           color: active
                               ? AppColors.primary
@@ -716,11 +777,13 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
             label: const Text('Ouvrir une réclamation'),
           ),
           const SizedBox(height: AppSpacing.s),
-          OutlinedButton.icon(
-            onPressed: () => context.push(AppRoutes.reviews),
-            icon: const Icon(Icons.rate_review_outlined, size: 18),
-            label: const Text('Laisser un avis'),
-          ),
+          if (order.deliveryStatus == DeliveryStatus.delivered)
+            OutlinedButton.icon(
+              onPressed: () =>
+                  context.push('${AppRoutes.reviews}?commande=${order.id}'),
+              icon: const Icon(Icons.rate_review_outlined, size: 18),
+              label: const Text('Laisser un avis'),
+            ),
           const SizedBox(height: AppSpacing.m),
           if (AppEnvironment.useDemoData)
             const Center(

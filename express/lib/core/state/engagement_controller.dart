@@ -7,6 +7,18 @@ import '../repositories/repositories.dart';
 import 'catalog_controller.dart';
 
 class EngagementController extends ChangeNotifier {
+  bool _disposed = false;
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
   EngagementController(this._repo);
   final EngagementRepository _repo;
 
@@ -27,6 +39,17 @@ class EngagementController extends ChangeNotifier {
   List<SubscriptionPlan> subscriptionPlans = [];
   List<MealSubscription> subscriptions = [];
   List<Product> recommendations = [];
+  String? kitchenId;
+  int _recommendationGeneration = 0;
+  void setKitchen(String? value) {
+    if (kitchenId == value) return;
+    kitchenId = value;
+    _recommendationGeneration++;
+    recommendations = [];
+    interpretation = null;
+    notifyListeners();
+  }
+
   AssistantInterpretation? interpretation;
 
   Future<void> loadNotifications() async {
@@ -149,10 +172,49 @@ class EngagementController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> loadSchedules() async {
-    schedules = await _repo.fetchSchedules();
+  final Map<String, bool> loading = {};
+  final Map<String, String?> loadErrors = {};
+  final Map<String, int> _loads = {};
+  final Set<String> _mutations = {};
+  bool actionBusy(String id) => _mutations.contains(id);
+  Future<void> _load<T>(
+    String name,
+    Future<T> Function() fetch,
+    void Function(T) apply,
+  ) async {
+    final generation = (_loads[name] ?? 0) + 1;
+    _loads[name] = generation;
+    loading[name] = true;
+    loadErrors[name] = null;
     notifyListeners();
+    try {
+      final value = await fetch();
+      if (!_disposed && _loads[name] == generation) apply(value);
+    } catch (e) {
+      if (!_disposed && _loads[name] == generation) {
+        loadErrors[name] = 'Chargement impossible. Réessaie.';
+      }
+    } finally {
+      if (!_disposed && _loads[name] == generation) {
+        loading[name] = false;
+        notifyListeners();
+      }
+    }
   }
+
+  Future<void> _mutate(String id, Future<void> Function() action) async {
+    if (!_mutations.add(id)) return;
+    notifyListeners();
+    try {
+      await action();
+    } finally {
+      _mutations.remove(id);
+      notifyListeners();
+    }
+  }
+
+  Future<void> loadSchedules() =>
+      _load('schedules', _repo.fetchSchedules, (value) => schedules = value);
 
   Future<MealSchedule> createSchedule({
     required String name,
@@ -169,13 +231,16 @@ class EngagementController extends ChangeNotifier {
     return schedule;
   }
 
-  Future<void> toggleSchedule(MealSchedule schedule, bool enabled) async {
-    final updated = await _repo.updateSchedule(schedule.id, enabled: enabled);
-    schedules = schedules
-        .map((item) => item.id == updated.id ? updated : item)
-        .toList(growable: false);
-    notifyListeners();
-  }
+  Future<void> toggleSchedule(MealSchedule schedule, bool enabled) => _mutate(
+    schedule.id,
+    () async {
+      final updated = await _repo.updateSchedule(schedule.id, enabled: enabled);
+      schedules = schedules
+          .map((item) => item.id == updated.id ? updated : item)
+          .toList(growable: false);
+      notifyListeners();
+    },
+  );
 
   Future<void> deleteSchedule(String id) async {
     await _repo.deleteSchedule(id);
@@ -185,15 +250,17 @@ class EngagementController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> loadSubscriptions() async {
-    final results = await Future.wait([
+  Future<void> loadSubscriptions() => _load(
+    'subscriptions',
+    () => Future.wait([
       _repo.fetchSubscriptionPlans(),
       _repo.fetchSubscriptions(),
-    ]);
-    subscriptionPlans = results[0] as List<SubscriptionPlan>;
-    subscriptions = results[1] as List<MealSubscription>;
-    notifyListeners();
-  }
+    ]),
+    (value) {
+      subscriptionPlans = value[0] as List<SubscriptionPlan>;
+      subscriptions = value[1] as List<MealSubscription>;
+    },
+  );
 
   Future<MealSubscription> createSubscription(String plan) async {
     final subscription = await _repo.createSubscription(plan);
@@ -202,10 +269,10 @@ class EngagementController extends ChangeNotifier {
     return subscription;
   }
 
-  Future<void> pauseSubscription(String id) async {
+  Future<void> pauseSubscription(String id) => _mutate(id, () async {
     final updated = await _repo.pauseSubscription(id);
     _replaceSubscription(updated);
-  }
+  });
 
   Future<void> cancelSubscription(String id) async {
     final updated = await _repo.cancelSubscription(id);
@@ -220,15 +287,27 @@ class EngagementController extends ChangeNotifier {
   }
 
   Future<void> loadRecommendations({int? budget, String? tag}) async {
-    recommendations = await _repo.fetchRecommendations(
-      budget: budget,
-      tag: tag,
+    final generation = ++_recommendationGeneration;
+    await _load(
+      'recommendations',
+      () => _repo.fetchRecommendations(
+        budget: budget,
+        tag: tag,
+        kitchenId: kitchenId,
+      ),
+      (value) {
+        if (generation == _recommendationGeneration) recommendations = value;
+      },
     );
-    notifyListeners();
   }
 
   Future<AssistantInterpretation> interpretOrder(String text) async {
-    interpretation = await _repo.interpretOrder(text);
+    final generation = _recommendationGeneration;
+    final result = await _repo.interpretOrder(text, kitchenId: kitchenId);
+    if (_disposed || generation != _recommendationGeneration) {
+      throw StateError('La zone a changé. Relance ta demande.');
+    }
+    interpretation = result;
     notifyListeners();
     return interpretation!;
   }
