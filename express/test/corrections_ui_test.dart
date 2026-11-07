@@ -35,6 +35,7 @@ import 'package:miadounou/nav.dart';
 import 'package:miadounou/theme.dart';
 
 import 'corrections_test.dart' as f;
+import 'support/flutter_fonts.dart';
 
 const captureEnabled = bool.fromEnvironment('CAPTURE_CORRECTIONS');
 Future<void> capture(WidgetTester tester, GlobalKey key, String name) async {
@@ -76,7 +77,7 @@ Future<void> fonts({bool force = false}) async {
   final icons = FontLoader('MaterialIcons')
     ..addFont(
       File(
-        '/home/hugo/development/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+        materialIconsPath(),
       ).readAsBytes().then(ByteData.sublistView),
     );
   await icons.load();
