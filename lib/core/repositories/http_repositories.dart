@@ -6,6 +6,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../utils/formatters.dart';
 import '../data/app_images.dart';
 import '../models/cart_models.dart';
 import '../models/catalog_models.dart';
@@ -562,7 +563,8 @@ class HttpDeliveryRepository implements DeliveryRepository {
       'line1': address.line1,
       'district': address.district,
       'city': address.city,
-      if (address.instructions != null) 'instructions': address.instructions,
+      // Always sent: an empty string tells the server to clear the old one.
+      'instructions': address.instructions?.trim() ?? '',
       'isDefault': address.isDefault,
       if (address.latitude != null && address.longitude != null) ...{
         'lat': address.latitude,
@@ -681,9 +683,13 @@ class HttpPricingRepository implements PricingRepository {
     if (total != subtotal + deliveryFee + serviceFee - discount) {
       throw const ApiException('Montants du devis incohérents. Réessaie.');
     }
+    final expiresAt = ApiValues.date(payload['expiresAt'], 'expiration devis');
+    final issuedAt = DateTime.tryParse('${payload['createdAt']}');
+    final validFor = issuedAt == null ? null : expiresAt.difference(issuedAt);
     return PriceQuote(
       quoteId: ApiValues.text(payload['id'], 'identifiant devis'),
-      expiresAt: ApiValues.date(payload['expiresAt'], 'expiration devis'),
+      expiresAt: expiresAt,
+      validFor: validFor == null || validFor.isNegative ? null : validFor,
       items: payload['snapshot'] == null
           ? null
           : ApiValues.list(
@@ -1439,7 +1445,7 @@ class HttpOrderRepository implements OrderRepository {
       paymentStatus: _paymentStatus(json['paymentStatus']),
       productionStatus: _productionStatus(json['productionStatus']),
       deliveryStatus: _deliveryStatus(json['deliveryStatus']),
-      slot: json['requestedAt'] as String?,
+      slot: _slotLabel(json['requestedAt']),
       createdAt: ApiValues.date(json['createdAt'], 'création commande'),
       updatedAt: ApiValues.date(json['updatedAt'], 'modification commande'),
       paymentUrl: json['checkoutUrl'] as String?,
@@ -1967,4 +1973,11 @@ class HttpEngagementRepository
       value is num ? value.toInt() : int.tryParse('$value') ?? fallback;
   String _string(dynamic value, {String fallback = ''}) =>
       value is String && value.isNotEmpty ? value : fallback;
+}
+
+/// The requested delivery time as the customer reads it ("10/11/2026 à 12h00",
+/// local time), or null for "as soon as possible".
+String? _slotLabel(dynamic requestedAt) {
+  final at = requestedAt is String ? DateTime.tryParse(requestedAt) : null;
+  return at == null ? null : Formatters.dateTime(at);
 }

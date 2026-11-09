@@ -272,6 +272,10 @@ class PriceQuote {
   final int discount;
   final String? quoteId;
   final DateTime? expiresAt;
+
+  /// How long the server keeps this quote (its `expiresAt - createdAt`).
+  /// Counted from reception, it does not depend on the phone's clock.
+  final Duration? validFor;
   final List<CartItem>? items;
 
   const PriceQuote({
@@ -282,6 +286,7 @@ class PriceQuote {
     this.discount = 0,
     this.quoteId,
     this.expiresAt,
+    this.validFor,
     this.items,
   });
 

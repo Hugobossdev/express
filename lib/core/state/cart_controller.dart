@@ -24,6 +24,23 @@ class CartController extends ChangeNotifier {
       _disposed = false;
   int _quoteGeneration = 0;
   Timer? _expiry;
+
+  /// Quote freshness is measured with a monotonic stopwatch from reception,
+  /// minus a margin for the request that will use it, so a phone clock that
+  /// is wrong (or changed) cannot make a valid quote look expired, or the
+  /// reverse.
+  final Stopwatch _quoteAge = Stopwatch();
+  Duration? _quoteValidity;
+  static const _quoteMargin = Duration(seconds: 15);
+  static const quoteExpiredMessage =
+      'Le devis a expiré. Recalcule-le avant de payer.';
+
+  bool get _quoteFresh {
+    final validity = _quoteValidity;
+    if (validity != null) return _quoteAge.elapsed < validity;
+    return quote.expiresAt?.isAfter(DateTime.now()) == true;
+  }
+
   bool _resetOptionsOnRetry = false;
   final Set<String> _consumedOrders = {};
   String? _pendingConsumption;
@@ -128,9 +145,7 @@ class CartController extends ChangeNotifier {
       quoteError == null &&
       syncError == null &&
       !isEmpty &&
-      (AppEnvironment.useDemoData ||
-          (quote.quoteId != null &&
-              quote.expiresAt?.isAfter(DateTime.now()) == true));
+      (AppEnvironment.useDemoData || (quote.quoteId != null && _quoteFresh));
   int get count => _items.fold(0, (n, item) => n + item.quantity);
   bool get isEmpty => _items.isEmpty;
   @override
@@ -477,15 +492,20 @@ class CartController extends ChangeNotifier {
       if (!_disposed && generation == _quoteGeneration) {
         quote = result;
         if (result.items != null) _items = List.of(result.items!);
-        final expires = result.expiresAt;
-        if (expires != null) {
-          final delay = expires.difference(DateTime.now());
+        final validFor = result.validFor;
+        _quoteValidity = validFor == null ? null : validFor - _quoteMargin;
+        _quoteAge
+          ..reset()
+          ..start();
+        final delay =
+            _quoteValidity ?? result.expiresAt?.difference(DateTime.now());
+        if (delay != null) {
           if (delay.isNegative) {
-            quoteError = 'Le devis a expiré. Recalcule-le avant de payer.';
+            quoteError = quoteExpiredMessage;
           } else {
             _expiry = Timer(delay, () {
               if (!_disposed && generation == _quoteGeneration) {
-                quoteError = 'Le devis a expiré. Recalcule-le avant de payer.';
+                quoteError = quoteExpiredMessage;
                 notifyListeners();
               }
             });

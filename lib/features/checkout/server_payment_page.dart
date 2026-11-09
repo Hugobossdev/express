@@ -202,7 +202,15 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
         );
       }
     } catch (e) {
-      if (mounted) {
+      if (mounted && !_uncertain && _quoteRejected(e)) {
+        // The server refused an expired quote: price again, then let the
+        // customer check the new total and confirm a second time.
+        final cart = context.read<CartController>();
+        await cart.refreshQuote();
+        _error = cart.readyToPay
+            ? 'Le devis avait expiré. Les montants ont été recalculés : vérifie le total puis confirme à nouveau.'
+            : (cart.quoteError ?? CartController.quoteExpiredMessage);
+      } else if (mounted) {
         _error = _uncertain
             ? 'La réponse de création n’a pas été reçue. Vérifie cette tentative avant de commander à nouveau, même si le devis a expiré.'
             : e is ApiException
@@ -213,6 +221,11 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
       if (mounted) setState(() => _busy = false);
     }
   }
+
+  static bool _quoteRejected(Object error) =>
+      error is ApiException &&
+      error.statusCode == 409 &&
+      error.message.contains('Quote used or expired');
 
   Future<void> _pay({String? outcome}) async {
     final order = _order;
@@ -259,7 +272,11 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
       if (!mounted) return;
       if (refreshed == null) throw const ApiException('Commande introuvable.');
       setState(() => _order = refreshed);
-      await context.read<OrderController>().refreshOrder(order.id);
+      // The payment result is already known from [refreshed]; syncing the
+      // orders list is best effort and must not hide a successful payment.
+      try {
+        await context.read<OrderController>().refreshOrder(order.id);
+      } catch (_) {}
       if (mounted && _terminal) {
         context.go('${AppRoutes.orderConfirmed}/${order.id}');
       }

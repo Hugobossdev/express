@@ -19,7 +19,9 @@ class Formatters {
     return '${value < 0 ? '-' : ''}$buffer';
   }
 
-  static String dateTime(DateTime d) {
+  /// Server dates arrive in UTC; they are always shown in the phone's zone.
+  static String dateTime(DateTime date) {
+    final d = date.toLocal();
     final day = d.day.toString().padLeft(2, '0');
     final month = d.month.toString().padLeft(2, '0');
     final h = d.hour.toString().padLeft(2, '0');
@@ -27,6 +29,8 @@ class Formatters {
     return '$day/$month/${d.year} à ${h}h$m';
   }
 
-  static String time(DateTime d) =>
-      '${d.hour.toString().padLeft(2, '0')}h${d.minute.toString().padLeft(2, '0')}';
+  static String time(DateTime date) {
+    final d = date.toLocal();
+    return '${d.hour.toString().padLeft(2, '0')}h${d.minute.toString().padLeft(2, '0')}';
+  }
 }
