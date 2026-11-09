@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 
-import '../config/app_environment.dart';
 import '../models/order_models.dart';
 import '../repositories/http_api_client.dart';
 import '../repositories/repositories.dart';
@@ -146,9 +145,7 @@ class OrderController extends ChangeNotifier {
       serviceFee: serviceFee,
       discount: discount,
       paymentMethodLabel: paymentMethodLabel,
-      paymentStatus: AppEnvironment.useDemoData
-          ? PaymentStatus.paid
-          : PaymentStatus.pending,
+      paymentStatus: PaymentStatus.pending,
       productionStatus: ProductionStatus.queued,
       deliveryStatus: DeliveryStatus.waiting,
       slot: slot,
@@ -167,12 +164,6 @@ class OrderController extends ChangeNotifier {
       // Cart and checkout must expose recovery after a lost creation response.
       notifyListeners();
     }
-  }
-
-  Future<void> advance(String orderId) async {
-    await _repo.advance(orderId);
-    orders = await _repo.fetchOrders();
-    notifyListeners();
   }
 
   Future<void> refreshOrder(String orderId) async {

@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import 'package:miadounou/core/config/app_environment.dart';
 import 'package:miadounou/core/models/catalog_models.dart';
 import 'package:miadounou/core/models/cart_models.dart';
 import 'package:miadounou/core/repositories/http_api_client.dart';
@@ -124,8 +123,7 @@ class _BuilderView extends StatelessWidget {
     final cart = context.read<CartController>();
     final router = GoRouter.of(context);
     try {
-      if (!AppEnvironment.useDemoData &&
-          context.read<SessionController>().isAuthenticated) {
+      if (context.read<SessionController>().isAuthenticated) {
         await context.read<PricingRepository>().validateCustomization(item);
       }
       if (b.original != null) {
@@ -263,8 +261,6 @@ class _BuilderView extends StatelessWidget {
                   if (step.groups.isNotEmpty) ...[
                     const _LiveRecap(),
                     const SizedBox(height: AppSpacing.m),
-                    if (AppEnvironment.useDemoData)
-                      const Center(child: DemoDataBadge(compact: true)),
                   ],
                 ],
               ),
@@ -284,9 +280,7 @@ class _BuilderView extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        AppEnvironment.useDemoData
-                            ? 'Total simulé'
-                            : 'Prix indicatif avant validation serveur',
+                        'Prix indicatif avant validation serveur',
                         style: t.labelSmall?.copyWith(
                           color: AppColors.secondaryText,
                         ),
@@ -739,8 +733,6 @@ class _PreferencesStepState extends State<_PreferencesStep> {
           ),
         ],
         const SizedBox(height: AppSpacing.m),
-        if (AppEnvironment.useDemoData)
-          const Center(child: DemoDataBadge(compact: true)),
       ],
     );
   }

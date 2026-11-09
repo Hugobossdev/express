@@ -31,7 +31,7 @@ import 'theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  if (!AppEnvironment.useDemoData && !AppEnvironment.apiConfigured) {
+  if (!AppEnvironment.apiConfigured) {
     runApp(
       MaterialApp(
         theme: lightTheme,
@@ -251,10 +251,8 @@ class _DeliveryContextState extends State<_DeliveryContext>
     if (!mounted) return;
     final session = _session!;
     if (session.zonesLoading && session.zonesLastSuccessfulRead == null) return;
-    final available =
-        AppEnvironment.useDemoData ||
-        (session.zone.served && session.zone.kitchenId != null);
-    final verified = AppEnvironment.useDemoData || session.zonesError == null;
+    final available = (session.zone.served && session.zone.kitchenId != null);
+    final verified = session.zonesError == null;
     final catalog = context.read<CatalogController>();
     catalog.setContextVerified(verified);
     catalog.setKitchen(session.zone.kitchenId, available: available);

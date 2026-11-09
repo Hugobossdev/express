@@ -3,7 +3,6 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
-import '../config/app_environment.dart';
 import '../models/cart_models.dart';
 import '../models/catalog_models.dart';
 import '../models/order_models.dart';
@@ -92,9 +91,7 @@ class CartController extends ChangeNotifier {
     return '${two(time.day)}/${two(time.month)}/${time.year} à ${two(time.hour)}:${two(time.minute)}';
   }
 
-  String paymentMethodLabel = AppEnvironment.useDemoData
-      ? 'Mobile Money (simulation)'
-      : 'Paiement sécurisé';
+  String paymentMethodLabel = 'Paiement sécurisé';
   String orderInstructions = '';
   PriceQuote quote = const PriceQuote(
     subtotal: 0,
@@ -145,7 +142,8 @@ class CartController extends ChangeNotifier {
       quoteError == null &&
       syncError == null &&
       !isEmpty &&
-      (AppEnvironment.useDemoData || (quote.quoteId != null && _quoteFresh));
+      quote.quoteId != null &&
+      _quoteFresh;
   int get count => _items.fold(0, (n, item) => n + item.quantity);
   bool get isEmpty => _items.isEmpty;
   @override

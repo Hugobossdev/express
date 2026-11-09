@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:miadounou/nav.dart';
 
-import 'package:miadounou/core/config/app_environment.dart';
 import 'package:miadounou/core/models/order_models.dart';
 import 'package:miadounou/core/models/payment_models.dart';
 import 'package:miadounou/core/state/order_controller.dart';
@@ -65,8 +64,7 @@ class OrderActions extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // Cash on delivery: payment is collected by the driver, never resumed online.
-        if (!AppEnvironment.useDemoData &&
-            order.paymentStatus == PaymentStatus.pending &&
+        if (order.paymentStatus == PaymentStatus.pending &&
             order.paymentMethodLabel != kCashOnDeliveryLabel)
           OutlinedButton.icon(
             onPressed: busy ? null : () => _resume(context),

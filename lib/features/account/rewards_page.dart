@@ -1,13 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import 'package:miadounou/core/config/app_environment.dart';
 import 'package:miadounou/core/state/cart_controller.dart';
 import 'package:miadounou/core/state/catalog_controller.dart';
 import 'package:miadounou/core/state/engagement_controller.dart';
-import 'package:miadounou/core/state/session_controller.dart';
 import 'package:miadounou/nav.dart';
 import 'package:miadounou/shared/widgets/app_state_views.dart';
 import 'package:miadounou/shared/widgets/brand_widgets.dart';
@@ -183,12 +180,9 @@ class RewardsPage extends StatelessWidget {
           const SizedBox(height: AppSpacing.s),
           AppNotice(
             icon: Icons.info_outline,
-            message: AppEnvironment.useDemoData
-                ? 'Programme de fidélité de démonstration.'
-                : 'Les récompenses disponibles sont confirmées par le backend. Les récompenses non disponibles ne débitent aucun point.',
+            message: 'Les récompenses disponibles sont confirmées par le backend. Les récompenses non disponibles ne débitent aucun point.',
           ),
           const SizedBox(height: AppSpacing.m),
-          if (AppEnvironment.useDemoData) const Center(child: DemoDataBadge()),
         ],
       ),
     );
@@ -292,12 +286,9 @@ class CouponsPage extends StatelessWidget {
           const SizedBox(height: AppSpacing.s),
           AppNotice(
             icon: Icons.info_outline,
-            message: AppEnvironment.useDemoData
-                ? 'Codes de démonstration valables uniquement dans cette application.'
-                : 'Les coupons personnels sont validés par le serveur au moment du devis.',
+            message: 'Les coupons personnels sont validés par le serveur au moment du devis.',
           ),
           const SizedBox(height: AppSpacing.m),
-          if (AppEnvironment.useDemoData) const Center(child: DemoDataBadge()),
         ],
       ),
     );
@@ -310,7 +301,6 @@ class ReferralPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final session = context.watch<SessionController>();
     final t = Theme.of(context).textTheme;
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -348,9 +338,7 @@ class ReferralPage extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    AppEnvironment.useDemoData
-                        ? session.referralCode
-                        : 'Parrainage non disponible',
+                    'Parrainage non disponible',
                     style: t.titleLarge?.copyWith(
                       fontSize: 19,
                       letterSpacing: 1.2,
@@ -359,46 +347,22 @@ class ReferralPage extends StatelessWidget {
                 ),
                 IconButton(
                   icon: const Icon(Icons.copy_rounded, color: AppColors.action),
-                  onPressed: AppEnvironment.useDemoData
-                      ? () {
-                          Clipboard.setData(
-                            ClipboardData(text: session.referralCode),
-                          );
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Code copié dans le presse-papiers',
-                              ),
-                            ),
-                          );
-                        }
-                      : null,
+                  onPressed: null,
                 ),
               ],
             ),
           ),
           const SizedBox(height: AppSpacing.m),
           ElevatedButton.icon(
-            onPressed: AppEnvironment.useDemoData
-                ? () => ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Partage natif disponible en version complète.',
-                      ),
-                    ),
-                  )
-                : null,
+            onPressed: null,
             icon: const Icon(Icons.share_outlined, size: 19),
             label: const Text('Partager mon code'),
           ),
           const SizedBox(height: AppSpacing.l),
           AppNotice(
             icon: Icons.info_outline,
-            message: AppEnvironment.useDemoData
-                ? 'Code de parrainage de démonstration.'
-                : 'Le parrainage n’est pas encore exposé par le contrat Core API.',
+            message: 'Le parrainage n’est pas encore exposé par le contrat Core API.',
           ),
-          if (AppEnvironment.useDemoData) const Center(child: DemoDataBadge()),
         ],
       ),
     );

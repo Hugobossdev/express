@@ -1,6 +1,5 @@
 import 'package:flutter/services.dart';
 
-import '../orders/order_tracking_page.dart';
 
 import 'package:miadounou/shared/widgets/app_back_button.dart';
 import 'package:flutter/material.dart';
@@ -13,7 +12,6 @@ import 'package:miadounou/core/models/engagement_models.dart';
 import 'package:miadounou/core/state/cart_controller.dart';
 import 'package:miadounou/core/state/catalog_controller.dart';
 import 'package:miadounou/core/state/engagement_controller.dart';
-import 'package:miadounou/core/config/app_environment.dart';
 import 'package:miadounou/core/utils/formatters.dart';
 import 'package:miadounou/nav.dart';
 import 'package:miadounou/shared/widgets/brand_widgets.dart';
@@ -637,9 +635,7 @@ class _VoiceOrderPageState extends State<VoiceOrderPage> {
         _IntroCard(
           icon: Icons.record_voice_over_outlined,
           title: 'Écris ce qui te ferait plaisir',
-          body: AppEnvironment.useDemoData
-              ? 'Écris une phrase comme « un burger » puis valide pour tester le catalogue local.'
-              : 'Saisis une phrase pour retrouver les produits et les quantités. Confirme chaque article avant de l’ajouter.',
+          body: 'Saisis une phrase pour retrouver les produits et les quantités. Confirme chaque article avant de l’ajouter.',
         ),
         const SizedBox(height: AppSpacing.l),
         TextField(
@@ -713,25 +709,6 @@ class _VoiceOrderPageState extends State<VoiceOrderPage> {
       ],
     ),
   );
-}
-
-class PaymentResultPage extends StatelessWidget {
-  const PaymentResultPage({super.key, this.orderId, this.success = true});
-  final String? orderId;
-  final bool success;
-
-  @override
-  Widget build(BuildContext context) => orderId != null
-      ? OrderDetailPage(orderId: orderId!)
-      : Scaffold(
-          appBar: AppBar(title: const Text('Vérification du paiement')),
-          body: Center(
-            child: FilledButton(
-              onPressed: () => context.go(AppRoutes.orders),
-              child: const Text('Consulter mes commandes'),
-            ),
-          ),
-        );
 }
 
 class _FeatureScaffold extends StatelessWidget {

@@ -46,10 +46,6 @@ class AppEnvironment {
     );
   }
 
-  /// Retained for source compatibility. Business demo mode has been removed;
-  /// USE_DEMO_DATA cannot reconnect the application to synthetic repositories.
-  static const bool useDemoData = false;
-
   /// Public Web Push key provided by the environment at build time.
   static const fcmWebVapidKey = String.fromEnvironment('FCM_WEB_VAPID_KEY');
 

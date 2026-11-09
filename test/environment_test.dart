@@ -4,9 +4,6 @@ import 'package:miadounou/firebase_options.dart';
 import 'package:miadounou/main.dart' as app;
 
 void main() {
-  test('business demo data cannot be enabled by a build flag', () {
-    expect(AppEnvironment.useDemoData, isFalse);
-  });
   test('release requires TLS and debug restricts cleartext hosts', () {
     expect(AppEnvironment.isHttpUrl('http://api.example.test/api/v1'), isFalse);
     expect(AppEnvironment.isHttpUrl('http://127.0.0.1:3000', release: true), isFalse);
@@ -63,5 +60,5 @@ void main() {
     expect(find.textContaining('API_BASE_URL'), findsNothing);
     expect(find.textContaining('.env'), findsNothing);
     expect(find.textContaining('--dart-define'), findsNothing);
-  }, skip: AppEnvironment.apiConfigured || AppEnvironment.useDemoData);
+  }, skip: AppEnvironment.apiConfigured);
 }

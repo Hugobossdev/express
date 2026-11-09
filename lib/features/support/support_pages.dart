@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import 'package:miadounou/core/config/app_environment.dart';
 import 'package:miadounou/core/models/order_models.dart';
 import 'package:miadounou/core/state/catalog_controller.dart';
 import 'package:miadounou/core/state/support_controller.dart';
@@ -29,9 +28,7 @@ List<({String question, String answer})> get kFaq => [
   ),
   (
     question: 'Les paiements sont-ils réels ?',
-    answer: AppEnvironment.useDemoData
-        ? 'Le mode démonstration ne débite aucun moyen de paiement réel.'
-        : 'Le mode est indiqué avant le paiement. Un paiement simulé ne débite rien. En mode réel, la page sécurisée du prestataire recueille le paiement ; la confirmation vient du serveur.',
+    answer: 'Le mode est indiqué avant le paiement. Un paiement simulé ne débite rien. En mode réel, la page sécurisée du prestataire recueille le paiement ; la confirmation vient du serveur.',
   ),
   (
     question: 'Comment signaler un problème sur une commande ?',
@@ -52,9 +49,7 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted ||
-          (!AppEnvironment.useDemoData &&
-              !context.read<SessionController>().isAuthenticated)) {
+      if (!mounted || (!context.read<SessionController>().isAuthenticated)) {
         return;
       }
       final c = context.read<SupportController>();
@@ -65,9 +60,7 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
   @override
   Widget build(BuildContext context) {
     final support = context.watch<SupportController>();
-    final authenticated =
-        AppEnvironment.useDemoData ||
-        context.watch<SessionController>().isAuthenticated;
+    final authenticated = context.watch<SessionController>().isAuthenticated;
     final t = Theme.of(context).textTheme;
 
     return Scaffold(
@@ -206,9 +199,7 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
                     children: [
                       Text('Besoin d\'aide immédiate ?', style: t.titleSmall),
                       Text(
-                        AppEnvironment.useDemoData
-                            ? 'Support démonstration : données locales'
-                            : 'Support client · 9h – 22h',
+                        'Support client · 9h – 22h',
                         style: t.bodySmall?.copyWith(
                           color: AppColors.secondaryText,
                         ),
@@ -220,7 +211,6 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
             ),
           ),
           const SizedBox(height: AppSpacing.m),
-          if (AppEnvironment.useDemoData) const Center(child: DemoDataBadge()),
         ],
       ),
     );
@@ -367,9 +357,7 @@ class _ClaimPageState extends State<ClaimPage> {
             const SizedBox(height: AppSpacing.s),
             AppNotice(
               icon: Icons.info_outline,
-              message: AppEnvironment.useDemoData
-                  ? 'Les réponses du support sont automatiques en mode démonstration.'
-                  : 'Ta demande est enregistrée dans le Core API et peut être reprise par le support.',
+              message: 'Ta demande est enregistrée dans le Core API et peut être reprise par le support.',
             ),
           ],
         ),
@@ -410,9 +398,7 @@ class _TicketPageState extends State<TicketPage> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted ||
-          (!AppEnvironment.useDemoData &&
-              !context.read<SessionController>().isAuthenticated)) {
+      if (!mounted || (!context.read<SessionController>().isAuthenticated)) {
         return;
       }
       final c = context.read<SupportController>();
@@ -461,9 +447,7 @@ class _TicketPageState extends State<TicketPage> {
             : AppStateMessage(
                 icon: Icons.search_off_outlined,
                 title: 'Ticket introuvable',
-                message: AppEnvironment.useDemoData
-                    ? 'Ce ticket n\'existe pas dans les données de démonstration.'
-                    : 'Ce ticket n\'existe pas ou n\'est plus accessible.',
+                message: 'Ce ticket n\'existe pas ou n\'est plus accessible.',
                 actionLabel: 'Centre d\'aide',
                 onAction: () => context.go(AppRoutes.helpCenter),
               ),

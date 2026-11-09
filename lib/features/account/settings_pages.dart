@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import 'package:miadounou/core/config/app_environment.dart';
 import 'package:miadounou/core/state/catalog_controller.dart';
 import 'package:miadounou/core/state/engagement_controller.dart';
 import 'package:miadounou/core/state/session_controller.dart';
@@ -91,8 +90,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                         : (v) => _togglePush(context, v),
                   ),
                   // Only channels the backend really operates are shown.
-                  if (AppEnvironment.useDemoData ||
-                      session.smsChannelAvailable) ...[
+                  if (session.smsChannelAvailable) ...[
                     const Divider(height: 1),
                     SwitchListTile(
                       value: session.notifSms,
@@ -106,20 +104,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                           .setNotificationPrefs(sms: v),
                     ),
                   ],
-                  if (AppEnvironment.useDemoData) ...[
-                    const Divider(height: 1),
-                    SwitchListTile(
-                      value: session.notifEmail,
-                      activeThumbColor: AppColors.primary,
-                      title: Text(
-                        'E-mail',
-                        style: t.titleSmall?.copyWith(fontSize: 14.5),
-                      ),
-                      onChanged: (v) => context
-                          .read<SessionController>()
-                          .setNotificationPrefs(email: v),
-                    ),
-                  ] else if (session.emailChannelAvailable) ...[
+                  if (session.emailChannelAvailable) ...[
                     const Divider(height: 1),
                     SwitchListTile(
                       key: const ValueKey('email-notifications-toggle'),
@@ -312,7 +297,6 @@ class _NotificationsPageState extends State<NotificationsPage> {
                 ),
               ),
             ),
-          if (AppEnvironment.useDemoData) const Center(child: DemoDataBadge()),
         ],
       ),
     );
@@ -368,15 +352,12 @@ class PrivacyPage extends StatelessWidget {
         children: [
           AppNotice(
             icon: Icons.shield_outlined,
-            title: AppEnvironment.useDemoData ? 'Démonstration' : 'Tes données',
-            message: AppEnvironment.useDemoData
-                ? 'Les données de ce parcours sont simulées.'
-                : 'Ton profil, tes adresses et tes commandes sont transmis au Core API pour assurer le service. La préférence de partage ci-dessus est locale à cette session.',
+            title: 'Tes données',
+            message: 'Ton profil, tes adresses et tes commandes sont transmis au Core API pour assurer le service. La préférence de partage ci-dessus est locale à cette session.',
           ),
           const SizedBox(height: AppSpacing.m),
           const PrivacyTools(),
           const SizedBox(height: AppSpacing.l),
-          if (AppEnvironment.useDemoData) const Center(child: DemoDataBadge()),
         ],
       ),
     );
@@ -519,15 +500,8 @@ class _ProfilePageState extends State<ProfilePage> {
         email: _email.text.trim(),
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppEnvironment.useDemoData
-                ? 'Profil mis à jour (démonstration).'
-                : 'Nom du profil mis à jour.',
-          ),
-        ),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Nom du profil mis à jour.')));
       context.canPop() ? context.pop() : context.go(AppRoutes.account);
     } catch (e) {
       debugPrint('Profile update failed: $e');
@@ -582,11 +556,11 @@ class _ProfilePageState extends State<ProfilePage> {
             TextFormField(
               controller: _phone,
               keyboardType: TextInputType.phone,
-              readOnly: !AppEnvironment.useDemoData,
+              readOnly: true,
               decoration: const InputDecoration(labelText: 'Téléphone'),
               validator: (v) {
                 final digits = (v ?? '').replaceAll(RegExp(r'\D'), '');
-                if (digits.isEmpty && !AppEnvironment.useDemoData) return null;
+                if (digits.isEmpty) return null;
                 return digits.length < 8 ? 'Numéro invalide' : null;
               },
             ),
@@ -594,12 +568,10 @@ class _ProfilePageState extends State<ProfilePage> {
             TextFormField(
               controller: _email,
               keyboardType: TextInputType.emailAddress,
-              readOnly: !AppEnvironment.useDemoData,
+              readOnly: true,
               decoration: InputDecoration(
                 labelText: 'E-mail (optionnel)',
-                helperText: AppEnvironment.useDemoData
-                    ? null
-                    : 'Utilise le même identifiant à chaque connexion.',
+                helperText: 'Utilise le même identifiant à chaque connexion.',
               ),
               validator: (v) {
                 if (v == null || v.trim().isEmpty) return null;
@@ -673,13 +645,7 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
           ),
           const SizedBox(height: AppSpacing.l),
-          Center(
-            child: DemoDataBadge(
-              label: AppEnvironment.useDemoData
-                  ? 'Mode démonstration'
-                  : 'Catalogue API actif',
-            ),
-          ),
+          Center(child: DemoDataBadge(label: 'Catalogue API actif')),
         ],
       ),
     );

@@ -3,7 +3,6 @@ import 'features/support/reviews_page.dart';
 import 'package:flutter/material.dart';
 
 import 'core/state/session_controller.dart';
-import 'core/config/app_environment.dart';
 import 'core/models/catalog_models.dart';
 
 import 'package:go_router/go_router.dart';
@@ -86,12 +85,10 @@ class AppRoutes {
   static const String zoneUnavailable = '/zone-non-desservie'; // EX-21
   static const String checkout = '/checkout'; // EX-22
   static const String payment = '/paiement-demo'; // EX-23
-  static const String paymentResult = '/paiement-resultat'; // EX-24
   static const String orderConfirmed = '/commande-confirmee'; // EX-25
 
   // Orders & support
   static const String tracking = '/suivi'; // EX-26
-  static const String deliveryMap = '/suivi/carte'; // EX-27
   static const String orderDetail = '/commande'; // EX-29
   static const String helpCenter = '/aide'; // EX-31
   static const String claim = '/reclamation'; // EX-32
@@ -141,7 +138,7 @@ class AppRouter {
     return GoRouter(
       refreshListenable: session,
       redirect: (context, state) {
-        if (session == null || AppEnvironment.useDemoData) return null;
+        if (session == null) return null;
         if (session.isAuthenticated && state.uri.path == AppRoutes.otp) {
           return session.needsProfile
               ? AppRoutes.signup
@@ -152,7 +149,6 @@ class AppRouter {
           AppRoutes.addresses,
           AppRoutes.checkout,
           AppRoutes.payment,
-          AppRoutes.paymentResult,
           AppRoutes.orderConfirmed,
           AppRoutes.tracking,
           AppRoutes.orderDetail,
@@ -448,14 +444,6 @@ class AppRouter {
           path: AppRoutes.voiceOrder,
           name: 'voiceOrder',
           builder: (c, s) => const VoiceOrderPage(),
-        ),
-        GoRoute(
-          path: AppRoutes.paymentResult,
-          name: 'paymentResult',
-          builder: (c, s) => PaymentResultPage(
-            orderId: s.uri.queryParameters['commande'],
-            success: s.uri.queryParameters['statut'] != 'echec',
-          ),
         ),
       ],
       errorBuilder: (context, state) => Scaffold(

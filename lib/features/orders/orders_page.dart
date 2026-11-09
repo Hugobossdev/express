@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:miadounou/core/state/catalog_controller.dart';
-import 'package:miadounou/core/config/app_environment.dart';
 import 'package:provider/provider.dart';
 
 import 'package:miadounou/core/models/order_models.dart';
@@ -168,7 +167,6 @@ class _OrderList extends StatelessWidget {
                 controller.loadingMore ? 'Chargement…' : 'Charger la suite',
               ),
             ),
-          if (AppEnvironment.useDemoData) const Center(child: DemoDataBadge()),
           const SizedBox(height: AppSpacing.l),
         ],
       ),

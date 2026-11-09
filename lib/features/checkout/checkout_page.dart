@@ -9,7 +9,6 @@ import '../cart/cart_sync_panel.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import 'package:miadounou/core/config/app_environment.dart';
 import 'package:miadounou/core/state/cart_controller.dart';
 import 'package:miadounou/core/state/session_controller.dart';
 import 'package:miadounou/core/utils/formatters.dart';
@@ -80,7 +79,6 @@ class _CheckoutPageState extends State<CheckoutPage> {
         if (context.mounted) context.read<CartController>().setAddress(address);
       });
     }
-    final paymentAvailable = AppEnvironment.useDemoData;
     final canPay = cart.readyToPay && address != null && zoneServed;
     if (cart.needsChoice || cart.syncError != null || !cart.initialized) {
       return Scaffold(
@@ -271,9 +269,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                     ),
                   const Divider(height: 18),
                   SummaryRow(
-                    label: paymentAvailable
-                        ? 'Total simulé'
-                        : cart.quote.quoteId == null
+                    label: cart.quote.quoteId == null
                         ? 'Total indicatif'
                         : 'Total serveur',
                     value: Formatters.price(cart.quote.total),
@@ -299,16 +295,11 @@ class _CheckoutPageState extends State<CheckoutPage> {
             ],
             const SizedBox(height: AppSpacing.l),
             AppNotice(
-              message: paymentAvailable
-                  ? 'Aucune transaction réelle n\'est effectuée. Le paiement est entièrement simulé.'
-                  : 'La disponibilité et le total sont confirmés par la cuisine. Le paiement est validé après confirmation du prestataire.',
+              message: 'La disponibilité et le total sont confirmés par la cuisine. Le paiement est validé après confirmation du prestataire.',
               icon: Icons.info_outline,
-              tone: paymentAvailable
-                  ? AppNoticeTone.info
-                  : AppNoticeTone.warning,
+              tone: AppNoticeTone.warning,
             ),
             const SizedBox(height: AppSpacing.m),
-            if (paymentAvailable) const Center(child: DemoDataBadge()),
           ],
         ),
         bottomNavigationBar: StickyActionBar(

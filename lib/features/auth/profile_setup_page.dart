@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/config/app_environment.dart';
 import '../../core/state/session_controller.dart';
 import '../../nav.dart';
 import '../../core/validation/form_validators.dart';
@@ -133,10 +132,6 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                           message: _error!,
                           tone: AppNoticeTone.danger,
                           icon: Icons.error_outline,
-                        ),
-                      if (AppEnvironment.useDemoData)
-                        const DemoDataBadge(
-                          label: 'Profil stocké localement (démo)',
                         ),
                       const SizedBox(height: AppSpacing.l),
                       ElevatedButton(

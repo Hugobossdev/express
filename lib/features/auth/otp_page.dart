@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/config/app_environment.dart';
 import '../../core/state/catalog_controller.dart';
 import '../../core/state/engagement_controller.dart';
 import '../../core/state/session_controller.dart';
@@ -74,10 +73,9 @@ class _OtpPageState extends State<OtpPage> {
       );
     } else {
       setState(
-        () => _error = AppEnvironment.useDemoData
-            ? 'Code incorrect. En démonstration, utilise 000000.'
-            : context.read<SessionController>().authError ??
-                  'Code incorrect ou expiré. Demande un nouveau code.',
+        () => _error =
+            context.read<SessionController>().authError ??
+            'Code incorrect ou expiré. Demande un nouveau code.',
       );
     }
   }
@@ -129,21 +127,13 @@ class _OtpPageState extends State<OtpPage> {
                 ),
               ],
               const SizedBox(height: AppSpacing.m),
-              if (AppEnvironment.useDemoData)
-                AppNotice(
-                  title: 'OTP de démonstration',
-                  message: 'Ce code ne sécurise aucune session réelle. Code valide : 000000.',
-                  tone: AppNoticeTone.warning,
-                  icon: Icons.science_outlined,
-                )
-              else
-                AppNotice(
-                  title: 'Code à usage unique',
-                  message:
-                      'Saisis le code reçu ${email ? 'par email' : 'par SMS'}. Il expire après quelques minutes.',
-                  tone: AppNoticeTone.info,
-                  icon: Icons.sms_outlined,
-                ),
+              AppNotice(
+                title: 'Code à usage unique',
+                message:
+                    'Saisis le code reçu ${email ? 'par email' : 'par SMS'}. Il expire après quelques minutes.',
+                tone: AppNoticeTone.info,
+                icon: Icons.sms_outlined,
+              ),
               const SizedBox(height: AppSpacing.l),
               ElevatedButton(
                 onPressed: _loading || !hasChallenge ? null : _verify,
@@ -179,9 +169,7 @@ class _OtpPageState extends State<OtpPage> {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
-                                  AppEnvironment.useDemoData
-                                      ? 'Nouveau code simulé envoyé (000000).'
-                                      : 'Nouveau code envoyé ${email ? 'par email' : 'par SMS'}.',
+                                  'Nouveau code envoyé ${email ? 'par email' : 'par SMS'}.',
                                 ),
                               ),
                             );

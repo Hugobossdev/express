@@ -8,7 +8,6 @@ import 'package:miadounou/core/models/cart_models.dart';
 import 'package:miadounou/core/models/catalog_models.dart';
 import 'package:miadounou/core/state/cart_controller.dart';
 import 'package:miadounou/core/state/session_controller.dart';
-import 'package:miadounou/core/config/app_environment.dart';
 import 'package:miadounou/core/state/catalog_controller.dart';
 import 'package:miadounou/core/utils/formatters.dart';
 import 'package:miadounou/nav.dart';
@@ -163,7 +162,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                     : 'Ajouter aux favoris',
                 onTap: () {
                   final session = context.read<SessionController>();
-                  if (!AppEnvironment.useDemoData && !session.isAuthenticated) {
+                  if (!session.isAuthenticated) {
                     session.returnLocation =
                         '${AppRoutes.product}/${product.id}';
                     ScaffoldMessenger.of(context).showSnackBar(

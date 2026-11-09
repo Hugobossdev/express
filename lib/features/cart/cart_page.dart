@@ -8,7 +8,6 @@ import 'package:provider/provider.dart';
 
 import 'package:miadounou/core/models/cart_models.dart';
 import 'package:miadounou/core/repositories/http_api_client.dart';
-import 'package:miadounou/core/config/app_environment.dart';
 import 'package:miadounou/core/state/cart_controller.dart';
 import 'package:miadounou/core/state/catalog_controller.dart';
 import 'package:miadounou/core/state/session_controller.dart';
@@ -172,9 +171,7 @@ class CartPage extends StatelessWidget {
                               ),
                             const Divider(height: 22),
                             SummaryRow(
-                              label: AppEnvironment.useDemoData
-                                  ? 'Total simulé'
-                                  : cart.quote.quoteId == null
+                              label: cart.quote.quoteId == null
                                   ? 'Total indicatif'
                                   : 'Total serveur',
                               value: Formatters.price(cart.quote.total),
@@ -193,12 +190,6 @@ class CartPage extends StatelessWidget {
                         ),
                       ],
                       const SizedBox(height: AppSpacing.m),
-                      if (AppEnvironment.useDemoData)
-                        const Center(
-                          child: DemoDataBadge(
-                            label: 'Prix et frais : simulation',
-                          ),
-                        ),
                     ],
                   ),
           ),

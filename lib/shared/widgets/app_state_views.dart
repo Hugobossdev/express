@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../core/config/app_environment.dart';
 import '../../theme.dart';
 
 /// Reusable skeleton block with a soft shimmer-like pulse.
@@ -180,7 +179,7 @@ class DemoDataBadge extends StatelessWidget {
         normalized.contains('simulation') ||
         normalized.contains('simulé') ||
         normalized.contains('démo');
-    if (!AppEnvironment.useDemoData && isDemoLabel) {
+    if (isDemoLabel) {
       return const SizedBox.shrink();
     }
     return Container(
@@ -220,11 +219,8 @@ class CatalogDataBadge extends StatelessWidget {
   const CatalogDataBadge({super.key});
 
   @override
-  Widget build(BuildContext context) => DemoDataBadge(
-    label: AppEnvironment.useDemoData
-        ? 'Catalogue de démonstration'
-        : 'Catalogue connecté au backend',
-  );
+  Widget build(BuildContext context) =>
+      DemoDataBadge(label: 'Catalogue connecté au backend');
 }
 
 /// Inline informational / warning banner.

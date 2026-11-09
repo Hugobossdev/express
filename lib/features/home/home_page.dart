@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/data/app_images.dart';
-import '../../core/config/app_environment.dart';
 import '../../core/models/catalog_models.dart';
 import '../../core/state/cart_controller.dart';
 import '../../core/state/catalog_controller.dart';
@@ -144,9 +143,7 @@ class HomePage extends StatelessWidget {
                             horizontal: AppSpacing.m,
                           ),
                           child: DemoDataBadge(
-                            label: AppEnvironment.useDemoData
-                                ? 'Catalogue, prix et délais : données de démonstration'
-                                : 'Catalogue chargé depuis le backend',
+                            label: 'Catalogue chargé depuis le backend',
                           ),
                         ),
                         SizedBox(height: cart.isEmpty ? AppSpacing.xl : 110),

@@ -49,7 +49,6 @@ abstract class OrderRepository {
     String? quoteId,
     String? instructions,
   });
-  Future<DemoOrder> advance(String orderId);
   Future<DemoOrder?> fetchOrder(String orderId);
   Future<TrackingSnapshot> fetchTracking(String orderId);
   Future<PaymentLaunch> resumePayment(String orderId);

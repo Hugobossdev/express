@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
-import 'package:miadounou/core/config/app_environment.dart';
 import 'package:miadounou/core/repositories/repositories.dart';
 import 'package:miadounou/core/state/privacy_controller.dart';
 import 'package:miadounou/core/state/session_controller.dart';
@@ -96,7 +95,7 @@ class _PrivacyActions extends StatelessWidget {
         ],
         const SizedBox(height: AppSpacing.m),
         OutlinedButton.icon(
-          onPressed: controller.busy || AppEnvironment.useDemoData
+          onPressed: controller.busy
               ? null
               : () => _confirm(context, controller),
           icon: const Icon(Icons.delete_outline, color: AppColors.danger),

@@ -348,33 +348,6 @@ class MockOrderRepository implements OrderRepository {
   }
 
   @override
-  Future<DemoOrder> advance(String orderId) async {
-    _seed();
-    final index = _orders.indexWhere((o) => o.id == orderId);
-    if (index == -1) throw MockApiException('Commande introuvable.');
-    final o = _orders[index];
-    late DemoOrder next;
-    switch (o.timelineIndex) {
-      case 0:
-        next = o.copyWith(productionStatus: ProductionStatus.preparing);
-        break;
-      case 1:
-        next = o.copyWith(
-          productionStatus: ProductionStatus.ready,
-          deliveryStatus: DeliveryStatus.onTheWay,
-        );
-        break;
-      case 2:
-        next = o.copyWith(deliveryStatus: DeliveryStatus.delivered);
-        break;
-      default:
-        next = o;
-    }
-    _orders[index] = next;
-    return next;
-  }
-
-  @override
   Future<TrackingSnapshot> fetchTracking(String orderId) async =>
       TrackingSnapshot(orderId: orderId, deliveryStatus: 'DEMO');
 

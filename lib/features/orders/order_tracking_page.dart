@@ -53,9 +53,9 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
       if (c.state == LoadState.idle) await c.load();
       if (!mounted) return;
       _connectRealtime();
-      if (!AppEnvironment.useDemoData) unawaited(_refreshLiveData());
+      unawaited(_refreshLiveData());
     });
-    // Demo mode advances locally; real mode refreshes server-owned status/GPS.
+    // Refreshes server-owned status/GPS between realtime events.
     _timer = Timer.periodic(const Duration(seconds: 10), (_) {
       if (!mounted || _paused) return;
       final order = context.read<OrderController>().byId(widget.orderId);
@@ -63,11 +63,7 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
         _realtime?.pause(true);
         return;
       }
-      if (AppEnvironment.useDemoData) {
-        context.read<OrderController>().advance(widget.orderId);
-      } else {
-        unawaited(_refreshLiveData());
-      }
+      unawaited(_refreshLiveData());
     });
   }
 
@@ -75,7 +71,7 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
     _realtime?.dispose();
     _live = false;
     final api = context.read<HttpApiClient?>();
-    if (!AppEnvironment.useDemoData && api != null) {
+    if (api != null) {
       _realtime = OrderRealtime(
         api,
         widget.orderId,
@@ -93,7 +89,7 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.orderId != widget.orderId) {
       _connectRealtime();
-      if (!AppEnvironment.useDemoData) unawaited(_refreshLiveData());
+      unawaited(_refreshLiveData());
     }
   }
 
@@ -140,7 +136,7 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
         context.read<OrderController>().byId(widget.orderId)?.isTerminated ==
         true;
     _realtime?.pause(_paused || finished);
-    if (!_paused && !finished && !AppEnvironment.useDemoData) {
+    if (!_paused && !finished) {
       unawaited(_refreshLiveData());
     }
   }
@@ -194,9 +190,7 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
         body: AppStateMessage(
           icon: Icons.search_off_outlined,
           title: 'Commande introuvable',
-          message: AppEnvironment.useDemoData
-              ? 'Cette commande n\'existe pas dans les données de démonstration.'
-              : 'Cette commande n\'est plus accessible ou n\'existe pas.',
+          message: 'Cette commande n\'est plus accessible ou n\'existe pas.',
           actionLabel: 'Mes commandes',
           onAction: () => context.go(AppRoutes.orders),
         ),
@@ -207,9 +201,7 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
     // Server-computed status (EXPRESS status manager); local derivation only in demo.
     final status = expressCustomerStatus(order, liveTracking);
     final step = expressStepIndex(status);
-    final courierAssigned = AppEnvironment.useDemoData
-        ? step >= 3 && step < 6
-        : liveTracking?.hasCourier == true;
+    final courierAssigned = liveTracking?.hasCourier == true;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -263,22 +255,20 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
           const SizedBox(height: AppSpacing.s),
           if (status == 'pending_payment')
             const Text('Commande créée · paiement en attente de confirmation'),
-          if (!AppEnvironment.useDemoData)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Text(
-                order.isTerminated
-                    ? 'Commande terminée'
-                    : controller.stale(widget.orderId)
-                    ? 'Derniers états reçus · actualisation en échec'
-                    : _live
-                    ? 'Suivi en direct connecté'
-                    : 'Actualisation automatique toutes les 10 secondes',
-              ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(
+              order.isTerminated
+                  ? 'Commande terminée'
+                  : controller.stale(widget.orderId)
+                  ? 'Derniers états reçus · actualisation en échec'
+                  : _live
+                  ? 'Suivi en direct connecté'
+                  : 'Actualisation automatique toutes les 10 secondes',
             ),
+          ),
           LiveDeliveryMap(order: order, position: liveTracking),
-          if (!AppEnvironment.useDemoData &&
-              positionIsStale(liveTracking?.recordedAt)) ...[
+          if (positionIsStale(liveTracking?.recordedAt)) ...[
             const SizedBox(height: AppSpacing.xs),
             Text(
               'Dernière position connue à ${TimeOfDay.fromDateTime(liveTracking!.recordedAt!.toLocal()).format(context)} · elle peut ne plus être exacte.',
@@ -288,9 +278,7 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
           const SizedBox(height: AppSpacing.s),
           AppNotice(
             icon: Icons.info_outline,
-            message: AppEnvironment.useDemoData
-                ? 'Carte illustrative. Aucune position GPS réelle n\'est suivie dans cette démonstration.'
-                : liveTracking?.hasCourierPosition == true
+            message: liveTracking?.hasCourierPosition == true
                 ? 'Position récente du coursier reçue depuis le Core API. Elle est disponible uniquement pendant la livraison autorisée.'
                 : 'La position GPS sera affichée uniquement si la mission, la fraîcheur et le consentement du coursier l’autorisent.',
           ),
@@ -313,8 +301,7 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
               firstName: liveTracking?.courierFirstName,
               vehicleType: liveTracking?.courierVehicleType,
             ),
-          if (!AppEnvironment.useDemoData &&
-              liveTracking?.hasCourierPosition == true &&
+          if (liveTracking?.hasCourierPosition == true &&
               AppEnvironment.isHttpUrl(
                 AppEnvironment.externalMapsSearchUrl,
               )) ...[
@@ -333,8 +320,7 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
           ],
           if (courierAssigned) const SizedBox(height: AppSpacing.m),
           // Code de remise : seulement pendant la livraison (après retrait), jamais en démonstration.
-          if (!AppEnvironment.useDemoData &&
-              (status == 'picked_up' || status == 'on_the_way') &&
+          if ((status == 'picked_up' || status == 'on_the_way') &&
               context.read<HttpApiClient?>() != null) ...[
             DeliveryProofCard(
               orderId: widget.orderId,
@@ -398,19 +384,7 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
             icon: const Icon(Icons.report_outlined, size: 18),
             label: const Text('Signaler un problème'),
           ),
-          // Tracking is live (OrderRealtime); only the demo needs a manual step.
-          if (AppEnvironment.useDemoData && !order.isTerminated) ...[
-            const SizedBox(height: AppSpacing.s),
-            TextButton.icon(
-              onPressed: () =>
-                  context.read<OrderController>().advance(order.id),
-              icon: const Icon(Icons.fast_forward_rounded, size: 18),
-              label: const Text('Avancer la simulation'),
-            ),
-          ],
           const SizedBox(height: AppSpacing.s),
-          if (AppEnvironment.useDemoData)
-            const Center(child: DemoDataBadge(label: 'Suivi simulé')),
         ],
       ),
     );
@@ -445,9 +419,7 @@ class OrderTimeline extends StatelessWidget {
         tone: AppNoticeTone.danger,
         icon: Icons.cancel_outlined,
         title: 'Commande annulée',
-        message: AppEnvironment.useDemoData
-            ? 'Cette commande de démonstration a été annulée.'
-            : 'Cette commande a été annulée.',
+        message: 'Cette commande a été annulée.',
       );
     }
     return Column(
@@ -550,9 +522,7 @@ class CourierCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final name = AppEnvironment.useDemoData
-        ? 'Koffi (démo)'
-        : (firstName?.isNotEmpty == true ? firstName! : 'Votre livreur');
+    final name = (firstName?.isNotEmpty == true ? firstName! : 'Votre livreur');
     return AppCard(
       child: Row(
         children: [
@@ -572,9 +542,7 @@ class CourierCard extends StatelessWidget {
               children: [
                 Text(name, style: t.titleSmall?.copyWith(fontSize: 14.5)),
                 Text(
-                  AppEnvironment.useDemoData
-                      ? 'Moto · données de démonstration'
-                      : '${vehicleLabel(vehicleType)} · mission en cours',
+                  '${vehicleLabel(vehicleType)} · mission en cours',
                   style: t.bodySmall?.copyWith(color: AppColors.secondaryText),
                 ),
               ],
@@ -717,9 +685,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
         body: AppStateMessage(
           icon: Icons.search_off_outlined,
           title: 'Commande introuvable',
-          message: AppEnvironment.useDemoData
-              ? 'Impossible de retrouver cette commande de démonstration.'
-              : 'Impossible de retrouver cette commande.',
+          message: 'Impossible de retrouver cette commande.',
           actionLabel: 'Mes commandes',
           onAction: () => context.go(AppRoutes.orders),
         ),
@@ -798,10 +764,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
             ),
           ),
           const SizedBox(height: AppSpacing.m),
-          Text(
-            AppEnvironment.useDemoData ? 'Facture (démonstration)' : 'Facture',
-            style: t.titleMedium,
-          ),
+          Text('Facture', style: t.titleMedium),
           const SizedBox(height: AppSpacing.s),
           AppCard(
             child: Column(
@@ -879,10 +842,6 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
               label: const Text('Laisser un avis'),
             ),
           const SizedBox(height: AppSpacing.m),
-          if (AppEnvironment.useDemoData)
-            const Center(
-              child: DemoDataBadge(label: 'Facture de démonstration'),
-            ),
         ],
       ),
     );

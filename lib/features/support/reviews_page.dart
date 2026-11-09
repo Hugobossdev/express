@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/config/app_environment.dart';
 import '../../core/models/order_models.dart';
 import '../../core/repositories/http_api_client.dart';
 import '../../core/repositories/reviews_repository.dart';
@@ -48,10 +47,6 @@ class _ReviewsPageState extends State<ReviewsPage> {
   }
 
   Future<void> load({bool more = false}) async {
-    if (AppEnvironment.useDemoData) {
-      setState(() => loaded = true);
-      return;
-    }
     final g = ++generation;
     setState(() {
       busy = true;
@@ -159,11 +154,7 @@ class _ReviewsPageState extends State<ReviewsPage> {
         body: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            if (AppEnvironment.useDemoData)
-              const Text(
-                'Les avis réels nécessitent une connexion au service. Aucun avis n’est publié en démonstration.',
-              )
-            else if (!authenticated)
+            if (!authenticated)
               TextButton(
                 onPressed: () {
                   context.read<SessionController>().returnLocation =

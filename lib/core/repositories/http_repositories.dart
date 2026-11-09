@@ -1310,13 +1310,6 @@ class HttpOrderRepository implements OrderRepository {
   }
 
   @override
-  Future<DemoOrder> advance(String orderId) async {
-    throw const ApiException(
-      'Les statuts sont pilotés par la cuisine et le livreur.',
-    );
-  }
-
-  @override
   Future<TrackingSnapshot> fetchTracking(String orderId) async {
     final payload = await _api.get(
       '/orders/$orderId/tracking',

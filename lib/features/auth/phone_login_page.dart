@@ -189,14 +189,7 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
                   ),
                 ],
                 const SizedBox(height: AppSpacing.l),
-                if (AppEnvironment.useDemoData)
-                  const AppNotice(
-                    title: 'Mode démonstration',
-                    message: 'Aucun message n\'est réellement envoyé. Le code de vérification à saisir est 000000.',
-                    tone: AppNoticeTone.warning,
-                    icon: Icons.science_outlined,
-                  )
-                else if (_error == null)
+                if (_error == null)
                   AppNotice(
                     title: _channel == 'email'
                         ? 'Vérification par email'
@@ -229,9 +222,7 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
                 const SizedBox(height: AppSpacing.l),
                 Center(
                   child: Text(
-                    AppEnvironment.useDemoData
-                        ? 'En continuant, tu acceptes les conditions d\'utilisation de démonstration.'
-                        : 'En continuant, tu acceptes les conditions d\'utilisation de MIADOUNOU.',
+                    'En continuant, tu acceptes les conditions d\'utilisation de MIADOUNOU.',
                     textAlign: TextAlign.center,
                     style: t.bodySmall?.copyWith(
                       color: AppColors.secondaryText,
