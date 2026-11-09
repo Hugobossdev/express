@@ -1,0 +1,2 @@
+Nov 02 15:32:51 hugo-Latitude-7480 kernel: oom-kill:constraint=CONSTRAINT_NONE,nodemask=(null),cpuset=/,mems_allowed=0,global_oom,task_memcg=/user.slice/user-1000.slice/user@1000.service/app.slice/app-org.gnome.Terminal.slice/vte-spawn-805837f3-946f-4ef1-9a39-a9f7a80aa403.scope,task=java,pid=13201,uid=1000
+Nov 02 15:32:51 hugo-Latitude-7480 kernel: Out of memory: Killed process 13201 (java) total-vm:6849312kB, anon-rss:2144772kB, file-rss:8kB, shmem-rss:0kB, UID:1000 pgtables:4832kB oom_score_adj:200

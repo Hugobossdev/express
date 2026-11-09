@@ -1,0 +1,23 @@
+Configuration publique Express générée depuis le fichier env.
+3000
+Launching lib/main.dart on 23090RA98G in debug mode...
+Installing build/app/outputs/flutter-apk/app-debug.apk...          13.6s
+I/FlutterActivityAndFragmentDelegate(29860): If you are attempting to set --enable-dart-profiling via Intent extras to launch a Flutter component outside of using the Flutter CLI, note that support for setting engine flags on Android via Intent will soon be dropped; see https://github.com/flutter/flutter/issues/180686 for more information on this breaking change. To migrate, set --enable-dart-profiling or any other flags specified via Intent extras on the command line instead or see https://github.com/flutter/flutter/blob/main/docs/engine/Flutter-Android-Engine-Flags.md for alternative methods.
+D/FlutterJNI(29860): Beginning load of flutter...
+D/FlutterJNI(29860): flutter (null) was loaded normally!
+I/flutter (29860): [IMPORTANT:flutter/shell/platform/android/android_context_vk_impeller.cc(62)] Using the Impeller rendering backend (Vulkan).
+D/FlutterGeolocator(29860): Attaching Geolocator to activity
+D/FlutterRenderer(29860): Width is zero. 0,0
+D/FlutterGeolocator(29860): Creating service.
+D/FlutterGeolocator(29860): Binding to location service.
+D/FlutterRenderer(29860): Width is zero. 0,0
+D/FlutterJNI(29860): Sending viewport metrics to the engine.
+D/FlutterGeolocator(29860): Geolocator foreground service connected
+D/FlutterGeolocator(29860): Initializing Geolocator services
+D/FlutterGeolocator(29860): Flutter engine connected. Connected engine count 1
+D/FlutterJNI(29860): Sending viewport metrics to the engine.
+I/flutter (29860): [IMPORTANT:flutter/shell/platform/android/android_context_vk_impeller.cc(62)] Using the Impeller rendering backend (Vulkan).
+D/FlutterGeolocator(29860): Geolocator foreground service connected
+D/FlutterGeolocator(29860): Initializing Geolocator services
+D/FlutterGeolocator(29860): Flutter engine connected. Connected engine count 2
+Syncing files to device 23090RA98G...                              467ms

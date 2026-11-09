@@ -1,0 +1,366 @@
+{
+  "data": [
+    {
+      "id": "7149ee41-5ce9-8e64-8cb6-1b9773953ff2",
+      "name": "Placali et sauce kôpê",
+      "category": {
+        "id": "f08026f4-a65b-8b7f-9d9c-cb13db238265",
+        "name": "Saveurs ivoiriennes",
+        "slug": "saveurs-ivoiriennes"
+      },
+      "basePriceMinor": 3500,
+      "available": false,
+      "configurable": false,
+      "tags": [
+        "carte-africaine",
+        "prix-propose",
+        "photo-illustration"
+      ],
+      "modifierGroups": [],
+      "variants": [],
+      "metadata": {
+        "badge": null
+      }
+    },
+    {
+      "id": "61b288d5-a7f1-8a3b-b35d-8d0ec98a9b66",
+      "name": "Mafé et riz blanc",
+      "category": {
+        "id": "75dddeb2-d631-8114-b623-56a251ed1e1d",
+        "name": "Afrique de l’Ouest",
+        "slug": "afrique-ouest"
+      },
+      "basePriceMinor": 4000,
+      "available": false,
+      "configurable": false,
+      "tags": [
+        "carte-africaine",
+        "prix-propose",
+        "photo-illustration"
+      ],
+      "modifierGroups": [],
+      "variants": [],
+      "metadata": {
+        "badge": null
+      }
+    },
+    {
+      "id": "c966ef4c-2e72-8e6a-ae53-58e71e984965",
+      "name": "Kédjénou de poisson",
+      "category": {
+        "id": "f08026f4-a65b-8b7f-9d9c-cb13db238265",
+        "name": "Saveurs ivoiriennes",
+        "slug": "saveurs-ivoiriennes"
+      },
+      "basePriceMinor": 5500,
+      "available": false,
+      "configurable": false,
+      "tags": [
+        "carte-africaine",
+        "prix-propose",
+        "photo-illustration"
+      ],
+      "modifierGroups": [],
+      "variants": [],
+      "metadata": {
+        "badge": null
+      }
+    },
+    {
+      "id": "a98ead5f-52c1-8cef-9825-dadde00df47b",
+      "name": "Foutou et sauce aubergine",
+      "category": {
+        "id": "f08026f4-a65b-8b7f-9d9c-cb13db238265",
+        "name": "Saveurs ivoiriennes",
+        "slug": "saveurs-ivoiriennes"
+      },
+      "basePriceMinor": 4000,
+      "available": false,
+      "configurable": false,
+      "tags": [
+        "carte-africaine",
+        "prix-propose",
+        "photo-illustration"
+      ],
+      "modifierGroups": [],
+      "variants": [],
+      "metadata": {
+        "badge": null
+      }
+    },
+    {
+      "id": "7bf04918-3aa9-8a1c-82a0-f9f66c9dde9c",
+      "name": "Choukouya de poulet",
+      "category": {
+        "id": "57d43f6c-3b44-8312-b825-1a46141abf15",
+        "name": "Braisés et alloco",
+        "slug": "braises-et-alloco"
+      },
+      "basePriceMinor": 4500,
+      "available": false,
+      "configurable": false,
+      "tags": [
+        "carte-africaine",
+        "prix-propose",
+        "photo-illustration"
+      ],
+      "modifierGroups": [],
+      "variants": [],
+      "metadata": {
+        "badge": null
+      }
+    },
+    {
+      "id": "7137b243-6140-8f91-9f44-05bfd12ba544",
+      "name": "Alloco — portion",
+      "category": {
+        "id": "b31d07a0-9fd5-82e1-8364-3892738c2fe2",
+        "name": "Accompagnements",
+        "slug": "accompagnements-africains"
+      },
+      "basePriceMinor": 1500,
+      "available": false,
+      "configurable": false,
+      "tags": [
+        "carte-africaine",
+        "prix-propose",
+        "photo-illustration"
+      ],
+      "modifierGroups": [],
+      "variants": [],
+      "metadata": {
+        "badge": null
+      }
+    },
+    {
+      "id": "c1de8883-89e9-87ee-9395-573330183a5d",
+      "name": "Riz jollof",
+      "category": {
+        "id": "75dddeb2-d631-8114-b623-56a251ed1e1d",
+        "name": "Afrique de l’Ouest",
+        "slug": "afrique-ouest"
+      },
+      "basePriceMinor": 2500,
+      "available": true,
+      "configurable": false,
+      "tags": [
+        "carte-africaine",
+        "photo-illustration",
+        "stock-test",
+        "prix-confirme"
+      ],
+      "modifierGroups": [],
+      "variants": [],
+      "metadata": {
+        "badge": null
+      }
+    },
+    {
+      "id": "ef976366-9a09-8944-b17f-ec32454c87b2",
+      "name": "Thiéboudiène au poisson",
+      "category": {
+        "id": "75dddeb2-d631-8114-b623-56a251ed1e1d",
+        "name": "Afrique de l’Ouest",
+        "slug": "afrique-ouest"
+      },
+      "basePriceMinor": 5000,
+      "available": true,
+      "configurable": false,
+      "tags": [
+        "carte-africaine",
+        "photo-illustration",
+        "stock-test",
+        "prix-confirme"
+      ],
+      "modifierGroups": [],
+      "variants": [],
+      "metadata": {
+        "badge": null
+      }
+    },
+    {
+      "id": "f384e500-232b-8ca2-a0ec-30a26e141c9b",
+      "name": "Poulet yassa et riz",
+      "category": {
+        "id": "75dddeb2-d631-8114-b623-56a251ed1e1d",
+        "name": "Afrique de l’Ouest",
+        "slug": "afrique-ouest"
+      },
+      "basePriceMinor": 4500,
+      "available": true,
+      "configurable": false,
+      "tags": [
+        "carte-africaine",
+        "photo-illustration",
+        "stock-test",
+        "prix-confirme"
+      ],
+      "modifierGroups": [],
+      "variants": [],
+      "metadata": {
+        "badge": null
+      }
+    },
+    {
+      "id": "248e2065-2fe3-83d2-84f1-fd0e73b40385",
+      "name": "Tilapia braisé et alloco",
+      "category": {
+        "id": "57d43f6c-3b44-8312-b825-1a46141abf15",
+        "name": "Braisés et alloco",
+        "slug": "braises-et-alloco"
+      },
+      "basePriceMinor": 6500,
+      "available": true,
+      "configurable": false,
+      "tags": [
+        "carte-africaine",
+        "photo-illustration",
+        "stock-test",
+        "prix-confirme"
+      ],
+      "modifierGroups": [],
+      "variants": [],
+      "metadata": {
+        "badge": null
+      }
+    },
+    {
+      "id": "6c0a2559-cadd-8760-82d4-3b8a120f75d9",
+      "name": "Alloco, poisson et œuf",
+      "category": {
+        "id": "57d43f6c-3b44-8312-b825-1a46141abf15",
+        "name": "Braisés et alloco",
+        "slug": "braises-et-alloco"
+      },
+      "basePriceMinor": 3000,
+      "available": true,
+      "configurable": false,
+      "tags": [
+        "carte-africaine",
+        "photo-illustration",
+        "stock-test",
+        "prix-confirme"
+      ],
+      "modifierGroups": [],
+      "variants": [],
+      "metadata": {
+        "badge": null
+      }
+    },
+    {
+      "id": "b8a958ee-7680-8b87-bd97-8c4f1c7a573b",
+      "name": "Alloco au poulet braisé",
+      "category": {
+        "id": "57d43f6c-3b44-8312-b825-1a46141abf15",
+        "name": "Braisés et alloco",
+        "slug": "braises-et-alloco"
+      },
+      "basePriceMinor": 4000,
+      "available": true,
+      "configurable": false,
+      "tags": [
+        "carte-africaine",
+        "photo-illustration",
+        "stock-test",
+        "prix-confirme"
+      ],
+      "modifierGroups": [],
+      "variants": [],
+      "metadata": {
+        "badge": null
+      }
+    },
+    {
+      "id": "db414584-bf62-8e26-b4b3-a19d5a945045",
+      "name": "Foutou igname et sauce arachide",
+      "category": {
+        "id": "f08026f4-a65b-8b7f-9d9c-cb13db238265",
+        "name": "Saveurs ivoiriennes",
+        "slug": "saveurs-ivoiriennes"
+      },
+      "basePriceMinor": 3500,
+      "available": true,
+      "configurable": false,
+      "tags": [
+        "carte-africaine",
+        "photo-illustration",
+        "stock-test",
+        "prix-confirme"
+      ],
+      "modifierGroups": [],
+      "variants": [],
+      "metadata": {
+        "badge": null
+      }
+    },
+    {
+      "id": "032c5a67-faed-8128-8f10-4bf9c6f125f1",
+      "name": "Foutou banane, sauce graine et bœuf",
+      "category": {
+        "id": "f08026f4-a65b-8b7f-9d9c-cb13db238265",
+        "name": "Saveurs ivoiriennes",
+        "slug": "saveurs-ivoiriennes"
+      },
+      "basePriceMinor": 4500,
+      "available": true,
+      "configurable": false,
+      "tags": [
+        "carte-africaine",
+        "photo-illustration",
+        "stock-test",
+        "prix-confirme"
+      ],
+      "modifierGroups": [],
+      "variants": [],
+      "metadata": {
+        "badge": null
+      }
+    },
+    {
+      "id": "ac274ae3-dd5d-835f-a1b8-428f04355a2d",
+      "name": "Kédjénou de poulet et attiéké",
+      "category": {
+        "id": "f08026f4-a65b-8b7f-9d9c-cb13db238265",
+        "name": "Saveurs ivoiriennes",
+        "slug": "saveurs-ivoiriennes"
+      },
+      "basePriceMinor": 5000,
+      "available": true,
+      "configurable": false,
+      "tags": [
+        "carte-africaine",
+        "photo-illustration",
+        "stock-test",
+        "prix-confirme"
+      ],
+      "modifierGroups": [],
+      "variants": [],
+      "metadata": {
+        "badge": null
+      }
+    },
+    {
+      "id": "66a8fe4b-e31b-87dc-a504-0cf57abd86ef",
+      "name": "Garba au thon frit",
+      "category": {
+        "id": "f08026f4-a65b-8b7f-9d9c-cb13db238265",
+        "name": "Saveurs ivoiriennes",
+        "slug": "saveurs-ivoiriennes"
+      },
+      "basePriceMinor": 2500,
+      "available": true,
+      "configurable": false,
+      "tags": [
+        "carte-africaine",
+        "photo-illustration",
+        "stock-test",
+        "prix-confirme"
+      ],
+      "modifierGroups": [],
+      "variants": [],
+      "metadata": {
+        "badge": null
+      }
+    }
+  ]
+}

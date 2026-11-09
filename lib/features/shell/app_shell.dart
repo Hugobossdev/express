@@ -1,0 +1,124 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+
+import '../../core/state/cart_controller.dart';
+import '../../nav.dart';
+import '../../theme.dart';
+
+/// Persistent 5-tab shell. Cart state lives above the shell so tab switches
+/// and back navigations always preserve selections.
+class AppShell extends StatelessWidget {
+  const AppShell({super.key, required this.child});
+  final Widget child;
+
+  static const List<_TabSpec> _tabs = [
+    _TabSpec(
+      AppRoutes.home,
+      Icons.home_outlined,
+      Icons.home_rounded,
+      'Accueil',
+    ),
+    _TabSpec(
+      AppRoutes.explore,
+      Icons.explore_outlined,
+      Icons.explore,
+      'Explorer',
+    ),
+    _TabSpec(
+      AppRoutes.cart,
+      Icons.shopping_bag_outlined,
+      Icons.shopping_bag,
+      'Panier',
+    ),
+    _TabSpec(
+      AppRoutes.orders,
+      Icons.receipt_long_outlined,
+      Icons.receipt_long,
+      'Commandes',
+    ),
+    _TabSpec(AppRoutes.account, Icons.person_outline, Icons.person, 'Compte'),
+  ];
+
+  int _indexFor(BuildContext context) {
+    final location = GoRouterState.of(context).uri.path;
+    final index = _tabs.indexWhere((t) => location.startsWith(t.path));
+    return index < 0 ? 0 : index;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final index = _indexFor(context);
+    final cartCount = context.select<CartController, int>((c) => c.count);
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: child,
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: AppColors.white,
+          border: const Border(top: BorderSide(color: AppColors.border)),
+          boxShadow: AppShadows.soft,
+        ),
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: 66,
+            child: Row(
+              children: List.generate(_tabs.length, (i) {
+                final tab = _tabs[i];
+                final selected = i == index;
+                return Expanded(
+                  child: InkWell(
+                    onTap: () => context.go(tab.path),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Badge(
+                          isLabelVisible:
+                              tab.path == AppRoutes.cart && cartCount > 0,
+                          label: Text('$cartCount'),
+                          backgroundColor: AppColors.primary,
+                          textColor: Colors.white,
+                          child: Icon(
+                            selected ? tab.activeIcon : tab.icon,
+                            size: 24,
+                            color: selected
+                                ? AppColors.primary
+                                : AppColors.secondaryText,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          tab.label,
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(
+                                fontSize: 11,
+                                fontWeight: selected
+                                    ? FontWeight.w800
+                                    : FontWeight.w600,
+                                color: selected
+                                    ? AppColors.primary
+                                    : AppColors.secondaryText,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TabSpec {
+  final String path;
+  final IconData icon;
+  final IconData activeIcon;
+  final String label;
+  const _TabSpec(this.path, this.icon, this.activeIcon, this.label);
+}

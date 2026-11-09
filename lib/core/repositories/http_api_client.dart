@@ -1,0 +1,299 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:http/http.dart' as http;
+
+class ApiException implements Exception {
+  const ApiException(this.message, {this.statusCode, this.code});
+
+  final String message;
+  final int? statusCode;
+  final String? code;
+
+  @override
+  String toString() =>
+      'ApiException($statusCode${code == null ? '' : ', $code'}): $message';
+}
+
+/// Small authenticated client shared by Express repositories.
+///
+/// Access tokens stay in memory for this tranche. A future secure-storage
+/// adapter can persist only the refresh token without changing repository
+/// contracts.
+class HttpApiClient {
+  HttpApiClient({required String baseUrl, http.Client? client})
+    : _baseUri = Uri.parse(
+        baseUrl.endsWith('/')
+            ? baseUrl.substring(0, baseUrl.length - 1)
+            : baseUrl,
+      ),
+      _client = client ?? http.Client();
+
+  final Uri _baseUri;
+  String get realtimeOrigin =>
+      _baseUri.replace(path: '', query: null, fragment: null).toString();
+  final http.Client _client;
+  String? accessToken;
+  String? refreshToken;
+  Future<void>? _refreshing;
+  int _sessionGeneration = 0;
+  int get sessionGeneration => _sessionGeneration;
+  final _sessionChanges = StreamController<int>.broadcast(sync: true);
+  Stream<int> get sessionChanges => _sessionChanges.stream;
+  void Function()? onSessionExpired;
+
+  Future<dynamic> get(String path, {bool authenticated = false}) =>
+      request('GET', path, authenticated: authenticated);
+
+  Future<dynamic> post(
+    String path, {
+    Map<String, dynamic>? body,
+    bool authenticated = false,
+    String? idempotencyKey,
+  }) => request(
+    'POST',
+    path,
+    body: body,
+    authenticated: authenticated,
+    idempotencyKey: idempotencyKey,
+  );
+
+  Future<dynamic> patch(
+    String path, {
+    Map<String, dynamic>? body,
+    bool authenticated = true,
+  }) => request('PATCH', path, body: body, authenticated: authenticated);
+
+  Future<dynamic> put(
+    String path, {
+    Map<String, dynamic>? body,
+    bool authenticated = true,
+    String? idempotencyKey,
+  }) => request(
+    'PUT',
+    path,
+    body: body,
+    authenticated: authenticated,
+    idempotencyKey: idempotencyKey,
+  );
+
+  Future<dynamic> delete(String path, {bool authenticated = true}) =>
+      request('DELETE', path, authenticated: authenticated);
+
+  Future<dynamic> request(
+    String method,
+    String path, {
+    Map<String, dynamic>? body,
+    bool authenticated = false,
+    String? idempotencyKey,
+    bool retryAfterRefresh = true,
+  }) async {
+    final generation = _sessionGeneration;
+    final accessAtStart = accessToken;
+    final response = await _send(
+      method,
+      path,
+      body: body,
+      authenticated: authenticated,
+      idempotencyKey: idempotencyKey,
+    );
+
+    if (authenticated && generation != _sessionGeneration) {
+      throw const ApiException(
+        'La session a changé. Réessaie.',
+        statusCode: 401,
+      );
+    }
+    if (response.statusCode == 401 &&
+        authenticated &&
+        retryAfterRefresh &&
+        refreshToken != null) {
+      try {
+        // A concurrent request may already have rotated this access token.
+        if (accessToken == accessAtStart) await _refreshAccessToken();
+      } on ApiException catch (error) {
+        if (error.statusCode == 401 && generation == _sessionGeneration) {
+          clearTokens();
+          onSessionExpired?.call();
+        }
+        rethrow;
+      }
+      if (generation != _sessionGeneration) {
+        throw const ApiException('La session a changé.', statusCode: 401);
+      }
+      return request(
+        method,
+        path,
+        body: body,
+        authenticated: authenticated,
+        idempotencyKey: idempotencyKey,
+        retryAfterRefresh: false,
+      );
+    }
+
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      if (authenticated &&
+          response.statusCode == 401 &&
+          accessAtStart != null) {
+        clearTokens();
+        onSessionExpired?.call();
+      }
+      throw _apiException(response);
+    }
+    return _decode(response);
+  }
+
+  void setTokens(Map<String, dynamic> json) {
+    _storeTokens(json);
+    _sessionGeneration++;
+    _sessionChanges.add(_sessionGeneration);
+    _refreshing = null;
+  }
+
+  void _storeTokens(Map<String, dynamic> json) {
+    final access = json['accessToken'];
+    final refresh = json['refreshToken'];
+    if (access is! String ||
+        refresh is! String ||
+        access.isEmpty ||
+        refresh.isEmpty) {
+      throw const ApiException('Réponse d’authentification incomplète.');
+    }
+    accessToken = access;
+    refreshToken = refresh;
+  }
+
+  void clearTokens() {
+    _sessionGeneration++;
+    _sessionChanges.add(_sessionGeneration);
+    _refreshing = null;
+    accessToken = null;
+    refreshToken = null;
+  }
+
+  Future<void> _refreshAccessToken() {
+    final running = _refreshing;
+    if (running != null) return running;
+    late final Future<void> future;
+    future = _performRefresh().whenComplete(() {
+      if (identical(_refreshing, future)) _refreshing = null;
+    });
+    _refreshing = future;
+    return future;
+  }
+
+  Future<void> _performRefresh() async {
+    final generation = _sessionGeneration;
+    final current = refreshToken;
+    if (current == null) {
+      throw const ApiException('Session absente.', statusCode: 401);
+    }
+    final response = await _send(
+      'POST',
+      '/auth/refresh',
+      body: {'refreshToken': current},
+      authenticated: false,
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw _apiException(response);
+    }
+    final payload = _decode(response);
+    if (payload is! Map<String, dynamic>) {
+      throw const ApiException('Réponse de renouvellement invalide.');
+    }
+    if (generation != _sessionGeneration) {
+      throw const ApiException('La session a changé.', statusCode: 401);
+    }
+    _storeTokens(payload);
+  }
+
+  Future<http.Response> _send(
+    String method,
+    String path, {
+    Map<String, dynamic>? body,
+    required bool authenticated,
+    String? idempotencyKey,
+  }) async {
+    final headers = <String, String>{
+      'Accept': 'application/json',
+      'Content-Type': 'application/json',
+    };
+    if (authenticated) {
+      final token = accessToken;
+      if (token != null) headers['Authorization'] = 'Bearer $token';
+    }
+    if (idempotencyKey != null) headers['Idempotency-Key'] = idempotencyKey;
+
+    final relative = Uri.parse(path.startsWith('/') ? path : '/$path');
+    final uri = _baseUri.replace(
+      path: '${_baseUri.path}${relative.path}',
+      queryParameters: relative.queryParameters.isEmpty
+          ? null
+          : relative.queryParameters,
+    );
+    try {
+      final streamed = await _client
+          .send(
+            http.Request(method, uri)
+              ..headers.addAll(headers)
+              ..body = body == null ? '' : jsonEncode(body),
+          )
+          .timeout(const Duration(seconds: 10));
+      return await http.Response.fromStream(streamed)
+          .timeout(const Duration(seconds: 10));
+    } on TimeoutException {
+      throw const ApiException('Le serveur met trop de temps à répondre.');
+    } on http.ClientException {
+      throw const ApiException(
+        'Le serveur est indisponible. Vérifie la connexion.',
+      );
+    }
+  }
+
+  dynamic _decode(http.Response response) {
+    if (response.body.isEmpty) return null;
+    dynamic decoded;
+    try {
+      decoded = jsonDecode(response.body);
+    } catch (_) {
+      throw ApiException(
+        'Le serveur a renvoyé une réponse invalide.',
+        statusCode: response.statusCode,
+      );
+    }
+    if (decoded is Map<String, dynamic> && decoded.containsKey('data')) {
+      return decoded['data'];
+    }
+    return decoded;
+  }
+
+  ApiException _apiException(http.Response response) {
+    dynamic decoded;
+    try {
+      decoded = response.body.isEmpty ? null : jsonDecode(response.body);
+    } catch (_) {
+      decoded = null;
+    }
+    final error = decoded is Map<String, dynamic> ? decoded['error'] : null;
+    return ApiException(
+      error is Map<String, dynamic> && error['message'] is String
+          ? error['message'] as String
+          : 'La requête n’a pas pu aboutir.',
+      statusCode: response.statusCode,
+      code: error is Map<String, dynamic> ? error['code'] as String? : null,
+    );
+  }
+
+  static String newIdempotencyKey() {
+    final random = Random.secure();
+    final bytes = List<int>.generate(16, (_) => random.nextInt(256));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    final hex = bytes
+        .map((value) => value.toRadixString(16).padLeft(2, '0'))
+        .join();
+    return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-'
+        '${hex.substring(16, 20)}-${hex.substring(20)}';
+  }
+}

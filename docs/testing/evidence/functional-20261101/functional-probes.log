@@ -1,0 +1,4 @@
+00:00 +0: loading /tmp/express-functional-probes-20261101_test.dart
+00:00 +0: real-mode reviews report success without any repository
+00:01 +1: loaded orders stay visible after logout in shared controller scope
+00:01 +2: All tests passed!

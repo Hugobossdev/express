@@ -1,0 +1,42 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Express Web — configuration locale",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "${workspaceFolder}",
+      "program": "${workspaceFolder}/lib/main.dart",
+      "deviceId": "web-server",
+      "preLaunchTask": "express:prepare-web",
+      "toolArgs": [
+        "--dart-define-from-file=${workspaceFolder}/.env",
+        "--web-hostname=0.0.0.0",
+        "--web-port=8080"
+      ]
+    },
+    {
+      "name": "Express Android USB — configuration locale",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "${workspaceFolder}",
+      "program": "${workspaceFolder}/lib/main.dart",
+      "preLaunchTask": "express:prepare-android-usb",
+      "toolArgs": [
+        "--dart-define-from-file=${workspaceFolder}/.env",
+        "--dart-define=API_BASE_URL=http://localhost:3000/api/v1"
+      ]
+    },
+    {
+      "name": "Express Android Wi-Fi — configuration locale",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "${workspaceFolder}",
+      "program": "${workspaceFolder}/lib/main.dart",
+      "preLaunchTask": "express:prepare-android",
+      "toolArgs": [
+        "--dart-define-from-file=${workspaceFolder}/.env"
+      ]
+    }
+  ]
+}

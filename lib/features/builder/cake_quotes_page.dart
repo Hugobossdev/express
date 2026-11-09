@@ -1,0 +1,968 @@
+import '../../core/state/session_controller.dart';
+
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/repositories/http_repositories.dart';
+
+import '../../core/repositories/http_api_client.dart';
+import '../../nav.dart';
+import '../../theme.dart';
+import '../../core/models/catalog_models.dart';
+import '../../core/models/modifier_choices.dart';
+
+// Dark coral keeps small action labels legible on the existing light surfaces.
+class _CakeSurface extends StatelessWidget {
+  const _CakeSurface({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    const action = AppColors.action;
+    return Theme(
+      data: theme.copyWith(
+        colorScheme: theme.colorScheme.copyWith(
+          primary: action,
+          onPrimary: Colors.white,
+        ),
+        textButtonTheme: TextButtonThemeData(
+          style: TextButton.styleFrom(foregroundColor: action)
+              .merge(theme.textButtonTheme.style),
+        ),
+      ),
+      child: child,
+    );
+  }
+}
+
+class _CakeScaffold extends StatelessWidget {
+  const _CakeScaffold({required this.appBar, required this.body});
+  final PreferredSizeWidget appBar;
+  final Widget body;
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: appBar,
+    body: Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 720),
+        child: body,
+      ),
+    ),
+  );
+}
+
+String cakeQuoteStatus(dynamic status) =>
+    const {
+      'REQUESTED': 'En attente de la cuisine',
+      'OFFERED': 'Proposition à consulter',
+      'ACCEPTED': 'Accepté — paiement à vérifier',
+      'WITHDRAWN': 'Retiré par la cuisine',
+      'CANCELED': 'Annulé',
+    }[status] ??
+    '$status';
+String cakeQuoteDate(dynamic raw) {
+  final date = DateTime.tryParse('$raw')?.toLocal();
+  return date == null
+      ? 'Date indisponible'
+      : '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year} à ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+}
+
+List<Map<String, dynamic>> _rows(dynamic data) => (data as List? ?? [])
+    .whereType<Map>()
+    .map((x) => Map<String, dynamic>.from(x))
+    .toList();
+
+class CakeQuotesPage extends StatefulWidget {
+  const CakeQuotesPage({super.key});
+  @override
+  State<CakeQuotesPage> createState() => _CakeQuotesPageState();
+}
+
+class _CakeQuotesPageState extends State<CakeQuotesPage> {
+  late HttpApiClient api;
+  late int session;
+  StreamSubscription<int>? sessionChanges;
+  List<Map<String, dynamic>> rows = [];
+  bool busy = true;
+  String? error;
+  int page = 1, total = 0, generation = 0;
+  bool get current => mounted && api.sessionGeneration == session;
+  @override
+  void initState() {
+    super.initState();
+    api = context.read<HttpApiClient>();
+    session = api.sessionGeneration;
+    sessionChanges = api.sessionChanges.listen((_) {
+      if (mounted) {
+        setState(() {
+          generation++;
+          rows = [];
+          busy = false;
+          error = 'Session modifiée. Reconnecte-toi pour consulter les devis.';
+        });
+      }
+    });
+    load();
+  }
+
+  @override
+  void dispose() {
+    generation++;
+    sessionChanges?.cancel();
+    super.dispose();
+  }
+
+  Future<void> load() async {
+    final g = ++generation;
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      final d = await api.get(
+        '/cake-quotes?page=$page&limit=20',
+        authenticated: true,
+      );
+      if (current && g == generation) {
+        setState(() {
+          rows = _rows(d['items']);
+          total = (d['total'] as num).toInt();
+        });
+      }
+    } catch (e) {
+      if (mounted && g == generation) {
+        setState(
+          () => error =
+              'Impossible de charger les devis. Réessaie après connexion.',
+        );
+      }
+    } finally {
+      if (mounted && g == generation) setState(() => busy = false);
+    }
+  }
+
+  Future<void> open(String id) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CakeQuotePage(id: id, api: api),
+      ),
+    );
+    if (current) load();
+  }
+
+  @override
+  Widget build(BuildContext context) => _CakeSurface(
+    child: _CakeScaffold(
+      appBar: AppBar(title: const Text('Mes devis Cake')),
+      body: !current
+          ? const Center(
+              child: Text('Reconnecte-toi pour consulter tes devis.'),
+            )
+          : ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                const Text(
+                  'Un gâteau sur mesure, chiffré par la cuisine. Tu consultes le prix et la réalisation avant d’accepter. Le paiement intégral précède la production.',
+                ),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: busy
+                      ? null
+                      : () async {
+                          await Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => CakeRequestPage(api: api),
+                            ),
+                          );
+                          if (current) load();
+                        },
+                  icon: const Icon(Icons.cake_outlined),
+                  label: const Text('Demander un devis'),
+                ),
+                TextButton.icon(
+                  onPressed: busy ? null : load,
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Actualiser'),
+                ),
+                if (busy) const LinearProgressIndicator(),
+                if (error != null)
+                  Semantics(liveRegion: true, child: Text(error!)),
+                if (!busy && error == null && rows.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 24),
+                    child: Text('Tu n’as pas encore de demande de devis.'),
+                  ),
+                for (final row in rows)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      '${row['request']?['summary']?['productName'] ?? 'Gâteau personnalisé'}',
+                    ),
+                    subtitle: Text(
+                      '${cakeQuoteStatus(row['status'])}\n${cakeQuoteDate(row['requestedAt'])}',
+                    ),
+                    isThreeLine: true,
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => open('${row['id']}'),
+                  ),
+                Wrap(
+                  spacing: 12,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text('Page $page'),
+                    TextButton(
+                      onPressed: busy || page == 1
+                          ? null
+                          : () {
+                              page--;
+                              load();
+                            },
+                      child: const Text('Précédente'),
+                    ),
+                    TextButton(
+                      onPressed: busy || page * 20 >= total
+                          ? null
+                          : () {
+                              page++;
+                              load();
+                            },
+                      child: const Text('Suivante'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+    ),
+  );
+}
+
+class CakeRequestPage extends StatefulWidget {
+  const CakeRequestPage({
+    super.key,
+    required this.api,
+    this.initialProductId,
+    this.initialVariantId,
+  });
+  final HttpApiClient api;
+  final String? initialProductId, initialVariantId;
+  @override
+  State<CakeRequestPage> createState() => _CakeRequestPageState();
+}
+
+class _CakeRequestPageState extends State<CakeRequestPage> {
+  final form = GlobalKey<FormState>();
+  final message = TextEditingController(),
+      notes = TextEditingController(),
+      reference = TextEditingController();
+  late final int session;
+  StreamSubscription<int>? sessionChanges;
+  List<Map<String, dynamic>> products = [], addresses = [];
+  ModifierChoices choices = ModifierChoices(const []);
+  Map<String, Set<String>> get selected => choices.selected;
+  String? productId, addressId, variantId, error, cursor;
+  DateTime? requested;
+  bool busy = true, more = false;
+  Map<String, dynamic>? pending;
+  String? pendingKey;
+  bool get current => mounted && widget.api.sessionGeneration == session;
+  Map<String, dynamic>? get product =>
+      products.where((p) => p['id'] == productId).firstOrNull;
+  CakePolicy get policy => CakePolicy.fromJson(
+    Map<String, dynamic>.from(
+      product?['metadata']?['cakeBuilder'] as Map? ?? {},
+    ),
+  );
+  int get prepMinutes => (product?['prepMinutes'] as num?)?.toInt() ?? 0;
+
+  void selectProduct(String? id, {String? preferredVariant}) {
+    productId = id;
+    final available = _rows(product?['variants'])
+        .where((v) => v['available'] != false)
+        .toList();
+    variantId = preferredVariant == null
+        ? '${available.where((v) => v['isDefault'] == true).firstOrNull?['id'] ?? available.firstOrNull?['id'] ?? ''}'
+        : available.where((v) => v['id'] == preferredVariant).firstOrNull?['id']
+              as String?;
+    if (variantId == '') variantId = null;
+    choices = ModifierChoices(
+      _rows(product?['modifierGroups']).map(ModifierGroup.fromJson).toList(),
+    )..applyDefaults();
+    requested = null;
+    error = null;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    session = widget.api.sessionGeneration;
+    sessionChanges = widget.api.sessionChanges.listen((_) {
+      if (mounted) {
+        setState(() {
+          products = [];
+          addresses = [];
+          productId = null;
+          addressId = null;
+          variantId = null;
+          selected.clear();
+          pending = null;
+          pendingKey = null;
+          message.clear();
+          notes.clear();
+          reference.clear();
+          busy = false;
+          error = 'Session modifiée. Ferme cette demande.';
+        });
+      }
+    });
+    load();
+  }
+
+  @override
+  void dispose() {
+    sessionChanges?.cancel();
+    message.dispose();
+    notes.dispose();
+    reference.dispose();
+    super.dispose();
+  }
+
+  Future<void> load({bool next = false}) async {
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      final result = await Future.wait([
+        widget.api.get(
+          '/catalog/products?customization=cake&limit=25${context.read<SessionController?>()?.zone.kitchenId == null ? '' : '&kitchenId=${context.read<SessionController>().zone.kitchenId}'}${next && cursor != null ? '&cursor=$cursor' : ''}',
+        ),
+        widget.api.get('/me/addresses', authenticated: true),
+        if (!next && widget.initialProductId != null && productId == null)
+          widget.api.get('/catalog/products/${widget.initialProductId}'),
+      ]);
+      if (!current) return;
+      final rows = _rows(result[0]);
+      setState(() {
+        final initial = result.length > 2
+            ? Map<String, dynamic>.from(result[2])
+            : null;
+        if (initial != null &&
+            context.read<SessionController?>()?.zone.kitchenId != null &&
+            initial['kitchenId'] !=
+                context.read<SessionController>().zone.kitchenId) {
+          throw const FormatException(
+            'Ce gâteau ne relève pas de la cuisine sélectionnée.',
+          );
+        }
+        if (initial != null && initial['metadata']?['cakeBuilder'] is! Map) {
+          throw const FormatException(
+            'Ce produit n’est pas un gâteau personnalisable.',
+          );
+        }
+        products = {
+          for (final p in [
+            if (next) ...products,
+            ...rows,
+            if (initial != null) initial,
+          ])
+            '${p['id']}': p,
+        }.values.toList();
+        addresses = _rows(result[1]);
+        more = rows.length == 25;
+        cursor = rows.isEmpty ? cursor : '${rows.last['id']}';
+        if (initial != null) {
+          selectProduct(
+            widget.initialProductId,
+            preferredVariant: widget.initialVariantId,
+          );
+        }
+      });
+    } catch (e) {
+      if (current) {
+        setState(
+          () => error =
+              'Catalogue ou adresses indisponibles. Réessaie après connexion.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> chooseDate() async {
+    final now = DateTime.now();
+    final earliest = policy.earliest(now, prepMinutes);
+    final latest = policy.latest(now);
+    if (earliest.isAfter(latest)) {
+      setState(
+        () => error = 'Aucune date possible avec les délais de ce gâteau.',
+      );
+      return;
+    }
+    var initialDate = requested ?? now.add(const Duration(days: 3));
+    if (initialDate.isBefore(earliest)) initialDate = earliest;
+    if (initialDate.isAfter(latest)) initialDate = latest;
+    final date = await showDatePicker(
+      context: context,
+      firstDate: earliest,
+      lastDate: latest,
+      initialDate: initialDate,
+    );
+    if (!mounted || date == null) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: const TimeOfDay(hour: 14, minute: 0),
+    );
+    if (mounted && time != null) {
+      setState(
+        () => requested = DateTime(
+          date.year,
+          date.month,
+          date.day,
+          time.hour,
+          time.minute,
+        ),
+      );
+    }
+  }
+
+  Future<void> submit() async {
+    if (!current || busy) return;
+    if (pending == null) {
+      if (!form.currentState!.validate()) return;
+      if (product?['available'] != true) {
+        setState(() => error = 'Ce gâteau est momentanément indisponible.');
+        return;
+      }
+      for (final group in _rows(product?['modifierGroups'])) {
+        final count = selected['${group['id']}']?.length ?? 0;
+        final minimum = (group['min'] as num?)?.toInt() ?? 0;
+        final maximum = (group['max'] as num?)?.toInt() ?? 100;
+        if (count < minimum || count > maximum) {
+          setState(
+            () => error =
+                '${group['title']} : sélectionne de $minimum à $maximum choix.',
+          );
+          return;
+        }
+      }
+      if (!choices.complete) {
+        setState(
+          () => error = 'Vérifie les choix indisponibles ou incompatibles.',
+        );
+        return;
+      }
+      if (requested == null) {
+        setState(() => error = 'Choisis une date et une heure de livraison.');
+        return;
+      }
+      if (!policy.allows(requested!, DateTime.now(), prepMinutes)) {
+        setState(
+          () => error =
+              'La date doit respecter le délai minimal et les ${policy.maximumAdvanceDays} jours d’anticipation maximum.',
+        );
+        return;
+      }
+      final modifiers = [
+        for (final group in selected.entries)
+          for (final option in group.value)
+            {'groupId': group.key, 'optionId': option},
+      ];
+      pending = {
+        'addressId': addressId,
+        'requestedTime': requested!.toUtc().toIso8601String(),
+        'item': {
+          'productId': productId,
+          'quantity': 1,
+          'variantId': variantId,
+          'modifiers': modifiers,
+          'note': notes.text.trim(),
+          'cake': {
+            'message': message.text.trim(),
+            'referenceImageUrl': reference.text.trim(),
+            'imagePrinting': false,
+          },
+        },
+      };
+      pendingKey = HttpApiClient.newIdempotencyKey();
+    }
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      await widget.api.post(
+        '/cake-quotes',
+        authenticated: true,
+        idempotencyKey: pendingKey,
+        body: pending,
+      );
+      if (mounted && current) Navigator.pop(context);
+    } on ApiException catch (e) {
+      if (current) {
+        setState(() {
+          error = e.message;
+          if (e.statusCode != null &&
+              e.statusCode! >= 400 &&
+              e.statusCode! < 500 &&
+              e.statusCode != 408 &&
+              e.statusCode != 429) {
+            pending = null;
+            pendingKey = null;
+          }
+        });
+      }
+    } catch (_) {
+      if (current) {
+        setState(
+          () =>
+              error = 'Réponse non reçue. Reprends exactement la même demande.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = product;
+    final policyData = p?['metadata']?['cakeBuilder'] as Map?;
+    final locked = busy || pending != null || !current;
+    return _CakeSurface(
+      child: _CakeScaffold(
+        appBar: AppBar(title: const Text('Demande de gâteau')),
+        body: Form(
+          key: form,
+          child: ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              if (busy) const LinearProgressIndicator(),
+              if (error != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Semantics(liveRegion: true, child: Text(error!)),
+                ),
+              if (!busy && products.isEmpty)
+                const Text(
+                  'Aucun gâteau personnalisable publié. La cuisine doit en proposer un avant de recevoir une demande.',
+                ),
+              DropdownButtonFormField<String>(
+                initialValue: productId,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Gâteau'),
+                items: [
+                  for (final x in products)
+                    DropdownMenuItem(
+                      value: '${x['id']}',
+                      child: Text(
+                        '${x['name']}',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: locked
+                    ? null
+                    : (v) => setState(() => selectProduct(v)),
+                validator: (v) => v == null ? 'Choisis un gâteau.' : null,
+              ),
+              if (more)
+                TextButton(
+                  onPressed: locked ? null : () => load(next: true),
+                  child: const Text('Charger davantage de gâteaux'),
+                ),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<String>(
+                initialValue: addressId,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Adresse de livraison',
+                ),
+                items: [
+                  for (final a in addresses)
+                    DropdownMenuItem(
+                      value: '${a['id']}',
+                      child: Text(
+                        '${a['label']} · ${a['line1']}',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: locked ? null : (v) => setState(() => addressId = v),
+                validator: (v) =>
+                    v == null ? 'Choisis une adresse enregistrée.' : null,
+              ),
+              if (addresses.isEmpty && !busy)
+                const Text('Ajoute d’abord une adresse dans ton compte.'),
+              if (p != null) ...[
+                if (_rows(p['variants']).isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 16),
+                    child: DropdownButtonFormField<String>(
+                      key: ValueKey(productId),
+                      initialValue: variantId,
+                      isExpanded: true,
+                      decoration: const InputDecoration(labelText: 'Variante'),
+                      items: [
+                        for (final v in _rows(
+                          p['variants'],
+                        ).where((v) => v['available'] == true))
+                          DropdownMenuItem(
+                            value: '${v['id']}',
+                            child: Text('${v['name']}'),
+                          ),
+                      ],
+                      onChanged: locked
+                          ? null
+                          : (v) => setState(() => variantId = v),
+                      validator: (v) =>
+                          v == null ? 'Choisis une variante disponible.' : null,
+                    ),
+                  ),
+                for (final group in choices.groups) ...[
+                  const SizedBox(height: 20),
+                  Text(
+                    '${group.title} · ${group.min} à ${group.max} choix',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  for (final option in group.options)
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(option.label),
+                      subtitle: choices.blockedReason(group, option) == null
+                          ? null
+                          : Text(choices.blockedReason(group, option)!),
+                      value: choices.contains(group.id, option.id),
+                      onChanged:
+                          locked || choices.blockedReason(group, option) != null
+                          ? null
+                          : (v) => setState(() {
+                              choices.toggle(group, option);
+                            }),
+                    ),
+                ],
+              ],
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: message,
+                enabled: !locked,
+                maxLength:
+                    (policyData?['messageMaxLength'] as num?)?.toInt() ?? 40,
+                validator: (v) {
+                  final option =
+                      '${policyData?['messageOptionId'] ?? 'cake_message'}';
+                  final hasOption = selected.values.any(
+                    (choices) => choices.contains(option),
+                  );
+                  final hasText = v?.trim().isNotEmpty == true;
+                  return hasOption == hasText
+                      ? null
+                      : hasText
+                      ? 'Sélectionne l’option message du gâteau.'
+                      : 'Saisis le message associé à l’option choisie.';
+                },
+                decoration: const InputDecoration(
+                  labelText: 'Message sur le gâteau',
+                  helperText: 'Sélectionne aussi l’option message si le catalogue la propose.',
+                  helperMaxLines: 3,
+                ),
+              ),
+              TextFormField(
+                controller: notes,
+                enabled: !locked,
+                maxLength:
+                    (policyData?['notesMaxLength'] as num?)?.toInt() ?? 200,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  labelText: 'Détails souhaités',
+                  helperMaxLines: 2,
+                  helperText:
+                      'Décris la réalisation souhaitée pour la cuisine.',
+                ),
+              ),
+              TextFormField(
+                controller: reference,
+                enabled: !locked,
+                maxLength: 2000,
+                decoration: const InputDecoration(
+                  labelText: 'Image de référence',
+                  helperText: 'Lien HTTPS facultatif, sans identifiants.',
+                  helperMaxLines: 2,
+                ),
+                validator: (v) {
+                  if (v == null || v.trim().isEmpty) return null;
+                  final u = Uri.tryParse(v.trim());
+                  return u?.scheme == 'https' &&
+                          u!.host.isNotEmpty &&
+                          u.userInfo.isEmpty
+                      ? null
+                      : 'Utilise un lien HTTPS.';
+                },
+              ),
+              OutlinedButton.icon(
+                onPressed: locked || p == null ? null : chooseDate,
+                icon: const Icon(Icons.event),
+                label: Text(
+                  requested == null
+                      ? 'Choisir la date et l’heure'
+                      : cakeQuoteDate(requested!.toIso8601String()),
+                ),
+              ),
+              if (p != null)
+                Text(
+                  'Prévoir au moins ${policy.minimumLeadHours} h ; au plus ${policy.maximumAdvanceDays} jours à l’avance. La cuisine confirme aussi le délai de livraison.',
+                ),
+              const SizedBox(height: 16),
+              const Text(
+                'Cette demande ne réserve pas la capacité et ne déclenche aucun paiement. La cuisine proposera un prix final, livraison comprise.',
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: busy || !current ? null : submit,
+                child: Text(
+                  pending == null
+                      ? 'Envoyer la demande'
+                      : 'Reprendre la même demande',
+                ),
+              ),
+              if (!busy && products.isEmpty)
+                TextButton(onPressed: load, child: const Text('Réessayer')),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class CakeQuotePage extends StatefulWidget {
+  const CakeQuotePage({super.key, required this.id, required this.api});
+  final String id;
+  final HttpApiClient api;
+  @override
+  State<CakeQuotePage> createState() => _CakeQuotePageState();
+}
+
+class _CakeQuotePageState extends State<CakeQuotePage> {
+  late final int session;
+  StreamSubscription<int>? sessionChanges;
+  Map<String, dynamic>? data;
+  bool busy = true, confirmed = false;
+  String? error, actionPath, actionKey, orderId;
+  Map<String, dynamic>? actionBody;
+  bool get current => mounted && widget.api.sessionGeneration == session;
+  @override
+  void initState() {
+    super.initState();
+    session = widget.api.sessionGeneration;
+    sessionChanges = widget.api.sessionChanges.listen((_) {
+      if (mounted) {
+        setState(() {
+          data = null;
+          actionPath = null;
+          actionKey = null;
+          actionBody = null;
+          orderId = null;
+          busy = false;
+          error = 'Session modifiée. Ferme ce devis.';
+        });
+      }
+    });
+    load();
+  }
+
+  @override
+  void dispose() {
+    sessionChanges?.cancel();
+    super.dispose();
+  }
+
+  Future<void> load() async {
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      final d = await widget.api.get(
+        '/cake-quotes/${widget.id}',
+        authenticated: true,
+      );
+      if (current) {
+        setState(() {
+          data = Map<String, dynamic>.from(d);
+          confirmed = false;
+        });
+      }
+    } catch (e) {
+      if (current) {
+        setState(() => error = 'Devis indisponible. Réessaie après connexion.');
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> mutate(bool accept) async {
+    if (!current || busy) return;
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      if (actionBody == null) {
+        final options = accept
+            ? await HttpOrderRepository(widget.api).fetchPaymentOptions()
+            : null;
+        if (!current) return;
+        actionPath =
+            '/cake-quotes/${widget.id}/${accept ? 'accept' : 'cancel'}';
+        actionKey = HttpApiClient.newIdempotencyKey();
+        actionBody = {
+          'version': data!['version'],
+          if (accept) 'paymentMethod': options!.provider,
+          if (!accept) 'reason': 'Annulation demandée par le client',
+        };
+      }
+      final result = await widget.api.post(
+        actionPath!,
+        authenticated: true,
+        idempotencyKey: actionKey,
+        body: actionBody,
+      );
+      if (!current) return;
+      final wasAccept = actionPath!.endsWith('/accept');
+      if (wasAccept) orderId = '${result['id']}';
+      actionPath = null;
+      actionKey = null;
+      actionBody = null;
+      await load();
+      if (current && wasAccept) await pay();
+    } on ApiException catch (e) {
+      if (current) {
+        setState(() {
+          error = e.message;
+          if (e.statusCode != null &&
+              e.statusCode! >= 400 &&
+              e.statusCode! < 500 &&
+              e.statusCode != 408 &&
+              e.statusCode != 429) {
+            actionPath = null;
+            actionKey = null;
+            actionBody = null;
+          }
+        });
+      }
+    } catch (_) {
+      if (current) {
+        setState(() => error = 'Réponse inconnue. Reprends la même action.');
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> pay() async {
+    final id = orderId ?? data?['orderId'] as String?;
+    if (current && id != null) context.go('${AppRoutes.payment}?commande=$id');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = current ? data : null;
+    final offered = d?['status'] == 'OFFERED';
+    final expiry = DateTime.tryParse('${d?['expiresAt']}');
+    final expired = expiry != null && !expiry.isAfter(DateTime.now());
+    return _CakeSurface(
+      child: _CakeScaffold(
+        appBar: AppBar(title: const Text('Proposition de la cuisine')),
+        body: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            if (busy) const LinearProgressIndicator(),
+            if (error != null) Semantics(liveRegion: true, child: Text(error!)),
+            if (d != null) ...[
+              Text(
+                '${d['request']?['summary']?['productName'] ?? 'Gâteau personnalisé'}',
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              const SizedBox(height: 12),
+              Text(cakeQuoteStatus(d['status'])),
+              Text('Livraison : ${cakeQuoteDate(d['requestedAt'])}'),
+              const SizedBox(height: 16),
+              if (d['description'] != null) Text('${d['description']}'),
+              if (d['quote'] != null) ...[
+                Text('Gâteau : ${d['unitPriceMinor']} XOF'),
+                Text('Livraison : ${d['quote']['totals']['deliveryFee']} XOF'),
+                Text(
+                  'Total : ${d['quote']['totals']['total']} XOF',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                Text('Valable jusqu’au ${cakeQuoteDate(d['expiresAt'])}'),
+              ],
+              const SizedBox(height: 16),
+              const Text(
+                'Paiement intégral avant production. Le stock, les délais et la capacité seront revérifiés lors de l’acceptation. Les règles d’annulation et de remboursement de la commande s’appliquent ensuite.',
+              ),
+              if (expired && offered)
+                const Text(
+                  'Cette proposition a expiré. Demande une nouvelle proposition à la cuisine.',
+                ),
+              if (offered && !expired)
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text(
+                    'J’accepte la réalisation, la date et le prix total indiqués.',
+                  ),
+                  value: confirmed,
+                  onChanged: busy || actionPath != null
+                      ? null
+                      : (v) => setState(() => confirmed = v == true),
+                ),
+              if (actionPath != null)
+                FilledButton(
+                  onPressed: busy
+                      ? null
+                      : () => mutate(actionPath!.endsWith('/accept')),
+                  child: Text(
+                    actionPath!.endsWith('/accept')
+                        ? 'Reprendre la même acceptation'
+                        : 'Reprendre la même annulation',
+                  ),
+                ),
+              if (offered && !expired && actionPath == null)
+                FilledButton(
+                  onPressed: busy || !confirmed ? null : () => mutate(true),
+                  child: const Text('Accepter et payer'),
+                ),
+              if (['REQUESTED', 'OFFERED'].contains(d['status']) &&
+                  actionPath == null)
+                TextButton(
+                  onPressed: busy ? null : () => mutate(false),
+                  child: const Text('Annuler ma demande'),
+                ),
+              if (d['orderId'] != null) ...[
+                FilledButton(
+                  onPressed: busy ? null : pay,
+                  child: const Text('Vérifier ou reprendre le paiement'),
+                ),
+                TextButton(
+                  onPressed: () =>
+                      context.go('${AppRoutes.orderConfirmed}/${d['orderId']}'),
+                  child: const Text('Voir la commande'),
+                ),
+              ],
+            ],
+            TextButton(
+              onPressed: busy ? null : load,
+              child: const Text('Actualiser'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

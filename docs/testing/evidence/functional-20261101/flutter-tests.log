@@ -1,0 +1,106 @@
+00:00 +0: loading /home/hugo/Bureau/miadounou/express/test/auth_flow_test.dart
+00:00 +0: /home/hugo/Bureau/miadounou/express/test/auth_flow_test.dart: login error fits 360.0px at scale 1.0
+requestOtp failed: ApiException(null, OTP_DELIVERY_UNAVAILABLE): L’envoi des codes est momentanément indisponible. Aucun code n’a été envoyé. Réessaie plus tard ou continue sans compte.
+00:01 +1: /home/hugo/Bureau/miadounou/express/test/auth_flow_test.dart: login error fits 320.0px at scale 1.0
+requestOtp failed: ApiException(null, OTP_DELIVERY_UNAVAILABLE): L’envoi des codes est momentanément indisponible. Aucun code n’a été envoyé. Réessaie plus tard ou continue sans compte.
+00:02 +2: /home/hugo/Bureau/miadounou/express/test/auth_flow_test.dart: login error fits 360.0px at scale 1.3
+requestOtp failed: ApiException(null, OTP_DELIVERY_UNAVAILABLE): L’envoi des codes est momentanément indisponible. Aucun code n’a été envoyé. Réessaie plus tard ou continue sans compte.
+00:02 +3: /home/hugo/Bureau/miadounou/express/test/auth_flow_test.dart: email selection sends destination and navigates to OTP
+00:02 +4: /home/hugo/Bureau/miadounou/express/test/auth_flow_test.dart: sms selection sends destination and navigates to OTP
+00:03 +5: /home/hugo/Bureau/miadounou/express/test/auth_flow_test.dart: OTP network failure is displayed and verify button becomes usable again
+00:03 +6: loading /home/hugo/Bureau/miadounou/express/test/catalog_api_sections_test.dart
+00:04 +6: /home/hugo/Bureau/miadounou/express/test/catalog_api_sections_test.dart: home sections use API category slugs while preserving UUIDs
+00:04 +7: loading /home/hugo/Bureau/miadounou/express/test/navigation_test.dart
+00:05 +7: /home/hugo/Bureau/miadounou/express/test/navigation_test.dart: category and search clicks update URL and return to their source
+00:08 +8: /home/hugo/Bureau/miadounou/express/test/navigation_test.dart: direct /catalogue link has working return without history
+00:08 +9: /home/hugo/Bureau/miadounou/express/test/navigation_test.dart: direct /recherche link has working return without history
+00:09 +10: /home/hugo/Bureau/miadounou/express/test/navigation_test.dart: feature page return icon is an actionable button
+00:09 +11: /home/hugo/Bureau/miadounou/express/test/navigation_test.dart: saving account language returns to account without restarting setup
+00:10 +12: /home/hugo/Bureau/miadounou/express/test/navigation_test.dart: onboarding language still continues to delivery zone
+00:10 +13: /home/hugo/Bureau/miadounou/express/test/navigation_test.dart: view cart action works after quick-add sheet is disposed
+00:11 +14: loading /home/hugo/Bureau/miadounou/express/test/form_validation_test.dart
+00:12 +14: /home/hugo/Bureau/miadounou/express/test/form_validation_test.dart: names preserve accents and apostrophes but reject whitespace, controls and excess length
+00:12 +15: /home/hugo/Bureau/miadounou/express/test/form_validation_test.dart: email and phone validate bounded input rather than only nonempty strings
+00:12 +16: /home/hugo/Bureau/miadounou/express/test/form_validation_test.dart: address and support lengths are bounded, optional notes and multiline remain valid
+00:12 +17: loading /home/hugo/Bureau/miadounou/express/test/maps_test.dart
+00:12 +17: /home/hugo/Bureau/miadounou/express/test/maps_test.dart: Only public tokens and safe styles can activate Mapbox
+00:12 +18: /home/hugo/Bureau/miadounou/express/test/maps_test.dart: Mapbox encoded polylines decode to route coordinates
+00:13 +19: /home/hugo/Bureau/miadounou/express/test/maps_test.dart: Invalid polylines cannot loop indefinitely
+00:13 +20: /home/hugo/Bureau/miadounou/express/test/maps_test.dart: Places session tokens are distinct UUID v4 values
+00:13 +21: /home/hugo/Bureau/miadounou/express/test/maps_test.dart: Demo maps cannot fabricate Mapbox results
+00:13 +22: /home/hugo/Bureau/miadounou/express/test/maps_test.dart: Maps HTTP requests use authenticated Core API and preserve session and coverage contracts
+00:13 +23: /home/hugo/Bureau/miadounou/express/test/maps_test.dart: Unavailable routes clear the result rather than fabricating a distance
+00:13 +24: loading /home/hugo/Bureau/miadounou/express/test/address_map_picker_test.dart
+00:14 +24: /home/hugo/Bureau/miadounou/express/test/address_map_picker_test.dart: New search invalidates the selected pin before debounce and after empty results
+00:15 +25: loading /home/hugo/Bureau/miadounou/express/test/cake_quotes_test.dart
+00:16 +25: /home/hugo/Bureau/miadounou/express/test/cake_quotes_test.dart: quote price and explicit acceptance precede any order request
+00:18 +26: /home/hugo/Bureau/miadounou/express/test/cake_quotes_test.dart: expired quote cannot be accepted
+00:18 +27: /home/hugo/Bureau/miadounou/express/test/cake_quotes_test.dart: refreshing a revised quote requires renewed acceptance
+00:18 +28: /home/hugo/Bureau/miadounou/express/test/cake_quotes_test.dart: uncertain cancellation retries the identical action and key
+00:18 +29: /home/hugo/Bureau/miadounou/express/test/cake_quotes_test.dart: changing session clears the displayed quote and pending actions
+00:18 +30: /home/hugo/Bureau/miadounou/express/test/cake_quotes_test.dart: Cake list empty state is truthful and offers a request
+00:18 +31: loading /home/hugo/Bureau/miadounou/express/test/core_api_live_test.dart
+00:19 +31: /home/hugo/Bureau/miadounou/express/test/core_api_live_test.dart: loads the live Core API catalog through Express repositories
+00:19 +31 ~1: loading /home/hugo/Bureau/miadounou/express/test/http_catalog_repository_test.dart
+00:20 +31 ~1: /home/hugo/Bureau/miadounou/express/test/http_catalog_repository_test.dart: loads a 40-dish menu beyond the server default page of 20
+00:20 +32 ~1: /home/hugo/Bureau/miadounou/express/test/http_catalog_repository_test.dart: uses the exact product photo and no unrelated category photo
+00:20 +33 ~1: /home/hugo/Bureau/miadounou/express/test/http_catalog_repository_test.dart: maps the backend catalog envelope to app models
+00:20 +34 ~1: /home/hugo/Bureau/miadounou/express/test/http_catalog_repository_test.dart: surfaces a clear error when the backend reports a missing product
+00:20 +35 ~1: loading /home/hugo/Bureau/miadounou/express/test/push_foreground_test.dart
+00:22 +35 ~1: /home/hugo/Bureau/miadounou/express/test/push_foreground_test.dart: foreground push is visible once and ignored outside a session
+00:23 +36 ~1: loading /home/hugo/Bureau/miadounou/express/test/onboarding_page_test.dart
+00:24 +36 ~1: /home/hugo/Bureau/miadounou/express/test/onboarding_page_test.dart: onboarding handles small viewports and resize without overflow
+00:25 +37 ~1: loading /home/hugo/Bureau/miadounou/express/test/http_api_repositories_test.dart
+00:26 +37 ~1: /home/hugo/Bureau/miadounou/express/test/http_api_repositories_test.dart: L09 campaign inbox uses the canonical action instead of defaulting to an order
+00:26 +38 ~1: /home/hugo/Bureau/miadounou/express/test/http_api_repositories_test.dart: L09 only an explicit offers choice carries consent policy
+00:26 +39 ~1: /home/hugo/Bureau/miadounou/express/test/http_api_repositories_test.dart: preferences preserve unrelated server keys and failed save preserves selection
+00:26 +40 ~1: /home/hugo/Bureau/miadounou/express/test/http_api_repositories_test.dart: resume payment authenticates and rejects mock or unsafe provider URLs
+00:26 +41 ~1: /home/hugo/Bureau/miadounou/express/test/http_api_repositories_test.dart: cancellation uses adopted reason contract and retries with the same key
+00:26 +42 ~1: /home/hugo/Bureau/miadounou/express/test/http_api_repositories_test.dart: checkout retry replays order and payment keys after provider failure
+00:26 +43 ~1: /home/hugo/Bureau/miadounou/express/test/http_api_repositories_test.dart: real authentication never presents a development OTP as an actual delivery
+00:26 +44 ~1: /home/hugo/Bureau/miadounou/express/test/http_api_repositories_test.dart: email OTP normalizes address, binds challenge and preserves phone-less profile
+00:26 +45 ~1: /home/hugo/Bureau/miadounou/express/test/http_api_repositories_test.dart: SMS input formatting is removed before calling Core API
+00:26 +46 ~1: /home/hugo/Bureau/miadounou/express/test/http_api_repositories_test.dart: OTP repository stores the challenge and bearer tokens
+00:26 +47 ~1: /home/hugo/Bureau/miadounou/express/test/http_api_repositories_test.dart: authenticated requests refresh once after a 401 and retry with the new token
+00:26 +48 ~1: /home/hugo/Bureau/miadounou/express/test/http_api_repositories_test.dart: delivery repository maps zones and sends idempotent address creation
+00:26 +49 ~1: /home/hugo/Bureau/miadounou/express/test/http_api_repositories_test.dart: delivery repository preserves address coordinates and tracking maps GPS
+00:26 +50 ~1: /home/hugo/Bureau/miadounou/express/test/http_api_repositories_test.dart: pricing repository sends cart lines to the server quote endpoint
+00:26 +51 ~1: /home/hugo/Bureau/miadounou/express/test/http_api_repositories_test.dart: engagement repository reads owned data and redeems idempotently
+00:26 +52 ~1: /home/hugo/Bureau/miadounou/express/test/http_api_repositories_test.dart: guest favorite refresh does not call the protected endpoint
+00:26 +53 ~1: /home/hugo/Bureau/miadounou/express/test/http_api_repositories_test.dart: engagement repository maps P2/P3 Core API contracts
+00:27 +54 ~1: loading /home/hugo/Bureau/miadounou/express/test/auth_lifecycle_test.dart
+00:27 +54 ~1: /home/hugo/Bureau/miadounou/express/test/auth_lifecycle_test.dart: OTP signup loads the server identity and saves only the name
+00:28 +55 ~1: /home/hugo/Bureau/miadounou/express/test/auth_lifecycle_test.dart: OTP login loads the server identity and saves only the name
+00:28 +56 ~1: /home/hugo/Bureau/miadounou/express/test/auth_lifecycle_test.dart: failed profile fetch after OTP revokes incomplete login and clears credentials
+00:28 +57 ~1: /home/hugo/Bureau/miadounou/express/test/auth_lifecycle_test.dart: concurrent expired requests share one refresh
+00:28 +58 ~1: /home/hugo/Bureau/miadounou/express/test/auth_lifecycle_test.dart: late refresh cannot restore a logged-out session
+00:28 +59 ~1: /home/hugo/Bureau/miadounou/express/test/auth_lifecycle_test.dart: temporary refresh outage preserves session; rejected refresh expires it
+00:28 +60 ~1: /home/hugo/Bureau/miadounou/express/test/auth_lifecycle_test.dart: development OTP is never advertised as a delivered real code
+00:28 +61 ~1: /home/hugo/Bureau/miadounou/express/test/auth_lifecycle_test.dart: logout cancels a delayed OTP verification before credentials are installed
+00:28 +62 ~1: loading /home/hugo/Bureau/miadounou/express/test/privacy_test.dart
+00:29 +62 ~1: /home/hugo/Bureau/miadounou/express/test/privacy_test.dart: export follows pages, excludes profile credentials and never publishes a partial export
+00:29 +63 ~1: /home/hugo/Bureau/miadounou/express/test/privacy_test.dart: deletion request keeps its idempotency key after network failure
+00:29 +64 ~1: /home/hugo/Bureau/miadounou/express/test/privacy_test.dart: privacy sends a deletion request only after explicit confirmation
+00:31 +65 ~1: loading /home/hugo/Bureau/miadounou/express/test/environment_test.dart
+00:32 +65 ~1: /home/hugo/Bureau/miadounou/express/test/environment_test.dart: release requires TLS and debug restricts cleartext hosts
+00:32 +66 ~1: /home/hugo/Bureau/miadounou/express/test/environment_test.dart: explicit development host remains forbidden in release
+00:32 +67 ~1: /home/hugo/Bureau/miadounou/express/test/environment_test.dart: API and Firebase configuration have no embedded fallback
+00:32 +68 ~1: /home/hugo/Bureau/miadounou/express/test/environment_test.dart: only absolute HTTP service addresses are accepted
+00:32 +69 ~1: /home/hugo/Bureau/miadounou/express/test/environment_test.dart: missing API configuration stops before starting services
+00:33 +70 ~1: loading /home/hugo/Bureau/miadounou/express/test/order_realtime_test.dart
+00:34 +70 ~1: /home/hugo/Bureau/miadounou/express/test/order_realtime_test.dart: Tracking reconnects with fresh credentials and ignores stale sockets and other orders
+00:34 +71 ~1: loading /home/hugo/Bureau/miadounou/express/test/order_detail_test.dart
+00:35 +71 ~1: /home/hugo/Bureau/miadounou/express/test/order_detail_test.dart: direct order detail retries loading and applies server cancellation
+00:36 +72 ~1: loading /home/hugo/Bureau/miadounou/express/test/http_api_client_test.dart
+00:37 +72 ~1: /home/hugo/Bureau/miadounou/express/test/http_api_client_test.dart: preserves security quota message for HTTP 409
+00:37 +73 ~1: /home/hugo/Bureau/miadounou/express/test/http_api_client_test.dart: preserves security quota message for HTTP 429
+00:37 +74 ~1: /home/hugo/Bureau/miadounou/express/test/http_api_client_test.dart: A response body stream failure becomes a readable API error
+00:37 +75 ~1: loading /home/hugo/Bureau/miadounou/express/test/push_notifications_test.dart
+00:38 +75 ~1: /home/hugo/Bureau/miadounou/express/test/push_notifications_test.dart: registration success requires backend acknowledgement
+Impossible d’activer les notifications push.
+00:38 +76 ~1: /home/hugo/Bureau/miadounou/express/test/push_notifications_test.dart: undetermined permission never requests a token
+00:38 +77 ~1: /home/hugo/Bureau/miadounou/express/test/push_notifications_test.dart: rotation uses PUT; disable survives login and explicit enable restores it
+00:38 +78 ~1: /home/hugo/Bureau/miadounou/express/test/push_notifications_test.dart: logout revokes FCM even when API deletion fails
+00:38 +79 ~1: /home/hugo/Bureau/miadounou/express/test/push_notifications_test.dart: logout prevents a delayed token acquisition from registering
+00:38 +80 ~1: /home/hugo/Bureau/miadounou/express/test/push_notifications_test.dart: parser maps backend delivery events and rejects external entity IDs
+00:38 +81 ~1: All tests passed!

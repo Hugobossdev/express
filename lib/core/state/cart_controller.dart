@@ -1,0 +1,510 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+
+import '../config/app_environment.dart';
+import '../models/cart_models.dart';
+import '../models/catalog_models.dart';
+import '../models/order_models.dart';
+import '../repositories/http_api_client.dart';
+import '../repositories/repositories.dart';
+
+enum CartChoice { merge, account, guest }
+
+class CartController extends ChangeNotifier {
+  CartController({required this._cart, required this._pricing});
+  final CartRepository _cart;
+  final PricingRepository _pricing;
+  List<CartItem> _items = [], _guest = [];
+  List<CartItem> get items => List.unmodifiable(_items);
+  bool busy = false,
+      quoteLoading = false,
+      initialized = false,
+      _disposed = false;
+  int _quoteGeneration = 0;
+  Timer? _expiry;
+  bool _resetOptionsOnRetry = false;
+  final Set<String> _consumedOrders = {};
+  String? _pendingConsumption;
+
+  /// Remove only the lines captured by the financial attempt, preserving later additions.
+  Future<void> consumeCreatedOrder(
+    String orderId,
+    List<OrderItem> orderedItems,
+  ) async {
+    if (_consumedOrders.contains(orderId)) return;
+    if (_pendingConsumption == orderId && hasPendingMutation) {
+      await retryPending();
+      if (_consumedOrders.contains(orderId)) return;
+      throw ApiException(syncError ?? 'Vérifie la mise à jour du panier.');
+    }
+    if (hasPendingMutation || busy) {
+      throw const ApiException('Vérifie d’abord le panier en attente.');
+    }
+    final quantities = {
+      for (final item in orderedItems) item.id: item.quantity,
+    };
+    final remaining = <CartItem>[];
+    for (final item in _items) {
+      final quantity = item.quantity - (quantities[item.id] ?? 0);
+      if (quantity > 0) remaining.add(item.copyWith(quantity: quantity));
+    }
+    _pendingConsumption = orderId;
+    try {
+      if (await _save(remaining)) {
+        _consumedOrders.add(orderId);
+        _pendingConsumption = null;
+        if (remaining.isEmpty) _resetOrderOptions();
+      }
+    } catch (_) {
+      if (!hasPendingMutation) _pendingConsumption = null;
+      rethrow;
+    }
+  }
+
+  String? syncError, quoteError, couponError, addressId;
+  bool couponLoading = false;
+  Coupon? coupon;
+  DeliveryZone? zone;
+  DateTime? requestedTime;
+  String? get deliverySlot {
+    final time = requestedTime?.toLocal();
+    if (time == null) return 'Au plus tôt';
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${two(time.day)}/${two(time.month)}/${time.year} à ${two(time.hour)}:${two(time.minute)}';
+  }
+
+  String paymentMethodLabel = AppEnvironment.useDemoData
+      ? 'Mobile Money (simulation)'
+      : 'Paiement sécurisé';
+  String orderInstructions = '';
+  PriceQuote quote = const PriceQuote(
+    subtotal: 0,
+    deliveryFee: 0,
+    serviceFee: 0,
+  );
+  bool get hasPendingMutation => _cart.hasPendingMutation;
+  bool get needsChoice => _guest.isNotEmpty;
+  String? contextKitchenId, contextZoneId;
+  bool contextAvailable = true;
+  bool additionsAllowed = true;
+  void setAdditionsAllowed(bool value) {
+    if (additionsAllowed == value) return;
+    additionsAllowed = value;
+    notifyListeners();
+  }
+
+  bool incompatible(CartItem item) =>
+      contextKitchenId != null && item.kitchenId != contextKitchenId;
+  bool get hasIncompatibleItems => _items.any(incompatible);
+  bool get couponValidated =>
+      coupon != null && quote.quoteId != null && quoteError == null;
+  void setDeliveryContext(
+    String? kitchenId, {
+    required bool available,
+    String? zoneId,
+  }) {
+    if (contextKitchenId == kitchenId &&
+        contextAvailable == available &&
+        contextZoneId == zoneId) {
+      return;
+    }
+    contextKitchenId = kitchenId;
+    contextZoneId = zoneId;
+    contextAvailable = available;
+    addressId = null;
+    _invalidate();
+    unawaited(refreshQuote());
+  }
+
+  bool get readyToPay =>
+      contextAvailable &&
+      !hasIncompatibleItems &&
+      initialized &&
+      !busy &&
+      !needsChoice &&
+      !quoteLoading &&
+      quoteError == null &&
+      syncError == null &&
+      !isEmpty &&
+      (AppEnvironment.useDemoData ||
+          (quote.quoteId != null &&
+              quote.expiresAt?.isAfter(DateTime.now()) == true));
+  int get count => _items.fold(0, (n, item) => n + item.quantity);
+  bool get isEmpty => _items.isEmpty;
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _quoteGeneration++;
+    _expiry?.cancel();
+    super.dispose();
+  }
+
+  Future<void> init({List<CartItem> guestItems = const []}) async {
+    _guest = List.of(guestItems);
+    await reload();
+  }
+
+  Future<void> reload() async {
+    if (busy) return;
+    busy = true;
+    syncError = null;
+    _invalidate();
+    try {
+      final snapshot = await _cart.loadSnapshot();
+      if (_disposed) return;
+      _resetOptionsOnRetry = false;
+      _items = snapshot.items;
+      initialized = true;
+      // Even an empty account cart must validate the guest selection server-side.
+      if (_items.isEmpty && _guest.isNotEmpty) {
+        final saved = await _cart.saveSnapshot(_guest);
+        if (_disposed) return;
+        _items = saved.items;
+        _guest = [];
+      }
+    } catch (e) {
+      if (!hasPendingMutation) _resetOptionsOnRetry = false;
+      if (!_disposed) syncError = _message(e);
+    } finally {
+      busy = false;
+      if (!_disposed) await refreshQuote();
+    }
+  }
+
+  Future<void> resolve(CartChoice choice) async {
+    if (choice == CartChoice.account) {
+      _guest = [];
+      syncError = null;
+      await refreshQuote();
+      return;
+    }
+    final proposed = choice == CartChoice.merge
+        ? [..._items, ..._guest]
+        : List<CartItem>.of(_guest);
+    if (proposed.length > 100) {
+      syncError = 'Le panier dépasse 100 lignes. Conserve un panier puis ajuste les articles.';
+      notifyListeners();
+      return;
+    }
+    // Guest identifiers never overwrite an existing line on merge.
+    final ids = <String>{};
+    final unique = proposed.map((item) {
+      if (ids.add(item.id)) return item;
+      return CartItem.fromJson({
+        ...item.toJson(),
+        'id': HttpApiClient.newIdempotencyKey(),
+      });
+    }).toList();
+    if (await _save(unique)) _guest = [];
+    notifyListeners();
+  }
+
+  Future<void> retryPending() async {
+    if (busy) return;
+    busy = true;
+    _invalidate();
+    try {
+      final saved = await _cart.retryPending();
+      if (_disposed) return;
+      _items = saved.items;
+      if (_pendingConsumption != null) {
+        _consumedOrders.add(_pendingConsumption!);
+        _pendingConsumption = null;
+        if (_items.isEmpty) _resetOrderOptions();
+      }
+      if (_resetOptionsOnRetry) _resetOrderOptions();
+      _resetOptionsOnRetry = false;
+      _guest = [];
+      syncError = null;
+      initialized = true;
+    } catch (e) {
+      if (!hasPendingMutation) _resetOptionsOnRetry = false;
+      if (!_disposed) syncError = _message(e);
+    } finally {
+      busy = false;
+      if (!_disposed) await refreshQuote();
+    }
+  }
+
+  void _invalidate() {
+    _expiry?.cancel();
+    _quoteGeneration++;
+    quote = _indicativeQuote;
+    notifyListeners();
+  }
+
+  Future<void> setZone(DeliveryZone? value) async {
+    zone = value;
+    await refreshQuote();
+  }
+
+  Future<void> setAddress(Address? value) async {
+    addressId = value?.id;
+    await refreshQuote();
+  }
+
+  Future<void> setRequestedTime(DateTime? value) async {
+    requestedTime = value;
+    await refreshQuote();
+  }
+
+  void setOrderInstructions(String value) {
+    orderInstructions = value;
+  }
+
+  void setPaymentMethod(String label) {
+    paymentMethodLabel = label;
+    notifyListeners();
+  }
+
+  Future<bool> _save(List<CartItem> proposed) async {
+    if (_disposed) return false;
+    if (busy) {
+      throw const ApiException('Une mise à jour du panier est en cours.');
+    }
+    if (hasPendingMutation) {
+      throw const ApiException('Vérifie d’abord l’enregistrement en attente.');
+    }
+    busy = true;
+    syncError = null;
+    _invalidate();
+    try {
+      final saved = await _cart.saveSnapshot(proposed);
+      if (_disposed) return false;
+      _items = saved.items;
+      initialized = true;
+      return true;
+    } catch (e) {
+      if (!_disposed) syncError = _message(e);
+      rethrow;
+    } finally {
+      busy = false;
+      if (!_disposed) await refreshQuote();
+    }
+  }
+
+  /// Re-saves the cart for the current zone. Plain dishes that belong to another
+  /// kitchen are replaced by the same dish (same name) of the current kitchen
+  /// found in [catalog]. Returns how many items could not be matched and stay
+  /// flagged: customised dishes, variants and dishes absent from this kitchen.
+  Future<int> revalidateContext({List<Product> catalog = const []}) async {
+    var unmatched = 0;
+    final next = <CartItem>[];
+    for (final item in _items) {
+      if (!incompatible(item)) {
+        next.add(item);
+        continue;
+      }
+      final twin = item.variantId == null && item.modifiers.isEmpty
+          ? catalog
+                .where(
+                  (p) =>
+                      p.name == item.productName &&
+                      p.kitchenId == contextKitchenId &&
+                      p.available &&
+                      !p.configurable &&
+                      !p.isCake,
+                )
+                .firstOrNull
+          : null;
+      if (twin == null) {
+        unmatched++;
+        next.add(item);
+      } else {
+        next.add(
+          CartItem.fromBuilder(
+            id: item.id,
+            product: twin,
+            variant: null,
+            modifiers: const [],
+            quantity: item.quantity,
+            note: item.note,
+          ),
+        );
+      }
+    }
+    await _save(next);
+    return unmatched;
+  }
+
+  Future<void> addItem(CartItem item) async {
+    if (!additionsAllowed || !contextAvailable || incompatible(item)) {
+      throw const ApiException(
+        'Actualise le catalogue et vérifie la zone avant d’ajouter un article.',
+      );
+    }
+    if (needsChoice) {
+      throw const ApiException('Choisis d’abord le panier à conserver.');
+    }
+    await _save([..._items, item]);
+  }
+
+  Future<void> updateQuantity(String id, int quantity) async {
+    await _save([
+      for (final item in _items)
+        if (item.id != id)
+          item
+        else if (quantity > 0)
+          item.copyWith(quantity: quantity.clamp(1, 20)),
+    ]);
+  }
+
+  Future<void> replaceItem(CartItem original, CartItem replacement) async {
+    if (needsChoice) {
+      throw const ApiException('Choisis d’abord le panier à conserver.');
+    }
+    final current = _items.where((item) => item.id == original.id).firstOrNull;
+    if (current == null ||
+        jsonEncode(current.toJson()) != jsonEncode(original.toJson())) {
+      throw const ApiException(
+        'Cet article a changé. Rouvre-le depuis le panier.',
+      );
+    }
+    if (replacement.id != original.id ||
+        replacement.productId != original.productId) {
+      throw const ApiException('Article de remplacement invalide.');
+    }
+    await _save([
+      for (final item in _items) item.id == original.id ? replacement : item,
+    ]);
+  }
+
+  Future<void> removeItem(String id) async {
+    await _save(_items.where((i) => i.id != id).toList());
+  }
+
+  void _resetOrderOptions() {
+    coupon = null;
+    requestedTime = null;
+    orderInstructions = '';
+  }
+
+  Future<void> clear() async {
+    if (hasPendingMutation) {
+      throw const ApiException('Vérifie d’abord l’enregistrement en attente.');
+    }
+    try {
+      if (await _save([])) {
+        _resetOrderOptions();
+        await refreshQuote();
+      }
+    } catch (e) {
+      _resetOptionsOnRetry = hasPendingMutation;
+      rethrow;
+    }
+  }
+
+  Future<void> reorder(String orderId) async {
+    if (busy || needsChoice || hasPendingMutation) {
+      throw const ApiException('Confirme le panier avant de recommander.');
+    }
+    busy = true;
+    syncError = null;
+    _invalidate();
+    try {
+      final snapshot = await _cart.reorder(orderId);
+      if (_disposed) return;
+      _items = snapshot.items;
+      _resetOrderOptions();
+    } catch (e) {
+      _resetOptionsOnRetry = hasPendingMutation;
+      if (!_disposed) syncError = _message(e);
+      rethrow;
+    } finally {
+      busy = false;
+      if (!_disposed) await refreshQuote();
+    }
+  }
+
+  Future<void> applyCoupon(String code) async {
+    if (couponLoading) return;
+    couponLoading = true;
+    couponError = null;
+    _invalidate();
+    try {
+      final value = await _pricing.validateCoupon(code);
+      if (_disposed) return;
+      coupon = value;
+      if (value == null) couponError = 'Code promotionnel invalide.';
+    } catch (_) {
+      couponError = 'Impossible de vérifier le code.';
+    } finally {
+      couponLoading = false;
+      if (!_disposed) await refreshQuote();
+    }
+  }
+
+  void removeCoupon() {
+    coupon = null;
+    couponError = null;
+    unawaited(refreshQuote());
+  }
+
+  Set<String> get allergenWarnings =>
+      _items.expand((item) => item.allergens).toSet();
+  PriceQuote get _indicativeQuote => PriceQuote(
+    subtotal: _items.fold(0, (sum, item) => sum + item.lineTotal),
+    deliveryFee: 0,
+    serviceFee: 0,
+  );
+  Future<void> refreshQuote() async {
+    _expiry?.cancel();
+    final generation = ++_quoteGeneration;
+    quote = _indicativeQuote;
+    quoteError = null;
+    quoteLoading = true;
+    notifyListeners();
+    try {
+      if (!contextAvailable || hasIncompatibleItems) {
+        throw const ApiException(
+          'Le panier contient des articles non livrables dans la zone sélectionnée.',
+        );
+      }
+      final result = await _pricing.quote(
+        items: List.of(_items),
+        zone: zone,
+        addressId: addressId,
+        coupon: coupon,
+        requestedTime: requestedTime,
+      );
+      if (!_disposed && generation == _quoteGeneration) {
+        quote = result;
+        if (result.items != null) _items = List.of(result.items!);
+        final expires = result.expiresAt;
+        if (expires != null) {
+          final delay = expires.difference(DateTime.now());
+          if (delay.isNegative) {
+            quoteError = 'Le devis a expiré. Recalcule-le avant de payer.';
+          } else {
+            _expiry = Timer(delay, () {
+              if (!_disposed && generation == _quoteGeneration) {
+                quoteError = 'Le devis a expiré. Recalcule-le avant de payer.';
+                notifyListeners();
+              }
+            });
+          }
+        }
+      }
+    } catch (e) {
+      if (!_disposed && generation == _quoteGeneration) {
+        quoteError = _message(e);
+      }
+    } finally {
+      if (!_disposed && generation == _quoteGeneration) {
+        quoteLoading = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  String _message(Object e) => e is ApiException
+      ? e.message
+      : 'Le panier n’a pas été confirmé. Réessaie ou recharge-le.';
+}

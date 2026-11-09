@@ -1,0 +1,284 @@
+import 'dart:async';
+
+import 'package:flutter_localizations/flutter_localizations.dart';
+
+import 'core/repositories/reviews_repository.dart';
+import 'core/maps/maps_repository.dart';
+import 'core/models/cart_models.dart';
+
+import 'package:go_router/go_router.dart';
+
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import 'core/config/app_environment.dart';
+import 'core/repositories/http_api_client.dart';
+import 'core/repositories/http_repositories.dart';
+import 'core/repositories/repositories.dart';
+import 'core/state/cart_controller.dart';
+import 'core/state/catalog_controller.dart';
+import 'core/state/engagement_controller.dart';
+import 'core/state/order_controller.dart';
+import 'core/state/session_controller.dart';
+import 'core/state/support_controller.dart';
+import 'core/notifications/notification_permission_service.dart';
+import 'core/notifications/notification_listener.dart' as push;
+import 'core/notifications/notification_service.dart';
+import 'core/notifications/notification_token_service.dart';
+import 'nav.dart';
+import 'theme.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  if (!AppEnvironment.useDemoData && !AppEnvironment.apiConfigured) {
+    runApp(
+      MaterialApp(
+        theme: lightTheme,
+        home: const Scaffold(
+          body: Center(
+            child: Padding(
+              padding: EdgeInsets.all(24),
+              child: Text(
+                'L’application est temporairement indisponible. '
+                'Veuillez réessayer plus tard.',
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    return;
+  }
+  final notifications = NotificationService();
+  await notifications.initialize();
+  runApp(MiadounouApp(notificationService: notifications));
+}
+
+/// MIADOUNOU EXPRESS — dark kitchen & customisable meal delivery.
+class MiadounouApp extends StatefulWidget {
+  const MiadounouApp({super.key, required this.notificationService});
+
+  final NotificationService notificationService;
+
+  @override
+  State<MiadounouApp> createState() => _MiadounouAppState();
+}
+
+class _MiadounouAppState extends State<MiadounouApp> {
+  late final HttpApiClient api;
+  late final CartRepository cartRepo;
+  late final CatalogRepository catalogRepo;
+  late final PricingRepository pricingRepo;
+  late final OrderRepository orderRepo;
+  late final AuthRepository authRepo;
+  late final DeliveryRepository deliveryRepo;
+  late final SupportRepository supportRepo;
+  late final EngagementRepository engagementRepo;
+  late final FavoritesRepository favoritesRepo;
+  late final SessionController session;
+  late final GoRouter router;
+  List<CartItem> _guestForScope = const [];
+  @override
+  void initState() {
+    super.initState();
+    api = HttpApiClient(baseUrl: AppEnvironment.apiBaseUrl);
+    final notificationTokens = NotificationTokenService(api);
+    catalogRepo = HttpCatalogRepository(baseUrl: AppEnvironment.apiBaseUrl);
+    pricingRepo = HttpPricingRepository(api);
+    cartRepo = HttpCartRepository(api);
+    orderRepo = HttpOrderRepository(api);
+    authRepo = HttpAuthRepository(api);
+    deliveryRepo = HttpDeliveryRepository(api);
+    supportRepo = HttpSupportRepository(api);
+    engagementRepo = HttpEngagementRepository(api);
+    favoritesRepo = engagementRepo as FavoritesRepository;
+
+    session = SessionController(
+      auth: authRepo,
+      delivery: deliveryRepo,
+      notificationTokens: notificationTokens,
+      notificationPermissions: const NotificationPermissionService(),
+    );
+    session.onSessionChanged = (authenticated) {
+      if (orderRepo is HttpOrderRepository) {
+        (orderRepo as HttpOrderRepository).resetLocal();
+      }
+      if (authRepo is HttpAuthRepository) {
+        (authRepo as HttpAuthRepository).clearPrivateCache();
+      }
+      _guestForScope = authenticated ? cartRepo.takeGuestItems() : const [];
+      if (!authenticated) cartRepo.resetLocal();
+    };
+    router = AppRouter.createRouter(session: session);
+    AppRouter.router = router;
+    api.onSessionExpired = session.expireSession;
+    session.loadZones();
+  }
+
+  @override
+  void dispose() {
+    router.dispose();
+    session.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ChangeNotifierProvider.value(
+    value: session,
+    child: Consumer<SessionController>(
+      builder: (context, current, _) => _SessionData(
+        key: ValueKey(current.revision),
+        app: this,
+        guestItems: _guestForScope,
+      ),
+    ),
+  );
+}
+
+/// The entire private UI and its controllers are discarded at identity boundaries.
+/// HTTP generation checks additionally reject late writes/responses.
+class _SessionData extends StatelessWidget {
+  const _SessionData({super.key, required this.app, required this.guestItems});
+  final _MiadounouAppState app;
+  final List<CartItem> guestItems;
+  @override
+  Widget build(BuildContext context) {
+    final api = app.api,
+        catalogRepo = app.catalogRepo,
+        pricingRepo = app.pricingRepo;
+    final cartRepo = app.cartRepo,
+        orderRepo = app.orderRepo,
+        authRepo = app.authRepo;
+    final deliveryRepo = app.deliveryRepo, supportRepo = app.supportRepo;
+    final engagementRepo = app.engagementRepo,
+        favoritesRepo = app.favoritesRepo;
+    return MultiProvider(
+      providers: [
+        Provider<HttpApiClient>.value(value: api),
+        Provider(create: (_) => ReviewsRepository(api)),
+        Provider<MapsRepository>.value(value: HttpMapsRepository(api)),
+        Provider<CatalogRepository>.value(value: catalogRepo),
+        Provider<PricingRepository>.value(value: pricingRepo),
+        Provider<CartRepository>.value(value: cartRepo),
+        Provider<OrderRepository>.value(value: orderRepo),
+        Provider<AuthRepository>.value(value: authRepo),
+        Provider<DeliveryRepository>.value(value: deliveryRepo),
+        Provider<SupportRepository>.value(value: supportRepo),
+        Provider<EngagementRepository>.value(value: engagementRepo),
+        Provider<FavoritesRepository>.value(value: favoritesRepo),
+        ChangeNotifierProvider(
+          create: (_) =>
+              CatalogController(catalogRepo, favorites: favoritesRepo),
+        ),
+        ChangeNotifierProvider(
+          create: (_) =>
+              CartController(cart: cartRepo, pricing: pricingRepo)
+                ..init(guestItems: guestItems),
+        ),
+        Provider<NotificationService>.value(
+          value: app.widget.notificationService,
+        ),
+        ChangeNotifierProvider(create: (_) => OrderController(orderRepo)),
+        ChangeNotifierProvider(create: (_) => SupportController(supportRepo)),
+        ChangeNotifierProvider(
+          create: (_) => EngagementController(engagementRepo),
+        ),
+      ],
+      child: _DeliveryContext(
+        child: MaterialApp.router(
+          title: 'MIADOUNOU EXPRESS',
+          locale: const Locale('fr'),
+          supportedLocales: const [Locale('fr')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          builder: (context, child) => push.NotificationListener(
+            service: app.widget.notificationService,
+            child: child ?? const SizedBox.shrink(),
+          ),
+          debugShowCheckedModeBanner: false,
+          theme: lightTheme,
+          darkTheme: lightTheme,
+          themeMode: ThemeMode.light,
+          routerConfig: app.router,
+        ),
+      ),
+    );
+  }
+}
+
+/// Rebind public data without discarding private cart lines or manufacturing a scope.
+class _DeliveryContext extends StatefulWidget {
+  const _DeliveryContext({required this.child});
+  final Widget child;
+  @override
+  State<_DeliveryContext> createState() => _DeliveryContextState();
+}
+
+class _DeliveryContextState extends State<_DeliveryContext>
+    with WidgetsBindingObserver {
+  SessionController? _session;
+  CatalogController? _catalog;
+  void _syncCatalog() {
+    if (mounted) {
+      context.read<CartController>().setAdditionsAllowed(_catalog!.canOrder);
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final session = context.read<SessionController>();
+    if (identical(session, _session)) return;
+    _session?.removeListener(_sync);
+    _session = session;
+    session.addListener(_sync);
+    _catalog?.removeListener(_syncCatalog);
+    _catalog = context.read<CatalogController>();
+    _catalog!.addListener(_syncCatalog);
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _sync();
+        _syncCatalog();
+      }
+    });
+  }
+
+  void _sync() {
+    if (!mounted) return;
+    final session = _session!;
+    if (session.zonesLoading && session.zonesLastSuccessfulRead == null) return;
+    final available =
+        AppEnvironment.useDemoData ||
+        (session.zone.served && session.zone.kitchenId != null);
+    final verified = AppEnvironment.useDemoData || session.zonesError == null;
+    final catalog = context.read<CatalogController>();
+    catalog.setContextVerified(verified);
+    catalog.setKitchen(session.zone.kitchenId, available: available);
+    context.read<CartController>().setDeliveryContext(
+      session.zone.kitchenId,
+      available: available && verified,
+      zoneId: session.zone.id,
+    );
+    context.read<EngagementController>().setKitchen(session.zone.kitchenId);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    final catalog = context.read<CatalogController>();
+    if (catalog.needsRefresh) unawaited(catalog.load());
+    unawaited(_session!.loadZones());
+  }
+
+  @override
+  void dispose() {
+    _session?.removeListener(_sync);
+    _catalog?.removeListener(_syncCatalog);
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
