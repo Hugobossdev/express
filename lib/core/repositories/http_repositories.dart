@@ -1045,8 +1045,7 @@ class HttpOrderRepository implements OrderRepository {
           cashOnDelivery: cash,
         );
       }
-      if (['cinetpay', 'paydunya'].contains(value['provider']) &&
-          value['mode'] == 'redirect') {
+      if (value['provider'] == 'paydunya' && value['mode'] == 'redirect') {
         return PaymentOptions(
           provider: value['provider'] as String,
           mode: PaymentMode.redirect,
@@ -1117,7 +1116,7 @@ class HttpOrderRepository implements OrderRepository {
     );
     if (intent is! Map<String, dynamic> ||
         intent['mock'] == true ||
-        !['cinetpay', 'paydunya'].contains(intent['provider']) ||
+        intent['provider'] != 'paydunya' ||
         uri == null ||
         uri.scheme != 'https' ||
         uri.host.isEmpty ||
@@ -1431,7 +1430,6 @@ class HttpOrderRepository implements OrderRepository {
         'mock' => 'Paiement simulé — aucun débit',
         'paydunya' =>
           json['paymentEnvironment'] == 'test' ? 'PayDunya (test)' : 'PayDunya',
-        'cinetpay' => 'CinetPay',
         'cash' => kCashOnDeliveryLabel,
         _ => _string(json['paymentMethod'], fallback: 'Paiement'),
       },

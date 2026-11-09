@@ -245,7 +245,7 @@ void main() {
         baseUrl: 'https://api.example.test/api/v1',
         client: MockClient((request) async {
           if (request.url.path.endsWith('/checkout/payment-options')) {
-            return _ok({'provider': 'cinetpay', 'mode': 'redirect'});
+            return _ok({'provider': 'paydunya', 'mode': 'redirect'});
           }
           if (request.method == 'GET') {
             return _ok({'id': 'draft', 'status': 'CREATED', 'items': []});
@@ -260,7 +260,7 @@ void main() {
             return http.Response('{}', 503, headers: _headers());
           }
           return _ok({
-            'provider': 'cinetpay',
+            'provider': 'paydunya',
             'checkoutUrl': 'https://checkout.example.test/pay',
           });
         }),
