@@ -31,7 +31,7 @@ class FoodImage extends StatelessWidget {
     width: width,
     height: height,
     color: AppColors.surfaceSoft,
-    child: const Icon(Icons.restaurant_menu, color: AppColors.primary),
+    child: const Icon(Icons.restaurant_menu, color: AppColors.secondaryText),
   );
 
   @override
@@ -476,7 +476,7 @@ class CategoryBubble extends StatelessWidget {
                   color: AppColors.surfaceSoft,
                   child: const Icon(
                     Icons.lunch_dining,
-                    color: AppColors.primary,
+                    color: AppColors.secondaryText,
                   ),
                 ),
               ),

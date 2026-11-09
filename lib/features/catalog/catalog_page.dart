@@ -169,7 +169,7 @@ class _CatalogPageState extends State<CatalogPage> {
                     avatar: const Icon(
                       Icons.swap_vert,
                       size: 17,
-                      color: AppColors.primary,
+                      color: AppColors.ink,
                     ),
                     label: Text(switch (_sort) {
                       CatalogSort.recommended => 'Recommandé',

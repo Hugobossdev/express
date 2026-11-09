@@ -207,7 +207,7 @@ class DemoDataBadge extends StatelessWidget {
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
               color: AppColors.primaryDark,
               fontWeight: FontWeight.w800,
-              fontSize: compact ? 10 : 11,
+              fontSize: 11,
             ),
           ),
         ],
@@ -247,7 +247,7 @@ class AppNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = switch (tone) {
-      AppNoticeTone.info => AppColors.primary,
+      AppNoticeTone.info => AppColors.ink,
       AppNoticeTone.warning => AppColors.warning,
       AppNoticeTone.danger => AppColors.danger,
       AppNoticeTone.success => AppColors.success,

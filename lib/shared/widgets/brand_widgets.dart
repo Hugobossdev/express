@@ -56,7 +56,7 @@ class BrandLogo extends StatelessWidget {
                 Text(
                   'EXPRESS',
                   style: t.labelMedium?.copyWith(
-                    fontSize: compact ? 10 : 12,
+                    fontSize: compact ? 11 : 12,
                     fontWeight: FontWeight.w900,
                     letterSpacing: 3,
                     color: AppColors.primary,
@@ -239,16 +239,10 @@ class AppMenuTile extends StatelessWidget {
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(
-                  color: (iconColor ?? AppColors.primary).withValues(
-                    alpha: 0.10,
-                  ),
+                  color: (iconColor ?? AppColors.ink).withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
-                child: Icon(
-                  icon,
-                  size: 19,
-                  color: iconColor ?? AppColors.primary,
-                ),
+                child: Icon(icon, size: 19, color: iconColor ?? AppColors.ink),
               ),
               const SizedBox(width: AppSpacing.m - 2),
               Expanded(
@@ -281,7 +275,7 @@ class AppMenuTile extends StatelessWidget {
                             child: Text(
                               badge!,
                               style: t.labelSmall?.copyWith(
-                                fontSize: 10,
+                                fontSize: 11,
                                 fontWeight: FontWeight.w800,
                                 color: AppColors.primaryDark,
                               ),

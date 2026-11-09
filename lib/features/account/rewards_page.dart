@@ -241,7 +241,7 @@ class CouponsPage extends StatelessWidget {
                       ),
                       child: const Icon(
                         Icons.local_offer_outlined,
-                        color: AppColors.primary,
+                        color: AppColors.ink,
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -358,10 +358,7 @@ class ReferralPage extends StatelessWidget {
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(
-                    Icons.copy_rounded,
-                    color: AppColors.primary,
-                  ),
+                  icon: const Icon(Icons.copy_rounded, color: AppColors.action),
                   onPressed: AppEnvironment.useDemoData
                       ? () {
                           Clipboard.setData(

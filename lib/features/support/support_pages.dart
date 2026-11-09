@@ -198,10 +198,7 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
             color: AppColors.surfaceSoft,
             child: Row(
               children: [
-                const Icon(
-                  Icons.support_agent_outlined,
-                  color: AppColors.primary,
-                ),
+                const Icon(Icons.support_agent_outlined, color: AppColors.ink),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -527,12 +524,12 @@ class _TicketPageState extends State<TicketPage> {
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
                           color: m.fromUser
-                              ? AppColors.primary
+                              ? AppColors.action
                               : AppColors.white,
                           borderRadius: BorderRadius.circular(AppRadius.md),
                           border: Border.all(
                             color: m.fromUser
-                                ? AppColors.primary
+                                ? AppColors.action
                                 : AppColors.border,
                           ),
                         ),
@@ -552,7 +549,7 @@ class _TicketPageState extends State<TicketPage> {
                             Text(
                               Formatters.time(m.createdAt),
                               style: t.labelSmall?.copyWith(
-                                fontSize: 10,
+                                fontSize: 11,
                                 color: m.fromUser
                                     ? Colors.white.withValues(alpha: 0.8)
                                     : AppColors.secondaryText,

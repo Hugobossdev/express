@@ -281,10 +281,7 @@ class _ScheduledMealsPageState extends State<ScheduledMealsPage> {
                 subtitle: Text('${schedule.dayLabel} · ${schedule.time}'),
                 secondary: const CircleAvatar(
                   backgroundColor: AppColors.surfaceSoft,
-                  child: Icon(
-                    Icons.restaurant_outlined,
-                    color: AppColors.primary,
-                  ),
+                  child: Icon(Icons.restaurant_outlined, color: AppColors.ink),
                 ),
               ),
             ),
@@ -691,7 +688,7 @@ class _FeatureScaffold extends StatelessWidget {
       actions: [
         Padding(
           padding: const EdgeInsets.only(right: 16),
-          child: Icon(icon, color: AppColors.primary),
+          child: Icon(icon, color: AppColors.ink),
         ),
       ],
     ),
@@ -715,7 +712,7 @@ class _IntroCard extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, color: AppColors.primary, size: 28),
+        Icon(icon, color: AppColors.ink, size: 28),
         const SizedBox(width: AppSpacing.m),
         Expanded(
           child: Column(
@@ -751,7 +748,7 @@ class _InfoBanner extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(Icons.info_outline, color: AppColors.primary, size: 20),
+        const Icon(Icons.info_outline, color: AppColors.ink, size: 20),
         const SizedBox(width: AppSpacing.s),
         Expanded(
           child: Text(text, style: Theme.of(context).textTheme.bodySmall),
@@ -769,7 +766,7 @@ class _CodeCard extends StatelessWidget {
   Widget build(BuildContext context) => AppCard(
     child: Row(
       children: [
-        const Icon(Icons.qr_code_2_rounded, color: AppColors.primary, size: 34),
+        const Icon(Icons.qr_code_2_rounded, color: AppColors.ink, size: 34),
         const SizedBox(width: AppSpacing.m),
         Expanded(
           child: Column(

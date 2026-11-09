@@ -158,6 +158,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               _GlassIconButton(
                 icon: isFavorite ? Icons.favorite : Icons.favorite_border,
                 color: isFavorite ? AppColors.primary : AppColors.text,
+                label: isFavorite
+                    ? 'Retirer des favoris'
+                    : 'Ajouter aux favoris',
                 onTap: () {
                   final session = context.read<SessionController>();
                   if (!AppEnvironment.useDemoData && !session.isAuthenticated) {
@@ -499,29 +502,44 @@ class _GlassBackButton extends StatelessWidget {
   Widget build(BuildContext context) => _GlassIconButton(
     icon: Icons.arrow_back_rounded,
     color: AppColors.text,
+    label: 'Retour',
     onTap: () => context.canPop() ? context.pop() : context.go(AppRoutes.home),
   );
 }
 
 class _GlassIconButton extends StatelessWidget {
-  const _GlassIconButton({required this.icon, required this.onTap, this.color});
+  const _GlassIconButton({
+    required this.icon,
+    required this.onTap,
+    required this.label,
+    this.color,
+  });
   final IconData icon;
   final VoidCallback onTap;
+  final String label;
   final Color? color;
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(6),
-    child: Material(
-      color: AppColors.white,
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: SizedBox(
-          width: 38,
-          height: 38,
-          child: Icon(icon, size: 20, color: color ?? AppColors.text),
+    padding: const EdgeInsets.all(3),
+    child: Tooltip(
+      message: label,
+      child: Semantics(
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        child: Material(
+          color: AppColors.white,
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onTap,
+            child: SizedBox(
+              width: 44,
+              height: 44,
+              child: Icon(icon, size: 20, color: color ?? AppColors.text),
+            ),
+          ),
         ),
       ),
     ),

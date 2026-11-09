@@ -121,10 +121,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
               onTap: () => context.push(AppRoutes.addresses),
               child: Row(
                 children: [
-                  const Icon(
-                    Icons.location_on_outlined,
-                    color: AppColors.primary,
-                  ),
+                  const Icon(Icons.location_on_outlined, color: AppColors.ink),
                   const SizedBox(width: 12),
                   Expanded(
                     child: address == null

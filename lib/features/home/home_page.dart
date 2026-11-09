@@ -205,11 +205,13 @@ class HomeTopBar extends StatelessWidget {
               ),
               _CircleIconButton(
                 icon: Icons.notifications_none_rounded,
+                label: 'Notifications',
                 onTap: () => context.push(AppRoutes.notifications),
               ),
               const SizedBox(width: AppSpacing.s),
               _CircleIconButton(
                 icon: Icons.support_agent_outlined,
+                label: 'Aide et support',
                 onTap: () => context.push(AppRoutes.helpCenter),
               ),
             ],
@@ -383,21 +385,34 @@ class ZoneSwitchSheet extends StatelessWidget {
 }
 
 class _CircleIconButton extends StatelessWidget {
-  const _CircleIconButton({required this.icon, required this.onTap});
+  const _CircleIconButton({
+    required this.icon,
+    required this.onTap,
+    required this.label,
+  });
   final IconData icon;
   final VoidCallback onTap;
+  final String label;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: AppColors.white,
-    shape: CircleBorder(side: const BorderSide(color: AppColors.border)),
-    child: InkWell(
-      customBorder: const CircleBorder(),
-      onTap: onTap,
-      child: SizedBox(
-        width: 42,
-        height: 42,
-        child: Icon(icon, size: 20, color: AppColors.text),
+  Widget build(BuildContext context) => Tooltip(
+    message: label,
+    child: Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: Material(
+        color: AppColors.white,
+        shape: CircleBorder(side: const BorderSide(color: AppColors.border)),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: SizedBox(
+            width: 44,
+            height: 44,
+            child: Icon(icon, size: 20, color: AppColors.text),
+          ),
+        ),
       ),
     ),
   );
@@ -441,7 +456,7 @@ class HomeSearchField extends StatelessWidget {
                 color: AppColors.surfaceSoft,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(Icons.tune, size: 18, color: AppColors.primary),
+              child: const Icon(Icons.tune, size: 18, color: AppColors.ink),
             ),
           ],
         ),
@@ -639,7 +654,7 @@ class CakeBuilderCallout extends StatelessWidget {
                             const Icon(
                               Icons.arrow_forward_rounded,
                               size: 15,
-                              color: AppColors.primary,
+                              color: AppColors.action,
                             ),
                           ],
                         ),
@@ -713,19 +728,19 @@ class FloatingCartBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     return Material(
-      color: AppColors.primary,
+      color: AppColors.action,
       borderRadius: BorderRadius.circular(AppRadius.md),
       elevation: 0,
       child: InkWell(
         borderRadius: BorderRadius.circular(AppRadius.md),
         onTap: () => context.go(AppRoutes.cart),
         child: Container(
-          height: 58,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          constraints: const BoxConstraints(minHeight: 58),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppRadius.md),
             boxShadow: AppShadows.raised,
-            color: AppColors.primary,
+            color: AppColors.action,
           ),
           child: Row(
             children: [

@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import 'package:miadounou/core/models/cart_models.dart';
+import 'package:miadounou/core/repositories/http_api_client.dart';
 import 'package:miadounou/core/config/app_environment.dart';
 import 'package:miadounou/core/state/cart_controller.dart';
 import 'package:miadounou/core/state/catalog_controller.dart';
@@ -106,7 +107,16 @@ class CartPage extends StatelessWidget {
                                         ),
                                       ),
                                     );
-                                  } catch (_) {}
+                                  } catch (e) {
+                                    if (cart.syncError != null) return;
+                                    messenger.showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          e is ApiException ? e.message : 'Impossible de revalider les articles. Réessaie.',
+                                        ),
+                                      ),
+                                    );
+                                  }
                                 },
                           child: const Text('Revalider les articles'),
                         ),
@@ -258,9 +268,10 @@ class CartPage extends StatelessWidget {
       ),
     );
     if (confirmed == true && context.mounted) {
-      try {
-        await context.read<CartController>().clear();
-      } catch (_) {}
+      await runCartAction(
+        context,
+        () => context.read<CartController>().clear(),
+      );
     }
   }
 }
@@ -373,11 +384,10 @@ class CartItemCard extends StatelessWidget {
               children: [
                 QuantityStepper(
                   value: item.quantity,
-                  onChanged: (v) async {
-                    try {
-                      await cart.updateQuantity(item.id, v);
-                    } catch (_) {}
-                  },
+                  onChanged: (v) => runCartAction(
+                    context,
+                    () => cart.updateQuantity(item.id, v),
+                  ),
                 ),
                 const Spacer(),
                 if (product != null && !product.isCake)
@@ -396,6 +406,7 @@ class CartItemCard extends StatelessWidget {
                     label: const Text('Modifier'),
                   ),
                 IconButton(
+                  tooltip: 'Retirer du panier',
                   icon: const Icon(
                     Icons.delete_outline,
                     color: AppColors.secondaryText,
@@ -403,11 +414,10 @@ class CartItemCard extends StatelessWidget {
                   ),
                   onPressed: cart.busy
                       ? null
-                      : () async {
-                          try {
-                            await cart.removeItem(item.id);
-                          } catch (_) {}
-                        },
+                      : () => runCartAction(
+                          context,
+                          () => cart.removeItem(item.id),
+                        ),
                 ),
               ],
             ),
@@ -564,4 +574,28 @@ class _CartInstructionsFieldState extends State<CartInstructionsField> {
       alignLabelWithHint: true,
     ),
   );
+}
+
+/// Runs a cart mutation and tells the customer when it fails. Save failures
+/// already replace the cart with [CartSyncPanel] via `syncError`, so only
+/// errors raised before saving (pending sync, cart choice…) need a message.
+Future<void> runCartAction(
+  BuildContext context,
+  Future<void> Function() action,
+) async {
+  try {
+    await action();
+  } catch (e) {
+    if (!context.mounted) return;
+    if (context.read<CartController>().syncError != null) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          e is ApiException
+              ? e.message
+              : 'Le panier n’a pas pu être modifié. Réessaie.',
+        ),
+      ),
+    );
+  }
 }

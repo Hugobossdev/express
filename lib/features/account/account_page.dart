@@ -58,7 +58,7 @@ class AccountPage extends StatelessWidget {
                         ? Icons.person_rounded
                         : Icons.person_outline,
                     size: 28,
-                    color: AppColors.primary,
+                    color: AppColors.ink,
                   ),
                 ),
                 const SizedBox(width: 14),
@@ -85,7 +85,7 @@ class AccountPage extends StatelessWidget {
                   IconButton(
                     icon: const Icon(
                       Icons.edit_outlined,
-                      color: AppColors.primary,
+                      color: AppColors.action,
                     ),
                     onPressed: () => context.push(AppRoutes.profile),
                   ),
@@ -315,7 +315,7 @@ class _StatTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
       child: Column(
         children: [
-          Icon(icon, size: 21, color: AppColors.primary),
+          Icon(icon, size: 21, color: AppColors.ink),
           const SizedBox(height: 6),
           Text(
             value,

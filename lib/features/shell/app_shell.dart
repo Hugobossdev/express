@@ -62,51 +62,73 @@ class AppShell extends StatelessWidget {
         ),
         child: SafeArea(
           top: false,
-          child: SizedBox(
-            height: 66,
-            child: Row(
-              children: List.generate(_tabs.length, (i) {
-                final tab = _tabs[i];
-                final selected = i == index;
-                return Expanded(
-                  child: InkWell(
-                    onTap: () => context.go(tab.path),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Badge(
-                          isLabelVisible:
-                              tab.path == AppRoutes.cart && cartCount > 0,
-                          label: Text('$cartCount'),
-                          backgroundColor: AppColors.primary,
-                          textColor: Colors.white,
-                          child: Icon(
-                            selected ? tab.activeIcon : tab.icon,
-                            size: 24,
-                            color: selected
-                                ? AppColors.primary
-                                : AppColors.secondaryText,
+          // Like the iOS tab bar, labels grow only slightly with the text
+          // size; the bar grows with them instead of clipping.
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.3,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 66),
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: List.generate(_tabs.length, (i) {
+                    final tab = _tabs[i];
+                    final selected = i == index;
+                    final isCart = tab.path == AppRoutes.cart;
+                    return Expanded(
+                      child: Semantics(
+                        button: true,
+                        selected: selected,
+                        label: isCart && cartCount > 0
+                            ? '${tab.label}, $cartCount article${cartCount > 1 ? 's' : ''}'
+                            : tab.label,
+                        excludeSemantics: true,
+                        child: InkWell(
+                          onTap: () => context.go(tab.path),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const SizedBox(height: 8),
+                              Badge(
+                                isLabelVisible:
+                                    tab.path == AppRoutes.cart && cartCount > 0,
+                                label: Text('$cartCount'),
+                                backgroundColor: AppColors.action,
+                                textColor: Colors.white,
+                                child: Icon(
+                                  selected ? tab.activeIcon : tab.icon,
+                                  size: 24,
+                                  color: selected
+                                      ? AppColors.primary
+                                      : AppColors.secondaryText,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                tab.label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.labelSmall
+                                    ?.copyWith(
+                                      fontSize: 11,
+                                      fontWeight: selected
+                                          ? FontWeight.w800
+                                          : FontWeight.w600,
+                                      color: selected
+                                          ? AppColors.action
+                                          : AppColors.secondaryText,
+                                    ),
+                              ),
+                              const SizedBox(height: 8),
+                            ],
                           ),
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          tab.label,
-                          style: Theme.of(context).textTheme.labelSmall
-                              ?.copyWith(
-                                fontSize: 11,
-                                fontWeight: selected
-                                    ? FontWeight.w800
-                                    : FontWeight.w600,
-                                color: selected
-                                    ? AppColors.primary
-                                    : AppColors.secondaryText,
-                              ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              }),
+                      ),
+                    );
+                  }),
+                ),
+              ),
             ),
           ),
         ),

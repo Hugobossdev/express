@@ -39,7 +39,7 @@ class ComingSoonPage extends StatelessWidget {
                     BorderSide(color: AppColors.border),
                   ),
                 ),
-                child: Icon(icon, color: AppColors.primary, size: 30),
+                child: Icon(icon, color: AppColors.ink, size: 30),
               ),
               const SizedBox(height: AppSpacing.m),
               Text(title, style: t.titleLarge),

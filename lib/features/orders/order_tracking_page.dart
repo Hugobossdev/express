@@ -509,7 +509,7 @@ class OrderTimeline extends StatelessWidget {
                             : (done ? 'Terminé' : 'À venir'),
                         style: t.labelSmall?.copyWith(
                           color: active
-                              ? AppColors.primary
+                              ? AppColors.action
                               : AppColors.secondaryText,
                           fontWeight: active
                               ? FontWeight.w800
@@ -561,7 +561,7 @@ class CourierCard extends StatelessWidget {
               color: AppColors.surfaceSoft,
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.person_rounded, color: AppColors.primary),
+            child: const Icon(Icons.person_rounded, color: AppColors.ink),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -642,7 +642,7 @@ class _OrderHeader extends StatelessWidget {
           const SizedBox(height: AppSpacing.xs),
           Text(
             statusLabel,
-            style: t.titleMedium?.copyWith(color: AppColors.primary),
+            style: t.titleMedium?.copyWith(color: AppColors.action),
           ),
         ],
       ),
