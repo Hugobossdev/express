@@ -5,6 +5,7 @@ import '../repositories/repositories.dart';
 import '../validation/auth_error_message.dart';
 import '../notifications/notification_permission_service.dart';
 import '../notifications/notification_token_service.dart';
+import '../session/session_persistence.dart';
 
 /// Holds onboarding, authenticated session and delivery-zone state.
 class SessionController extends ChangeNotifier {
@@ -13,12 +14,54 @@ class SessionController extends ChangeNotifier {
     required this._delivery,
     this._notificationTokens,
     this._notificationPermissions,
+    this._persistence,
   });
 
   final AuthRepository _auth;
   final DeliveryRepository _delivery;
   final NotificationTokenService? _notificationTokens;
   final NotificationPermissionService? _notificationPermissions;
+  final SessionPersistence? _persistence;
+
+  /// Completes once the stored onboarding flag and session were read back.
+  /// The splash screen waits for it before choosing the first route.
+  Future<void> startup = Future.value();
+
+  /// Reads the stored onboarding flag and resumes the stored session, if any.
+  Future<void> restore() async {
+    final persistence = _persistence;
+    if (persistence == null) return;
+    if (await persistence.readOnboardingDone() && !onboardingDone) {
+      onboardingDone = true;
+      notifyListeners();
+    }
+    if (isAuthenticated || !await persistence.restoreTokens()) return;
+    var generation = revision;
+    try {
+      final loadedUser = await _auth.fetchCurrentUser();
+      if (generation != revision || isAuthenticated) return;
+      if (loadedUser == null) throw StateError('Profil indisponible.');
+      user = loadedUser;
+      isAuthenticated = true;
+      _boundary(true);
+      generation = revision;
+      notifyListeners();
+    } catch (error) {
+      // A rejected session already ended through onSessionExpired; any other
+      // failure leaves the customer signed out for this launch only.
+      debugPrint('Stored session not resumed: $error');
+      return;
+    }
+    await loadAddresses();
+    if (generation != revision) return;
+    try {
+      notifPush =
+          await _notificationTokens?.register(locale: languageCode) ?? false;
+      if (generation == revision) notifyListeners();
+    } catch (error) {
+      debugPrint('FCM registration failed: $error');
+    }
+  }
 
   int revision = 0;
   void Function(bool)? onSessionChanged;
@@ -149,6 +192,7 @@ class SessionController extends ChangeNotifier {
 
   void completeOnboarding() {
     onboardingDone = true;
+    _persistence?.saveOnboardingDone();
     notifyListeners();
   }
 

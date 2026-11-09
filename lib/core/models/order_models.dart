@@ -367,6 +367,21 @@ class DemoOrder {
       deliveryStatus == DeliveryStatus.delivered ||
       deliveryStatus == DeliveryStatus.cancelled;
 
+  /// Mirrors the backend's customer cancel tier (`requiredCancelTier` in
+  /// backend/src/modules/commerce/express-order-status.ts): a customer may
+  /// cancel an order that is only created, or confirmed but not yet accepted
+  /// by the kitchen. Everything later needs an operator.
+  bool get customerCanCancel {
+    if (isTerminated ||
+        deliveryStatus == DeliveryStatus.failed ||
+        deliveryStatus == DeliveryStatus.returnRequired) {
+      return false;
+    }
+    return orderStatus == OrderStatus.created ||
+        (orderStatus == OrderStatus.confirmed &&
+            productionStatus == ProductionStatus.notStarted);
+  }
+
   int get timelineIndex {
     if (![
           OrderStatus.confirmed,
@@ -516,7 +531,11 @@ class TrackingEvent {
   final String type;
   final String label;
   final DateTime at;
-  const TrackingEvent({required this.type, required this.label, required this.at});
+  const TrackingEvent({
+    required this.type,
+    required this.label,
+    required this.at,
+  });
 }
 
 @immutable

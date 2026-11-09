@@ -29,13 +29,16 @@ class _SplashPageState extends State<SplashPage>
   @override
   void initState() {
     super.initState();
-    _timer = Timer(const Duration(milliseconds: 1400), () {
-      if (!mounted) return;
-      final session = context.read<SessionController>();
-      context.go(
-        session.onboardingDone ? AppRoutes.home : AppRoutes.onboarding,
-      );
-    });
+    _timer = Timer(const Duration(milliseconds: 1400), _leave);
+  }
+
+  /// Leaves once the brand moment played and the stored session was read
+  /// back (bounded, so a slow network never traps the customer here).
+  Future<void> _leave() async {
+    final session = context.read<SessionController>();
+    await session.startup.timeout(const Duration(seconds: 6), onTimeout: () {});
+    if (!mounted) return;
+    context.go(session.onboardingDone ? AppRoutes.home : AppRoutes.onboarding);
   }
 
   @override

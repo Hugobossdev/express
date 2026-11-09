@@ -18,9 +18,9 @@ class ApiException implements Exception {
 
 /// Small authenticated client shared by Express repositories.
 ///
-/// Access tokens stay in memory for this tranche. A future secure-storage
-/// adapter can persist only the refresh token without changing repository
-/// contracts.
+/// Access tokens stay in memory. The refresh token is reported through
+/// [onRefreshTokenChanged] so a storage adapter can keep the session across
+/// app restarts (see `StoredSession`).
 class HttpApiClient {
   HttpApiClient({required String baseUrl, http.Client? client})
     : _baseUri = Uri.parse(
@@ -42,6 +42,9 @@ class HttpApiClient {
   final _sessionChanges = StreamController<int>.broadcast(sync: true);
   Stream<int> get sessionChanges => _sessionChanges.stream;
   void Function()? onSessionExpired;
+
+  /// Called with each new refresh token, and with null when the session ends.
+  void Function(String? refreshToken)? onRefreshTokenChanged;
 
   Future<dynamic> get(String path, {bool authenticated = false}) =>
       request('GET', path, authenticated: authenticated);
@@ -162,14 +165,29 @@ class HttpApiClient {
     }
     accessToken = access;
     refreshToken = refresh;
+    onRefreshTokenChanged?.call(refresh);
   }
 
-  void clearTokens() {
+  /// Ends the in-memory session. [forgetStored] is false only when a stored
+  /// session could not be resumed for a transient reason (offline at startup).
+  void clearTokens({bool forgetStored = true}) {
     _sessionGeneration++;
     _sessionChanges.add(_sessionGeneration);
     _refreshing = null;
     accessToken = null;
     refreshToken = null;
+    if (forgetStored) onRefreshTokenChanged?.call(null);
+  }
+
+  /// Resumes a session from a stored refresh token by asking for new tokens.
+  /// Throws [ApiException] when the server rejects the token.
+  Future<void> restoreSession(String storedRefreshToken) {
+    _sessionGeneration++;
+    _sessionChanges.add(_sessionGeneration);
+    _refreshing = null;
+    accessToken = null;
+    refreshToken = storedRefreshToken;
+    return _refreshAccessToken();
   }
 
   Future<void> _refreshAccessToken() {

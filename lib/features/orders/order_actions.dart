@@ -73,8 +73,7 @@ class OrderActions extends StatelessWidget {
             icon: const Icon(Icons.payment_outlined),
             label: const Text('Reprendre le paiement'),
           ),
-        if (order.productionStatus == ProductionStatus.queued &&
-            order.deliveryStatus == DeliveryStatus.waiting)
+        if (order.customerCanCancel)
           TextButton.icon(
             onPressed: busy ? null : () => _cancel(context),
             icon: const Icon(Icons.cancel_outlined, color: AppColors.danger),

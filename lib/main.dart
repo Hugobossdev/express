@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'core/session/session_persistence.dart';
 import 'core/repositories/reviews_repository.dart';
 import 'core/maps/maps_repository.dart';
 import 'core/models/cart_models.dart';
@@ -99,6 +100,7 @@ class _MiadounouAppState extends State<MiadounouApp> {
       delivery: deliveryRepo,
       notificationTokens: notificationTokens,
       notificationPermissions: const NotificationPermissionService(),
+      persistence: StoredSession(api),
     );
     session.onSessionChanged = (authenticated) {
       if (orderRepo is HttpOrderRepository) {
@@ -114,6 +116,7 @@ class _MiadounouAppState extends State<MiadounouApp> {
     AppRouter.router = router;
     api.onSessionExpired = session.expireSession;
     session.loadZones();
+    session.startup = session.restore();
   }
 
   @override
