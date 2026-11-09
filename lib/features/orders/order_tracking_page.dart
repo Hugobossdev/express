@@ -23,6 +23,7 @@ import 'package:miadounou/shared/widgets/product_widgets.dart';
 import 'package:miadounou/theme.dart';
 import 'package:miadounou/features/orders/order_actions.dart';
 import 'package:miadounou/features/orders/express_tracking.dart';
+import 'package:miadounou/features/orders/delivery_proof_card.dart';
 
 /// EX-26 / EX-27 — Suivi de commande.
 class OrderTrackingPage extends StatefulWidget {
@@ -325,6 +326,16 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
             ),
           ],
           if (courierAssigned) const SizedBox(height: AppSpacing.m),
+          // Code de remise : seulement pendant la livraison (après retrait), jamais en démonstration.
+          if (!AppEnvironment.useDemoData &&
+              (status == 'picked_up' || status == 'on_the_way') &&
+              context.read<HttpApiClient?>() != null) ...[
+            DeliveryProofCard(
+              orderId: widget.orderId,
+              api: context.read<HttpApiClient?>()!,
+            ),
+            const SizedBox(height: AppSpacing.m),
+          ],
           if (liveTracking != null && liveTracking.timeline.isNotEmpty) ...[
             Text('Chronologie', style: t.titleMedium),
             const SizedBox(height: AppSpacing.s),
