@@ -352,8 +352,6 @@ class PrivacyPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final session = context.watch<SessionController>();
-    final t = Theme.of(context).textTheme;
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -368,24 +366,6 @@ class PrivacyPage extends StatelessWidget {
           AppSpacing.l,
         ),
         children: [
-          AppCard(
-            padding: EdgeInsets.zero,
-            child: SwitchListTile(
-              value: session.shareUsageData,
-              activeThumbColor: AppColors.primary,
-              title: Text(
-                'Partager mes données d\'usage',
-                style: t.titleSmall?.copyWith(fontSize: 14.5),
-              ),
-              subtitle: Text(
-                'Aide à améliorer les recommandations.',
-                style: t.bodySmall?.copyWith(color: AppColors.secondaryText),
-              ),
-              onChanged: (v) =>
-                  context.read<SessionController>().setShareUsageData(v),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.m),
           AppNotice(
             icon: Icons.shield_outlined,
             title: AppEnvironment.useDemoData ? 'Démonstration' : 'Tes données',

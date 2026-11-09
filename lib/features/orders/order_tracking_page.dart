@@ -392,18 +392,14 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
             icon: const Icon(Icons.report_outlined, size: 18),
             label: const Text('Signaler un problème'),
           ),
-          if (!order.isTerminated) ...[
+          // Tracking is live (OrderRealtime); only the demo needs a manual step.
+          if (AppEnvironment.useDemoData && !order.isTerminated) ...[
             const SizedBox(height: AppSpacing.s),
             TextButton.icon(
-              onPressed: AppEnvironment.useDemoData
-                  ? () => context.read<OrderController>().advance(order.id)
-                  : null,
+              onPressed: () =>
+                  context.read<OrderController>().advance(order.id),
               icon: const Icon(Icons.fast_forward_rounded, size: 18),
-              label: Text(
-                AppEnvironment.useDemoData
-                    ? 'Avancer la simulation'
-                    : 'Actualisation automatique',
-              ),
+              label: const Text('Avancer la simulation'),
             ),
           ],
           const SizedBox(height: AppSpacing.s),

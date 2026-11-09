@@ -46,7 +46,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
   void _finish() {
     context.read<SessionController>().completeOnboarding();
-    context.go(AppRoutes.language);
+    // Only French exists for now: the language step comes back with the
+    // first translation (see the launch inventory, lot 3).
+    context.go(AppRoutes.zone);
   }
 
   @override

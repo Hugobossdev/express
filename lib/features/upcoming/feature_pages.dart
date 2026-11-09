@@ -266,22 +266,51 @@ class _ScheduledMealsPageState extends State<ScheduledMealsPage> {
           ...engagement.schedules.map(
             (schedule) => Card(
               margin: const EdgeInsets.only(bottom: AppSpacing.s),
-              child: SwitchListTile.adaptive(
-                value: schedule.enabled,
-                onChanged: engagement.actionBusy(schedule.id)
-                    ? null
-                    : (value) => _featureAction(
-                        context,
-                        () => engagement.toggleSchedule(schedule, value),
-                      ),
+              child: ListTile(
+                leading: const CircleAvatar(
+                  backgroundColor: AppColors.surfaceSoft,
+                  child: Icon(Icons.restaurant_outlined, color: AppColors.ink),
+                ),
                 title: Text(
                   schedule.name,
                   style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
                 subtitle: Text('${schedule.dayLabel} · ${schedule.time}'),
-                secondary: const CircleAvatar(
-                  backgroundColor: AppColors.surfaceSoft,
-                  child: Icon(Icons.restaurant_outlined, color: AppColors.ink),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Switch.adaptive(
+                      value: schedule.enabled,
+                      onChanged: engagement.actionBusy(schedule.id)
+                          ? null
+                          : (value) => _featureAction(
+                              context,
+                              () => engagement.toggleSchedule(schedule, value),
+                            ),
+                    ),
+                    IconButton(
+                      tooltip: 'Supprimer ce repas programmé',
+                      onPressed: engagement.actionBusy(schedule.id)
+                          ? null
+                          : () async {
+                              final confirmed = await _confirmDestructive(
+                                context,
+                                title: 'Supprimer « ${schedule.name} » ?',
+                                message: 'Ce repère disparaîtra de tes repas programmés.',
+                                action: 'Supprimer',
+                              );
+                              if (!confirmed || !context.mounted) return;
+                              await _featureAction(
+                                context,
+                                () => engagement.deleteSchedule(schedule.id),
+                              );
+                            },
+                      icon: const Icon(
+                        Icons.delete_outline,
+                        color: AppColors.secondaryText,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -490,8 +519,11 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
               subtitle: Text(
                 'Statut : ${{'PENDING_PAYMENT': 'En attente de paiement', 'ACTIVE': 'Actif', 'PAUSED': 'En pause', 'CANCELLED': 'Annulé', 'CANCELED': 'Annulé'}[subscription.status] ?? 'À vérifier'}',
               ),
-              trailing: subscription.status == 'ACTIVE'
-                  ? IconButton(
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (subscription.status == 'ACTIVE')
+                    IconButton(
                       tooltip: 'Mettre en pause',
                       onPressed: engagement.actionBusy(subscription.id)
                           ? null
@@ -501,8 +533,41 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
                                   engagement.pauseSubscription(subscription.id),
                             ),
                       icon: const Icon(Icons.pause_circle_outline),
-                    )
-                  : null,
+                    ),
+                  // Same states the backend accepts for a cancellation.
+                  if (const [
+                    'PENDING_PAYMENT',
+                    'ACTIVE',
+                    'PAUSED',
+                  ].contains(subscription.status))
+                    IconButton(
+                      tooltip: 'Annuler l’abonnement',
+                      onPressed: engagement.actionBusy(subscription.id)
+                          ? null
+                          : () async {
+                              final confirmed = await _confirmDestructive(
+                                context,
+                                title:
+                                    'Annuler l’abonnement ${subscription.plan} ?',
+                                message: 'L’abonnement sera arrêté. Tu pourras en demander un nouveau plus tard.',
+                                action: 'Annuler l’abonnement',
+                                keep: 'Conserver',
+                              );
+                              if (!confirmed || !context.mounted) return;
+                              await _featureAction(
+                                context,
+                                () => engagement.cancelSubscription(
+                                  subscription.id,
+                                ),
+                              );
+                            },
+                      icon: const Icon(
+                        Icons.cancel_outlined,
+                        color: AppColors.danger,
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: AppSpacing.s),
@@ -976,6 +1041,35 @@ Future<void> _addProduct(
 
 extension _FirstOrNull<T> on Iterable<T> {
   T? get firstOrNull => isEmpty ? null : first;
+}
+
+/// Asks before an action that cannot be undone. True when confirmed.
+Future<bool> _confirmDestructive(
+  BuildContext context, {
+  required String title,
+  required String message,
+  required String action,
+  String keep = 'Annuler',
+}) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(title),
+      content: Text(message),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: Text(keep),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+          child: Text(action),
+        ),
+      ],
+    ),
+  );
+  return confirmed == true;
 }
 
 Future<void> _featureAction(

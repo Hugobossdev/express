@@ -152,11 +152,6 @@ class AccountPage extends StatelessWidget {
                 title: 'Recommander un plat',
                 onTap: () => context.push(AppRoutes.reorder),
               ),
-              AppMenuTile(
-                icon: Icons.eco_outlined,
-                title: 'Préférences alimentaires',
-                onTap: () => context.push(AppRoutes.dietPrefs),
-              ),
             ],
           ),
           const SizedBox(height: AppSpacing.m),
@@ -175,12 +170,6 @@ class AccountPage extends StatelessWidget {
                 onTap: () => context.push(AppRoutes.coupons),
               ),
               AppMenuTile(
-                icon: Icons.card_giftcard_outlined,
-                title: 'Parrainage',
-                badge: 'Nouveau',
-                onTap: () => context.push(AppRoutes.referral),
-              ),
-              AppMenuTile(
                 icon: Icons.card_membership_outlined,
                 title: 'Abonnements repas',
                 onTap: () => context.push(AppRoutes.subscriptions),
@@ -192,12 +181,6 @@ class AccountPage extends StatelessWidget {
             title: 'Organiser mes repas',
             children: [
               AppMenuTile(
-                icon: Icons.groups_outlined,
-                title: 'Commande de groupe',
-                subtitle: 'Partager un panier avec ton équipe',
-                onTap: () => context.push(AppRoutes.groupOrder),
-              ),
-              AppMenuTile(
                 icon: Icons.event_available_outlined,
                 title: 'Repas programmés',
                 subtitle: 'Préparer les prochains créneaux',
@@ -208,11 +191,6 @@ class AccountPage extends StatelessWidget {
                 title: 'Assistant culinaire',
                 subtitle: 'Des plats dans ton budget',
                 onTap: () => context.push(AppRoutes.aiAssistant),
-              ),
-              AppMenuTile(
-                icon: Icons.mic_none_outlined,
-                title: 'Commande par texte',
-                onTap: () => context.push(AppRoutes.voiceOrder),
               ),
             ],
           ),
@@ -250,13 +228,6 @@ class AccountPage extends StatelessWidget {
                 icon: Icons.lock_outline,
                 title: 'Confidentialité et sécurité',
                 onTap: () => context.push(AppRoutes.privacy),
-              ),
-              AppMenuTile(
-                icon: Icons.translate_rounded,
-                title: 'Langue',
-                subtitle: session.languageCode == 'fr' ? 'Français' : 'English',
-                onTap: () =>
-                    context.push('${AppRoutes.language}?mode=preferences'),
               ),
             ],
           ),

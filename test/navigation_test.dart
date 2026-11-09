@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+
 import 'fixtures/demo_catalog.dart';
 import 'fixtures/mock_repositories.dart';
+
 import 'package:miadounou/core/state/cart_controller.dart';
 import 'package:miadounou/core/state/catalog_controller.dart';
 import 'package:miadounou/core/state/engagement_controller.dart';
@@ -116,11 +118,12 @@ void main() {
   testWidgets(
     'saving account language returns to account without restarting setup',
     (tester) async {
-      final router = await mountApp(tester, AppRoutes.account);
-      final language = find.text('Langue');
-      await tester.scrollUntilVisible(language, 400);
-      await tester.tap(language);
-      await tester.pumpAndSettle();
+      // The account entry is hidden while French is the only language; the
+      // screen keeps its behaviour for when the first translation ships.
+      final router = await mountApp(
+        tester,
+        '${AppRoutes.language}?mode=preferences',
+      );
       expect(find.byType(LanguagePage), findsOneWidget);
       expect(visibleUri(router).queryParameters['mode'], 'preferences');
       await tester.tap(find.text('Enregistrer'));
@@ -130,6 +133,37 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
+
+  testWidgets('account hides features that are not ready for launch', (
+    tester,
+  ) async {
+    await mountApp(tester, AppRoutes.account);
+    const hidden = [
+      'Parrainage',
+      'Commande de groupe',
+      'Commande par texte',
+      'Préférences alimentaires',
+      'Langue',
+    ];
+    // Lists build lazily: check the top, then again once scrolled down.
+    void expectHidden() {
+      for (final label in hidden) {
+        expect(find.text(label), findsNothing, reason: label);
+      }
+    }
+
+    expectHidden();
+    expect(find.text('Coupons et offres'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Confidentialité et sécurité'),
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expectHidden();
+    expect(find.text('Repas programmés'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
 
   testWidgets('onboarding language still continues to delivery zone', (
     tester,
