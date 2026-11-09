@@ -376,8 +376,7 @@ class CartController extends ChangeNotifier {
       throw const ApiException('Choisis d’abord le panier à conserver.');
     }
     final current = _items.where((item) => item.id == original.id).firstOrNull;
-    if (current == null ||
-        jsonEncode(current.toJson()) != jsonEncode(original.toJson())) {
+    if (current == null || _composition(current) != _composition(original)) {
       throw const ApiException(
         'Cet article a changé. Rouvre-le depuis le panier.',
       );
@@ -390,6 +389,14 @@ class CartController extends ChangeNotifier {
       for (final item in _items) item.id == original.id ? replacement : item,
     ]);
   }
+
+  /// What the customer composed, without the timestamps the server rewrites
+  /// on every quote: a re-quote while the builder is open is not a change.
+  static String _composition(CartItem item) => jsonEncode(
+    item.toJson()
+      ..remove('createdAt')
+      ..remove('updatedAt'),
+  );
 
   Future<void> removeItem(String id) async {
     await _save(_items.where((i) => i.id != id).toList());

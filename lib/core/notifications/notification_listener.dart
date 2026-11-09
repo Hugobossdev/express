@@ -137,7 +137,9 @@ class _NotificationListenerState extends State<NotificationListener> {
   void dispose() {
     _session?.removeListener(_routeChanged);
     AppRouter.router.routerDelegate.removeListener(_routeChanged);
-    widget.service.onOpen = null;
+    // At a session boundary the next listener is created before this one is
+    // disposed: only clear the handler if it is still ours.
+    if (widget.service.onOpen == _opened) widget.service.onOpen = null;
     unawaited(_subscription?.cancel());
     super.dispose();
   }

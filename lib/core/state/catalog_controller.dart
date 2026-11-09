@@ -141,6 +141,11 @@ class CatalogController extends ChangeNotifier {
   List<Product> get favoriteProducts =>
       products.where((p) => _favorites.contains(p.id)).toList();
 
+  /// Favorites that are not on the menu loaded for the current zone (another
+  /// kitchen's dish, or one withdrawn). They stay saved but cannot be shown.
+  int get unavailableFavoritesCount =>
+      _favorites.length - favoriteProducts.length;
+
   Future<void> toggleFavorite(String productId) async {
     final wasFavorite = _favorites.contains(productId);
     if (wasFavorite) {

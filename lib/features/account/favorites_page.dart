@@ -18,6 +18,10 @@ class FavoritesPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final catalog = context.watch<CatalogController>();
     final favorites = catalog.favoriteProducts;
+    final unavailable = catalog.unavailableFavoritesCount;
+    final unavailableText = unavailable == 1
+        ? '1 favori n’est pas disponible dans ta zone pour le moment.'
+        : '$unavailable favoris ne sont pas disponibles dans ta zone pour le moment.';
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -25,7 +29,15 @@ class FavoritesPage extends StatelessWidget {
         leading: const AppBackButton(fallback: AppRoutes.account),
         title: const Text('Mes favoris'),
       ),
-      body: favorites.isEmpty
+      body: favorites.isEmpty && unavailable > 0
+          ? AppStateMessage(
+              icon: Icons.location_off_outlined,
+              title: 'Favoris indisponibles ici',
+              message: '$unavailableText Change de zone pour les retrouver.',
+              actionLabel: 'Explorer le menu',
+              onAction: () => context.go(AppRoutes.explore),
+            )
+          : favorites.isEmpty
           ? AppStateMessage(
               icon: Icons.favorite_border,
               title: 'Aucun favori',
@@ -41,7 +53,12 @@ class FavoritesPage extends StatelessWidget {
                   const SizedBox(height: AppSpacing.s + 4),
               itemBuilder: (context, i) {
                 if (i == favorites.length) {
-                  return const Center(child: DemoDataBadge());
+                  return unavailable > 0
+                      ? AppNotice(
+                          icon: Icons.location_off_outlined,
+                          message: unavailableText,
+                        )
+                      : const Center(child: DemoDataBadge());
                 }
                 final p = favorites[i];
                 return ProductListCard(

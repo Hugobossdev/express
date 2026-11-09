@@ -135,8 +135,14 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _paused = state != AppLifecycleState.resumed;
-    _realtime?.pause(_paused);
-    if (!_paused && !AppEnvironment.useDemoData) unawaited(_refreshLiveData());
+    // A finished order has nothing left to stream: keep the socket closed.
+    final finished =
+        context.read<OrderController>().byId(widget.orderId)?.isTerminated ==
+        true;
+    _realtime?.pause(_paused || finished);
+    if (!_paused && !finished && !AppEnvironment.useDemoData) {
+      unawaited(_refreshLiveData());
+    }
   }
 
   @override
