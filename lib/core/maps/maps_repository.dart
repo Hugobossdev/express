@@ -110,10 +110,10 @@ class HttpMapsRepository implements MapsRepository {
   }
 }
 
-// Explicit demo fallback: never fake Mapbox results or call paid APIs in demo mode.
+// Explicit demo fallback: never fake Google Maps results or call paid APIs in demo mode.
 class UnavailableMapsRepository implements MapsRepository {
   Never _unavailable() => throw const ApiException(
-    'Recherche Mapbox indisponible en mode démonstration.',
+    'Recherche Google Maps indisponible en mode démonstration.',
   );
   @override
   Future<List<PlaceSuggestion>> search(String input, String token) async =>

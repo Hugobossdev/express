@@ -105,15 +105,14 @@ def prepare(env_file, root, target):
     if values.get('USE_DEMO_DATA') != 'true':
         require(values, ('API_BASE_URL',))
         require_url(values['API_BASE_URL'], 'API_BASE_URL')
-    if values.get('MAPBOX_PUBLIC_TOKEN'):
-        if not re.fullmatch(r'pk\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+', values['MAPBOX_PUBLIC_TOKEN']):
-            raise ValueError('MAPBOX_PUBLIC_TOKEN doit être un jeton public pk.')
-        require(values, ('MAPBOX_STYLE', 'MAPBOX_API_BASE_URL',
-                         'MAPBOX_ATTRIBUTION_URL', 'OPENSTREETMAP_ATTRIBUTION_URL'))
-        if not re.fullmatch(r'[A-Za-z0-9_-]+/[A-Za-z0-9_-]+', values['MAPBOX_STYLE']):
-            raise ValueError('MAPBOX_STYLE invalide')
-        for key in ('MAPBOX_API_BASE_URL', 'MAPBOX_ATTRIBUTION_URL',
-                    'OPENSTREETMAP_ATTRIBUTION_URL'):
+    if values.get('GOOGLE_MAPS_API_KEY'):
+        if not re.fullmatch(r'[A-Za-z0-9_-]{30,}', values['GOOGLE_MAPS_API_KEY']):
+            raise ValueError('GOOGLE_MAPS_API_KEY invalide')
+        require(values, ('GOOGLE_MAPS_TILES_BASE_URL', 'GOOGLE_MAPS_REGION',
+                         'GOOGLE_MAPS_ATTRIBUTION_URL'))
+        if not re.fullmatch(r'[A-Z]{2}', values['GOOGLE_MAPS_REGION']):
+            raise ValueError('GOOGLE_MAPS_REGION invalide')
+        for key in ('GOOGLE_MAPS_TILES_BASE_URL', 'GOOGLE_MAPS_ATTRIBUTION_URL'):
             require_url(values[key], key, https_only=True)
     # Validate everything before writing either platform's configuration.
     web = web_config(values) if target in ('web', 'all') else None

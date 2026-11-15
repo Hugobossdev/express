@@ -1,246 +1,127 @@
-> Historique : Google Maps a été remplacé par Mapbox le 2026-10-14 à la demande du propriétaire. Utiliser [MAPBOX.md](MAPBOX.md) pour toute configuration actuelle. Les instructions Google ci-dessous ne sont plus applicables.
+# Cartographie Google Maps — Miadounou
 
-# Google Maps — Express / Core API
+Décision du propriétaire du 2026-11-15 : retirer Mapbox et revenir à Google Maps. Les routes Core API, les contrats clients, les contrôles de zones et de confidentialité sont inchangés. Aucune migration de base de données.
 
-## Fonctionnalités et frontières
+## Choix et portée
 
-Express affiche Google Maps dans le choix d'adresse et le suivi. Recherche Places
-(New) avec debounce, sessions UUID v4 et Place Details, géocodage inverse après
-placement/déplacement du repère, position GPS ponctuelle sur action explicite,
-persistance via les contrats Address existants, vérification de couverture,
-marqueurs destination/livreur, polyligne routière, distance et durée estimées.
-Les coordonnées du livreur proviennent exclusivement du suivi Core API existant,
-après contrôle du propriétaire de commande, du consentement, du statut et d'une
-fraîcheur maximale de cinq minutes. Aucun simulateur Google, GPS de fond ou
-contournement des permissions. Les requêtes de suivi sont suspendues en arrière-plan.
-Le prix XOF et les délais de préparation restent calculés par le commerce existant.
-La durée Google est une estimation de trajet automobile, pas une promesse de livraison.
-Dely conserve son endpoint GPS et Admin ses zones existantes ; aucune nouvelle
-machine à états, aucun contrat concurrent, aucune migration de base.
-La navigation guidée du livreur appartient au périmètre Dely et n'est pas ajoutée ici.
+Express affiche les tuiles raster de **Map Tiles API** (2D, `roadmap`) avec `flutter_map` et `latlong2`, sur Android/iOS/Web, sans SDK natif ni script Google JavaScript : aucune clé dans `AndroidManifest.xml`, `AppDelegate` ou `index.html`. Ce n'est pas le SDK Google Maps natif : pas de 3D, de Street View ni de navigation guidée.
 
-## Démarrage après remplissage des variables
+Le backend utilise :
 
-À la demande du propriétaire, les clés sont laissées vides. Remplir uniquement :
-- `backend/.env` : `GOOGLE_MAPS_SERVER_API_KEY` ; redémarrer l'API.
-- `express/.env.maps` : clé SDK du/des supports visés ; `API_BASE_URL` si nécessaire.
-
-Depuis Express, exécuter `./scripts/run-express.ps1 -Target web` (ou `android`/`ios`,
-avec `-Device` si plusieurs appareils). Pour compiler : ajouter `-Build`.
-Ce script prépare les clés natives/Web et le fichier Dart de configuration ; il
-active automatiquement la carte si la clé du support choisi est renseignée.
-Aucune clé secrète n'est affichée. Les fichiers locaux sont ignorés par Git.
-Les builds iOS nécessitent macOS/Xcode. Les versions manuelles ci-dessous restent
-possibles. Aucun compte Google n'a été modifié et aucun appel Google facturé n'a été
-exécuté pendant l'implémentation.
+| Besoin | API Google | Variable d'URL |
+| --- | --- | --- |
+| Autocomplétion, détail d'un lieu | Places API (New) | `GOOGLE_PLACES_API_BASE_URL` |
+| Géocodage inverse, image de la carte Admin | Geocoding API, Maps Static API | `GOOGLE_MAPS_API_BASE_URL` |
+| Trajet, distance, durée | Routes API (`computeRoutes`) | `GOOGLE_ROUTES_API_BASE_URL` |
 
 ## Configuration Google Cloud
 
-Activer la facturation et les API dans le projet Google Cloud existant :
-- Maps SDK for Android, Maps SDK for iOS et Maps JavaScript API pour les cartes.
-- Places API (New), Geocoding API et Routes API pour le serveur.
+Activer la facturation puis ces API dans le projet Google Cloud : Map Tiles API, Places API (New), Geocoding API, Routes API, Maps Static API. Créer deux clés distinctes :
 
-Utiliser des clés distinctes et restreintes : Android par package
-`com.miadounou.express` et empreintes SHA-1 de signature ; iOS par bundle réellement
-configuré dans Xcode ; Web par domaines/referrers autorisés ; serveur par IP de
-sortie et par API. La clé serveur ne doit jamais être placée dans Flutter.
-Les clés SDK client sont présentes dans les applications distribuées : leurs
-restrictions Google Cloud sont nécessaires. Configurer quotas et alertes Google.
-Ne pas enregistrer de clés dans Git, les journaux ou les captures de test.
+- **clé serveur** (`GOOGLE_MAPS_SERVER_API_KEY`) : limitée aux quatre API serveur et, si possible, aux adresses IP de sortie de l'API. Elle ne quitte jamais Core API et n'apparaît dans aucune erreur ;
+- **clé Express** (`GOOGLE_MAPS_API_KEY`) : limitée à Map Tiles API, avec restriction par application Android/iOS et par domaine Web. Elle est présente dans l'application distribuée : ne jamais y mettre la clé serveur.
 
-### Core API
+Configurer quotas et alertes de facturation. Ne pas enregistrer de clé dans Git, les journaux ou les captures.
 
-Renseigner dans `backend/.env` (ou le gestionnaire de secrets de déploiement) :
+## Variables locales
+
+`express/.env` (ignoré par Git) :
 
 ```dotenv
-GOOGLE_MAPS_SERVER_API_KEY=valeur_locale_non_committee
+GOOGLE_MAPS_API_KEY=
+GOOGLE_MAPS_TILES_BASE_URL=https://tile.googleapis.com
+GOOGLE_MAPS_REGION=CI
+GOOGLE_MAPS_ATTRIBUTION_URL=https://www.google.com/intl/fr/help/terms_maps/
+```
+
+`backend/.env` (ignoré par Git) :
+
+```dotenv
+GOOGLE_MAPS_SERVER_API_KEY=
 GOOGLE_MAPS_REGION_CODES=
-MAPS_DELIVERY_AREAS=[]
+GOOGLE_MAPS_TRAVEL_MODE=DRIVE
+GOOGLE_MAPS_API_BASE_URL=https://maps.googleapis.com
+GOOGLE_PLACES_API_BASE_URL=https://places.googleapis.com
+GOOGLE_ROUTES_API_BASE_URL=https://routes.googleapis.com
+MAPS_DELIVERY_AREAS=
+MAPS_DELIVERY_AREAS_FILE=
 ```
 
-`GOOGLE_MAPS_REGION_CODES` est optionnel : 1 à 15 codes pays ISO à deux lettres,
-séparés par virgules. Aucun pays/ville de lancement n'est imposé.
-Redémarrer/reconstruire l'API après configuration. Docker Compose transmet ces
-variables au conteneur API. La configuration sans clé reste valide et les appels
-Google renvoient explicitement HTTP 503.
+Sans clé, la carte et les appels fournisseur sont désactivés (503 côté API) ; les adresses manuelles restent disponibles. Dès que la clé serveur est renseignée, les trois URL sont obligatoires. `GOOGLE_MAPS_REGION_CODES` limite l'autocomplétion (1 à 15 codes ISO alpha-2 séparés par des virgules) ; vide signifie aucune limitation. `GOOGLE_MAPS_TRAVEL_MODE` : `DRIVE` (défaut), `TWO_WHEELER`, `BICYCLE` ou `WALK`. `GOOGLE_MAPS_REGION` (deux lettres majuscules) règle les libellés des tuiles.
 
-### Zones GPS
+Sur Render, les mêmes variables sont déclarées dans `backend/render.yaml` ; `GOOGLE_MAPS_SERVER_API_KEY` se saisit dans le tableau de bord.
 
-Le modèle DeliveryZone existant n'a pas de polygone. Cette tranche ajoute une
-configuration de cercles de couverture sans migration destructive :
+Après remplissage, redémarrer l'API puis relancer/recompiler Express avec `--dart-define-from-file=.env` (ou `./express/scripts/run-express.ps1 -Target web|android|ios`). Un changement de Dart defines exige une recompilation.
 
-```json
-[{"zoneId":"UUID_REEL_DE_LA_ZONE","lat":0,"lng":0,"radiusMeters":5000}]
+## Géocodage, sessions et facturation
+
+L'autocomplétion appelle Places `places:autocomplete` après trois caractères et 400 ms de délai, avec le `sessionToken` UUID v4 du client. La sélection appelle Place Details avec le même jeton, ce qui clôt la session de facturation ; Express en génère ensuite un nouveau. Le géocodage inverse utilise Geocoding API. Les suggestions restent en mémoire, sans cache persistant. Les coordonnées du repère choisi sont celles de l'utilisateur, même si l'adresse renvoyée est voisine. Sans adresse trouvée, compléter le formulaire manuellement.
+
+Geocoding API signale un refus (clé invalide, quota) par un HTTP 200 avec un `status` : le backend le traite comme une erreur fournisseur (502), jamais comme une adresse vide.
+
+## Tuiles, session et attribution
+
+Express crée une session de tuiles (`POST /v1/createSession`, valable environ deux semaines) à la première carte et la réutilise ; « Réessayer » en crée une nouvelle. La mention « Google Maps » et le copyright du cadrage affiché (`/tile/v1/viewport`) sont visibles sur la carte, comme l'exigent les règles : https://developers.google.com/maps/documentation/tile/policies. L'image de la carte Admin (Maps Static API) contient déjà le logo et le copyright.
+
+## Contrats et protections
+
+Routes existantes `/api/v1/client/maps` conservées : GET `/autocomplete`, `/place`, `/reverse`, `/coverage`, `/orders/:id/route`. Authentification CUSTOMER, ownership commande, quota Redis 40/min/utilisateur, erreurs fournisseur neutralisées, timeout 6 s, redirections interdites et `Cache-Control: no-store`.
+
+Le client ne choisit pas les coordonnées du livreur ni de la destination pour calculer le trajet : celles-ci proviennent du backend. GPS du livreur seulement avec mission active, profil approuvé, consentement et position récente (5 min). Vérification de mission/livreur après retour fournisseur : une réaffectation ou un retrait du consentement invalide la réponse. Un déplacement du même livreur reste autorisé. Distance/ETA indiquées comme estimations ; aucun suivi GPS simulé.
+
+Le GPS client est demandé uniquement par le bouton dédié. Suivi des statuts/GPS par polling serveur existant, pause en arrière-plan ; itinéraire au plus une fois/minute automatiquement. Le pin est sélectionnable au toucher et déplaçable ; la recherche invalide immédiatement une sélection antérieure. Erreurs réseau/tuiles permettent une relance ; sans clé la carte reste désactivée et les adresses manuelles disponibles.
+
+Les périmètres acceptent les cercles historiques dans `MAPS_DELIVERY_AREAS` et
+les polygones GeoJSON via `MAPS_DELIVERY_AREAS_FILE`. Le chemin est relatif au
+répertoire de démarrage de l’API (`backend/` localement, `/app` dans Docker).
+Le fichier est une `FeatureCollection`, avec `properties.zoneIds` (UUID des zones)
+et une géométrie `Polygon` ou `MultiPolygon`, en longitude/latitude WGS84.
+Le backend refuse les anneaux ouverts, auto-intersections, trous invalides,
+coordonnées hors limites et fichiers introuvables. Les contours extérieurs sont
+inclus ; les trous et leurs contours sont exclus. Plusieurs polygones peuvent
+couvrir une même zone ; la réponse de couverture déduplique ses identifiants.
+
+Configuration locale du 30 octobre 2026 : `data/perimetres-livraison.geojson`,
+12 polygones OpenStreetMap rattachés à 15 zones (communes Plateau, Treichville,
+Adjamé, Cocody, Marcory, Deux-Plateaux et secteurs Riviera 1/2/3/4/6/Bonoumin).
+Les secteurs de Riviera sont confirmés par le propriétaire. Sources OSM, date
+de l’extraction et licence ODbL sont incluses dans les données ; ce ne sont pas
+des limites officiellement certifiées. Les tracés ne sont ni simplifiés ni élargis.
+
+Depuis `backend/`, après compilation :
+
+```bash
+node scripts/configure-delivery-perimeters.cjs          # vérification sans écriture
+node scripts/configure-delivery-perimeters.cjs --apply  # configure le fichier local
 ```
 
-Remplacer les coordonnées et UUID par les périmètres opérationnels validés ; cet
-exemple n'est pas un périmètre réel. Plusieurs cercles peuvent couvrir une zone.
-Le serveur vérifie les zones desservies et les cuisines actives. Pour les zones
-configurées, un point dans leur périmètre est obligatoire à la création/modification
-d'adresse, au devis et à la création de commande, y compris depuis un client modifié.
-Les zones sans cercle conservent leur comportement existant : leur couverture GPS
-n'est pas certifiée. Sans configuration, le picker le signale et laisse confirmer
-manuellement la zone. Configurer toutes les zones desservies avant de revendiquer
-une validation géographique complète. Un éditeur Admin de polygones PostGIS reste
-une évolution distincte.
+Le script vérifie les rattachements en base et ne modifie que la référence au
+fichier dans `.env`. Il conserve les cercles déjà configurés et refuse un conflit
+sur une zone ciblée. Le chargement GeoJSON est mis en cache, invalidé lors d’une
+modification du fichier ; un changement de variable demande un redémarrage de
+l’API. Docker transmet la variable et embarque ce seul GeoJSON depuis `data/`.
 
-### Express Android
+**Couverture partielle** : 13 zones (Cocody Saint-Jean et les quartiers
+Millionnaire, Habitat et Assabou de Yamoussoukro) restent sans périmètre faute de
+limites vérifiables ; détail dans `data/perimetres-livraison-etat.json`.
+Elles conservent le fonctionnement manuel antérieur et ne sont pas validées
+géographiquement. Les huit cuisines ont été activées sur demande explicite le
+30 octobre 2026 ; leurs 28 zones sont exposées par l’API. Aucun contour n’est encore dessiné dans l’interface mobile ;
+le fichier `data/perimetres-livraison-apercu.svg` fournit un aperçu séparé.
+Prix, activation des cuisines et disponibilité des zones restent contrôlés
+indépendamment côté backend.
 
-Définir `GOOGLE_MAPS_ANDROID_API_KEY` dans l'environnement du processus de build.
-Gradle injecte la clé dans le placeholder du manifeste. SDK minimum : Android 24.
-Lancer avec `--dart-define=GOOGLE_MAPS_ENABLED=true` après configuration.
-Les permissions coarse/fine sont demandées uniquement au clic sur « Utiliser ma
-position actuelle ». Aucun ACCESS_BACKGROUND_LOCATION.
+## Limites de validation
 
-### Express iOS
+Les tests fournisseur utilisent des doubles explicitement identifiés, sans appel facturable. Aucun appel Google réel n'a été exécuté : clés, restrictions, facturation, précision locale des adresses, rendu Android/iOS/Web et parcours complet sur appareil restent à valider après configuration.
 
-Sur macOS, créer `express/ios/Flutter/Maps.local.xcconfig` (ignoré par Git) :
+L'API locale utilise actuellement les scripts `backend/scripts/start-local-api.ps1` et `stop-local-api.ps1` sur 127.0.0.1:3000, avec PostgreSQL/Redis Docker existants. Le build Docker précédent échouait sur les téléchargements npm ; cette limitation d'infrastructure n'est pas résolue par la migration Maps.
 
-```text
-GOOGLE_MAPS_IOS_API_KEY = valeur_locale_non_committee
-```
 
-Debug/Release incluent ce fichier optionnel ; AppDelegate initialise Google Maps
-avec la valeur Info.plist. La cible iOS existante reste 15.1. Vérifier CocoaPods
-et tester la permission WhenInUse sur appareil. Lancer/compilier avec
-`--dart-define=GOOGLE_MAPS_ENABLED=true`. Aucun mode de localisation en arrière-plan.
+## Suivi temps réel (2026-10-28)
 
-### Express Web
+L’écran de suivi Express se connecte en Socket.IO avec le token de session, à l’origine de `API_BASE_URL`. Le reverse proxy doit transmettre `/socket.io/` et autoriser les connexions WebSocket ; l’origine Web doit être autorisée dans `CORS_ALLOWED_ORIGINS`. Les événements ne transportent pas de coordonnées : Express recharge les endpoints REST autorisés. Le token est renouvelé via le client HTTP existant ; le socket est recréé avec les nouvelles informations de session.
 
-Depuis PowerShell, définir `GOOGLE_MAPS_WEB_API_KEY` dans l'environnement puis :
+Une position GPS acceptée déclenche directement une invalidation Redis. Les autres événements métier sont projetés par le worker (`npm run start:worker`, depuis backend après compilation et configuration). Le rafraîchissement REST toutes les dix secondes assure le repli lorsqu’un événement est perdu ou le worker indisponible. Reconnexion, retour au premier plan et changement de commande rechargent l’état courant.
 
-```powershell
-./scripts/configure-maps-web.ps1
-flutter run -d chrome --web-port 8080 --dart-define=GOOGLE_MAPS_ENABLED=true --dart-define=API_BASE_URL=http://localhost:3000/api/v1
-```
-
-Le script génère `web/maps-config.js`, ignoré par Git. Il doit être généré aussi
-dans la CI avant `flutter build web`. Le bootstrap attend le SDK JavaScript Google.
-Sans clé ou sans activation Dart, la saisie d'adresse manuelle et le suivi textuel
-restent disponibles. Le GPS Web nécessite HTTPS (localhost autorisé).
-Ne pas déployer avec GOOGLE_MAPS_ENABLED=true si la clé SDK correspondante manque.
-
-## API authentifiée
-
-Toutes les routes ci-dessous sont réservées à CUSTOMER avec Bearer JWT.
-Préfixe `/api/v1/client/maps`. Réponses dans l'enveloppe `{ data, meta }` existante.
-En-tête `Cache-Control: no-store`. Quota Redis atomique : 40 demandes/minute/client,
-HTTP 429 si dépassé, HTTP 503 si Redis indisponible. Timeout Google : six secondes.
-Pas de cache durable des résultats Google, de journaux de clés ou de réponse
-fournisseur brute. Respecter les politiques Google de confidentialité, attribution,
-affichage et conservation ; publier les conditions et la politique de confidentialité
-avant un lancement public. Les adresses enregistrées sont explicitement confirmées
-par le client et restent soumises à la politique de conservation de l'application.
-
-| GET | Paramètres | Réponse data |
-| --- | --- | --- |
-| `/autocomplete` | `input` 3–200 caractères, `sessionToken` UUID v4 | `suggestions: [{placeId,text}]` |
-| `/place` | `placeId`, même `sessionToken` | `formattedAddress,lat,lng,city,district,placeId` |
-| `/reverse` | `lat,lng` | adresse/point ; adresse vide si aucun résultat |
-| `/coverage` | `lat,lng` | `configured,served,zones:[{id,name,city,deliveryFee,etaMinutes}]` |
-| `/orders/:id/route` | UUID de commande appartenant au client | `available:false,reason` ou `distanceMeters,durationSeconds,encodedPolyline,computedAt,estimated:true,available:true` |
-
-Les DTO sont exposés par le module Nest existant et Swagger de développement.
-La route déduit origine/destination du serveur ; le client ne fournit pas de trajet
-arbitraire. Consentement et disponibilité sont revérifiés après l'appel Google.
-Pas d'itinéraire si le GPS est masqué, ancien, la commande clôturée ou la destination
-absente. Le frontend efface le GPS si son actualisation échoue et la polyligne si
-le calcul échoue. Les appels Google des tests sont des doubles explicites.
-
-## Vérification et activation réelle
-
-Commandes : `npm test` dans backend ; `flutter analyze --no-pub`,
-`flutter test --no-pub`, `flutter build web --no-pub` dans Express.
-Tester ensuite avec les clés configurées : recherche réelle, repère déplacé, refus
-GPS, couverture en/hors zone, enregistrement et devis, suivi d'une vraie mission,
-révocation du consentement, réseau coupé, fermeture et reprise de l'application.
-Ne pas déclarer l'intégration active ou validée en production sans ces tests.
-
-## Sources et dépendances
-
-- https://developers.google.com/maps/flutter-package/config
-- https://developers.google.com/maps/documentation/places/web-service/using-session-tokens
-- https://developers.google.com/maps/documentation/places/web-service/policies
-- https://developers.google.com/maps/documentation/routes/compute_route_directions
-- https://pub.dev/packages/google_maps_flutter (BSD-3-Clause, publié par flutter.dev)
-- https://pub.dev/packages/geolocator (MIT, Baseflow)
-
-Le solveur conserve les versions compatibles avec Flutter 3.35/Dart 3.9 dans le
-lockfile : google_maps_flutter 2.14.2, geolocator 14.0.2. Les plugins actuellement
-plus récents ne sont pas forcés sur le SDK existant.
-
-## Diagnostic InvalidKey
-
-Google `InvalidKey` signifie que la valeur fournie comme clé ne semble pas correcte :
-https://developers.google.com/maps/documentation/javascript/error-messages#invalid-key
-Le loader refuse localement les valeurs manifestement mal formées avant tout appel
-Google ; cette vérification de format ne certifie pas la validité côté Google Cloud.
-Il distingue ensuite refus d'authentification (gm_authFailure), erreur réseau et timeout.
-Le démarrage Flutter reste possible dans chaque cas, avec la saisie manuelle.
-
-Remplacer seulement GOOGLE_MAPS_WEB_API_KEY dans express/.env.maps par la clé
-API Web réelle du projet Google Cloud, puis relancer scripts/run-express.ps1 -Target web.
-Ne pas utiliser l'identifiant du projet, une URL, un token OAuth ou la clé serveur.
-Dans Google Cloud : activer Maps JavaScript API, vérifier la facturation et les
-referrers de développement utilisés (par exemple http://localhost:8080/* et
-http://127.0.0.1:8080/* si les deux sont utilisés).
-Effectuer un redémarrage complet/rechargement du navigateur après régénération ;
-un hot reload Dart seul ne recharge pas index.html ni les clés JavaScript.
-Pour un site compilé, reconstruire avec -Build puis remplacer le build servi.
-
-Test ciblé du bootstrap : node --test express/test/maps_loader.test.cjs depuis
-la racine. Tests sans réseau, avec un SDK explicitement doublé.
-
-## Corrections du 14 octobre 2026
-
-- Une modification manuelle de la recherche invalide désormais le repère et la
-  couverture confirmables ; un ancien résultat Places reçu en retard est ignoré.
-- Le routage vérifie une identité interne mission/livreur avant et après Google.
-  Le déplacement normal du même livreur conserve le trajet. Réaffectation,
-  consentement retiré ou GPS indisponible invalident le résultat. Ces identifiants
-  internes ne sont pas renvoyés par l'endpoint public de suivi.
-- Les valeurs manifestement factices des quatre clés ont été remises à vide ;
-  les vraies clés doivent toujours être fournies par le propriétaire.
-
-### Renseigner les périmètres sans inventer les zones
-
-Un fichier local `backend/maps-delivery-areas.local.json` a été préparé à partir
-**des quatre zones desservies présentes dans la base locale**. Ses latitudes,
-longitudes et rayons sont laissés à `null` jusqu'à validation opérationnelle.
-Les noms existants peuvent provenir du seed de démonstration ; ce fichier ne
-certifie pas la ville de lancement.
-
-Renseigner `lat`, `lng` et `radiusMeters` (mètres) pour chaque zone, puis depuis backend :
-
-```powershell
-node scripts/configure-map-areas.cjs --check
-node scripts/configure-map-areas.cjs
-```
-
-Le script refuse coordonnées nulles/invalides, zones inconnues/inactives et toute
-zone desservie oubliée. Il ne modifie que MAPS_DELIVERY_AREAS dans .env et demande
-ensuite une reconstruction/recréation du conteneur API pour charger l'environnement.
-Pour régénérer un template dans un nouveau poste : option `--template` ; aucun
-fichier existant n'est écrasé.
-
-### Exécution locale de secours
-
-La reconstruction Docker a rencontré des erreurs npm/réseau pendant cette tranche.
-Le backend testé peut être exécuté nativement avec les mêmes PostgreSQL/Redis Docker :
-
-```powershell
-# Depuis backend, après compilation et arrêt de l'API Docker sur ce port :
-./scripts/start-local-api.ps1 -Port 3000
-# Pour arrêter cette instance uniquement :
-./scripts/stop-local-api.ps1
-```
-
-Cette exécution est réservée au développement, liée à 127.0.0.1 et consignée dans
-.tmp/local-api.json. Le script d'arrêt vérifie l'exécutable et l'heure de création
-pour éviter d'arrêter un autre processus. Les logs locaux sont dans .tmp/local-api.*.log.
-Ne pas démarrer l'API Docker et l'API native simultanément sur 3000. Après rétablissement
-des téléchargements, arrêter le processus natif puis reconstruire/redémarrer l'image
-Docker. Aucun volume PostgreSQL n'est remplacé par cette bascule.
-
-Lancer/arrêter l’API native avec le même compte et les mêmes droits ; les contrôles
-d’identité refusent un arrêt lorsque le processus ne peut pas être vérifié.
+La cartographie conserve les contrôles de fraîcheur, de consentement, d’affectation et de phase de livraison. Les clés Google Maps vides empêchent l’affichage des tuiles et les appels d’itinéraire réels ; ne pas confondre connexion temps réel et configuration du fournisseur de cartes. Après modification du .env Express, reconstruire l’application avec `--dart-define-from-file=.env`.

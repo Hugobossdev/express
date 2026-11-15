@@ -1,25 +1,47 @@
 import '../config/app_environment.dart';
 
+/// Google Map Tiles API settings. The key ships in the app: restrict it in
+/// Google Cloud (Map Tiles API only, by application/referrer).
 class MapsConfig {
-  static const publicToken = String.fromEnvironment('MAPBOX_PUBLIC_TOKEN');
-  static const style = String.fromEnvironment('MAPBOX_STYLE');
-  static const apiBaseUrl = String.fromEnvironment('MAPBOX_API_BASE_URL');
+  static const apiKey = String.fromEnvironment('GOOGLE_MAPS_API_KEY');
+  static const tilesBaseUrl = String.fromEnvironment(
+    'GOOGLE_MAPS_TILES_BASE_URL',
+  );
+  static const region = String.fromEnvironment('GOOGLE_MAPS_REGION');
   static const attributionUrl = String.fromEnvironment(
-    'MAPBOX_ATTRIBUTION_URL',
+    'GOOGLE_MAPS_ATTRIBUTION_URL',
   );
-  static const openStreetMapAttributionUrl = String.fromEnvironment(
-    'OPENSTREETMAP_ATTRIBUTION_URL',
-  );
-  static bool validPublicToken(String token) =>
-      RegExp(r'^pk\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$').hasMatch(token);
-  static bool validStyle(String value) =>
-      RegExp(r'^[A-Za-z0-9_-]+/[A-Za-z0-9_-]+$').hasMatch(value);
+  static bool validApiKey(String key) =>
+      RegExp(r'^[A-Za-z0-9_-]{30,}$').hasMatch(key);
+  static bool validRegion(String value) =>
+      RegExp(r'^[A-Z]{2}$').hasMatch(value);
   static bool get enabled =>
-      validPublicToken(publicToken) &&
-      validStyle(style) &&
-      AppEnvironment.isHttpUrl(apiBaseUrl) &&
-      AppEnvironment.isHttpUrl(attributionUrl) &&
-      AppEnvironment.isHttpUrl(openStreetMapAttributionUrl);
-  static String get tileUrl =>
-      '${apiBaseUrl.replaceFirst(RegExp(r"/+$"), "")}/styles/v1/$style/tiles/256/{z}/{x}/{y}@2x?access_token=${Uri.encodeQueryComponent(publicToken)}';
+      validApiKey(apiKey) &&
+      validRegion(region) &&
+      AppEnvironment.isHttpUrl(tilesBaseUrl) &&
+      AppEnvironment.isHttpUrl(attributionUrl);
+  static String get _base => tilesBaseUrl.replaceFirst(RegExp(r'/+$'), '');
+  static Uri get sessionUri =>
+      Uri.parse('$_base/v1/createSession')
+          .replace(queryParameters: {'key': apiKey});
+  static String tileUrl(String session) =>
+      '$_base/v1/2dtiles/{z}/{x}/{y}?session=${Uri.encodeQueryComponent(session)}&key=$apiKey';
+  static Uri viewportUri(
+    String session, {
+    required int zoom,
+    required double north,
+    required double south,
+    required double east,
+    required double west,
+  }) => Uri.parse('$_base/tile/v1/viewport').replace(
+    queryParameters: {
+      'session': session,
+      'key': apiKey,
+      'zoom': '$zoom',
+      'north': '$north',
+      'south': '$south',
+      'east': '$east',
+      'west': '$west',
+    },
+  );
 }

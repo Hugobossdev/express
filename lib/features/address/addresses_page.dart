@@ -345,13 +345,13 @@ class _AddressEditPageState extends State<AddressEditPage> {
               icon: const Icon(Icons.map_outlined),
               label: Text(
                 _point == null
-                    ? 'Choisir sur Mapbox'
-                    : 'Modifier le repère Mapbox',
+                    ? 'Choisir sur la carte'
+                    : 'Modifier le repère sur la carte',
               ),
             ),
             if (!MapsConfig.enabled)
               const Text(
-                'Mapbox indisponible ou non configuré. Tu peux renseigner ton adresse manuellement.',
+                'Google Maps indisponible ou non configuré. Tu peux renseigner ton adresse manuellement.',
               ),
             if (_point != null)
               Text(

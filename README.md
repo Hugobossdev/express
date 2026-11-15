@@ -43,7 +43,7 @@ flutter build web --dart-define-from-file=.env
 `API_BASE_URL` est obligatoire en mode réel : aucune adresse n’est codée en dur
 ni utilisée comme valeur de secours. Le lanceur refuse une configuration
 absente/invalide ; un lancement Flutter sans configuration affiche une erreur.
-Les URL Mapbox, ses attributions, le lien vers Maps, les identifiants Firebase
+La clé et les URL Google Maps, son attribution, le lien vers Maps, les identifiants Firebase
 et la clé publique VAPID sont également fournis par `.env`.
 
 Le générateur prépare `web/firebase-config.js` pour le service worker et, avec

@@ -71,9 +71,12 @@ class EnvironmentTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             config.require_url('javascript:alert(1)', 'FIREBASE_APP_COMPAT_URL', True)
 
-    def test_private_mapbox_token_cannot_be_shipped_to_frontend(self):
-        self.write('MAPBOX_PUBLIC_TOKEN=sk.private.signature\n')
-        with self.assertRaisesRegex(ValueError, 'jeton public'):
+    def test_google_maps_key_requires_complete_valid_map_settings(self):
+        self.write('GOOGLE_MAPS_API_KEY=' + 'a' * 39 + '\n')
+        with self.assertRaisesRegex(ValueError, 'GOOGLE_MAPS_TILES_BASE_URL'):
+            config.prepare(self.env, self.root, 'web')
+        self.write('GOOGLE_MAPS_API_KEY=short&key\n')
+        with self.assertRaisesRegex(ValueError, 'GOOGLE_MAPS_API_KEY'):
             config.prepare(self.env, self.root, 'web')
 
 

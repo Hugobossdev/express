@@ -6,7 +6,7 @@ import 'package:latlong2/latlong.dart';
 
 import 'package:provider/provider.dart';
 import 'package:flutter_map/flutter_map.dart';
-import 'package:miadounou/core/maps/mapbox_map_view.dart';
+import 'package:miadounou/core/maps/google_map_view.dart';
 
 import 'package:miadounou/core/maps/maps_repository.dart';
 
@@ -182,7 +182,7 @@ class _DeliveryMapState extends State<DeliveryMap> with WidgetsBindingObserver {
         ),
         child: Text(
           !MapsConfig.enabled
-              ? 'Mapbox indisponible ou non configuré. Le suivi des statuts reste disponible.'
+              ? 'Google Maps indisponible ou non configuré. Le suivi des statuts reste disponible.'
               : 'Aucune position GPS disponible pour cette commande.',
         ),
       );
@@ -195,7 +195,7 @@ class _DeliveryMapState extends State<DeliveryMap> with WidgetsBindingObserver {
           height: 260,
           child: ClipRRect(
             borderRadius: BorderRadius.circular(AppRadius.lg),
-            child: MapboxMapView(
+            child: GoogleMapView(
               controller: _map,
               center: center,
               zoom: 14,

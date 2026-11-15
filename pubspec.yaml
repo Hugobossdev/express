@@ -20,7 +20,6 @@ dependencies:
   url_launcher: ^6.3.1
   flutter_map: ^8.3.2
   latlong2: ^0.10.1
-  flutter_svg: ^2.2.1
   geolocator: ^14.0.2
   firebase_core: ^3.13.1
   firebase_messaging: ^15.2.4
@@ -40,7 +39,6 @@ flutter:
   assets:
     - assets/images/
     - assets/icons/
-    - assets/maps/
 
 flutter_launcher_icons:
   android: true

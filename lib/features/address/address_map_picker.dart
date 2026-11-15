@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_map/flutter_map.dart';
-import 'package:miadounou/core/maps/mapbox_map_view.dart';
+import 'package:miadounou/core/maps/google_map_view.dart';
 import 'package:miadounou/core/maps/maps_repository.dart';
 import 'package:miadounou/core/maps/location_service.dart';
 import 'package:miadounou/theme.dart';
@@ -105,7 +105,7 @@ class _AddressMapPickerState extends State<AddressMapPicker> {
       if (suggestion != null) {
         place = await repo.place(suggestion.id, _token);
         if (!mounted || generation != _generation) return;
-        _token = newMapSearchSession(); // App correlation identifier; Mapbox bills per request.
+        _token = newMapSearchSession(); // A selected place closes the Google Places billing session.
         point = place.point;
       } else {
         if (point == null) return;
@@ -194,7 +194,7 @@ class _AddressMapPickerState extends State<AddressMapPicker> {
             Expanded(
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(AppRadius.lg),
-                child: MapboxMapView(
+                child: GoogleMapView(
                   controller: _map,
                   center: point ?? const LatLng(0, 0),
                   zoom: point == null ? 2 : 16,
