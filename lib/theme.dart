@@ -28,6 +28,9 @@ class AppColors {
   static const Color danger = Color(0xFFC0343F);
   static const Color warning = Color(0xFF8F5D00);
   static const Color ink = Color(0xFF26303F);
+
+  /// Light end of the brand gradient (decorative fills only, never text).
+  static const Color primaryLight = Color(0xFFFF8A5B);
 }
 
 /// 8px spacing grid
@@ -220,6 +223,8 @@ final ThemeData lightTheme = ThemeData(
   bottomSheetTheme: const BottomSheetThemeData(
     backgroundColor: AppColors.white,
     surfaceTintColor: Colors.transparent,
+    showDragHandle: true,
+    dragHandleColor: AppColors.border,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
     ),

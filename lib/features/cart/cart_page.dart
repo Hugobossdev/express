@@ -1,8 +1,8 @@
-import '../../shared/widgets/data_notices.dart';
 import '../checkout/order_creation_notice.dart';
 import 'cart_sync_panel.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
@@ -15,6 +15,7 @@ import 'package:miadounou/core/utils/formatters.dart';
 import 'package:miadounou/nav.dart';
 import 'package:miadounou/shared/widgets/app_state_views.dart';
 import 'package:miadounou/shared/widgets/brand_widgets.dart';
+import 'package:miadounou/shared/widgets/motion.dart';
 import 'package:miadounou/shared/widgets/product_widgets.dart';
 import 'package:miadounou/theme.dart';
 
@@ -54,143 +55,154 @@ class CartPage extends StatelessWidget {
                     actionLabel: 'Découvrir le menu',
                     onAction: () => context.go(AppRoutes.home),
                   )
-                : ListView(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.m,
-                      AppSpacing.s,
-                      AppSpacing.m,
-                      AppSpacing.l,
-                    ),
-                    children: [
-                      if (cart.busy) const LinearProgressIndicator(),
-                      if (cart.quoteError != null) ...[
-                        AppNotice(
-                          tone: AppNoticeTone.warning,
-                          title: 'Devis non confirmé',
-                          message: cart.quoteError!,
-                        ),
-                        TextButton(
-                          onPressed: cart.quoteLoading
-                              ? null
-                              : cart.refreshQuote,
-                          child: const Text('Recalculer le devis'),
-                        ),
-                      ],
-                      if (cart.hasIncompatibleItems) ...[
-                        const AppNotice(
-                          tone: AppNoticeTone.warning,
-                          message: 'Certains articles doivent être revalidés pour cette zone. Ils sont conservés dans le panier.',
-                        ),
-                        TextButton(
-                          onPressed: cart.busy
-                              ? null
-                              : () async {
-                                  final messenger = ScaffoldMessenger.of(
-                                    context,
-                                  );
-                                  final products = context
-                                      .read<CatalogController>()
-                                      .products;
-                                  try {
-                                    final left = await cart.revalidateContext(
-                                      catalog: products,
-                                    );
-                                    messenger.showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          left == 0
-                                              ? 'Articles revalidés pour cette zone.'
-                                              : left == 1
-                                              ? '1 article n’est pas proposé par cette cuisine : retire-le ou change de zone.'
-                                              : '$left articles ne sont pas proposés par cette cuisine : retire-les ou change de zone.',
-                                        ),
-                                      ),
-                                    );
-                                  } catch (e) {
-                                    if (cart.syncError != null) return;
-                                    messenger.showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          e is ApiException ? e.message : 'Impossible de revalider les articles. Réessaie.',
-                                        ),
-                                      ),
-                                    );
-                                  }
-                                },
-                          child: const Text('Revalider les articles'),
-                        ),
-                      ],
-                      ...cart.items.map(
-                        (item) => Padding(
-                          padding: const EdgeInsets.only(
-                            bottom: AppSpacing.s + 4,
+                : EntranceGroup(
+                    child: ListView(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.m,
+                        AppSpacing.s,
+                        AppSpacing.m,
+                        AppSpacing.l,
+                      ),
+                      children: [
+                        if (cart.busy) const LinearProgressIndicator(),
+                        if (cart.quoteError != null) ...[
+                          AppNotice(
+                            tone: AppNoticeTone.warning,
+                            title: 'Devis non confirmé',
+                            message: cart.quoteError!,
                           ),
-                          child: CartItemCard(item: item),
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.s),
-                      const CouponField(),
-                      const SizedBox(height: AppSpacing.m),
-                      const CartInstructionsField(),
-                      const SizedBox(height: AppSpacing.m),
-                      AppCard(
-                        child: Column(
-                          children: [
-                            SummaryRow(
-                              label: 'Sous-total',
-                              value: Formatters.price(cart.quote.subtotal),
+                          TextButton(
+                            onPressed: cart.quoteLoading
+                                ? null
+                                : cart.refreshQuote,
+                            child: const Text('Recalculer le devis'),
+                          ),
+                        ],
+                        if (cart.hasIncompatibleItems) ...[
+                          const AppNotice(
+                            tone: AppNoticeTone.warning,
+                            message: 'Certains articles doivent être revalidés pour cette zone. Ils sont conservés dans le panier.',
+                          ),
+                          TextButton(
+                            onPressed: cart.busy
+                                ? null
+                                : () async {
+                                    final messenger = ScaffoldMessenger.of(
+                                      context,
+                                    );
+                                    final products = context
+                                        .read<CatalogController>()
+                                        .products;
+                                    try {
+                                      final left = await cart.revalidateContext(
+                                        catalog: products,
+                                      );
+                                      messenger.showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            left == 0
+                                                ? 'Articles revalidés pour cette zone.'
+                                                : left == 1
+                                                ? '1 article n’est pas proposé par cette cuisine : retire-le ou change de zone.'
+                                                : '$left articles ne sont pas proposés par cette cuisine : retire-les ou change de zone.',
+                                          ),
+                                        ),
+                                      );
+                                    } catch (e) {
+                                      if (cart.syncError != null) return;
+                                      messenger.showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            e is ApiException ? e.message : 'Impossible de revalider les articles. Réessaie.',
+                                          ),
+                                        ),
+                                      );
+                                    }
+                                  },
+                            child: const Text('Revalider les articles'),
+                          ),
+                        ],
+                        for (final (index, item) in cart.items.indexed)
+                          Padding(
+                            padding: const EdgeInsets.only(
+                              bottom: AppSpacing.s + 4,
                             ),
-                            SummaryRow(
-                              label: session.zone.id.isEmpty
-                                  ? 'Livraison'
-                                  : 'Livraison · ${session.zone.name}',
-                              value: cart.quote.deliveryFee == 0
-                                  ? (cart.quote.quoteId == null
-                                        ? 'À confirmer'
-                                        : 'Offerte')
-                                  : Formatters.price(cart.quote.deliveryFee),
-                              // Green only for an actual, quoted free delivery.
-                              valueColor:
-                                  cart.quote.deliveryFee == 0 &&
-                                      cart.quote.quoteId != null
-                                  ? AppColors.success
-                                  : null,
+                            child: EntranceItem(
+                              index: index,
+                              child: CartItemCard(item: item),
                             ),
-                            SummaryRow(
-                              label: 'Emballage',
-                              value: cart.quote.quoteId == null
-                                  ? 'À confirmer'
-                                  : Formatters.price(cart.quote.serviceFee),
-                            ),
-                            if (cart.quote.discount > 0)
-                              SummaryRow(
-                                label: 'Remise ${cart.coupon?.code ?? ''}',
-                                value:
-                                    '- ${Formatters.price(cart.quote.discount)}',
-                                valueColor: AppColors.success,
-                              ),
-                            const Divider(height: 22),
-                            SummaryRow(
-                              label: cart.quote.quoteId == null
-                                  ? 'Total indicatif'
-                                  : 'Total serveur',
-                              value: Formatters.price(cart.quote.total),
-                              emphasize: true,
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (cart.allergenWarnings.isNotEmpty) ...[
+                          ),
+                        const SizedBox(height: AppSpacing.s),
+                        const CouponField(),
                         const SizedBox(height: AppSpacing.m),
-                        AppNotice(
-                          title: 'Allergènes présents dans ce panier',
-                          tone: AppNoticeTone.warning,
-                          icon: Icons.warning_amber_rounded,
-                          message: cart.allergenWarnings.join(', '),
+                        const CartInstructionsField(),
+                        const SizedBox(height: AppSpacing.m),
+                        AppCard(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(
+                                'Récapitulatif',
+                                style: Theme.of(context).textTheme.titleMedium
+                                    ?.copyWith(fontWeight: FontWeight.w800),
+                              ),
+                              const SizedBox(height: AppSpacing.s),
+                              SummaryRow(
+                                label: 'Sous-total',
+                                value: Formatters.price(cart.quote.subtotal),
+                              ),
+                              SummaryRow(
+                                label: session.zone.id.isEmpty
+                                    ? 'Livraison'
+                                    : 'Livraison · ${session.zone.name}',
+                                value: cart.quote.deliveryFee == 0
+                                    ? (cart.quote.quoteId == null
+                                          ? 'À confirmer'
+                                          : 'Offerte')
+                                    : Formatters.price(cart.quote.deliveryFee),
+                                // Green only for an actual, quoted free delivery.
+                                valueColor:
+                                    cart.quote.deliveryFee == 0 &&
+                                        cart.quote.quoteId != null
+                                    ? AppColors.success
+                                    : null,
+                              ),
+                              SummaryRow(
+                                label: 'Emballage',
+                                value: cart.quote.quoteId == null
+                                    ? 'À confirmer'
+                                    : Formatters.price(cart.quote.serviceFee),
+                              ),
+                              if (cart.quote.discount > 0)
+                                SummaryRow(
+                                  label: 'Remise ${cart.coupon?.code ?? ''}',
+                                  value:
+                                      '- ${Formatters.price(cart.quote.discount)}',
+                                  valueColor: AppColors.success,
+                                ),
+                              const Divider(height: 22),
+                              SummaryRow(
+                                label: cart.quote.quoteId == null
+                                    ? 'Total indicatif'
+                                    : 'Total confirmé',
+                                value: Formatters.price(cart.quote.total),
+                                emphasize: true,
+                              ),
+                            ],
+                          ),
                         ),
+                        if (cart.allergenWarnings.isNotEmpty) ...[
+                          const SizedBox(height: AppSpacing.m),
+                          AppNotice(
+                            title: 'Allergènes présents dans ce panier',
+                            tone: AppNoticeTone.warning,
+                            icon: Icons.warning_amber_rounded,
+                            message: cart.allergenWarnings.join(', '),
+                          ),
+                        ],
+                        const SizedBox(height: AppSpacing.m),
                       ],
-                      const SizedBox(height: AppSpacing.m),
-                    ],
+                    ),
                   ),
           ),
         ],
@@ -201,33 +213,89 @@ class CartPage extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  if (checkoutBlockedReason(cart) case final reason?) ...[
+                    const SizedBox(height: AppSpacing.s),
+                    Semantics(
+                      liveRegion: true,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(
+                            Icons.info_outline,
+                            size: 18,
+                            color: AppColors.warning,
+                          ),
+                          const SizedBox(width: AppSpacing.s),
+                          Expanded(
+                            child: Text(
+                              reason,
+                              key: const ValueKey('checkout-blocked-reason'),
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: AppColors.text),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.s + 4),
+                  ],
                   Row(
                     children: [
                       Expanded(
-                        child: Text(
-                          '${cart.count} article${cart.count > 1 ? 's' : ''}',
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(color: AppColors.secondaryText),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '${cart.count} article${cart.count > 1 ? 's' : ''}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.labelMedium
+                                  ?.copyWith(color: AppColors.secondaryText),
+                            ),
+                            // The amount crossfades when the cart changes.
+                            AnimatedSwitcher(
+                              duration: AppMotion.base,
+                              layoutBuilder: (current, previous) => Stack(
+                                alignment: Alignment.centerLeft,
+                                children: [...previous, ?current],
+                              ),
+                              child: FittedBox(
+                                key: ValueKey(cart.quote.total),
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  Formatters.price(cart.quote.total),
+                                  maxLines: 1,
+                                  style: Theme.of(context).textTheme.titleLarge
+                                      ?.copyWith(
+                                        fontSize: 20,
+                                        fontFeatures: const [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      Text(
-                        Formatters.price(cart.quote.total),
-                        style: Theme.of(context).textTheme.titleLarge
-                            ?.copyWith(fontSize: 20),
+                      const SizedBox(width: AppSpacing.m),
+                      Expanded(
+                        flex: 2,
+                        child: ElevatedButton(
+                          onPressed:
+                              cart.busy ||
+                                  cart.needsChoice ||
+                                  cart.syncError != null ||
+                                  !cart.contextAvailable ||
+                                  cart.hasIncompatibleItems
+                              ? null
+                              : () => context.push(AppRoutes.checkout),
+                          child: const Text('Commander'),
+                        ),
                       ),
                     ],
-                  ),
-                  const SizedBox(height: AppSpacing.s + 4),
-                  ElevatedButton(
-                    onPressed:
-                        cart.busy ||
-                            cart.needsChoice ||
-                            cart.syncError != null ||
-                            !cart.contextAvailable ||
-                            cart.hasIncompatibleItems
-                        ? null
-                        : () => context.push(AppRoutes.checkout),
-                    child: const Text('Commander'),
                   ),
                 ],
               ),
@@ -290,14 +358,7 @@ class CartItemCard extends StatelessWidget {
         ),
         child: const Icon(Icons.delete_outline, color: Colors.white),
       ),
-      confirmDismiss: (_) async {
-        try {
-          await cart.removeItem(item.id);
-          return true;
-        } catch (_) {
-          return false;
-        }
-      },
+      confirmDismiss: (_) => removeCartItemWithUndo(context, item),
       child: AppCard(
         padding: const EdgeInsets.all(12),
         child: Column(
@@ -308,9 +369,9 @@ class CartItemCard extends StatelessWidget {
               children: [
                 FoodImage(
                   asset: item.imageAsset,
-                  width: 68,
-                  height: 68,
-                  radius: AppRadius.sm,
+                  width: 80,
+                  height: 80,
+                  radius: AppRadius.md,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -319,7 +380,13 @@ class CartItemCard extends StatelessWidget {
                     children: [
                       Text(
                         item.productName,
-                        style: t.titleSmall?.copyWith(fontSize: 15),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.titleSmall?.copyWith(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          height: 1.25,
+                        ),
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -346,7 +413,7 @@ class CartItemCard extends StatelessWidget {
                                   item.note!,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: t.labelSmall?.copyWith(
+                                  style: t.labelMedium?.copyWith(
                                     color: AppColors.primaryDark,
                                   ),
                                 ),
@@ -354,66 +421,113 @@ class CartItemCard extends StatelessWidget {
                             ],
                           ),
                         ),
+                      const SizedBox(height: 6),
+                      Text(
+                        Formatters.price(item.lineTotal),
+                        style: t.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
-                Text(
-                  Formatters.price(item.lineTotal),
-                  style: t.titleSmall?.copyWith(fontWeight: FontWeight.w900),
-                ),
               ],
             ),
-            ProvenanceNotice(provenance: item.provenance),
+            _LineNotices(notices: item.provenance.notices),
             if (cart.incompatible(item))
-              const AppNotice(
-                tone: AppNoticeTone.warning,
-                message: 'Cet article appartient à une autre cuisine ou doit être revalidé pour cette zone.',
+              const Padding(
+                padding: EdgeInsets.only(top: AppSpacing.s),
+                child: AppNotice(
+                  tone: AppNoticeTone.warning,
+                  message: 'Cet article appartient à une autre cuisine ou doit être revalidé pour cette zone.',
+                ),
               ),
-            const SizedBox(height: AppSpacing.s + 2),
-            Row(
-              children: [
-                QuantityStepper(
-                  value: item.quantity,
-                  onChanged: (v) => runCartAction(
-                    context,
-                    () => cart.updateQuantity(item.id, v),
+            const SizedBox(height: AppSpacing.s),
+            // On a narrow phone the actions move under the quantity instead
+            // of being squeezed beside it.
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                runSpacing: 4,
+                children: [
+                  QuantityStepper(
+                    value: item.quantity,
+                    onChanged: (v) => runCartAction(
+                      context,
+                      () => cart.updateQuantity(item.id, v),
+                    ),
                   ),
-                ),
-                const Spacer(),
-                if (product != null && !product.isCake)
-                  TextButton.icon(
-                    onPressed: cart.busy || cart.hasPendingMutation
-                        ? null
-                        : () => context.push(
-                            AppRoutes.configure(
-                              product,
-                              variantId: item.variantId,
-                              cartItemId: item.id,
-                              quantity: item.quantity,
-                            ),
-                          ),
-                    icon: const Icon(Icons.tune, size: 16),
-                    label: const Text('Modifier'),
-                  ),
-                IconButton(
-                  tooltip: 'Retirer du panier',
-                  icon: const Icon(
-                    Icons.delete_outline,
-                    color: AppColors.secondaryText,
-                    size: 20,
-                  ),
-                  onPressed: cart.busy
-                      ? null
-                      : () => runCartAction(
-                          context,
-                          () => cart.removeItem(item.id),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (product != null && !product.isCake)
+                        TextButton.icon(
+                          onPressed: cart.busy || cart.hasPendingMutation
+                              ? null
+                              : () => context.push(
+                                  AppRoutes.configure(
+                                    product,
+                                    variantId: item.variantId,
+                                    cartItemId: item.id,
+                                    quantity: item.quantity,
+                                  ),
+                                ),
+                          icon: const Icon(Icons.tune, size: 16),
+                          label: const Text('Modifier'),
                         ),
-                ),
-              ],
+                      IconButton(
+                        tooltip: 'Retirer du panier',
+                        icon: const Icon(
+                          Icons.delete_outline,
+                          color: AppColors.secondaryText,
+                          size: 22,
+                        ),
+                        onPressed: cart.busy
+                            ? null
+                            : () => removeCartItemWithUndo(context, item),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// The checks still open on a cart line (price, allergens, test stock),
+/// said in full on one quiet row instead of a boxed notice per article.
+class _LineNotices extends StatelessWidget {
+  const _LineNotices({required this.notices});
+  final List<String> notices;
+
+  @override
+  Widget build(BuildContext context) {
+    if (notices.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.s + 2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(top: 1),
+            child: Icon(Icons.info_outline, size: 16, color: AppColors.warning),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              notices.join(' '),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: AppColors.warning),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -565,6 +679,67 @@ class _CartInstructionsFieldState extends State<CartInstructionsField> {
       alignLabelWithHint: true,
     ),
   );
+}
+
+/// Why the « Commander » action is unavailable, or null when it is enabled.
+/// Each blocking state gets its own sentence so the disabled button is never
+/// left unexplained.
+String? checkoutBlockedReason(CartController cart) {
+  if (cart.needsChoice) {
+    return 'Choisis d’abord le panier à conserver.';
+  }
+  if (cart.syncError != null) {
+    return 'Le panier n’est pas synchronisé. Réessaie l’enregistrement.';
+  }
+  if (!cart.contextAvailable) {
+    return 'Choisis une zone de livraison desservie pour commander.';
+  }
+  if (cart.hasIncompatibleItems) {
+    return 'Certains articles viennent d’une cuisine qui ne dessert pas ta '
+        'zone. Retire-les pour commander.';
+  }
+  if (cart.busy) return 'Mise à jour du panier en cours…';
+  return null;
+}
+
+/// Removes [item] and offers to put it back for a few seconds. Returns
+/// whether the line was removed (used by the swipe gesture).
+Future<bool> removeCartItemWithUndo(BuildContext context, CartItem item) async {
+  final cart = context.read<CartController>();
+  final messenger = ScaffoldMessenger.of(context);
+  final index = cart.items.indexWhere((i) => i.id == item.id);
+  var removed = false;
+  await runCartAction(context, () async {
+    await cart.removeItem(item.id);
+    removed = true;
+  });
+  if (!removed) return false;
+  HapticFeedback.selectionClick();
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 5),
+        content: Text('${item.productName} retiré du panier.'),
+        action: SnackBarAction(
+          label: 'Annuler',
+          onPressed: () async {
+            try {
+              await cart.restoreItem(item, index < 0 ? 0 : index);
+            } catch (e) {
+              messenger.showSnackBar(
+                SnackBar(
+                  content: Text(
+                    e is ApiException ? e.message : 'L’article n’a pas pu être remis. Ajoute-le à nouveau.',
+                  ),
+                ),
+              );
+            }
+          },
+        ),
+      ),
+    );
+  return true;
 }
 
 /// Runs a cart mutation and tells the customer when it fails. Save failures

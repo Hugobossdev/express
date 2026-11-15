@@ -84,7 +84,11 @@ class AppRoutes {
   static const String addressEdit = '/adresses/editer'; // EX-20
   static const String zoneUnavailable = '/zone-non-desservie'; // EX-21
   static const String checkout = '/checkout'; // EX-22
-  static const String payment = '/paiement-demo'; // EX-23
+  static const String payment = '/paiement'; // EX-23
+
+  /// Former payment path (until 9 November 2026), kept as a redirect for
+  /// PayDunya return links and notifications already issued.
+  static const String legacyPayment = '/paiement-demo';
   static const String orderConfirmed = '/commande-confirmee'; // EX-25
 
   // Orders & support
@@ -149,6 +153,7 @@ class AppRouter {
           AppRoutes.addresses,
           AppRoutes.checkout,
           AppRoutes.payment,
+          AppRoutes.legacyPayment,
           AppRoutes.orderConfirmed,
           AppRoutes.tracking,
           AppRoutes.orderDetail,
@@ -318,6 +323,19 @@ class AppRouter {
           path: '${AppRoutes.payment}/:id',
           name: 'paymentProviderReturn',
           builder: (c, s) => PaymentPage(orderId: s.pathParameters['id']),
+        ),
+        GoRoute(
+          path: AppRoutes.legacyPayment,
+          redirect: (c, s) => s.uri.replace(path: AppRoutes.payment).toString(),
+        ),
+        GoRoute(
+          path: '${AppRoutes.legacyPayment}/:id',
+          redirect: (c, s) => s.uri
+              .replace(
+                path:
+                    '${AppRoutes.payment}/${Uri.encodeComponent(s.pathParameters['id']!)}',
+              )
+              .toString(),
         ),
         GoRoute(
           path: '${AppRoutes.orderConfirmed}/:id',

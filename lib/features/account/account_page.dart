@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import 'package:miadounou/core/repositories/http_api_client.dart';
 import 'package:miadounou/core/state/catalog_controller.dart';
 import 'package:miadounou/core/state/engagement_controller.dart';
 import 'package:miadounou/core/state/order_controller.dart';
 import 'package:miadounou/core/state/session_controller.dart';
 import 'package:miadounou/nav.dart';
-import 'package:miadounou/shared/widgets/app_state_views.dart';
 import 'package:miadounou/shared/widgets/brand_widgets.dart';
+import 'package:miadounou/shared/widgets/motion.dart';
 import 'package:miadounou/theme.dart';
 
 /// EX-35 — Compte : profil, préférences, fidélité, assistance.
@@ -21,78 +22,334 @@ class AccountPage extends StatelessWidget {
     final orders = context.watch<OrderController>();
     final favorites = context.watch<CatalogController>().favorites.length;
     final loyalty = context.watch<EngagementController>().loyalty;
-    final t = Theme.of(context).textTheme;
-    final user = session.user;
-
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text('Mon compte'),
         actions: [
           IconButton(
+            tooltip: 'Réglages',
             icon: const Icon(Icons.settings_outlined),
             onPressed: () => context.push(AppRoutes.settings),
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.m,
-          AppSpacing.s,
-          AppSpacing.m,
-          AppSpacing.xl,
-        ),
-        children: [
-          AppCard(
-            child: Row(
-              children: [
-                Container(
-                  width: 58,
-                  height: 58,
-                  decoration: const BoxDecoration(
-                    color: AppColors.surfaceSoft,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    session.isAuthenticated
-                        ? Icons.person_rounded
-                        : Icons.person_outline,
-                    size: 28,
-                    color: AppColors.ink,
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(user?.fullName ?? 'Invité', style: t.titleMedium),
-                      const SizedBox(height: 2),
-                      Text(
-                        session.isAuthenticated
-                            ? (user?.phone ?? '')
-                            : 'Connecte-toi pour retrouver tes commandes',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: t.bodySmall?.copyWith(
-                          color: AppColors.secondaryText,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (session.isAuthenticated)
-                  IconButton(
-                    icon: const Icon(
-                      Icons.edit_outlined,
-                      color: AppColors.action,
+      body: EntranceGroup(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.m,
+            AppSpacing.s,
+            AppSpacing.m,
+            AppSpacing.xl,
+          ),
+          children: [
+            EntranceItem(index: 0, child: _ProfileHeader(session: session)),
+            const SizedBox(height: AppSpacing.s + 4),
+            EntranceItem(
+              index: 1,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _StatTile(
+                      icon: Icons.receipt_long_outlined,
+                      value: '${orders.orders.length}',
+                      label: 'Commandes',
+                      onTap: () => context.go(AppRoutes.orders),
                     ),
-                    onPressed: () => context.push(AppRoutes.profile),
                   ),
+                  const SizedBox(width: AppSpacing.s + 4),
+                  Expanded(
+                    child: _StatTile(
+                      icon: Icons.favorite_border,
+                      value: '$favorites',
+                      label: 'Favoris',
+                      onTap: () => context.push(AppRoutes.favorites),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.s + 4),
+                  Expanded(
+                    child: _StatTile(
+                      icon: Icons.emoji_events_outlined,
+                      value: '${loyalty?.points ?? 0}',
+                      label: 'Points',
+                      onTap: () => context.push(AppRoutes.rewards),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.l),
+            _Section(
+              title: 'Commandes et préférences',
+              children: [
+                AppMenuTile(
+                  icon: Icons.home_work_outlined,
+                  title: 'Mes adresses',
+                  subtitle: switch (session.addresses.length) {
+                    0 => 'Aucune adresse enregistrée',
+                    1 => '1 adresse enregistrée',
+                    final count => '$count adresses enregistrées',
+                  },
+                  onTap: () => context.push(AppRoutes.addresses),
+                ),
+                AppMenuTile(
+                  icon: Icons.favorite_border,
+                  title: 'Favoris',
+                  onTap: () => context.push(AppRoutes.favorites),
+                ),
+                AppMenuTile(
+                  icon: Icons.replay_outlined,
+                  title: 'Recommander un plat',
+                  onTap: () => context.push(AppRoutes.reorder),
+                ),
               ],
             ),
+            const SizedBox(height: AppSpacing.m),
+            _Section(
+              title: 'Avantages',
+              children: [
+                AppMenuTile(
+                  icon: Icons.emoji_events_outlined,
+                  title: 'Fidélité et récompenses',
+                  subtitle: switch (loyalty?.points ?? 0) {
+                    final points && < 2 => '$points point cumulé',
+                    final points => '$points points cumulés',
+                  },
+                  onTap: () => context.push(AppRoutes.rewards),
+                ),
+                AppMenuTile(
+                  icon: Icons.local_offer_outlined,
+                  title: 'Coupons et offres',
+                  onTap: () => context.push(AppRoutes.coupons),
+                ),
+                AppMenuTile(
+                  icon: Icons.card_membership_outlined,
+                  title: 'Abonnements repas',
+                  onTap: () => context.push(AppRoutes.subscriptions),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.m),
+            _Section(
+              title: 'Organiser mes repas',
+              children: [
+                AppMenuTile(
+                  icon: Icons.event_available_outlined,
+                  title: 'Repas programmés',
+                  subtitle: 'Préparer les prochains créneaux',
+                  onTap: () => context.push(AppRoutes.scheduled),
+                ),
+                AppMenuTile(
+                  icon: Icons.auto_awesome_outlined,
+                  title: 'Assistant culinaire',
+                  subtitle: 'Des plats dans ton budget',
+                  onTap: () => context.push(AppRoutes.aiAssistant),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.m),
+            _Section(
+              title: 'Assistance',
+              children: [
+                AppMenuTile(
+                  icon: Icons.support_agent_outlined,
+                  title: 'Centre d\'aide',
+                  onTap: () => context.push(AppRoutes.helpCenter),
+                ),
+                AppMenuTile(
+                  icon: Icons.report_outlined,
+                  title: 'Réclamations',
+                  onTap: () => context.push(AppRoutes.claim),
+                ),
+                AppMenuTile(
+                  icon: Icons.rate_review_outlined,
+                  title: 'Mes avis',
+                  onTap: () => context.push(AppRoutes.reviews),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.m),
+            _Section(
+              title: 'Application',
+              children: [
+                AppMenuTile(
+                  icon: Icons.notifications_active_outlined,
+                  title: 'Notifications',
+                  onTap: () => context.push(AppRoutes.notifications),
+                ),
+                AppMenuTile(
+                  icon: Icons.lock_outline,
+                  title: 'Confidentialité et sécurité',
+                  onTap: () => context.push(AppRoutes.privacy),
+                ),
+                AppMenuTile(
+                  icon: Icons.settings_outlined,
+                  title: 'Paramètres et à propos',
+                  subtitle: 'Historique, engagements, licences',
+                  onTap: () => context.push(AppRoutes.settings),
+                ),
+              ],
+            ),
+            if (session.isAuthenticated) ...[
+              const SizedBox(height: AppSpacing.l),
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final confirmed = await showDialog<bool>(
+                    context: context,
+                    builder: (dialogContext) => AlertDialog(
+                      title: const Text('Se déconnecter ?'),
+                      content: const Text(
+                        'Tu devras saisir un nouveau code pour te reconnecter. '
+                        'Tes commandes restent associées à ton compte.',
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () =>
+                              Navigator.of(dialogContext).pop(false),
+                          child: const Text('Annuler'),
+                        ),
+                        TextButton(
+                          onPressed: () =>
+                              Navigator.of(dialogContext).pop(true),
+                          child: const Text(
+                            'Se déconnecter',
+                            style: TextStyle(color: AppColors.danger),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (confirmed != true || !context.mounted) return;
+                  try {
+                    await context.read<SessionController>().signOut();
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Session terminée.')),
+                    );
+                  } catch (e) {
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          e is ApiException
+                              ? e.message
+                              : 'La déconnexion a échoué. Réessaie.',
+                        ),
+                      ),
+                    );
+                  }
+                },
+                icon: const Icon(
+                  Icons.logout_rounded,
+                  size: 18,
+                  color: AppColors.danger,
+                ),
+                label: const Text(
+                  'Se déconnecter',
+                  style: TextStyle(color: AppColors.danger),
+                ),
+              ),
+            ],
+            const SizedBox(height: AppSpacing.l),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Who is signed in, or the invitation to sign in.
+class _ProfileHeader extends StatelessWidget {
+  const _ProfileHeader({required this.session});
+  final SessionController session;
+
+  /// First letters of the first and last words of the name, if any.
+  static String? _initials(String? name) {
+    final parts = (name ?? '')
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty)
+        .toList();
+    if (parts.isEmpty) return null;
+    final first = parts.first.characters.first;
+    final last = parts.length > 1 ? parts.last.characters.first : '';
+    return '$first$last'.toUpperCase();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final user = session.user;
+    final signedIn = session.isAuthenticated;
+    final initials = signedIn ? _initials(user?.fullName) : null;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 60,
+                height: 60,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  color: AppColors.surfaceSoft,
+                  shape: BoxShape.circle,
+                ),
+                child: initials == null
+                    ? Icon(
+                        signedIn ? Icons.person_rounded : Icons.person_outline,
+                        size: 28,
+                        color: AppColors.action,
+                      )
+                    : ExcludeSemantics(
+                        child: Text(
+                          initials,
+                          style: t.titleLarge?.copyWith(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.action,
+                          ),
+                        ),
+                      ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      user?.fullName ?? 'Invité',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: t.titleLarge?.copyWith(fontSize: 20),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      signedIn
+                          ? (user?.phone ?? '')
+                          : 'Connecte-toi pour retrouver tes commandes',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: t.bodySmall?.copyWith(
+                        color: AppColors.secondaryText,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (signedIn)
+                IconButton(
+                  tooltip: 'Modifier le profil',
+                  icon: const Icon(
+                    Icons.edit_outlined,
+                    color: AppColors.action,
+                  ),
+                  onPressed: () => context.push(AppRoutes.profile),
+                ),
+            ],
           ),
-          if (!session.isAuthenticated) ...[
+          if (!signedIn) ...[
             const SizedBox(height: AppSpacing.m),
             ElevatedButton.icon(
               onPressed: () => context.push(AppRoutes.login),
@@ -100,166 +357,6 @@ class AccountPage extends StatelessWidget {
               label: const Text('Se connecter'),
             ),
           ],
-          const SizedBox(height: AppSpacing.m),
-          Row(
-            children: [
-              Expanded(
-                child: _StatTile(
-                  icon: Icons.receipt_long_outlined,
-                  value: '${orders.orders.length}',
-                  label: 'Commandes',
-                  onTap: () => context.go(AppRoutes.orders),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.s + 4),
-              Expanded(
-                child: _StatTile(
-                  icon: Icons.favorite_border,
-                  value: '$favorites',
-                  label: 'Favoris',
-                  onTap: () => context.push(AppRoutes.favorites),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.s + 4),
-              Expanded(
-                child: _StatTile(
-                  icon: Icons.emoji_events_outlined,
-                  value: '${loyalty?.points ?? 0}',
-                  label: 'Points',
-                  onTap: () => context.push(AppRoutes.rewards),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.l),
-          _Section(
-            title: 'Commandes et préférences',
-            children: [
-              AppMenuTile(
-                icon: Icons.home_work_outlined,
-                title: 'Mes adresses',
-                subtitle:
-                    '${session.addresses.length} adresse(s) enregistrée(s)',
-                onTap: () => context.push(AppRoutes.addresses),
-              ),
-              AppMenuTile(
-                icon: Icons.favorite_border,
-                title: 'Favoris',
-                onTap: () => context.push(AppRoutes.favorites),
-              ),
-              AppMenuTile(
-                icon: Icons.replay_outlined,
-                title: 'Recommander un plat',
-                onTap: () => context.push(AppRoutes.reorder),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.m),
-          _Section(
-            title: 'Avantages',
-            children: [
-              AppMenuTile(
-                icon: Icons.emoji_events_outlined,
-                title: 'Fidélité et récompenses',
-                subtitle: '${loyalty?.points ?? 0} points cumulés',
-                onTap: () => context.push(AppRoutes.rewards),
-              ),
-              AppMenuTile(
-                icon: Icons.local_offer_outlined,
-                title: 'Coupons et offres',
-                onTap: () => context.push(AppRoutes.coupons),
-              ),
-              AppMenuTile(
-                icon: Icons.card_membership_outlined,
-                title: 'Abonnements repas',
-                onTap: () => context.push(AppRoutes.subscriptions),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.m),
-          _Section(
-            title: 'Organiser mes repas',
-            children: [
-              AppMenuTile(
-                icon: Icons.event_available_outlined,
-                title: 'Repas programmés',
-                subtitle: 'Préparer les prochains créneaux',
-                onTap: () => context.push(AppRoutes.scheduled),
-              ),
-              AppMenuTile(
-                icon: Icons.auto_awesome_outlined,
-                title: 'Assistant culinaire',
-                subtitle: 'Des plats dans ton budget',
-                onTap: () => context.push(AppRoutes.aiAssistant),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.m),
-          _Section(
-            title: 'Assistance',
-            children: [
-              AppMenuTile(
-                icon: Icons.support_agent_outlined,
-                title: 'Centre d\'aide',
-                onTap: () => context.push(AppRoutes.helpCenter),
-              ),
-              AppMenuTile(
-                icon: Icons.report_outlined,
-                title: 'Réclamations',
-                onTap: () => context.push(AppRoutes.claim),
-              ),
-              AppMenuTile(
-                icon: Icons.rate_review_outlined,
-                title: 'Mes avis',
-                onTap: () => context.push(AppRoutes.reviews),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.m),
-          _Section(
-            title: 'Application',
-            children: [
-              AppMenuTile(
-                icon: Icons.notifications_active_outlined,
-                title: 'Notifications',
-                onTap: () => context.push(AppRoutes.notifications),
-              ),
-              AppMenuTile(
-                icon: Icons.lock_outline,
-                title: 'Confidentialité et sécurité',
-                onTap: () => context.push(AppRoutes.privacy),
-              ),
-            ],
-          ),
-          if (session.isAuthenticated) ...[
-            const SizedBox(height: AppSpacing.l),
-            OutlinedButton.icon(
-              onPressed: () async {
-                try {
-                  await context.read<SessionController>().signOut();
-                  if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Session terminée.')),
-                  );
-                } catch (e) {
-                  if (!context.mounted) return;
-                  ScaffoldMessenger.of(context)
-                      .showSnackBar(SnackBar(content: Text(e.toString())));
-                }
-              },
-              icon: const Icon(
-                Icons.logout_rounded,
-                size: 18,
-                color: AppColors.danger,
-              ),
-              label: const Text(
-                'Se déconnecter',
-                style: TextStyle(color: AppColors.danger),
-              ),
-            ),
-          ],
-          const SizedBox(height: AppSpacing.l),
-          const Center(child: DemoDataBadge()),
         ],
       ),
     );
@@ -283,20 +380,34 @@ class _StatTile extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     return AppCard(
       onTap: onTap,
-      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 21, color: AppColors.ink),
-          const SizedBox(height: 6),
-          Text(
-            value,
-            style: t.titleMedium?.copyWith(fontWeight: FontWeight.w900),
+          Icon(icon, size: 20, color: AppColors.action),
+          const SizedBox(height: AppSpacing.s),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              maxLines: 1,
+              style: t.titleLarge?.copyWith(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
           ),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: t.labelSmall?.copyWith(color: AppColors.secondaryText),
+          // On a narrow phone the label shrinks a little instead of being cut.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              label,
+              maxLines: 1,
+              style: t.bodySmall?.copyWith(color: AppColors.secondaryText),
+            ),
           ),
         ],
       ),

@@ -1,6 +1,7 @@
 import '../../shared/widgets/data_notices.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
@@ -17,6 +18,8 @@ import 'package:miadounou/nav.dart';
 import 'package:miadounou/shared/widgets/app_state_views.dart';
 import 'package:miadounou/shared/widgets/accessible_actions.dart';
 import 'package:miadounou/shared/widgets/brand_widgets.dart';
+import 'package:miadounou/shared/widgets/choice_tile.dart';
+import 'package:miadounou/shared/widgets/motion.dart';
 import 'package:miadounou/shared/widgets/product_widgets.dart';
 import 'package:miadounou/theme.dart';
 
@@ -41,7 +44,7 @@ class FoodBuilderPage extends StatelessWidget {
     if (catalog.state == LoadState.loading || catalog.state == LoadState.idle) {
       return Scaffold(
         backgroundColor: AppColors.background,
-        appBar: AppBar(title: const Text('Food Builder')),
+        appBar: AppBar(title: const Text('Compose ton plat')),
         body: const Padding(
           padding: EdgeInsets.all(AppSpacing.m),
           child: CatalogSkeleton(itemCount: 3),
@@ -84,7 +87,7 @@ class FoodBuilderPage extends StatelessWidget {
         (cartItemId != null && original == null)) {
       return Scaffold(
         backgroundColor: AppColors.background,
-        appBar: AppBar(title: const Text('Food Builder')),
+        appBar: AppBar(title: const Text('Compose ton plat')),
         body: AppStateMessage(
           icon: Icons.tune_rounded,
           title: 'Composition indisponible',
@@ -131,6 +134,7 @@ class _BuilderView extends StatelessWidget {
       } else {
         await cart.addItem(item);
       }
+      HapticFeedback.lightImpact();
     } catch (error) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -175,12 +179,26 @@ class _BuilderView extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final steps = b.steps;
     final step = steps[b.stepIndex];
+    final provenance = ProvenanceNotice(provenance: b.product.provenance);
+    // Read first on the opening and closing steps; in between, the choices
+    // come first and the same notice follows them.
+    final noticeFirst = b.stepIndex == 0 || step.groups.isEmpty;
+    // What this step still needs, said next to the action.
+    final missing = b.isLastStep || b.canContinue
+        ? null
+        : !b.variantSatisfied
+        ? 'Choisis une variante disponible.'
+        : step.groups
+              .where((g) => !b.groupSatisfied(g))
+              .map(b.requirementOf)
+              .firstOrNull;
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: Text(b.product.name),
         leading: IconButton(
+          tooltip: 'Fermer',
           icon: const Icon(Icons.close_rounded),
           onPressed: () =>
               context.canPop() ? context.pop() : context.go(AppRoutes.home),
@@ -197,72 +215,126 @@ class _BuilderView extends StatelessWidget {
                 AppSpacing.m,
                 AppSpacing.s,
               ),
-              child: StepProgressBar(
-                current: b.stepIndex,
-                total: b.totalSteps,
-                labels: b.stepLabels,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ExcludeSemantics(
+                    child: StepProgressBar(
+                      current: b.stepIndex,
+                      total: b.totalSteps,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.s),
+                  Text(
+                    'Étape ${b.stepIndex + 1} sur ${b.totalSteps}',
+                    style: t.labelMedium?.copyWith(
+                      color: AppColors.secondaryText,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
               ),
             ),
             Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.m,
-                  AppSpacing.s,
-                  AppSpacing.m,
-                  AppSpacing.xl,
-                ),
-                children: [
-                  if (b.stepIndex == 0 && b.product.variants.isNotEmpty) ...[
-                    Text('Variante', style: t.titleMedium),
-                    const SizedBox(height: AppSpacing.s),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final variant in b.product.variants)
-                          ChoiceChip(
-                            label: Text(
-                              '${variant.label} · ${Formatters.price(b.product.basePrice + variant.priceDelta)}',
-                            ),
-                            selected: b.variant?.id == variant.id,
-                            onSelected: variant.available && !b.submitting
-                                ? (_) => b.setVariant(variant)
-                                : null,
+              // Each step enters once and opens at its top.
+              child: EntranceGroup(
+                trigger: b.stepIndex,
+                child: ListView(
+                  key: ValueKey<int>(b.stepIndex),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.m,
+                    AppSpacing.xs,
+                    AppSpacing.m,
+                    AppSpacing.xl,
+                  ),
+                  children: [
+                    EntranceItem(
+                      index: 0,
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          step.title,
+                          style: t.titleLarge?.copyWith(
+                            fontSize: 22,
+                            height: 1.2,
+                            fontWeight: FontWeight.w800,
                           ),
-                      ],
-                    ),
-                    if (!b.variantSatisfied)
-                      const Text(
-                        'Choisis une variante disponible. Si elles sont toutes épuisées, réessaie plus tard.',
-                      ),
-                    const SizedBox(height: AppSpacing.l),
-                  ],
-                  if (b.stepIndex == 0 && b.droppedChoices.isNotEmpty) ...[
-                    AppNotice(
-                      title: 'Composition mise à jour',
-                      tone: AppNoticeTone.warning,
-                      icon: Icons.info_outline,
-                      message:
-                          'Ces choix ne sont plus proposés et ont été retirés : '
-                          '${b.droppedChoices.join(', ')}. Vérifie ta composition.',
-                    ),
-                    const SizedBox(height: AppSpacing.m),
-                  ],
-                  ProvenanceNotice(provenance: b.product.provenance),
-                  if (step.groups.isEmpty)
-                    const _PreferencesStep()
-                  else
-                    ...step.groups.map(
-                      (g) => Padding(
-                        padding: const EdgeInsets.only(bottom: AppSpacing.l),
-                        child: _GroupSection(group: g),
+                        ),
                       ),
                     ),
-                  if (step.groups.isNotEmpty) ...[
-                    const _LiveRecap(),
-                    const SizedBox(height: AppSpacing.m),
+                    const SizedBox(height: AppSpacing.s + 4),
+                    if (b.stepIndex == 0 && b.product.variants.isNotEmpty) ...[
+                      Text('Variante', style: t.titleMedium),
+                      const SizedBox(height: AppSpacing.s + 2),
+                      for (final variant in b.product.variants)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: AppSpacing.s),
+                          child: ChoiceTile(
+                            title: variant.label,
+                            selected: b.variant?.id == variant.id,
+                            enabled: variant.available && !b.submitting,
+                            onTap: () => b.setVariant(variant),
+                            trailing: Text(
+                              variant.available
+                                  ? Formatters.price(
+                                      b.product.basePrice + variant.priceDelta,
+                                    )
+                                  : 'Épuisé',
+                              style: t.labelLarge?.copyWith(
+                                color:
+                                    b.variant?.id == variant.id &&
+                                        variant.available
+                                    ? AppColors.action
+                                    : AppColors.secondaryText,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      if (!b.variantSatisfied)
+                        const AppNotice(
+                          tone: AppNoticeTone.warning,
+                          message: 'Choisis une variante disponible. Si elles sont toutes épuisées, réessaie plus tard.',
+                        ),
+                      const SizedBox(height: AppSpacing.m),
+                    ],
+                    if (b.stepIndex == 0 && b.droppedChoices.isNotEmpty) ...[
+                      AppNotice(
+                        title: 'Composition mise à jour',
+                        tone: AppNoticeTone.warning,
+                        icon: Icons.info_outline,
+                        message:
+                            'Ces choix ne sont plus proposés et ont été retirés : '
+                            '${b.droppedChoices.join(', ')}. Vérifie ta composition.',
+                      ),
+                      const SizedBox(height: AppSpacing.m),
+                    ],
+                    if (noticeFirst) provenance,
+                    if (step.groups.isEmpty)
+                      const _PreferencesStep()
+                    else
+                      for (final (index, g) in step.groups.indexed)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: AppSpacing.l),
+                          child: EntranceItem(
+                            index: index + 1,
+                            child: _GroupSection(
+                              group: g,
+                              // A step made of one group already carries its
+                              // title as the heading.
+                              showTitle: step.groups.length > 1,
+                            ),
+                          ),
+                        ),
+                    if (!noticeFirst) provenance,
+                    if (step.groups.isNotEmpty) ...[
+                      const _LiveRecap(),
+                      const SizedBox(height: AppSpacing.m),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ],
@@ -272,6 +344,29 @@ class _BuilderView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (missing != null) ...[
+              Semantics(
+                liveRegion: true,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      Icons.info_outline,
+                      size: 18,
+                      color: AppColors.warning,
+                    ),
+                    const SizedBox(width: AppSpacing.s),
+                    Expanded(
+                      child: Text(
+                        missing,
+                        style: t.bodySmall?.copyWith(color: AppColors.text),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.s + 2),
+            ],
             Row(
               children: [
                 Expanded(
@@ -280,22 +375,37 @@ class _BuilderView extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        'Prix indicatif avant validation serveur',
+                        'Prix indicatif, vérifié avant la commande',
                         style: t.labelSmall?.copyWith(
                           color: AppColors.secondaryText,
                         ),
                       ),
                       AnimatedSwitcher(
                         duration: const Duration(milliseconds: 180),
-                        child: Text(
-                          Formatters.price(b.totalPrice),
+                        layoutBuilder: (current, previous) => Stack(
+                          alignment: Alignment.centerLeft,
+                          children: [...previous, ?current],
+                        ),
+                        child: FittedBox(
                           key: ValueKey<int>(b.totalPrice),
-                          style: t.titleLarge?.copyWith(fontSize: 21),
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            Formatters.price(b.totalPrice),
+                            maxLines: 1,
+                            style: t.titleLarge?.copyWith(
+                              fontSize: 21,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                     ],
                   ),
                 ),
+                const SizedBox(width: AppSpacing.s),
                 QuantityStepper(value: b.quantity, onChanged: b.setQuantity),
               ],
             ),
@@ -313,37 +423,39 @@ class _BuilderView extends StatelessWidget {
                 ],
                 Expanded(
                   flex: 2,
-                  child: b.isLastStep
-                      ? ElevatedButton(
-                          onPressed:
-                              b.isComplete &&
+                  child: ElevatedButton(
+                    onPressed: b.isLastStep
+                        ? (b.isComplete &&
                                   !b.submitting &&
                                   context.watch<CatalogController>().canOrder &&
                                   !context.watch<CartController>().busy
                               ? () => _addToCart(context, b)
-                              : null,
-                          child: Text(
-                            b.submitting
-                                ? 'Enregistrement…'
-                                : b.isComplete
-                                ? (b.original == null
-                                      ? 'Ajouter au panier'
-                                      : 'Enregistrer la composition')
-                                : b.product.available
-                                ? 'Choix obligatoires manquants'
-                                : 'Produit indisponible',
-                          ),
-                        )
-                      : ElevatedButton(
-                          onPressed: b.canContinue && !b.submitting
-                              ? b.next
-                              : null,
-                          child: Text(
-                            b.canContinue
-                                ? 'Continuer'
-                                : 'Complète cette étape',
-                          ),
-                        ),
+                              : null)
+                        : (b.canContinue && !b.submitting ? b.next : null),
+                    style: ElevatedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                    ),
+                    // A long label shrinks a little instead of wrapping.
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        !b.isLastStep
+                            ? (b.canContinue
+                                  ? 'Continuer'
+                                  : 'Complète cette étape')
+                            : b.submitting
+                            ? 'Enregistrement…'
+                            : b.isComplete
+                            ? (b.original == null
+                                  ? 'Ajouter au panier'
+                                  : 'Enregistrer la composition')
+                            : b.product.available
+                            ? 'Choix obligatoires manquants'
+                            : 'Produit indisponible',
+                        maxLines: 1,
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -355,8 +467,9 @@ class _BuilderView extends StatelessWidget {
 }
 
 class _GroupSection extends StatelessWidget {
-  const _GroupSection({required this.group});
+  const _GroupSection({required this.group, required this.showTitle});
   final ModifierGroup group;
+  final bool showTitle;
 
   @override
   Widget build(BuildContext context) {
@@ -364,52 +477,61 @@ class _GroupSection extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final count = b.selectedIn(group.id).length;
     final ok = b.groupSatisfied(group);
+    final subtitle = group.subtitle == null
+        ? null
+        : Text(
+            group.subtitle!,
+            style: t.bodySmall?.copyWith(color: AppColors.secondaryText),
+          );
+    // How many are chosen out of how many: the pictogram says whether the
+    // rule is met, the figures stay in ink.
+    final counter = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: (ok ? AppColors.success : AppColors.primary).withValues(
+          alpha: 0.12,
+        ),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            ok ? Icons.check_circle : Icons.error_outline,
+            size: 14,
+            color: ok ? AppColors.success : AppColors.action,
+          ),
+          const SizedBox(width: 5),
+          Text(
+            group.max == group.min
+                ? '$count/${group.max}'
+                : '$count/${group.max} max',
+            style: t.labelSmall?.copyWith(
+              fontWeight: FontWeight.w800,
+              color: AppColors.text,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      ),
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Expanded(child: Text(group.title, style: t.titleMedium)),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: ok
-                    ? AppColors.success.withValues(alpha: 0.10)
-                    : AppColors.primary.withValues(alpha: 0.10),
-                borderRadius: BorderRadius.circular(AppRadius.pill),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    ok ? Icons.check_circle : Icons.error_outline,
-                    size: 13,
-                    color: ok ? AppColors.success : AppColors.action,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    group.max == group.min
-                        ? '$count/${group.max}'
-                        : '$count/${group.max} max',
-                    style: t.labelSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: ok ? AppColors.success : AppColors.action,
-                    ),
-                  ),
-                ],
-              ),
+            Expanded(
+              child: showTitle
+                  ? Text(group.title, style: t.titleMedium)
+                  : (subtitle ?? const SizedBox.shrink()),
             ),
+            const SizedBox(width: AppSpacing.s),
+            counter,
           ],
         ),
-        if (group.subtitle != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: Text(
-              group.subtitle!,
-              style: t.bodySmall?.copyWith(color: AppColors.secondaryText),
-            ),
-          ),
+        if (showTitle && subtitle != null)
+          Padding(padding: const EdgeInsets.only(top: 2), child: subtitle),
         const SizedBox(height: AppSpacing.s + 4),
         ...group.options.map(
           (o) => Padding(
@@ -440,126 +562,137 @@ class _OptionTile extends StatelessWidget {
         group.selection == ModifierSelection.multiple &&
         b.selectedIn(group.id).length >= group.max;
     final disabled = b.submitting || blocked || maxed;
+    final single = group.selection == ModifierSelection.single;
 
     return Opacity(
       opacity: disabled ? 0.55 : 1,
-      child: Material(
-        color: selected ? AppColors.surfaceSoft : AppColors.white,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        child: InkWell(
+      child: Semantics(
+        inMutuallyExclusiveGroup: single,
+        checked: selected,
+        enabled: !disabled,
+        child: Material(
+          color: selected ? AppColors.surfaceSoft : AppColors.white,
           borderRadius: BorderRadius.circular(AppRadius.md),
-          onTap: disabled ? null : () => b.toggle(group, option),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 160),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              border: Border.all(
-                color: issue != null
-                    ? AppColors.danger
-                    : selected
-                    ? AppColors.primary
-                    : AppColors.border,
-                width: selected ? 1.6 : 1,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            onTap: disabled ? null : () => b.toggle(group, option),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              constraints: const BoxConstraints(minHeight: 56),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                border: Border.all(
+                  color: issue != null
+                      ? AppColors.danger
+                      : selected
+                      ? AppColors.action
+                      : AppColors.border,
+                  width: selected ? 1.6 : 1,
+                ),
               ),
-            ),
-            child: Row(
-              children: [
-                if (option.imageAsset != null) ...[
-                  FoodImage(
-                    asset: option.imageAsset!,
-                    width: 48,
-                    height: 48,
-                    radius: AppRadius.sm,
-                  ),
-                  const SizedBox(width: 12),
-                ],
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        option.label,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: t.titleSmall?.copyWith(fontSize: 14.5),
-                      ),
-                      if (option.allergens.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 2),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.warning_amber_rounded,
-                                size: 12,
-                                color: AppColors.warning,
-                              ),
-                              const SizedBox(width: 4),
-                              Flexible(
-                                child: Text(
-                                  option.allergens.join(', '),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: t.labelSmall?.copyWith(
-                                    color: AppColors.warning,
+              child: Row(
+                children: [
+                  if (option.imageAsset != null) ...[
+                    FoodImage(
+                      asset: option.imageAsset!,
+                      width: 48,
+                      height: 48,
+                      radius: AppRadius.sm,
+                    ),
+                    const SizedBox(width: 12),
+                  ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          option.label,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: t.titleSmall?.copyWith(fontSize: 15),
+                        ),
+                        if (option.allergens.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.warning_amber_rounded,
+                                  size: 13,
+                                  color: AppColors.warning,
+                                ),
+                                const SizedBox(width: 4),
+                                Flexible(
+                                  child: Text(
+                                    option.allergens.join(', '),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: t.labelSmall?.copyWith(
+                                      color: AppColors.warning,
+                                    ),
                                   ),
                                 ),
+                              ],
+                            ),
+                          ),
+                        if (issue != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Text(
+                              issue,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: t.labelSmall?.copyWith(
+                                color: AppColors.danger,
+                                fontWeight: FontWeight.w700,
                               ),
-                            ],
-                          ),
-                        ),
-                      if (issue != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 2),
-                          child: Text(
-                            issue,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: t.labelSmall?.copyWith(
-                              color: AppColors.danger,
-                              fontWeight: FontWeight.w700,
                             ),
                           ),
-                        ),
-                      if (disabled && reason != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 2),
-                          child: Text(
-                            maxed ? 'Limite de choix atteinte' : reason,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: t.labelSmall?.copyWith(
-                              color: AppColors.danger,
+                        if (disabled && reason != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Text(
+                              maxed ? 'Limite de choix atteinte' : reason,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: t.labelSmall?.copyWith(
+                                color: AppColors.danger,
+                              ),
                             ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Text(
-                  Formatters.priceDelta(option.priceDelta),
-                  style: t.labelMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: option.priceDelta == 0
-                        ? AppColors.secondaryText
-                        : AppColors.primaryDark,
+                  const SizedBox(width: 10),
+                  Text(
+                    Formatters.priceDelta(option.priceDelta),
+                    style: t.labelLarge?.copyWith(
+                      color: option.priceDelta == 0
+                          ? AppColors.secondaryText
+                          : AppColors.action,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Icon(
-                  group.selection == ModifierSelection.single
-                      ? (selected
-                            ? Icons.radio_button_checked
-                            : Icons.radio_button_unchecked)
-                      : (selected
-                            ? Icons.check_box_rounded
-                            : Icons.check_box_outline_blank_rounded),
-                  size: 22,
-                  color: selected ? AppColors.primary : AppColors.border,
-                ),
-              ],
+                  const SizedBox(width: 10),
+                  // A radio for one choice, a box for several; an empty
+                  // mark stays visible on white.
+                  Icon(
+                    single
+                        ? (selected
+                              ? Icons.radio_button_checked
+                              : Icons.radio_button_unchecked)
+                        : (selected
+                              ? Icons.check_box_rounded
+                              : Icons.check_box_outline_blank_rounded),
+                    size: 22,
+                    color: selected
+                        ? AppColors.action
+                        : AppColors.secondaryText,
+                  ),
+                ],
+              ),
             ),
           ),
         ),

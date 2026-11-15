@@ -8,7 +8,7 @@ class AccessibleActions extends StatelessWidget {
   const AccessibleActions({super.key, required this.child});
   final Widget child;
   static const action = AppColors.action;
-  static const error = Color(0xFFB3261E);
+  static const error = AppColors.danger;
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);

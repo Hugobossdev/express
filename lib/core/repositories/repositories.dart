@@ -53,7 +53,22 @@ abstract class OrderRepository {
   Future<TrackingSnapshot> fetchTracking(String orderId);
   Future<PaymentLaunch> resumePayment(String orderId);
   Future<PaymentOptions> fetchPaymentOptions();
-  Future<void> refreshPayment(String orderId);
+
+  /// Server-side check of the latest payment attempt; never starts a payment.
+  Future<PaymentRefresh> refreshPayment(String orderId);
+
+  /// Starts a new payment attempt on [channel] (closing the previous one
+  /// server-side). [phone] is required by Mobile Money channels, [otp] by Orange.
+  /// Latest attempt started in this session for [orderId], so a rebuilt
+  /// payment page resumes its waiting state.
+  PaymentAttempt? latestAttempt(String orderId);
+
+  Future<PaymentAttempt> startChannelPayment(
+    String orderId, {
+    required String channel,
+    String? phone,
+    String? otp,
+  });
   Future<void> simulatePayment(String intentId, String outcome);
   OrderCreationAttempt? get creationAttempt;
   Future<DemoOrder> retryOrderCreation();

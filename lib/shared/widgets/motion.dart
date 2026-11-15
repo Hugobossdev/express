@@ -1,0 +1,145 @@
+import 'package:flutter/material.dart';
+
+/// Shared motion tokens: one rhythm for the whole app.
+class AppMotion {
+  /// Press feedback and small state changes.
+  static const Duration fast = Duration(milliseconds: 140);
+
+  /// Content replacement and chip/selection changes.
+  static const Duration base = Duration(milliseconds: 240);
+
+  /// A whole group of content arriving on screen.
+  static const Duration group = Duration(milliseconds: 620);
+
+  /// Arriving content decelerates; leaving content accelerates.
+  static const Curve enter = Curves.easeOutCubic;
+  static const Curve exit = Curves.easeInCubic;
+}
+
+/// Plays one short entrance for the content it wraps: each [EntranceItem]
+/// below fades in and rises a few pixels, in the order of its index.
+///
+/// The animation runs once when the group appears, and again only when
+/// [trigger] changes (a new filter, a new list). Items built later, while
+/// scrolling, appear in their final state: nothing fades in on scroll.
+/// With "reduce motion" enabled, everything is shown at once.
+class EntranceGroup extends StatefulWidget {
+  const EntranceGroup({super.key, required this.child, this.trigger});
+  final Widget child;
+  final Object? trigger;
+
+  @override
+  State<EntranceGroup> createState() => _EntranceGroupState();
+}
+
+class _EntranceGroupState extends State<EntranceGroup>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: AppMotion.group,
+  );
+  bool _reduce = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduce = MediaQuery.disableAnimationsOf(context);
+    if (_reduce) {
+      _c.value = 1;
+    } else if (_c.status == AnimationStatus.dismissed) {
+      _c.forward();
+    }
+  }
+
+  @override
+  void didUpdateWidget(EntranceGroup old) {
+    super.didUpdateWidget(old);
+    if (old.trigger != widget.trigger && !_reduce) _c.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      _EntranceScope(animation: _c, child: widget.child);
+}
+
+class _EntranceScope extends InheritedWidget {
+  const _EntranceScope({required this.animation, required super.child});
+  final Animation<double> animation;
+
+  @override
+  bool updateShouldNotify(_EntranceScope old) => animation != old.animation;
+}
+
+/// One piece of an [EntranceGroup]. Outside a group it is just its child.
+class EntranceItem extends StatelessWidget {
+  const EntranceItem({super.key, required this.index, required this.child});
+  final int index;
+  final Widget child;
+
+  /// Items past this rank arrive with the last wave instead of queueing.
+  static const int _maxStaggered = 6;
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<_EntranceScope>();
+    if (scope == null) return child;
+    final start = index.clamp(0, _maxStaggered) * 0.08;
+    // A driven tween holds no listener, so nothing has to be disposed here.
+    final curved = scope.animation.drive(
+      CurveTween(curve: Interval(start, start + 0.5, curve: AppMotion.enter)),
+    );
+    return FadeTransition(
+      opacity: curved,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, 0.06),
+          end: Offset.zero,
+        ).animate(curved),
+        child: child,
+      ),
+    );
+  }
+}
+
+/// Press feedback for tappable cards: the card eases down to 97 % while a
+/// finger is on it and springs back on release. It only listens to the
+/// pointer, so the card's own tap handling is untouched.
+class PressableScale extends StatefulWidget {
+  const PressableScale({super.key, required this.child, this.enabled = true});
+  final Widget child;
+  final bool enabled;
+
+  @override
+  State<PressableScale> createState() => _PressableScaleState();
+}
+
+class _PressableScaleState extends State<PressableScale> {
+  bool _down = false;
+
+  void _set(bool value) {
+    if (!widget.enabled || _down == value) return;
+    setState(() => _down = value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    return Listener(
+      onPointerDown: (_) => _set(true),
+      onPointerUp: (_) => _set(false),
+      onPointerCancel: (_) => _set(false),
+      child: AnimatedScale(
+        scale: _down && !reduce ? 0.97 : 1,
+        duration: _down ? AppMotion.fast : AppMotion.base,
+        curve: _down ? AppMotion.enter : Curves.easeOutBack,
+        child: widget.child,
+      ),
+    );
+  }
+}

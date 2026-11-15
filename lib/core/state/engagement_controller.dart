@@ -5,6 +5,7 @@ import '../models/catalog_models.dart';
 import '../models/engagement_models.dart';
 import '../repositories/repositories.dart';
 import 'catalog_controller.dart';
+import '../validation/user_error_message.dart';
 
 class EngagementController extends ChangeNotifier {
   bool _disposed = false;
@@ -61,7 +62,7 @@ class EngagementController extends ChangeNotifier {
       unreadNotificationCount = await _repo.fetchUnreadNotificationCount();
       notificationsState = LoadState.ready;
     } catch (e) {
-      notificationsError = e.toString();
+      notificationsError = userErrorMessage(e);
       notificationsState = LoadState.error;
     } finally {
       notifyListeners();
@@ -121,7 +122,7 @@ class EngagementController extends ChangeNotifier {
       coupons = results[2] as List<Coupon>;
       loyaltyState = LoadState.ready;
     } catch (e) {
-      loyaltyError = e.toString();
+      loyaltyError = userErrorMessage(e);
       loyaltyState = LoadState.error;
     } finally {
       notifyListeners();

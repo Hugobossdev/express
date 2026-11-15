@@ -60,6 +60,7 @@ class _OtpPageState extends State<OtpPage> {
     if (!mounted) return;
     setState(() => _loading = false);
     if (ok) {
+      HapticFeedback.lightImpact();
       await context.read<CatalogController>().refreshFavorites();
       if (!mounted) return;
       final engagement = context.read<EngagementController>();
@@ -72,6 +73,7 @@ class _OtpPageState extends State<OtpPage> {
             : context.read<SessionController>().takeReturnLocation(),
       );
     } else {
+      HapticFeedback.heavyImpact();
       setState(
         () => _error =
             context.read<SessionController>().authError ??
@@ -95,6 +97,20 @@ class _OtpPageState extends State<OtpPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: const BoxDecoration(
+                  color: AppColors.surfaceSoft,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  email ? Icons.mark_email_unread_outlined : Icons.sms_outlined,
+                  size: 26,
+                  color: AppColors.action,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.m),
               Text('Entre le code reçu', style: t.headlineSmall),
               const SizedBox(height: AppSpacing.s),
               Text(
@@ -103,8 +119,14 @@ class _OtpPageState extends State<OtpPage> {
               ),
               const SizedBox(height: AppSpacing.l),
               TextField(
+                key: const ValueKey('otp-code'),
                 controller: _controller,
+                autofocus: hasChallenge,
                 keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.done,
+                // Lets iOS offer the code received by SMS and Android
+                // autofill services fill it in.
+                autofillHints: const [AutofillHints.oneTimeCode],
                 textAlign: TextAlign.center,
                 maxLength: 6,
                 style: t.headlineMedium?.copyWith(
@@ -114,25 +136,52 @@ class _OtpPageState extends State<OtpPage> {
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 decoration: const InputDecoration(
                   counterText: '',
+                  labelText: 'Code à 6 chiffres',
+                  floatingLabelAlignment: FloatingLabelAlignment.center,
                   hintText: '------',
                 ),
-                onChanged: (_) => setState(() => _error = null),
+                onChanged: (value) {
+                  setState(() => _error = null);
+                  // Submits as soon as the sixth digit is typed or pasted.
+                  if (value.length == 6 && !_loading && hasChallenge) {
+                    _verify();
+                  }
+                },
+                onSubmitted: (_) {
+                  if (!_loading && hasChallenge) _verify();
+                },
               ),
               if (_error != null) ...[
                 const SizedBox(height: AppSpacing.m),
-                AppNotice(
-                  message: _error!,
-                  tone: AppNoticeTone.danger,
-                  icon: Icons.error_outline,
+                Semantics(
+                  liveRegion: true,
+                  child: AppNotice(
+                    message: _error!,
+                    tone: AppNoticeTone.danger,
+                    icon: Icons.error_outline,
+                  ),
                 ),
               ],
-              const SizedBox(height: AppSpacing.m),
-              AppNotice(
-                title: 'Code à usage unique',
-                message:
-                    'Saisis le code reçu ${email ? 'par email' : 'par SMS'}. Il expire après quelques minutes.',
-                tone: AppNoticeTone.info,
-                icon: Icons.sms_outlined,
+              const SizedBox(height: AppSpacing.s + 4),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    Icons.timer_outlined,
+                    size: 18,
+                    color: AppColors.action,
+                  ),
+                  const SizedBox(width: AppSpacing.s),
+                  Expanded(
+                    child: Text(
+                      'Code à usage unique : saisis le code reçu ${email ? 'par email' : 'par SMS'}. Il expire après quelques minutes.',
+                      style: t.bodySmall?.copyWith(
+                        color: AppColors.secondaryText,
+                        height: 1.4,
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: AppSpacing.l),
               ElevatedButton(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import 'package:miadounou/core/repositories/http_api_client.dart';
 import 'package:miadounou/core/state/cart_controller.dart';
 import 'package:miadounou/core/state/catalog_controller.dart';
 import 'package:miadounou/core/state/engagement_controller.dart';
@@ -48,46 +49,88 @@ class RewardsPage extends StatelessWidget {
               actionLabel: 'Réessayer',
               onAction: engagement.loadLoyalty,
             ),
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.l),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [AppColors.primary, Color(0xFFFF8A5B)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
+          // White text needs the dark coral: the bright one stays a
+          // decoration behind it.
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            child: Container(
+              color: AppColors.action,
+              child: Stack(
+                children: [
+                  Positioned(
+                    right: -36,
+                    top: -44,
+                    child: ExcludeSemantics(
+                      child: Container(
+                        width: 150,
+                        height: 150,
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.55),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const Positioned(
+                    right: AppSpacing.m,
+                    top: AppSpacing.m,
+                    child: ExcludeSemantics(
+                      child: Icon(
+                        Icons.emoji_events_outlined,
+                        size: 30,
+                        color: AppColors.white,
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(AppSpacing.l),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Tes points Miadounou',
+                          style: t.labelLarge?.copyWith(color: AppColors.white),
+                        ),
+                        const SizedBox(height: 4),
+                        // Unknown until the server answers: no invented zero.
+                        Text(
+                          account == null ? '—' : '$points',
+                          style: t.displaySmall?.copyWith(
+                            color: AppColors.white,
+                            fontSize: 44,
+                            height: 1.1,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.s + 4),
+                        Padding(
+                          padding: const EdgeInsets.only(right: AppSpacing.xl),
+                          child: Text(
+                            'Les points sont calculés par le serveur sur les commandes éligibles.',
+                            style: t.bodySmall?.copyWith(
+                              color: AppColors.white,
+                              height: 1.4,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Tes points Miadounou',
-                  style: t.labelMedium?.copyWith(
-                    color: Colors.white.withValues(alpha: 0.85),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '$points',
-                  style: t.displaySmall?.copyWith(
-                    color: Colors.white,
-                    fontSize: 40,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.s),
-                Text(
-                  'Les points sont calculés par le serveur sur les commandes éligibles.',
-                  style: t.bodySmall?.copyWith(
-                    color: Colors.white.withValues(alpha: 0.9),
-                  ),
-                ),
-              ],
             ),
           ),
           const SizedBox(height: AppSpacing.l),
           Text('Récompenses', style: t.titleMedium),
           const SizedBox(height: AppSpacing.s),
+          if (rewards.isEmpty && engagement.loyaltyState == LoadState.ready)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.s),
+              child: Text(
+                'Aucune récompense proposée pour le moment.',
+                style: t.bodyMedium?.copyWith(color: AppColors.secondaryText),
+              ),
+            ),
           ...rewards.map((reward) {
             final unlocked = points >= reward.points;
             final progress = (points / reward.points).clamp(0.0, 1.0);
@@ -99,13 +142,24 @@ class RewardsPage extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Icon(
-                          unlocked
-                              ? Icons.card_giftcard_rounded
-                              : Icons.lock_outline,
-                          color: unlocked
-                              ? AppColors.success
-                              : AppColors.secondaryText,
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: unlocked
+                                ? AppColors.success.withValues(alpha: 0.12)
+                                : AppColors.surfaceSoft,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            unlocked
+                                ? Icons.card_giftcard_rounded
+                                : Icons.lock_outline,
+                            size: 20,
+                            color: unlocked
+                                ? AppColors.success
+                                : AppColors.action,
+                          ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -114,7 +168,7 @@ class RewardsPage extends StatelessWidget {
                             children: [
                               Text(
                                 reward.label,
-                                style: t.titleSmall?.copyWith(fontSize: 14.5),
+                                style: t.titleSmall?.copyWith(fontSize: 14),
                               ),
                               Text(
                                 reward.available
@@ -127,10 +181,12 @@ class RewardsPage extends StatelessWidget {
                             ],
                           ),
                         ),
+                        const SizedBox(width: AppSpacing.s),
                         Text(
                           '${reward.points} pts',
                           style: t.labelLarge?.copyWith(
-                            color: AppColors.primaryDark,
+                            color: AppColors.action,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                       ],
@@ -143,6 +199,15 @@ class RewardsPage extends StatelessWidget {
                         minHeight: 7,
                         backgroundColor: AppColors.border,
                         color: unlocked ? AppColors.success : AppColors.primary,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      unlocked
+                          ? 'Seuil atteint'
+                          : 'Encore ${reward.points - points} point${reward.points - points > 1 ? 's' : ''}',
+                      style: t.labelSmall?.copyWith(
+                        color: AppColors.secondaryText,
                       ),
                     ),
                     if (unlocked && reward.available) ...[
@@ -164,7 +229,11 @@ class RewardsPage extends StatelessWidget {
                             } catch (e) {
                               if (!context.mounted) return;
                               ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text(e.toString())),
+                                SnackBar(
+                                  content: Text(
+                                    e is ApiException ? e.message : 'La récompense n’a pas pu être échangée. Réessaie.',
+                                  ),
+                                ),
                               );
                             }
                           },
@@ -180,7 +249,7 @@ class RewardsPage extends StatelessWidget {
           const SizedBox(height: AppSpacing.s),
           AppNotice(
             icon: Icons.info_outline,
-            message: 'Les récompenses disponibles sont confirmées par le backend. Les récompenses non disponibles ne débitent aucun point.',
+            message: 'Les récompenses disponibles sont confirmées par Miadounou. Les récompenses non disponibles ne débitent aucun point.',
           ),
           const SizedBox(height: AppSpacing.m),
         ],
@@ -235,7 +304,7 @@ class CouponsPage extends StatelessWidget {
                       ),
                       child: const Icon(
                         Icons.local_offer_outlined,
-                        color: AppColors.ink,
+                        color: AppColors.action,
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -346,6 +415,7 @@ class ReferralPage extends StatelessWidget {
                   ),
                 ),
                 IconButton(
+                  tooltip: 'Copier le code',
                   icon: const Icon(Icons.copy_rounded, color: AppColors.action),
                   onPressed: null,
                 ),
@@ -361,7 +431,7 @@ class ReferralPage extends StatelessWidget {
           const SizedBox(height: AppSpacing.l),
           AppNotice(
             icon: Icons.info_outline,
-            message: 'Le parrainage n’est pas encore exposé par le contrat Core API.',
+            message: 'Le parrainage n’est pas encore disponible.',
           ),
         ],
       ),

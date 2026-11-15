@@ -15,6 +15,8 @@ import 'package:miadounou/core/utils/formatters.dart';
 import 'package:miadounou/nav.dart';
 import 'package:miadounou/shared/widgets/app_state_views.dart';
 import 'package:miadounou/shared/widgets/brand_widgets.dart';
+import 'package:miadounou/shared/widgets/choice_tile.dart';
+import 'package:miadounou/shared/widgets/motion.dart';
 import 'package:miadounou/shared/widgets/product_widgets.dart';
 import 'package:miadounou/theme.dart';
 
@@ -101,243 +103,380 @@ class _CheckoutPageState extends State<CheckoutPage> {
       );
     }
 
+    final scheduled = cart.requestedTime != null;
+    // What still blocks the payment, said next to the action. The quote
+    // being computed is short-lived: the button says it, nothing moves.
+    final blocked = canPay || cart.quoteLoading
+        ? null
+        : address == null
+        ? 'Sélectionne une adresse de livraison.'
+        : !zoneServed
+        ? 'Zone non desservie : choisis une autre adresse.'
+        : 'Devis à confirmer : recalcule-le pour continuer.';
+
     return AccessibleActions(
       child: Scaffold(
         backgroundColor: AppColors.background,
         appBar: AppBar(title: const Text('Commander')),
-        body: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.m,
-            AppSpacing.s,
-            AppSpacing.m,
-            AppSpacing.l,
-          ),
-          children: [
-            Text('Adresse de livraison', style: t.titleMedium),
-            const SizedBox(height: AppSpacing.s),
-            AppCard(
-              onTap: () => context.push(AppRoutes.addresses),
-              child: Row(
-                children: [
-                  const Icon(Icons.location_on_outlined, color: AppColors.ink),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: address == null
-                        ? Text(
-                            'Aucune adresse sélectionnée',
-                            style: t.bodyMedium?.copyWith(
-                              color: AppColors.danger,
-                            ),
-                          )
-                        : Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(address.label, style: t.titleSmall),
-                              Text(
-                                '${address.line1}, ${address.district}',
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: t.bodySmall?.copyWith(
-                                  color: AppColors.secondaryText,
-                                ),
-                              ),
-                            ],
-                          ),
-                  ),
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    color: AppColors.secondaryText,
-                  ),
-                ],
-              ),
+        body: EntranceGroup(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.m,
+              AppSpacing.s,
+              AppSpacing.m,
+              AppSpacing.l,
             ),
-            if (!zoneServed) ...[
-              const SizedBox(height: AppSpacing.s),
-              const AppNotice(
-                tone: AppNoticeTone.danger,
-                icon: Icons.location_off_outlined,
-                title: 'Zone non desservie',
-                message: 'Choisis une adresse située dans une zone couverte pour continuer.',
-              ),
-            ],
-            const SizedBox(height: AppSpacing.l),
-            Text('Créneau de livraison', style: t.titleMedium),
-            const SizedBox(height: AppSpacing.s),
-            SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Livrer à une date souhaitée'),
-              value: cart.requestedTime != null,
-              onChanged: cart.busy
-                  ? null
-                  : (scheduled) =>
-                        scheduled ? chooseTime() : cart.setRequestedTime(null),
-              subtitle: Text(
-                cart.requestedTime == null
-                    ? 'Au plus tôt, selon la disponibilité de la cuisine'
-                    : Formatters.dateTime(cart.requestedTime!.toLocal()),
-              ),
-            ),
-            if (cart.requestedTime != null)
-              TextButton.icon(
-                onPressed: chooseTime,
-                icon: const Icon(Icons.calendar_month),
-                label: const Text('Modifier la date et l’heure'),
-              ),
-            Text(
-              'Heure de cet appareil : ${DateTime.now().timeZoneName}. La cuisine confirme le créneau au calcul du devis.',
-              style: t.bodySmall,
-            ),
-            if (cart.quoteLoading)
-              const LinearProgressIndicator(semanticsLabel: 'Calcul du devis'),
-            if (cart.quoteError != null)
-              AppNotice(message: cart.quoteError!, tone: AppNoticeTone.danger),
-            if (!cart.quoteLoading && !cart.readyToPay)
-              TextButton(
-                onPressed: cart.refreshQuote,
-                child: const Text('Recalculer le devis'),
-              ),
-            const SizedBox(height: AppSpacing.m),
-            Text(
-              'Récapitulatif (${cart.count} article(s))',
-              style: t.titleMedium,
-            ),
-            const SizedBox(height: AppSpacing.s),
-            AppCard(
-              child: Column(
-                children: [
-                  ...cart.items.map(
-                    (i) => Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
+            children: [
+              EntranceItem(
+                index: 0,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const _SectionTitle('Adresse de livraison'),
+                    AppCard(
+                      onTap: () => context.push(AppRoutes.addresses),
                       child: Row(
                         children: [
-                          FoodImage(
-                            asset: i.imageAsset,
-                            width: 44,
-                            height: 44,
-                            radius: AppRadius.sm,
-                          ),
-                          const SizedBox(width: 10),
+                          const _IconDisc(Icons.location_on_outlined),
+                          const SizedBox(width: 12),
                           Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  '${i.quantity}× ${i.productName}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: t.titleSmall?.copyWith(fontSize: 14),
-                                ),
-                                Text(
-                                  i.summaryLine,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: t.bodySmall?.copyWith(
-                                    color: AppColors.secondaryText,
+                            child: address == null
+                                ? Text(
+                                    'Aucune adresse sélectionnée',
+                                    style: t.bodyMedium?.copyWith(
+                                      color: AppColors.danger,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  )
+                                : Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(address.label, style: t.titleSmall),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        '${address.line1}, ${address.district}',
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: t.bodySmall?.copyWith(
+                                          color: AppColors.secondaryText,
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                ),
-                              ],
+                          ),
+                          const SizedBox(width: AppSpacing.s),
+                          Text(
+                            address == null ? 'Choisir' : 'Modifier',
+                            style: t.labelLarge?.copyWith(
+                              color: AppColors.action,
                             ),
                           ),
-                          Text(
-                            Formatters.price(i.lineTotal),
-                            style: t.labelLarge,
+                          const Icon(
+                            Icons.chevron_right_rounded,
+                            color: AppColors.action,
                           ),
                         ],
                       ),
                     ),
-                  ),
-                  const Divider(height: 18),
-                  SummaryRow(
-                    label: 'Sous-total',
-                    value: Formatters.price(cart.quote.subtotal),
-                  ),
-                  SummaryRow(
-                    label: 'Livraison',
-                    value: cart.quote.deliveryFee == 0
-                        ? 'Offerte'
-                        : Formatters.price(cart.quote.deliveryFee),
-                  ),
-                  SummaryRow(
-                    label: 'Emballage',
-                    value: Formatters.price(cart.quote.serviceFee),
-                  ),
-                  if (cart.quote.discount > 0)
-                    SummaryRow(
-                      label: 'Remise',
-                      value: '- ${Formatters.price(cart.quote.discount)}',
-                      valueColor: AppColors.success,
-                    ),
-                  const Divider(height: 18),
-                  SummaryRow(
-                    label: cart.quote.quoteId == null
-                        ? 'Total indicatif'
-                        : 'Total serveur',
-                    value: Formatters.price(cart.quote.total),
-                    emphasize: true,
-                  ),
-                ],
+                    if (!zoneServed) ...[
+                      const SizedBox(height: AppSpacing.s),
+                      const AppNotice(
+                        tone: AppNoticeTone.danger,
+                        icon: Icons.location_off_outlined,
+                        title: 'Zone non desservie',
+                        message:
+                            'Choisis une adresse située dans une zone couverte pour continuer.',
+                      ),
+                    ],
+                  ],
+                ),
               ),
-            ),
-            if (cart.orderInstructions.trim().isNotEmpty) ...[
-              const SizedBox(height: AppSpacing.m),
-              AppCard(
-                color: AppColors.surfaceSoft,
-                child: Row(
+              const SizedBox(height: AppSpacing.l),
+              EntranceItem(
+                index: 1,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Icon(Icons.edit_note, color: AppColors.primaryDark),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(cart.orderInstructions, style: t.bodySmall),
+                    const _SectionTitle('Créneau de livraison'),
+                    ChoiceTile(
+                      title: 'Au plus tôt',
+                      subtitle: 'Selon la disponibilité de la cuisine',
+                      selected: !scheduled,
+                      enabled: !cart.busy,
+                      onTap: () {
+                        if (scheduled) cart.setRequestedTime(null);
+                      },
+                    ),
+                    const SizedBox(height: 10),
+                    ChoiceTile(
+                      title: 'À une date souhaitée',
+                      subtitle: scheduled
+                          ? Formatters.dateTime(cart.requestedTime!.toLocal())
+                          : 'Choisis le jour et l’heure',
+                      selected: scheduled,
+                      enabled: !cart.busy,
+                      onTap: chooseTime,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          onPressed: chooseTime,
+                          icon: const Icon(Icons.calendar_month),
+                          label: const Text('Modifier la date et l’heure'),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.s),
+                    Text(
+                      'Heure de cet appareil : ${DateTime.now().timeZoneName}. La cuisine confirme le créneau au calcul du devis.',
+                      style: t.bodySmall?.copyWith(
+                        color: AppColors.secondaryText,
+                        height: 1.4,
+                      ),
                     ),
                   ],
                 ),
               ),
+              if (cart.quoteLoading) ...[
+                const SizedBox(height: AppSpacing.m),
+                LinearProgressIndicator(
+                  minHeight: 4,
+                  backgroundColor: AppColors.border,
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                  semanticsLabel: 'Calcul du devis',
+                ),
+              ],
+              if (cart.quoteError != null) ...[
+                const SizedBox(height: AppSpacing.m),
+                AppNotice(
+                  message: cart.quoteError!,
+                  tone: AppNoticeTone.danger,
+                  icon: Icons.error_outline,
+                ),
+              ],
+              if (!cart.quoteLoading && !cart.readyToPay)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: cart.refreshQuote,
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Recalculer le devis'),
+                  ),
+                ),
+              const SizedBox(height: AppSpacing.l),
+              EntranceItem(
+                index: 2,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _SectionTitle(
+                      'Récapitulatif',
+                      trailing:
+                          '${cart.count} article${cart.count > 1 ? 's' : ''}',
+                    ),
+                    AppCard(
+                      child: Column(
+                        children: [
+                          for (final i in cart.items)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: Row(
+                                children: [
+                                  FoodImage(
+                                    asset: i.imageAsset,
+                                    width: 48,
+                                    height: 48,
+                                    radius: AppRadius.sm,
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          '${i.quantity}× ${i.productName}',
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: t.titleSmall?.copyWith(
+                                            fontSize: 14,
+                                          ),
+                                        ),
+                                        if (i.summaryLine.isNotEmpty)
+                                          Text(
+                                            i.summaryLine,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: t.bodySmall?.copyWith(
+                                              color: AppColors.secondaryText,
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: AppSpacing.s),
+                                  Text(
+                                    Formatters.price(i.lineTotal),
+                                    style: t.labelLarge?.copyWith(
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          const Divider(height: 12),
+                          SummaryRow(
+                            label: 'Sous-total',
+                            value: Formatters.price(cart.quote.subtotal),
+                          ),
+                          SummaryRow(
+                            label: 'Livraison',
+                            value: cart.quote.deliveryFee == 0
+                                ? 'Offerte'
+                                : Formatters.price(cart.quote.deliveryFee),
+                          ),
+                          SummaryRow(
+                            label: 'Emballage',
+                            value: Formatters.price(cart.quote.serviceFee),
+                          ),
+                          if (cart.quote.discount > 0)
+                            SummaryRow(
+                              label: 'Remise',
+                              value:
+                                  '- ${Formatters.price(cart.quote.discount)}',
+                              valueColor: AppColors.success,
+                            ),
+                          const Divider(height: 18),
+                          SummaryRow(
+                            label: cart.quote.quoteId == null
+                                ? 'Total indicatif'
+                                : 'Total confirmé',
+                            value: Formatters.price(cart.quote.total),
+                            emphasize: true,
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (cart.orderInstructions.trim().isNotEmpty) ...[
+                      const SizedBox(height: AppSpacing.s + 4),
+                      AppCard(
+                        color: AppColors.surfaceSoft,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(
+                              Icons.edit_note,
+                              color: AppColors.action,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                cart.orderInstructions,
+                                style: t.bodySmall?.copyWith(
+                                  color: AppColors.text,
+                                  height: 1.4,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.m),
+              const AppNotice(
+                message:
+                    'La disponibilité et le total sont confirmés par la cuisine. Le paiement est validé après confirmation du prestataire.',
+                icon: Icons.info_outline,
+                tone: AppNoticeTone.warning,
+              ),
+              const SizedBox(height: AppSpacing.m),
             ],
-            const SizedBox(height: AppSpacing.l),
-            AppNotice(
-              message: 'La disponibilité et le total sont confirmés par la cuisine. Le paiement est validé après confirmation du prestataire.',
-              icon: Icons.info_outline,
-              tone: AppNoticeTone.warning,
-            ),
-            const SizedBox(height: AppSpacing.m),
-          ],
+          ),
         ),
         bottomNavigationBar: StickyActionBar(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (blocked != null) ...[
+                Semantics(
+                  liveRegion: true,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        Icons.info_outline,
+                        size: 18,
+                        color: AppColors.warning,
+                      ),
+                      const SizedBox(width: AppSpacing.s),
+                      Expanded(
+                        child: Text(
+                          blocked,
+                          style: t.bodySmall?.copyWith(color: AppColors.text),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.s + 4),
+              ],
               Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      'Total',
-                      style: t.bodyMedium?.copyWith(
-                        color: AppColors.secondaryText,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Total',
+                          style: t.labelMedium?.copyWith(
+                            color: AppColors.secondaryText,
+                          ),
+                        ),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            Formatters.price(cart.quote.total),
+                            maxLines: 1,
+                            style: t.titleLarge?.copyWith(
+                              fontSize: 20,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.m),
+                  Expanded(
+                    flex: 2,
+                    child: ElevatedButton(
+                      onPressed: canPay
+                          ? () => context.push(AppRoutes.payment)
+                          : null,
+                      style: ElevatedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          !canPay && cart.quoteLoading
+                              ? 'Calcul du devis…'
+                              : 'Choisir le paiement',
+                          maxLines: 1,
+                        ),
                       ),
                     ),
                   ),
-                  Text(
-                    Formatters.price(cart.quote.total),
-                    style: t.titleLarge?.copyWith(fontSize: 20),
-                  ),
                 ],
-              ),
-              const SizedBox(height: AppSpacing.s + 4),
-              ElevatedButton(
-                onPressed: canPay
-                    ? () => context.push(AppRoutes.payment)
-                    : null,
-                child: Text(
-                  canPay
-                      ? 'Choisir le paiement'
-                      : cart.quoteLoading
-                      ? 'Calcul du devis…'
-                      : address == null
-                      ? 'Sélectionne une adresse'
-                      : !zoneServed
-                      ? 'Zone non desservie'
-                      : 'Devis à confirmer',
-                ),
               ),
             ],
           ),
@@ -345,4 +484,48 @@ class _CheckoutPageState extends State<CheckoutPage> {
       ),
     );
   }
+}
+
+/// Title of a checkout step, with an optional count on the right.
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.title, {this.trailing});
+  final String title;
+  final String? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.s + 2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          Expanded(child: Text(title, style: t.titleMedium)),
+          if (trailing != null)
+            Text(
+              trailing!,
+              style: t.bodySmall?.copyWith(color: AppColors.secondaryText),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Soft round backdrop for the icon that opens a card.
+class _IconDisc extends StatelessWidget {
+  const _IconDisc(this.icon);
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 44,
+    height: 44,
+    decoration: const BoxDecoration(
+      color: AppColors.surfaceSoft,
+      shape: BoxShape.circle,
+    ),
+    child: Icon(icon, size: 22, color: AppColors.action),
+  );
 }

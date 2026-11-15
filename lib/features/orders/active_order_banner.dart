@@ -38,32 +38,50 @@ class ActiveOrderBanner extends StatelessWidget {
         0,
       ),
       child: AppCard(
+        padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
         child: Row(
           children: [
-            const Icon(
-              Icons.delivery_dining_outlined,
-              color: AppColors.primary,
+            Container(
+              width: 40,
+              height: 40,
+              decoration: const BoxDecoration(
+                color: AppColors.surfaceSoft,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.delivery_dining_outlined,
+                size: 22,
+                color: AppColors.action,
+              ),
             ),
             const SizedBox(width: 12),
+            // The status is the news; "Commande en cours" only frames it.
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Commande en cours', style: t.titleSmall),
                   Text(
-                    status,
-                    style: t.bodySmall?.copyWith(
+                    'Commande en cours',
+                    style: t.labelMedium?.copyWith(
                       color: AppColors.secondaryText,
                     ),
+                  ),
+                  Text(
+                    status,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: t.titleSmall?.copyWith(fontSize: 15),
                   ),
                 ],
               ),
             ),
-            TextButton(
+            TextButton.icon(
               key: const ValueKey('home-track-active-order'),
               onPressed: () =>
                   context.push('${AppRoutes.tracking}/${order.id}'),
-              child: const Text('Suivre'),
+              iconAlignment: IconAlignment.end,
+              icon: const Icon(Icons.chevron_right_rounded, size: 20),
+              label: const Text('Suivre'),
             ),
           ],
         ),

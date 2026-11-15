@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../core/models/data_provenance.dart';
 import '../../core/state/catalog_controller.dart';
 import 'app_state_views.dart';
+import '../../theme.dart';
 
 class ProvenanceNotice extends StatelessWidget {
   const ProvenanceNotice({
@@ -13,20 +14,25 @@ class ProvenanceNotice extends StatelessWidget {
   });
   final DataProvenance provenance;
   final bool compact;
+
+  /// The short warnings shown on a product card, one per line.
+  static List<String> compactLines(DataProvenance provenance) => [
+    if (provenance.isTest) 'Stock TEST · essais locaux',
+    if (provenance.priceStatus != 'CONFIRMED')
+      provenance.priceStatus == 'PROPOSED' ? 'Prix proposé' : 'Prix à vérifier',
+    if (!provenance.allergensVerified) 'Allergènes à confirmer',
+  ];
+
   @override
   Widget build(BuildContext context) {
     if (compact) {
+      final lines = compactLines(provenance);
+      // Verified data: no empty line left on the card.
+      if (lines.isEmpty) return const SizedBox.shrink();
       return Text(
-        [
-          if (provenance.isTest) 'Stock TEST · essais locaux',
-          if (provenance.priceStatus != 'CONFIRMED')
-            provenance.priceStatus == 'PROPOSED'
-                ? 'Prix proposé'
-                : 'Prix à vérifier',
-          if (!provenance.allergensVerified) 'Allergènes à confirmer',
-        ].join('\n'),
+        lines.join('\n'),
         style: Theme.of(context).textTheme.labelSmall
-            ?.copyWith(color: const Color(0xFF8A3C10)),
+            ?.copyWith(color: AppColors.warning),
       );
     }
     if (provenance.notices.isEmpty) return const SizedBox.shrink();

@@ -13,10 +13,12 @@ import 'package:miadounou/shared/widgets/app_state_views.dart';
 import 'package:miadounou/shared/widgets/brand_widgets.dart';
 import 'package:miadounou/theme.dart';
 
+import '../../core/validation/user_error_message.dart';
+
 List<({String question, String answer})> get kFaq => [
   (
     question: 'Comment personnaliser un plat ?',
-    answer: 'Ouvre une fiche produit marquée « Composable » puis touche Personnaliser pour accéder au Food Builder et choisir base, protéine, sauces et suppléments.',
+    answer: 'Ouvre une fiche produit marquée « Composable » puis touche Personnaliser pour composer ton plat : base, protéine, sauces et suppléments.',
   ),
   (
     question: 'Quels sont les délais de livraison ?',
@@ -24,7 +26,7 @@ List<({String question, String answer})> get kFaq => [
   ),
   (
     question: 'Comment utiliser un code promotionnel ?',
-    answer: 'Saisis le code fourni dans le champ dédié du panier, puis touche Appliquer. Le Core API vérifie sa validité et son expiration.',
+    answer: 'Saisis le code fourni dans le champ dédié du panier, puis touche Appliquer. Nous vérifions sa validité et sa date d’expiration.',
   ),
   (
     question: 'Les paiements sont-ils réels ?',
@@ -91,7 +93,7 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
                           collapsedIconColor: AppColors.secondaryText,
                           title: Text(
                             f.question,
-                            style: t.titleSmall?.copyWith(fontSize: 14.5),
+                            style: t.titleSmall?.copyWith(fontSize: 14),
                           ),
                           childrenPadding: const EdgeInsets.fromLTRB(
                             16,
@@ -167,7 +169,7 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
                               ticket.subject,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: t.titleSmall?.copyWith(fontSize: 14.5),
+                              style: t.titleSmall?.copyWith(fontSize: 14),
                             ),
                             const SizedBox(height: 3),
                             Text(
@@ -289,8 +291,9 @@ class _ClaimPageState extends State<ClaimPage> {
     } catch (e) {
       debugPrint('createTicket failed: $e');
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Envoi impossible : $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Envoi impossible : ${userErrorMessage(e)}')),
+      );
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -357,7 +360,7 @@ class _ClaimPageState extends State<ClaimPage> {
             const SizedBox(height: AppSpacing.s),
             AppNotice(
               icon: Icons.info_outline,
-              message: 'Ta demande est enregistrée dans le Core API et peut être reprise par le support.',
+              message: 'Ta demande est enregistrée. L’équipe support peut la reprendre à tout moment.',
             ),
           ],
         ),
@@ -484,7 +487,7 @@ class _TicketPageState extends State<TicketPage> {
                   Expanded(
                     child: Text(
                       ticket.subject,
-                      style: t.titleSmall?.copyWith(fontSize: 14.5),
+                      style: t.titleSmall?.copyWith(fontSize: 14),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -533,7 +536,7 @@ class _TicketPageState extends State<TicketPage> {
                             Text(
                               Formatters.time(m.createdAt),
                               style: t.labelSmall?.copyWith(
-                                fontSize: 11,
+                                fontSize: 12,
                                 color: m.fromUser
                                     ? Colors.white.withValues(alpha: 0.8)
                                     : AppColors.secondaryText,

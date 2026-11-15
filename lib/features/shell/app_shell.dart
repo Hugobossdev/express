@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/state/cart_controller.dart';
 import '../../nav.dart';
+import '../../shared/widgets/motion.dart';
 import '../../theme.dart';
 
 /// Persistent 5-tab shell. Cart state lives above the shell so tab switches
@@ -90,35 +91,66 @@ class AppShell extends StatelessWidget {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               const SizedBox(height: 8),
-                              Badge(
-                                isLabelVisible:
-                                    tab.path == AppRoutes.cart && cartCount > 0,
-                                label: Text('$cartCount'),
-                                backgroundColor: AppColors.action,
-                                textColor: Colors.white,
-                                child: Icon(
-                                  selected ? tab.activeIcon : tab.icon,
-                                  size: 24,
+                              // The current tab sits on a soft pill; its icon
+                              // is filled, so colour is not the only cue.
+                              AnimatedContainer(
+                                duration: AppMotion.base,
+                                curve: AppMotion.enter,
+                                width: 56,
+                                height: 30,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
                                   color: selected
-                                      ? AppColors.primary
-                                      : AppColors.secondaryText,
+                                      ? AppColors.surfaceSoft
+                                      : AppColors.surfaceSoft.withValues(
+                                          alpha: 0,
+                                        ),
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.pill,
+                                  ),
+                                ),
+                                child: Badge(
+                                  isLabelVisible:
+                                      tab.path == AppRoutes.cart &&
+                                      cartCount > 0,
+                                  label: Text('$cartCount'),
+                                  backgroundColor: AppColors.action,
+                                  textColor: Colors.white,
+                                  child: Icon(
+                                    selected ? tab.activeIcon : tab.icon,
+                                    size: 24,
+                                    color: selected
+                                        ? AppColors.action
+                                        : AppColors.secondaryText,
+                                  ),
                                 ),
                               ),
                               const SizedBox(height: 4),
-                              Text(
-                                tab.label,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context).textTheme.labelSmall
-                                    ?.copyWith(
-                                      fontSize: 11,
-                                      fontWeight: selected
-                                          ? FontWeight.w800
-                                          : FontWeight.w600,
-                                      color: selected
-                                          ? AppColors.action
-                                          : AppColors.secondaryText,
-                                    ),
+                              // On narrow phones a long label shrinks a
+                              // little instead of being cut.
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 2,
+                                ),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    tab.label,
+                                    maxLines: 1,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelSmall
+                                        ?.copyWith(
+                                          fontSize: 11,
+                                          fontWeight: selected
+                                              ? FontWeight.w800
+                                              : FontWeight.w600,
+                                          color: selected
+                                              ? AppColors.action
+                                              : AppColors.secondaryText,
+                                        ),
+                                  ),
+                                ),
                               ),
                               const SizedBox(height: 8),
                             ],

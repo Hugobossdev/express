@@ -1,6 +1,7 @@
 import '../../shared/widgets/data_notices.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
@@ -14,8 +15,12 @@ import 'package:miadounou/nav.dart';
 import 'package:miadounou/shared/widgets/accessible_actions.dart';
 import 'package:miadounou/shared/widgets/app_state_views.dart';
 import 'package:miadounou/shared/widgets/brand_widgets.dart';
+import 'package:miadounou/shared/widgets/choice_tile.dart';
+import 'package:miadounou/shared/widgets/motion.dart';
 import 'package:miadounou/shared/widgets/product_widgets.dart';
 import 'package:miadounou/theme.dart';
+
+import '../../core/validation/user_error_message.dart';
 
 /// EX-12 / EX-13 — Fiche produit détaillée avec variantes.
 class ProductDetailPage extends StatefulWidget {
@@ -63,10 +68,14 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     );
     try {
       await context.read<CartController>().addItem(item);
+      HapticFeedback.lightImpact();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Ajout non confirmé : $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Ajout non confirmé : ${userErrorMessage(e)}'),
+          ),
+        );
       }
       return;
     } finally {
@@ -141,6 +150,15 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
 
     final t = Theme.of(context).textTheme;
     final isFavorite = catalog.isFavorite(product.id);
+    final sectionTitle = t.titleMedium?.copyWith(
+      fontSize: 17,
+      fontWeight: FontWeight.w800,
+    );
+    final ingredients = _ingredientsFor(product);
+    final canProceed =
+        product.available &&
+        catalog.canOrder &&
+        (product.variants.isEmpty || _variant != null);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -148,11 +166,14 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
         slivers: [
           const SliverToBoxAdapter(child: CatalogFreshnessNotice()),
           SliverAppBar(
-            expandedHeight: 280,
+            expandedHeight: 320,
             pinned: true,
-            backgroundColor: AppColors.white,
+            backgroundColor: AppColors.background,
             surfaceTintColor: Colors.transparent,
             leading: const _GlassBackButton(),
+            titleSpacing: 4,
+            // The name takes over the bar once the photo has scrolled away.
+            title: _CollapsedTitle(product.name),
             actions: [
               _GlassIconButton(
                 icon: isFavorite ? Icons.favorite : Icons.favorite_border,
@@ -184,19 +205,25 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               background: Stack(
                 fit: StackFit.expand,
                 children: [
-                  FoodImage(asset: product.imageAsset, radius: 0),
-                  Align(
-                    alignment: Alignment.bottomCenter,
-                    child: Container(
-                      height: 110,
+                  Opacity(
+                    opacity: product.available ? 1 : 0.6,
+                    child: FoodImage(
+                      asset: product.imageAsset,
+                      width: MediaQuery.sizeOf(context).width,
+                      radius: 0,
+                    ),
+                  ),
+                  // The page rises over the photo as a rounded sheet.
+                  const Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: -1,
+                    height: 25,
+                    child: DecoratedBox(
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.transparent,
-                            AppColors.ink.withValues(alpha: 0.55),
-                          ],
+                        color: AppColors.background,
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(24),
                         ),
                       ),
                     ),
@@ -209,7 +236,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                           vertical: 10,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.ink.withValues(alpha: 0.82),
+                          color: AppColors.text,
                           borderRadius: BorderRadius.circular(AppRadius.pill),
                         ),
                         child: Text(
@@ -226,152 +253,199 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.m,
+                4,
                 AppSpacing.m,
-                AppSpacing.m,
-                150,
+                AppSpacing.xl,
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          product.name,
-                          style: t.headlineSmall?.copyWith(fontSize: 24),
+              child: EntranceGroup(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    EntranceItem(
+                      index: 0,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (product.badge != ProductBadge.none)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 10),
+                              child: ProductBadgeChip(badge: product.badge),
+                            ),
+                          Text(
+                            product.name,
+                            style: t.headlineSmall?.copyWith(
+                              fontSize: 26,
+                              height: 1.2,
+                            ),
+                          ),
+                          if (product.shortDescription.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: Text(
+                                product.shortDescription,
+                                style: t.bodyLarge?.copyWith(
+                                  color: AppColors.secondaryText,
+                                ),
+                              ),
+                            ),
+                          if (product.imageAsset.isEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: Text(
+                                'Photo du plat à venir.',
+                                style: t.bodySmall?.copyWith(
+                                  color: AppColors.secondaryText,
+                                ),
+                              ),
+                            ),
+                          const SizedBox(height: AppSpacing.m),
+                          Wrap(
+                            spacing: AppSpacing.s,
+                            runSpacing: AppSpacing.s,
+                            children: [
+                              _MetaPill(
+                                icon: Icons.schedule,
+                                label:
+                                    'Préparation · ${product.prepMinutes} min',
+                              ),
+                              _MetaPill(
+                                icon: product.configurable
+                                    ? Icons.tune
+                                    : Icons.restaurant_menu,
+                                label: product.configurable
+                                    ? 'Composable'
+                                    : 'Plat à la carte',
+                              ),
+                              if (product.portion?.isNotEmpty == true)
+                                _MetaPill(
+                                  icon: Icons.room_service_outlined,
+                                  label: 'Portion : ${product.portion}',
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (product.description.isNotEmpty) ...[
+                      const SizedBox(height: AppSpacing.l),
+                      EntranceItem(
+                        index: 1,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Description', style: sectionTitle),
+                            const SizedBox(height: 6),
+                            Text(
+                              product.description,
+                              style: t.bodyMedium?.copyWith(height: 1.5),
+                            ),
+                          ],
                         ),
                       ),
-                      if (product.badge != ProductBadge.none)
-                        ProductBadgeChip(badge: product.badge),
                     ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    product.shortDescription,
-                    style: t.bodyMedium?.copyWith(
-                      color: AppColors.secondaryText,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.m),
-                  Wrap(
-                    spacing: AppSpacing.s,
-                    runSpacing: AppSpacing.s,
-                    children: [
-                      _MetaPill(
-                        icon: Icons.schedule,
-                        label: 'Préparation · ${product.prepMinutes} min',
-                      ),
-                      _MetaPill(
-                        icon: product.configurable
-                            ? Icons.tune
-                            : Icons.restaurant_menu,
-                        label: product.configurable
-                            ? 'Composable'
-                            : 'Plat à la carte',
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.l),
-                  Text('Description', style: t.titleMedium),
-                  const SizedBox(height: 6),
-                  Text(
-                    product.description,
-                    style: t.bodyMedium?.copyWith(height: 1.5),
-                  ),
-                  if (product.variants.isNotEmpty) ...[
-                    const SizedBox(height: AppSpacing.l),
-                    Text('Variantes', style: t.titleMedium),
-                    const SizedBox(height: AppSpacing.s),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: product.variants.map((v) {
-                        final selected = _variant?.id == v.id;
-                        return ChoiceChip(
-                          label: Text(
-                            v.priceDelta == 0
-                                ? v.label
-                                : '${v.label} · ${Formatters.priceDelta(v.priceDelta)}',
-                          ),
-                          selected: selected,
-                          onSelected: v.available
-                              ? (_) => setState(() => _variant = v)
-                              : null,
-                          labelStyle: t.labelLarge?.copyWith(
-                            color: !v.available
-                                ? AppColors.secondaryText
-                                : (selected ? Colors.white : AppColors.text),
-                          ),
-                          disabledColor: AppColors.surfaceSoft,
-                        );
-                      }).toList(),
-                    ),
-                  ],
-                  const SizedBox(height: AppSpacing.l),
-                  if (product.variants.isNotEmpty && _variant == null)
-                    const AppNotice(
-                      title: 'Variantes indisponibles',
-                      message: 'Toutes les variantes sont momentanément épuisées. Réessaie plus tard.',
-                      tone: AppNoticeTone.warning,
-                    ),
-                  if (product.imageAsset.isEmpty)
-                    const Text('Photo du plat à venir.'),
-                  Text(
-                    product.modifierGroups.isEmpty
-                        ? 'Composition'
-                        : 'Personnalisation proposée',
-                    style: t.titleMedium,
-                  ),
-                  const SizedBox(height: AppSpacing.s),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: _ingredientsFor(product)
-                        .map(
-                          (i) => Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 7,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.white,
-                              borderRadius: BorderRadius.circular(
-                                AppRadius.pill,
+                    if (product.variants.isNotEmpty) ...[
+                      const SizedBox(height: AppSpacing.l),
+                      EntranceItem(
+                        index: 2,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text('Variantes', style: sectionTitle),
+                            const SizedBox(height: AppSpacing.s + 2),
+                            for (final v in product.variants)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: _VariantOption(
+                                  variant: v,
+                                  selected: _variant?.id == v.id,
+                                  onTap: () => setState(() => _variant = v),
+                                ),
                               ),
-                              border: Border.all(color: AppColors.border),
-                            ),
-                            child: Text(i, style: t.labelMedium),
-                          ),
-                        )
-                        .toList(),
-                  ),
-                  const SizedBox(height: AppSpacing.l),
-                  if (product.portion?.isNotEmpty == true)
-                    Text('Portion : ${product.portion}'),
-                  ProvenanceNotice(provenance: product.provenance),
-                  AppNotice(
-                    title: 'Allergènes à confirmer',
-                    tone: AppNoticeTone.warning,
-                    icon: Icons.warning_amber_rounded,
-                    message: product.allergens.isEmpty
-                        ? 'Informations sur les allergènes non renseignées. Demandez confirmation à la cuisine avant de commander. La présence de traces ne peut pas être exclue.'
-                        : 'Informations déclarées : ${product.allergens.join(', ')}. À confirmer auprès de la cuisine avant commande. Préparé dans une cuisine partagée : la présence de traces ne peut pas être exclue.',
-                  ),
-                  if (!product.configurable) ...[
+                            if (_variant == null)
+                              const AppNotice(
+                                title: 'Variantes indisponibles',
+                                message: 'Toutes les variantes sont momentanément épuisées. Réessaie plus tard.',
+                                tone: AppNoticeTone.warning,
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: AppSpacing.l),
-                    TextField(
-                      controller: _note,
-                      maxLength: 120,
-                      decoration: const InputDecoration(
-                        labelText: 'Instructions pour la cuisine (optionnel)',
-                        hintText: 'Ex. peu de piment, sans oignon',
-                        counterText: '',
+                    EntranceItem(
+                      index: 3,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            product.modifierGroups.isEmpty
+                                ? 'Composition'
+                                : 'Personnalisation proposée',
+                            style: sectionTitle,
+                          ),
+                          const SizedBox(height: AppSpacing.s),
+                          if (ingredients.isEmpty)
+                            Text(
+                              'Composition détaillée à confirmer par la cuisine',
+                              style: t.bodyMedium?.copyWith(
+                                color: AppColors.secondaryText,
+                              ),
+                            )
+                          else
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                for (final ingredient in ingredients)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 7,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.white,
+                                      borderRadius: BorderRadius.circular(
+                                        AppRadius.pill,
+                                      ),
+                                      border: Border.all(
+                                        color: AppColors.border,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      ingredient,
+                                      style: t.labelMedium,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                        ],
                       ),
                     ),
+                    const SizedBox(height: AppSpacing.m),
+                    ProvenanceNotice(provenance: product.provenance),
+                    const SizedBox(height: 4),
+                    AppNotice(
+                      title: 'Allergènes à confirmer',
+                      tone: AppNoticeTone.warning,
+                      icon: Icons.warning_amber_rounded,
+                      message: product.allergens.isEmpty
+                          ? 'Informations sur les allergènes non renseignées. Demandez confirmation à la cuisine avant de commander. La présence de traces ne peut pas être exclue.'
+                          : 'Informations déclarées : ${product.allergens.join(', ')}. À confirmer auprès de la cuisine avant commande. Préparé dans une cuisine partagée : la présence de traces ne peut pas être exclue.',
+                    ),
+                    if (!product.configurable) ...[
+                      const SizedBox(height: AppSpacing.l),
+                      TextField(
+                        controller: _note,
+                        maxLength: 120,
+                        decoration: const InputDecoration(
+                          labelText: 'Instructions pour la cuisine (optionnel)',
+                          hintText: 'Ex. peu de piment, sans oignon',
+                          counterText: '',
+                        ),
+                      ),
+                    ],
                   ],
-                  const SizedBox(height: AppSpacing.l),
-                  const Center(child: CatalogDataBadge()),
-                ],
+                ),
               ),
             ),
           ),
@@ -388,13 +462,23 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       children: [
                         Text(
                           'À partir de',
-                          style: t.labelSmall?.copyWith(
+                          style: t.labelMedium?.copyWith(
                             color: AppColors.secondaryText,
                           ),
                         ),
-                        Text(
-                          Formatters.price(product.basePrice),
-                          style: t.titleLarge?.copyWith(fontSize: 20),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            Formatters.price(product.basePrice),
+                            maxLines: 1,
+                            style: t.titleLarge?.copyWith(
+                              fontSize: 20,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -403,10 +487,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   Expanded(
                     flex: 2,
                     child: ElevatedButton.icon(
-                      onPressed:
-                          product.available &&
-                              catalog.canOrder &&
-                              (product.variants.isEmpty || _variant != null)
+                      onPressed: canProceed
                           ? () => context.push(
                               AppRoutes.configure(
                                 product,
@@ -432,17 +513,24 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   const SizedBox(width: AppSpacing.m),
                   Expanded(
                     child: ElevatedButton(
-                      onPressed:
-                          product.available &&
-                              catalog.canOrder &&
-                              (product.variants.isEmpty || _variant != null) &&
-                              !_adding
+                      onPressed: canProceed && !_adding
                           ? () => _addToCart(product)
                           : null,
-                      child: Text(
-                        product.available
-                            ? 'Ajouter · ${Formatters.price(_unitPrice(product) * _quantity)}'
-                            : 'Indisponible',
+                      style: ElevatedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                      ),
+                      // One line at any width: the label shrinks rather
+                      // than splitting the amount in two.
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          !product.available
+                              ? 'Indisponible'
+                              : _adding
+                              ? 'Ajout en cours…'
+                              : 'Ajouter · ${Formatters.price(_unitPrice(product) * _quantity)}',
+                          maxLines: 1,
+                        ),
                       ),
                     ),
                   ),
@@ -452,16 +540,77 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     );
   }
 
-  List<String> _ingredientsFor(Product p) {
-    if (p.modifierGroups.isNotEmpty) {
-      return p.modifierGroups
-          .expand(
-            (g) => g.options.where((o) => o.available).map((o) => o.label),
-          )
-          .take(10)
-          .toList();
-    }
-    return ['Composition détaillée à confirmer par la cuisine'];
+  /// Options the customer can pick in the builder; empty when the kitchen
+  /// has not detailed the composition.
+  List<String> _ingredientsFor(Product p) => p.modifierGroups
+      .expand((g) => g.options.where((o) => o.available).map((o) => o.label))
+      .take(10)
+      .toList();
+}
+
+/// The dish name in the top bar, shown only once the photo has collapsed.
+class _CollapsedTitle extends StatelessWidget {
+  const _CollapsedTitle(this.name);
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = context
+        .dependOnInheritedWidgetOfExactType<FlexibleSpaceBarSettings>();
+    if (settings == null) return const SizedBox.shrink();
+    final range = settings.maxExtent - settings.minExtent;
+    final expanded = range <= 0
+        ? 0.0
+        : ((settings.currentExtent - settings.minExtent) / range).clamp(
+            0.0,
+            1.0,
+          );
+    final opacity = (1 - expanded * 5).clamp(0.0, 1.0);
+    if (opacity == 0) return const SizedBox.shrink();
+    // The page heading already names the dish for screen readers.
+    return ExcludeSemantics(
+      child: Opacity(
+        opacity: opacity,
+        child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+      ),
+    );
+  }
+}
+
+/// One variant as a full-width choice: what it is on the left, what it adds
+/// to the price on the right.
+class _VariantOption extends StatelessWidget {
+  const _VariantOption({
+    required this.variant,
+    required this.selected,
+    required this.onTap,
+  });
+  final ProductVariant variant;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final available = variant.available;
+    return ChoiceTile(
+      title: variant.label,
+      selected: selected,
+      enabled: available,
+      onTap: onTap,
+      trailing: Text(
+        !available
+            ? 'Épuisé'
+            : variant.priceDelta == 0
+            ? 'Inclus'
+            : Formatters.priceDelta(variant.priceDelta),
+        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+          color: selected && available
+              ? AppColors.action
+              : AppColors.secondaryText,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
+      ),
+    );
   }
 }
 
@@ -482,11 +631,13 @@ class _MetaPill extends StatelessWidget {
       children: [
         Icon(icon, size: 14, color: AppColors.primaryDark),
         const SizedBox(width: 5),
-        Text(
-          label,
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-            color: AppColors.primaryDark,
-            fontWeight: FontWeight.w800,
+        Flexible(
+          child: Text(
+            label,
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              color: AppColors.primaryDark,
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ),
       ],
@@ -529,14 +680,26 @@ class _GlassIconButton extends StatelessWidget {
         excludeSemantics: true,
         child: Material(
           color: AppColors.white,
-          shape: const CircleBorder(),
+          shape: const CircleBorder(side: BorderSide(color: AppColors.border)),
           child: InkWell(
             customBorder: const CircleBorder(),
             onTap: onTap,
             child: SizedBox(
               width: 44,
               height: 44,
-              child: Icon(icon, size: 20, color: color ?? AppColors.text),
+              // A favourite being added or removed pops in place.
+              child: AnimatedSwitcher(
+                duration: AppMotion.base,
+                switchInCurve: Curves.easeOutBack,
+                transitionBuilder: (child, animation) =>
+                    ScaleTransition(scale: animation, child: child),
+                child: Icon(
+                  icon,
+                  key: ValueKey(icon),
+                  size: 20,
+                  color: color ?? AppColors.text,
+                ),
+              ),
             ),
           ),
         ),

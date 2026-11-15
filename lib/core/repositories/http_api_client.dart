@@ -4,6 +4,8 @@ import 'dart:math';
 
 import 'package:http/http.dart' as http;
 
+import '../network/network_status.dart';
+
 class ApiException implements Exception {
   const ApiException(this.message, {this.statusCode, this.code});
 
@@ -258,11 +260,15 @@ class HttpApiClient {
               ..body = body == null ? '' : jsonEncode(body),
           )
           .timeout(const Duration(seconds: 10));
-      return await http.Response.fromStream(streamed)
+      final response = await http.Response.fromStream(streamed)
           .timeout(const Duration(seconds: 10));
+      NetworkStatus.instance.markReachable();
+      return response;
     } on TimeoutException {
+      NetworkStatus.instance.markUnreachable();
       throw const ApiException('Le serveur met trop de temps à répondre.');
     } on http.ClientException {
+      NetworkStatus.instance.markUnreachable();
       throw const ApiException(
         'Le serveur est indisponible. Vérifie la connexion.',
       );

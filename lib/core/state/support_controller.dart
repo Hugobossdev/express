@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../models/order_models.dart';
 import '../repositories/repositories.dart';
 import 'catalog_controller.dart';
+import '../validation/user_error_message.dart';
 
 class SupportController extends ChangeNotifier {
   bool _disposed = false;
@@ -39,7 +40,7 @@ class SupportController extends ChangeNotifier {
       tickets = await _repo.fetchTickets();
       state = LoadState.ready;
     } catch (e) {
-      error = e.toString();
+      error = userErrorMessage(e);
       state = LoadState.error;
       debugPrint('SupportController.load failed: $e');
     } finally {

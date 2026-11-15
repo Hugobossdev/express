@@ -9,6 +9,7 @@ import 'package:miadounou/core/utils/formatters.dart';
 import 'package:miadounou/nav.dart';
 import 'package:miadounou/shared/widgets/app_state_views.dart';
 import 'package:miadounou/shared/widgets/brand_widgets.dart';
+import 'package:miadounou/shared/widgets/motion.dart';
 import 'package:miadounou/shared/widgets/product_widgets.dart';
 import 'package:miadounou/theme.dart';
 import 'package:miadounou/features/orders/order_actions.dart';
@@ -35,91 +36,138 @@ class _OrdersPageState extends State<OrdersPage> {
   Widget build(BuildContext context) {
     final orders = context.watch<OrderController>();
 
+    const tabs = TabBarView(
+      children: [
+        _OrderList(
+          active: true,
+          emptyTitle: 'Aucune commande en cours',
+          emptyMessage:
+              'Tes commandes actives apparaîtront ici avec leur suivi.',
+        ),
+        _OrderList(
+          active: false,
+          emptyTitle: 'Historique vide',
+          emptyMessage: 'Tes commandes livrées et annulées seront listées ici.',
+        ),
+      ],
+    );
+
     return DefaultTabController(
       length: 2,
       child: Scaffold(
         backgroundColor: AppColors.background,
         appBar: AppBar(
           title: const Text('Mes commandes'),
-          bottom: const TabBar(
-            labelColor: AppColors.action,
-            unselectedLabelColor: AppColors.secondaryText,
-            indicatorColor: AppColors.primary,
-            tabs: [
-              Tab(text: 'En cours'),
-              Tab(text: 'Historique'),
-            ],
-          ),
+          bottom: const _OrderTabs(),
           actions: [
             IconButton(
+              tooltip: 'Actualiser les commandes',
               icon: const Icon(Icons.refresh_rounded),
               onPressed: () => context.read<OrderController>().load(),
             ),
           ],
         ),
-        body: orders.orders.isNotEmpty
-            ? Column(
-                children: [
-                  if (orders.state == LoadState.loading)
-                    const LinearProgressIndicator(),
-                  if (orders.listStale) ...[
-                    AppNotice(
-                      tone: AppNoticeTone.warning,
-                      title: 'Commandes à actualiser',
-                      message:
-                          'Dernière lecture réussie : ${Formatters.dateTime(orders.listLastSuccessfulRead!)}. Les commandes reçues sont conservées.',
-                    ),
-                    TextButton(
-                      onPressed: orders.load,
-                      child: const Text('Réessayer'),
-                    ),
-                  ],
-                  Expanded(
-                    child: TabBarView(
-                      children: [
-                        _OrderList(
-                          orders: orders.active,
-                          emptyTitle: 'Aucune commande en cours',
-                          emptyMessage: 'Tes commandes actives apparaîtront ici avec leur suivi.',
-                        ),
-                        _OrderList(
-                          orders: orders.past,
-                          emptyTitle: 'Historique vide',
-                          emptyMessage: 'Tes commandes livrées et annulées seront listées ici.',
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              )
-            : switch (orders.state) {
-                LoadState.loading || LoadState.idle => const Padding(
-                  padding: EdgeInsets.all(AppSpacing.m),
-                  child: CatalogSkeleton(itemCount: 3),
-                ),
-                LoadState.error => AppStateMessage(
-                  icon: Icons.wifi_off,
-                  tone: AppStateTone.danger,
-                  title: 'Chargement impossible',
-                  message: orders.error ?? 'Erreur inconnue.',
-                  actionLabel: 'Réessayer',
-                  onAction: () => context.read<OrderController>().load(),
-                ),
-                LoadState.ready => TabBarView(
+        // One entrance for both tabs: swiping between them replays nothing.
+        body: EntranceGroup(
+          child: orders.orders.isNotEmpty
+              ? Column(
                   children: [
-                    _OrderList(
-                      orders: orders.active,
-                      emptyTitle: 'Aucune commande en cours',
-                      emptyMessage: 'Tes commandes actives apparaîtront ici avec leur suivi.',
-                    ),
-                    _OrderList(
-                      orders: orders.past,
-                      emptyTitle: 'Historique vide',
-                      emptyMessage: 'Tes commandes livrées et annulées seront listées ici.',
-                    ),
+                    if (orders.state == LoadState.loading)
+                      const LinearProgressIndicator(
+                        minHeight: 3,
+                        backgroundColor: AppColors.border,
+                      ),
+                    if (orders.listStale)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.m,
+                          AppSpacing.s,
+                          AppSpacing.m,
+                          0,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            AppNotice(
+                              tone: AppNoticeTone.warning,
+                              title: 'Commandes à actualiser',
+                              message:
+                                  'Dernière lecture réussie : ${Formatters.dateTime(orders.listLastSuccessfulRead!)}. Les commandes reçues sont conservées.',
+                            ),
+                            TextButton(
+                              onPressed: orders.load,
+                              child: const Text('Réessayer'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    const Expanded(child: tabs),
                   ],
-                ),
-              },
+                )
+              : switch (orders.state) {
+                  LoadState.loading || LoadState.idle => const Padding(
+                    padding: EdgeInsets.all(AppSpacing.m),
+                    child: CatalogSkeleton(itemCount: 3),
+                  ),
+                  LoadState.error => AppStateMessage(
+                    icon: Icons.wifi_off,
+                    tone: AppStateTone.danger,
+                    title: 'Chargement impossible',
+                    message: orders.error ?? 'Erreur inconnue.',
+                    actionLabel: 'Réessayer',
+                    onAction: () => context.read<OrderController>().load(),
+                  ),
+                  LoadState.ready => tabs,
+                },
+        ),
+      ),
+    );
+  }
+}
+
+/// The two lists as a segmented control: the current one sits on a white
+/// thumb, and its label is bolder, so colour is not the only cue.
+class _OrderTabs extends StatelessWidget implements PreferredSizeWidget {
+  const _OrderTabs();
+
+  @override
+  Size get preferredSize => const Size.fromHeight(64);
+
+  @override
+  Widget build(BuildContext context) {
+    final label = Theme.of(context).textTheme.labelLarge;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.m,
+        0,
+        AppSpacing.m,
+        AppSpacing.s + 4,
+      ),
+      child: Container(
+        height: 52,
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceSoft,
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+        ),
+        child: TabBar(
+          dividerColor: Colors.transparent,
+          indicatorSize: TabBarIndicatorSize.tab,
+          indicator: BoxDecoration(
+            color: AppColors.white,
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+            boxShadow: AppShadows.soft,
+          ),
+          splashBorderRadius: BorderRadius.circular(AppRadius.pill),
+          labelColor: AppColors.action,
+          unselectedLabelColor: AppColors.ink,
+          labelStyle: label?.copyWith(fontWeight: FontWeight.w800),
+          unselectedLabelStyle: label?.copyWith(fontWeight: FontWeight.w600),
+          tabs: const [
+            Tab(height: 44, text: 'En cours'),
+            Tab(height: 44, text: 'Historique'),
+          ],
+        ),
       ),
     );
   }
@@ -127,17 +175,20 @@ class _OrdersPageState extends State<OrdersPage> {
 
 class _OrderList extends StatelessWidget {
   const _OrderList({
-    required this.orders,
+    required this.active,
     required this.emptyTitle,
     required this.emptyMessage,
   });
-  final List<DemoOrder> orders;
+
+  /// Orders in progress, or the history.
+  final bool active;
   final String emptyTitle;
   final String emptyMessage;
 
   @override
   Widget build(BuildContext context) {
     final controller = context.watch<OrderController>();
+    final orders = active ? controller.active : controller.past;
     if (orders.isEmpty && controller.nextCursor == null) {
       return AppStateMessage(
         icon: Icons.receipt_long_outlined,
@@ -153,13 +204,23 @@ class _OrderList extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.all(AppSpacing.m),
         children: [
-          ...orders.map(
-            (o) => Padding(
+          for (final (index, order) in orders.indexed)
+            Padding(
               padding: const EdgeInsets.only(bottom: AppSpacing.s + 4),
-              child: OrderCard(order: o),
+              child: EntranceItem(
+                index: index,
+                child: OrderCard(order: order),
+              ),
             ),
-          ),
-          if (controller.error != null) Text(controller.error!),
+          if (controller.error != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.s + 4),
+              child: AppNotice(
+                tone: AppNoticeTone.danger,
+                icon: Icons.error_outline,
+                message: controller.error!,
+              ),
+            ),
           if (controller.nextCursor != null)
             OutlinedButton(
               onPressed: controller.loadingMore ? null : controller.loadMore,
@@ -174,7 +235,8 @@ class _OrderList extends StatelessWidget {
   }
 }
 
-/// Order summary card with status pill and quick actions.
+/// One order at a glance: where it stands, what was ordered, what it cost
+/// and the next thing to do with it.
 class OrderCard extends StatelessWidget {
   const OrderCard({super.key, required this.order});
   final DemoOrder order;
@@ -187,64 +249,110 @@ class OrderCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(child: Text(order.id, style: t.titleSmall)),
-              OrderStatusPill(order: order),
-            ],
+          // On a narrow phone the date drops under a long status.
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: AppSpacing.s,
+              runSpacing: AppSpacing.xs,
+              children: [
+                OrderStatusPill(order: order),
+                Text(
+                  Formatters.dateTime(order.createdAt),
+                  style: t.bodySmall?.copyWith(color: AppColors.secondaryText),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            Formatters.dateTime(order.createdAt),
-            style: t.labelSmall?.copyWith(color: AppColors.secondaryText),
-          ),
-          if (order.simulatedPayment) ...[
-            const SizedBox(height: AppSpacing.s),
-            Text('Paiement simulé — aucun débit', style: t.bodySmall),
-          ],
           const SizedBox(height: AppSpacing.s + 4),
           Row(
             children: [
-              ...order.items
-                  .take(3)
-                  .map(
-                    (i) => Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: FoodImage(
-                        asset: i.imageAsset,
-                        width: 44,
-                        height: 44,
-                        radius: AppRadius.sm,
+              if (order.items.isNotEmpty) ...[
+                _ItemThumbs(items: order.items),
+                const SizedBox(width: 12),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (order.items.isNotEmpty)
+                      Text(
+                        order.items
+                            .map((i) => '${i.quantity}× ${i.productName}')
+                            .join(', '),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.titleSmall?.copyWith(fontSize: 14),
+                      ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Commande ${order.id}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: t.labelSmall?.copyWith(
+                        color: AppColors.secondaryText,
                       ),
                     ),
-                  ),
-              Expanded(
-                child: Text(
-                  order.items
-                      .map((i) => '${i.quantity}× ${i.productName}')
-                      .join(', '),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: t.bodySmall?.copyWith(color: AppColors.secondaryText),
+                  ],
                 ),
               ),
             ],
           ),
-          const Divider(height: 20),
+          if (order.simulatedPayment) ...[
+            const SizedBox(height: AppSpacing.s + 2),
+            Row(
+              children: [
+                const Icon(
+                  Icons.science_outlined,
+                  size: 16,
+                  color: AppColors.warning,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Paiement simulé — aucun débit',
+                    style: t.bodySmall?.copyWith(color: AppColors.text),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          const Divider(height: 24),
           OrderActions(order: order),
           Row(
             children: [
               Expanded(
-                child: Text(
-                  Formatters.price(order.total),
-                  style: t.titleSmall?.copyWith(fontWeight: FontWeight.w900),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    Formatters.price(order.total),
+                    maxLines: 1,
+                    style: t.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w900,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
                 ),
               ),
+              const SizedBox(width: AppSpacing.s),
               if (!order.isTerminated)
-                TextButton.icon(
+                FilledButton.icon(
                   onPressed: () =>
                       context.push('${AppRoutes.tracking}/${order.id}'),
-                  icon: const Icon(Icons.delivery_dining_outlined, size: 17),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.action,
+                    foregroundColor: AppColors.white,
+                    minimumSize: const Size(0, 40),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    shape: const StadiumBorder(),
+                    textStyle: t.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  icon: const Icon(Icons.delivery_dining_outlined, size: 18),
                   label: const Text('Suivre'),
                 )
               else
@@ -262,6 +370,78 @@ class OrderCard extends StatelessWidget {
   }
 }
 
+/// Up to three dishes of the order, overlapping, then "+N" for the rest.
+class _ItemThumbs extends StatelessWidget {
+  const _ItemThumbs({required this.items});
+  final List<OrderItem> items;
+
+  static const double _size = 46;
+  static const double _step = 30;
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = items.take(3).toList();
+    final extra = items.length - shown.length;
+    final count = shown.length + (extra > 0 ? 1 : 0);
+    Widget framed(Widget child) => Container(
+      width: _size,
+      height: _size,
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(AppRadius.sm + 2),
+      ),
+      child: child,
+    );
+    return ExcludeSemantics(
+      child: SizedBox(
+        width: _size + _step * (count - 1),
+        height: _size,
+        child: Stack(
+          children: [
+            for (final (i, item) in shown.indexed)
+              Positioned(
+                left: i * _step,
+                child: framed(
+                  FoodImage(
+                    asset: item.imageAsset,
+                    width: _size - 4,
+                    height: _size - 4,
+                    radius: AppRadius.sm,
+                  ),
+                ),
+              ),
+            if (extra > 0)
+              Positioned(
+                left: shown.length * _step,
+                child: framed(
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceSoft,
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                    ),
+                    child: Center(
+                      child: Text(
+                        '+$extra',
+                        style: Theme.of(context).textTheme.labelMedium
+                            ?.copyWith(
+                              color: AppColors.action,
+                              fontWeight: FontWeight.w800,
+                            ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Where the order stands, in one short label. The dot carries the colour;
+/// the label stays in ink so it reads on every tint.
 class OrderStatusPill extends StatelessWidget {
   const OrderStatusPill({super.key, required this.order});
   final DemoOrder order;
@@ -289,10 +469,27 @@ class OrderStatusPill extends StatelessWidget {
         color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(AppRadius.pill),
       ),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelSmall
-            ?.copyWith(color: color, fontWeight: FontWeight.w800),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: AppColors.text,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

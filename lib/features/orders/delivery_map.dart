@@ -180,10 +180,21 @@ class _DeliveryMapState extends State<DeliveryMap> with WidgetsBindingObserver {
           color: AppColors.surfaceSoft,
           borderRadius: BorderRadius.circular(AppRadius.lg),
         ),
-        child: Text(
-          !MapsConfig.enabled
-              ? 'Google Maps indisponible ou non configuré. Le suivi des statuts reste disponible.'
-              : 'Aucune position GPS disponible pour cette commande.',
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(Icons.map_outlined, size: 20, color: AppColors.action),
+            const SizedBox(width: AppSpacing.s + 4),
+            Expanded(
+              child: Text(
+                !MapsConfig.enabled
+                    ? 'Google Maps indisponible ou non configuré. Le suivi des statuts reste disponible.'
+                    : 'Aucune position GPS disponible pour cette commande.',
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: AppColors.text, height: 1.4),
+              ),
+            ),
+          ],
         ),
       );
     }

@@ -18,10 +18,7 @@ abstract class SessionPersistence {
 }
 
 class StoredSession implements SessionPersistence {
-  StoredSession(
-    this._api, {
-    this._storage = const FlutterSecureStorage(),
-  }) {
+  StoredSession(this._api, {this._storage = const FlutterSecureStorage()}) {
     _api.onRefreshTokenChanged = _persist;
   }
 

@@ -6,6 +6,7 @@ import 'package:miadounou/features/orders/delivery_map.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:miadounou/core/state/catalog_controller.dart';
@@ -38,6 +39,7 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
     with WidgetsBindingObserver {
   bool _paused = false;
   bool _live = false;
+  String? _lastStatus;
   bool _refreshAgain = false;
   OrderRealtime? _realtime;
   Timer? _timer;
@@ -201,190 +203,337 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
     // Server-computed status (EXPRESS status manager); local derivation only in demo.
     final status = expressCustomerStatus(order, liveTracking);
     final step = expressStepIndex(status);
+    if (_lastStatus != null && _lastStatus != status) {
+      // A short vibration when the order moves to a new stage.
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => HapticFeedback.mediumImpact(),
+      );
+    }
+    _lastStatus = status;
     final courierAssigned = liveTracking?.hasCourier == true;
+    final lastRead = controller.lastSuccessfulRead[widget.orderId];
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text('Suivi · ${order.id}'),
+        title: const Text('Suivi de commande'),
         leading: IconButton(
+          tooltip: 'Retour',
           icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () =>
               context.canPop() ? context.pop() : context.go(AppRoutes.orders),
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.m,
-          AppSpacing.s,
-          AppSpacing.m,
-          AppSpacing.l,
-        ),
-        children: [
-          if (controller.trackingErrors[widget.orderId] != null) ...[
-            AppNotice(
-              tone: AppNoticeTone.warning,
-              title: 'Position indisponible',
-              message: controller.trackingErrors[widget.orderId]!,
-            ),
-            if (controller.trackingLastSuccessfulRead[widget.orderId] != null)
-              Text(
-                'Dernière lecture de position : ${Formatters.dateTime(controller.trackingLastSuccessfulRead[widget.orderId]!)}',
+      body: RefreshIndicator(
+        color: AppColors.primary,
+        onRefresh: _refreshLiveData,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.m,
+            AppSpacing.s,
+            AppSpacing.m,
+            AppSpacing.l,
+          ),
+          children: [
+            if (controller.trackingErrors[widget.orderId] != null) ...[
+              AppNotice(
+                tone: AppNoticeTone.warning,
+                title: 'Position indisponible',
+                message: controller.trackingErrors[widget.orderId]!,
               ),
-            TextButton(
-              onPressed: _refreshLiveData,
-              child: const Text('Réessayer la position'),
-            ),
-          ],
-          if (controller.refreshErrors[widget.orderId] != null) ...[
-            AppNotice(
-              tone: AppNoticeTone.warning,
-              title: 'Suivi à actualiser',
-              message: controller.refreshErrors[widget.orderId]!,
-            ),
-            TextButton(
-              onPressed: _refreshLiveData,
-              child: const Text('Réessayer'),
-            ),
-          ],
-          if (controller.lastSuccessfulRead[widget.orderId] != null)
-            Text(
-              'Dernière lecture réussie : ${TimeOfDay.fromDateTime(controller.lastSuccessfulRead[widget.orderId]!.toLocal()).format(context)}',
-            ),
-          _OrderHeader(order: order, statusLabel: expressStatusLabel(status)),
-          const SizedBox(height: AppSpacing.s),
-          if (status == 'pending_payment')
-            const Text('Commande créée · paiement en attente de confirmation'),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Text(
-              order.isTerminated
-                  ? 'Commande terminée'
-                  : controller.stale(widget.orderId)
-                  ? 'Derniers états reçus · actualisation en échec'
-                  : _live
-                  ? 'Suivi en direct connecté'
-                  : 'Actualisation automatique toutes les 10 secondes',
-            ),
-          ),
-          LiveDeliveryMap(order: order, position: liveTracking),
-          if (positionIsStale(liveTracking?.recordedAt)) ...[
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              'Dernière position connue à ${TimeOfDay.fromDateTime(liveTracking!.recordedAt!.toLocal()).format(context)} · elle peut ne plus être exacte.',
-              style: t.bodySmall?.copyWith(color: AppColors.warning),
-            ),
-          ],
-          const SizedBox(height: AppSpacing.s),
-          AppNotice(
-            icon: Icons.info_outline,
-            message: liveTracking?.hasCourierPosition == true
-                ? 'Position récente du coursier reçue depuis le Core API. Elle est disponible uniquement pendant la livraison autorisée.'
-                : 'La position GPS sera affichée uniquement si la mission, la fraîcheur et le consentement du coursier l’autorisent.',
-          ),
-          const SizedBox(height: AppSpacing.l),
-          Row(
-            children: [
-              Expanded(child: Text('Progression', style: t.titleMedium)),
-              OrderStatusPill(order: order),
+              if (controller.trackingLastSuccessfulRead[widget.orderId] != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.xs),
+                  child: Text(
+                    'Dernière lecture de position : ${Formatters.dateTime(controller.trackingLastSuccessfulRead[widget.orderId]!)}',
+                    style: t.bodySmall?.copyWith(
+                      color: AppColors.secondaryText,
+                    ),
+                  ),
+                ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: _refreshLiveData,
+                  child: const Text('Réessayer la position'),
+                ),
+              ),
             ],
-          ),
-          const SizedBox(height: AppSpacing.m),
-          OrderTimeline(
-            currentStep: step,
-            cancelled: status == 'cancelled',
-            failed: status == 'delivery_failed',
-          ),
-          const SizedBox(height: AppSpacing.l),
-          if (courierAssigned)
-            CourierCard(
-              firstName: liveTracking?.courierFirstName,
-              vehicleType: liveTracking?.courierVehicleType,
+            if (controller.refreshErrors[widget.orderId] != null) ...[
+              AppNotice(
+                tone: AppNoticeTone.warning,
+                title: 'Suivi à actualiser',
+                message: controller.refreshErrors[widget.orderId]!,
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: _refreshLiveData,
+                  child: const Text('Réessayer'),
+                ),
+              ),
+            ],
+            // Announced by screen readers each time the server status changes.
+            Semantics(
+              liveRegion: true,
+              label: 'Statut de la commande : ${expressStatusLabel(status)}',
+              child: _StatusHero(
+                order: order,
+                statusLabel: expressStatusLabel(status),
+                step: step,
+                problem: status == 'cancelled' || status == 'delivery_failed',
+                pendingPayment: status == 'pending_payment',
+                live: _live && !order.isTerminated,
+                connection: order.isTerminated
+                    ? 'Commande terminée'
+                    : controller.stale(widget.orderId)
+                    ? 'Derniers états reçus · actualisation en échec'
+                    : _live
+                    ? 'Suivi en direct connecté'
+                    : 'Actualisation automatique toutes les 10 secondes',
+                lastRead: lastRead == null
+                    ? null
+                    : TimeOfDay.fromDateTime(lastRead.toLocal())
+                          .format(context),
+              ),
             ),
-          if (liveTracking?.hasCourierPosition == true &&
-              AppEnvironment.isHttpUrl(
-                AppEnvironment.externalMapsSearchUrl,
-              )) ...[
+            const SizedBox(height: AppSpacing.m),
+            LiveDeliveryMap(order: order, position: liveTracking),
+            if (positionIsStale(liveTracking?.recordedAt)) ...[
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'Dernière position connue à ${TimeOfDay.fromDateTime(liveTracking!.recordedAt!.toLocal()).format(context)} · elle peut ne plus être exacte.',
+                style: t.bodySmall?.copyWith(color: AppColors.warning),
+              ),
+            ],
+            const SizedBox(height: AppSpacing.s),
+            AppNotice(
+              icon: Icons.info_outline,
+              message: liveTracking?.hasCourierPosition == true
+                  ? 'Position récente du coursier. Elle est disponible uniquement pendant la livraison autorisée.'
+                  : 'La position GPS sera affichée uniquement si la mission, la fraîcheur et le consentement du coursier l’autorisent.',
+            ),
+            const SizedBox(height: AppSpacing.l),
+            Row(
+              children: [
+                Expanded(child: Text('Progression', style: t.titleMedium)),
+                OrderStatusPill(order: order),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.s + 2),
+            OrderTimeline(
+              currentStep: step,
+              cancelled: status == 'cancelled',
+              failed: status == 'delivery_failed',
+            ),
+            const SizedBox(height: AppSpacing.l),
+            if (courierAssigned)
+              CourierCard(
+                firstName: liveTracking?.courierFirstName,
+                vehicleType: liveTracking?.courierVehicleType,
+              ),
+            if (liveTracking?.hasCourierPosition == true &&
+                AppEnvironment.isHttpUrl(
+                  AppEnvironment.externalMapsSearchUrl,
+                )) ...[
+              const SizedBox(height: AppSpacing.s),
+              OutlinedButton.icon(
+                onPressed: () => launchUrl(
+                  AppEnvironment.externalMapPosition(
+                    liveTracking!.courierLatitude!,
+                    liveTracking.courierLongitude!,
+                  )!,
+                  mode: LaunchMode.externalApplication,
+                ),
+                icon: const Icon(Icons.map_outlined, size: 18),
+                label: const Text('Ouvrir la position dans Maps'),
+              ),
+            ],
+            if (courierAssigned) const SizedBox(height: AppSpacing.m),
+            // Code de remise : seulement pendant la livraison (après retrait), jamais en démonstration.
+            if ((status == 'picked_up' || status == 'on_the_way') &&
+                context.read<HttpApiClient?>() != null) ...[
+              DeliveryProofCard(
+                orderId: widget.orderId,
+                api: context.read<HttpApiClient?>()!,
+              ),
+              const SizedBox(height: AppSpacing.m),
+            ],
+            if (liveTracking != null && liveTracking.timeline.isNotEmpty) ...[
+              Text('Chronologie', style: t.titleMedium),
+              const SizedBox(height: AppSpacing.s + 2),
+              OrderChronology(events: liveTracking.timeline),
+              const SizedBox(height: AppSpacing.l),
+            ],
+            Text('Récapitulatif', style: t.titleMedium),
+            const SizedBox(height: AppSpacing.s + 2),
+            AppCard(
+              child: Column(
+                children: [
+                  for (final item in order.items)
+                    SummaryRow(
+                      label: '${item.quantity} × ${item.productName}',
+                      value: Formatters.price(item.unitPrice * item.quantity),
+                    ),
+                  if (order.items.isNotEmpty) const Divider(height: 20),
+                  SummaryRow(
+                    label: 'Créneau',
+                    value: order.slot ?? 'Au plus vite',
+                  ),
+                  SummaryRow(label: 'Adresse', value: order.address.label),
+                  SummaryRow(
+                    label: 'Paiement',
+                    value: order.paymentMethodLabel,
+                  ),
+                  SummaryRow(
+                    label: 'Statut du paiement',
+                    value: order.paymentStatus.label,
+                  ),
+                  const Divider(height: 20),
+                  SummaryRow(
+                    label: 'Total',
+                    value: Formatters.price(order.total),
+                    emphasize: true,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.m),
+            OutlinedButton.icon(
+              onPressed: () =>
+                  context.push('${AppRoutes.orderDetail}/${order.id}'),
+              icon: const Icon(Icons.receipt_long_outlined, size: 18),
+              label: const Text('Voir le détail de la commande'),
+            ),
             const SizedBox(height: AppSpacing.s),
             OutlinedButton.icon(
-              onPressed: () => launchUrl(
-                AppEnvironment.externalMapPosition(
-                  liveTracking!.courierLatitude!,
-                  liveTracking.courierLongitude!,
-                )!,
-                mode: LaunchMode.externalApplication,
-              ),
-              icon: const Icon(Icons.map_outlined, size: 18),
-              label: const Text('Ouvrir la position dans Maps'),
+              onPressed: () =>
+                  context.push('${AppRoutes.claim}?commande=${order.id}'),
+              icon: const Icon(Icons.report_outlined, size: 18),
+              label: const Text('Signaler un problème'),
             ),
-          ],
-          if (courierAssigned) const SizedBox(height: AppSpacing.m),
-          // Code de remise : seulement pendant la livraison (après retrait), jamais en démonstration.
-          if ((status == 'picked_up' || status == 'on_the_way') &&
-              context.read<HttpApiClient?>() != null) ...[
-            DeliveryProofCard(
-              orderId: widget.orderId,
-              api: context.read<HttpApiClient?>()!,
-            ),
-            const SizedBox(height: AppSpacing.m),
-          ],
-          if (liveTracking != null && liveTracking.timeline.isNotEmpty) ...[
-            Text('Chronologie', style: t.titleMedium),
             const SizedBox(height: AppSpacing.s),
-            OrderChronology(events: liveTracking.timeline),
-            const SizedBox(height: AppSpacing.m),
           ],
-          Text('Articles', style: t.titleMedium),
-          const SizedBox(height: AppSpacing.s),
-          AppCard(
-            child: Column(
-              children: [
-                for (final item in order.items)
-                  SummaryRow(
-                    label: '${item.quantity} × ${item.productName}',
-                    value: Formatters.price(item.unitPrice * item.quantity),
+        ),
+      ),
+    );
+  }
+}
+
+/// The answer to "where is my order?": the server status in large type, how
+/// far along it is, and how fresh this information is.
+class _StatusHero extends StatelessWidget {
+  const _StatusHero({
+    required this.order,
+    required this.statusLabel,
+    required this.step,
+    required this.problem,
+    required this.pendingPayment,
+    required this.live,
+    required this.connection,
+    this.lastRead,
+  });
+  final DemoOrder order;
+  final String statusLabel;
+
+  /// Index in [kExpressSteps]; -1 before confirmation or after a failure.
+  final int step;
+  final bool problem;
+  final bool pendingPayment;
+  final bool live;
+  final String connection;
+  final String? lastRead;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final muted = t.bodySmall?.copyWith(color: AppColors.secondaryText);
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Commande n° ${order.id}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: t.labelMedium?.copyWith(color: AppColors.secondaryText),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            'Passée le ${Formatters.dateTime(order.createdAt)}',
+            style: muted,
+          ),
+          const SizedBox(height: AppSpacing.s + 4),
+          Text(
+            statusLabel,
+            style: t.titleLarge?.copyWith(
+              fontSize: 24,
+              height: 1.15,
+              fontWeight: FontWeight.w800,
+              color: problem ? AppColors.danger : AppColors.action,
+            ),
+          ),
+          if (pendingPayment) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              'Commande créée · paiement en attente de confirmation',
+              style: t.bodySmall?.copyWith(color: AppColors.text),
+            ),
+          ],
+          if (step >= 0) ...[
+            const SizedBox(height: AppSpacing.s + 4),
+            ExcludeSemantics(
+              child: StepProgressBar(
+                current: step,
+                total: kExpressSteps.length,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Étape ${step + 1} sur ${kExpressSteps.length}',
+              style: t.labelSmall?.copyWith(color: AppColors.secondaryText),
+            ),
+          ],
+          const Divider(height: 28),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Filled when the live channel is connected, hollow otherwise.
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: live ? AppColors.success : AppColors.white,
+                    border: Border.all(
+                      color: live ? AppColors.success : AppColors.secondaryText,
+                      width: 2,
+                    ),
                   ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.m),
-          AppCard(
-            child: Column(
-              children: [
-                SummaryRow(
-                  label: 'Créneau',
-                  value: order.slot ?? 'Au plus vite',
                 ),
-                SummaryRow(label: 'Adresse', value: order.address.label),
-                SummaryRow(label: 'Paiement', value: order.paymentMethodLabel),
-                SummaryRow(
-                  label: 'Statut du paiement',
-                  value: order.paymentStatus.label,
+              ),
+              const SizedBox(width: AppSpacing.s),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      connection,
+                      style: t.bodySmall?.copyWith(color: AppColors.text),
+                    ),
+                    if (lastRead != null)
+                      Text(
+                        'Dernière lecture réussie : $lastRead',
+                        style: muted,
+                      ),
+                  ],
                 ),
-                const Divider(height: 20),
-                SummaryRow(
-                  label: 'Total',
-                  value: Formatters.price(order.total),
-                  emphasize: true,
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-          const SizedBox(height: AppSpacing.m),
-          OutlinedButton.icon(
-            onPressed: () =>
-                context.push('${AppRoutes.orderDetail}/${order.id}'),
-            icon: const Icon(Icons.receipt_long_outlined, size: 18),
-            label: const Text('Voir le détail de la commande'),
-          ),
-          const SizedBox(height: AppSpacing.s),
-          OutlinedButton.icon(
-            onPressed: () =>
-                context.push('${AppRoutes.claim}?commande=${order.id}'),
-            icon: const Icon(Icons.report_outlined, size: 18),
-            label: const Text('Signaler un problème'),
-          ),
-          const SizedBox(height: AppSpacing.s),
         ],
       ),
     );
@@ -402,6 +551,17 @@ class OrderTimeline extends StatelessWidget {
   final int currentStep;
   final bool cancelled;
   final bool failed;
+
+  /// One pictogram per entry of [kExpressSteps], in the same order.
+  static const List<IconData> _icons = [
+    Icons.receipt_long_outlined,
+    Icons.soup_kitchen_outlined,
+    Icons.room_service_outlined,
+    Icons.sports_motorsports_outlined,
+    Icons.shopping_bag_outlined,
+    Icons.delivery_dining_outlined,
+    Icons.home_outlined,
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -422,82 +582,105 @@ class OrderTimeline extends StatelessWidget {
         message: 'Cette commande a été annulée.',
       );
     }
-    return Column(
-      children: List.generate(kExpressSteps.length, (i) {
-        final done = i <= currentStep;
-        final active = i == currentStep;
-        final last = i == kExpressSteps.length - 1;
-        return IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Column(
-                children: [
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 260),
-                    width: 28,
-                    height: 28,
-                    decoration: BoxDecoration(
-                      color: done ? AppColors.primary : AppColors.white,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: done ? AppColors.primary : AppColors.border,
-                        width: 2,
-                      ),
-                    ),
-                    child: done
-                        ? const Icon(Icons.check, size: 16, color: Colors.white)
-                        : const SizedBox.shrink(),
-                  ),
-                  if (!last)
-                    Expanded(
-                      child: Container(
-                        width: 2,
-                        color: i < currentStep
+    return AppCard(
+      child: Column(
+        children: List.generate(kExpressSteps.length, (i) {
+          final last = i == kExpressSteps.length - 1;
+          // The final step has nothing after it: reaching it completes it.
+          final active = i == currentStep && !last;
+          final done = i <= currentStep && !active;
+          return IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Column(
+                  children: [
+                    // Done: filled with a check. Current: outlined, with
+                    // its pictogram. Upcoming: grey.
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 260),
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: done
                             ? AppColors.primary
-                            : AppColors.border,
+                            : active
+                            ? AppColors.surfaceSoft
+                            : AppColors.white,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: done
+                              ? AppColors.primary
+                              : active
+                              ? AppColors.action
+                              : AppColors.border,
+                          width: 2,
+                        ),
+                      ),
+                      child: Icon(
+                        done ? Icons.check_rounded : _icons[i],
+                        size: 18,
+                        color: done
+                            ? AppColors.white
+                            : active
+                            ? AppColors.action
+                            : AppColors.secondaryText,
                       ),
                     ),
-                ],
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Padding(
-                  padding: EdgeInsets.only(bottom: last ? 0 : AppSpacing.l),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        kExpressSteps[i].$2,
-                        style: t.titleSmall?.copyWith(
-                          fontSize: 14.5,
-                          color: done
-                              ? AppColors.text
-                              : AppColors.secondaryText,
+                    if (!last)
+                      Expanded(
+                        child: Container(
+                          width: 2,
+                          color: i < currentStep
+                              ? AppColors.primary
+                              : AppColors.border,
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        active && i != kExpressSteps.length - 1
-                            ? 'En cours…'
-                            : (done ? 'Terminé' : 'À venir'),
-                        style: t.labelSmall?.copyWith(
-                          color: active
-                              ? AppColors.action
-                              : AppColors.secondaryText,
-                          fontWeight: active
-                              ? FontWeight.w800
-                              : FontWeight.w600,
+                  ],
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      top: 5,
+                      bottom: last ? 0 : AppSpacing.m + 2,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          kExpressSteps[i].$2,
+                          style: t.titleSmall?.copyWith(
+                            fontSize: 14,
+                            fontWeight: active
+                                ? FontWeight.w800
+                                : FontWeight.w700,
+                            color: done || active
+                                ? AppColors.text
+                                : AppColors.secondaryText,
+                          ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 2),
+                        Text(
+                          active ? 'En cours…' : (done ? 'Terminé' : 'À venir'),
+                          style: t.labelSmall?.copyWith(
+                            color: active
+                                ? AppColors.action
+                                : AppColors.secondaryText,
+                            fontWeight: active
+                                ? FontWeight.w800
+                                : FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
-        );
-      }),
+              ],
+            ),
+          );
+        }),
+      ),
     );
   }
 }
@@ -533,14 +716,15 @@ class CourierCard extends StatelessWidget {
               color: AppColors.surfaceSoft,
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.person_rounded, color: AppColors.ink),
+            child: const Icon(Icons.person_rounded, color: AppColors.action),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(name, style: t.titleSmall?.copyWith(fontSize: 14.5)),
+                Text(name, style: t.titleSmall?.copyWith(fontSize: 15)),
+                const SizedBox(height: 2),
                 Text(
                   '${vehicleLabel(vehicleType)} · mission en cours',
                   style: t.bodySmall?.copyWith(color: AppColors.secondaryText),
@@ -568,16 +752,18 @@ class OrderChronology extends StatelessWidget {
         children: [
           for (final event in events)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
+              padding: const EdgeInsets.symmetric(vertical: 5),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SizedBox(
                     width: 64,
                     child: Text(
                       TimeOfDay.fromDateTime(event.at.toLocal())
                           .format(context),
-                      style: t.labelSmall?.copyWith(
+                      style: t.labelMedium?.copyWith(
                         color: AppColors.secondaryText,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                   ),
@@ -591,39 +777,18 @@ class OrderChronology extends StatelessWidget {
   }
 }
 
-class _OrderHeader extends StatelessWidget {
-  const _OrderHeader({required this.order, required this.statusLabel});
-  final DemoOrder order;
-  final String statusLabel;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Commande n° ${order.id}', style: t.titleSmall),
-          const SizedBox(height: 2),
-          Text(
-            'Passée le ${Formatters.dateTime(order.createdAt)}',
-            style: t.bodySmall?.copyWith(color: AppColors.secondaryText),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            statusLabel,
-            style: t.titleMedium?.copyWith(color: AppColors.action),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// EX-29 — Détail d'une commande et facture.
 class OrderDetailPage extends StatefulWidget {
-  const OrderDetailPage({super.key, required this.orderId});
+  const OrderDetailPage({
+    super.key,
+    required this.orderId,
+    this.confirmation = false,
+  });
   final String orderId;
+
+  /// Opened right after a payment: the page greets with the result, but
+  /// only once the server reports this order as paid.
+  final bool confirmation;
 
   @override
   State<OrderDetailPage> createState() => _OrderDetailPageState();
@@ -692,9 +857,13 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
       );
     }
 
+    final paid =
+        order.paymentStatus == PaymentStatus.paid &&
+        order.orderStatus != OrderStatus.cancelled;
+
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: Text(order.id)),
+      appBar: AppBar(title: const Text('Commande')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.m,
@@ -703,69 +872,131 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
           AppSpacing.l,
         ),
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  Formatters.dateTime(order.createdAt),
-                  style: t.bodySmall?.copyWith(color: AppColors.secondaryText),
-                ),
-              ),
-              OrderStatusPill(order: order),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.m),
-          Text('Articles', style: t.titleMedium),
-          const SizedBox(height: AppSpacing.s),
+          if (widget.confirmation && paid) ...[
+            _PaidBanner(order: order),
+            const SizedBox(height: AppSpacing.s + 4),
+          ],
           AppCard(
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                ...order.items.map(
-                  (i) => Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: Row(
-                      children: [
-                        FoodImage(
-                          asset: i.imageAsset,
-                          width: 46,
-                          height: 46,
-                          radius: AppRadius.sm,
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: AppSpacing.s,
+                    runSpacing: AppSpacing.xs,
+                    children: [
+                      OrderStatusPill(order: order),
+                      Text(
+                        Formatters.dateTime(order.createdAt),
+                        style: t.bodySmall?.copyWith(
+                          color: AppColors.secondaryText,
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                '${i.quantity}× ${i.productName}',
-                                style: t.titleSmall?.copyWith(fontSize: 14),
-                              ),
-                              if (i.details.isNotEmpty)
-                                Text(
-                                  i.details,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: t.bodySmall?.copyWith(
-                                    color: AppColors.secondaryText,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                        Text(
-                          Formatters.price(i.lineTotal),
-                          style: t.labelLarge,
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
+                const SizedBox(height: AppSpacing.s + 2),
+                Text(
+                  'Commande n° ${order.id}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: t.titleSmall,
+                ),
+                if (order.simulatedPayment) ...[
+                  const SizedBox(height: AppSpacing.s),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.science_outlined,
+                        size: 16,
+                        color: AppColors.warning,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'Paiement simulé — aucun débit',
+                          style: t.bodySmall?.copyWith(color: AppColors.text),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
+          // What can be done with a running order comes before its details.
+          if (!order.isTerminated) ...[
+            const SizedBox(height: AppSpacing.s + 4),
+            ElevatedButton.icon(
+              onPressed: () =>
+                  context.push('${AppRoutes.tracking}/${order.id}'),
+              icon: const Icon(Icons.delivery_dining_outlined, size: 19),
+              label: const Text('Suivre la commande'),
+            ),
+            const SizedBox(height: AppSpacing.s),
+            OrderActions(order: order),
+          ],
           const SizedBox(height: AppSpacing.m),
+          if (order.items.isNotEmpty) ...[
+            Text('Articles', style: t.titleMedium),
+            const SizedBox(height: AppSpacing.s + 2),
+            AppCard(
+              child: Column(
+                children: [
+                  for (final (index, i) in order.items.indexed)
+                    Padding(
+                      padding: EdgeInsets.only(top: index == 0 ? 0 : 12),
+                      child: Row(
+                        children: [
+                          FoodImage(
+                            asset: i.imageAsset,
+                            width: 48,
+                            height: 48,
+                            radius: AppRadius.sm,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${i.quantity}× ${i.productName}',
+                                  style: t.titleSmall?.copyWith(fontSize: 14),
+                                ),
+                                if (i.details.isNotEmpty)
+                                  Text(
+                                    i.details,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: t.bodySmall?.copyWith(
+                                      color: AppColors.secondaryText,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.s),
+                          Text(
+                            Formatters.price(i.lineTotal),
+                            style: t.labelLarge?.copyWith(
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.m),
+          ],
           Text('Facture', style: t.titleMedium),
-          const SizedBox(height: AppSpacing.s),
+          const SizedBox(height: AppSpacing.s + 2),
           AppCard(
             child: Column(
               children: [
@@ -804,7 +1035,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
           ),
           const SizedBox(height: AppSpacing.m),
           Text('Livraison', style: t.titleMedium),
-          const SizedBox(height: AppSpacing.s),
+          const SizedBox(height: AppSpacing.s + 2),
           AppCard(
             child: Column(
               children: [
@@ -818,31 +1049,101 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
             ),
           ),
           const SizedBox(height: AppSpacing.l),
-          if (!order.isTerminated) OrderActions(order: order),
-          if (!order.isTerminated)
-            ElevatedButton.icon(
-              onPressed: () =>
-                  context.push('${AppRoutes.tracking}/${order.id}'),
-              icon: const Icon(Icons.delivery_dining_outlined, size: 19),
-              label: const Text('Suivre la commande'),
-            ),
-          const SizedBox(height: AppSpacing.s),
           OutlinedButton.icon(
             onPressed: () =>
                 context.push('${AppRoutes.claim}?commande=${order.id}'),
             icon: const Icon(Icons.report_outlined, size: 18),
             label: const Text('Ouvrir une réclamation'),
           ),
-          const SizedBox(height: AppSpacing.s),
-          if (order.deliveryStatus == DeliveryStatus.delivered)
+          if (order.deliveryStatus == DeliveryStatus.delivered) ...[
+            const SizedBox(height: AppSpacing.s),
             OutlinedButton.icon(
               onPressed: () =>
                   context.push('${AppRoutes.reviews}?commande=${order.id}'),
               icon: const Icon(Icons.rate_review_outlined, size: 18),
               label: const Text('Laisser un avis'),
             ),
+          ],
           const SizedBox(height: AppSpacing.m),
         ],
+      ),
+    );
+  }
+}
+
+/// The moment after paying: the result the server confirmed, said once and
+/// plainly. A simulated or sandbox payment is named as such.
+class _PaidBanner extends StatelessWidget {
+  const _PaidBanner({required this.order});
+  final DemoOrder order;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    final sandbox = order.paymentEnvironment == PaymentEnvironment.test;
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.m),
+        decoration: BoxDecoration(
+          color: AppColors.success.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          border: Border.all(color: AppColors.success.withValues(alpha: 0.3)),
+        ),
+        child: Row(
+          children: [
+            // The check lands once; nothing loops.
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: reduce ? 1 : 0.6, end: 1),
+              duration: reduce
+                  ? Duration.zero
+                  : const Duration(milliseconds: 420),
+              curve: Curves.easeOutBack,
+              builder: (_, scale, child) =>
+                  Transform.scale(scale: scale, child: child),
+              child: Container(
+                width: 46,
+                height: 46,
+                decoration: const BoxDecoration(
+                  color: AppColors.success,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.check_rounded,
+                  size: 28,
+                  color: AppColors.white,
+                ),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    order.simulatedPayment
+                        ? 'Paiement simulé confirmé'
+                        : sandbox
+                        ? 'Paiement de test confirmé'
+                        : 'Paiement confirmé',
+                    style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    order.simulatedPayment || sandbox
+                        ? 'Aucun débit réel. Ta commande est enregistrée.'
+                        : 'Ta commande est enregistrée.',
+                    style: t.bodySmall?.copyWith(
+                      color: AppColors.text,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

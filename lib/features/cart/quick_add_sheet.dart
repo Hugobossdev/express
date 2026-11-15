@@ -2,6 +2,7 @@ import '../../core/state/catalog_controller.dart';
 import '../../shared/widgets/data_notices.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
@@ -16,6 +17,7 @@ import 'package:miadounou/shared/widgets/accessible_actions.dart';
 import '../../shared/widgets/app_state_views.dart';
 import '../../shared/widgets/product_widgets.dart';
 import '../../theme.dart';
+import '../../core/validation/user_error_message.dart';
 
 /// Quick add bottom sheet (EX-13 variantes) for non-configurable products.
 /// Configurable products are routed to the Food Builder instead.
@@ -36,6 +38,8 @@ class QuickAddSheet extends StatefulWidget {
       return;
     }
     await showModalBottomSheet<void>(
+      // The sheet draws its own grabber.
+      showDragHandle: false,
       context: context,
       isScrollControlled: true,
       builder: (_) => QuickAddSheet(product: product),
@@ -86,10 +90,14 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
     );
     try {
       await context.read<CartController>().addItem(item);
+      HapticFeedback.lightImpact();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Ajout non confirmé : $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Ajout non confirmé : ${userErrorMessage(e)}'),
+          ),
+        );
       }
       return;
     } finally {
@@ -255,7 +263,6 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
               if (p.variants.isNotEmpty && _variant == null)
                 const Text('Aucune variante disponible pour le moment.'),
               const SizedBox(height: AppSpacing.s + 4),
-              const Center(child: DemoDataBadge(compact: true)),
             ],
           ),
         ),

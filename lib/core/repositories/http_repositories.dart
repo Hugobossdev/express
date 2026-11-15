@@ -14,6 +14,7 @@ import '../models/engagement_models.dart';
 import '../models/order_models.dart';
 import 'http_api_client.dart';
 import 'repositories.dart';
+import '../network/network_status.dart';
 
 CartItem _serverCartLine(dynamic value) {
   final j = ApiValues.map(value, 'ligne panier');
@@ -174,11 +175,14 @@ class HttpCatalogRepository implements CatalogRepository {
             headers: const {'Accept': 'application/json'},
           )
           .timeout(const Duration(seconds: 10));
+      NetworkStatus.instance.markReachable();
     } on TimeoutException {
+      NetworkStatus.instance.markUnreachable();
       throw const CatalogApiException(
         'Le serveur met trop de temps à répondre.',
       );
     } on http.ClientException {
+      NetworkStatus.instance.markUnreachable();
       throw const CatalogApiException(
         'Le serveur est indisponible. Vérifie la connexion.',
       );
@@ -1021,12 +1025,20 @@ class HttpOrderRepository implements OrderRepository {
 
   final Map<String, ({String key, String outcome})> _simulationAttempts = {};
   final Map<String, String> _paymentKeys = {};
+  // One key per unanswered attempt: a lost response replays the same attempt,
+  // an answered one (paid, failed…) lets the next tap start a new attempt.
+  final Map<String, ({String fingerprint, String key})> _channelKeys = {};
+  final Map<String, PaymentAttempt> _latestAttempts = {};
+  @override
+  PaymentAttempt? latestAttempt(String orderId) => _latestAttempts[orderId];
   final Map<String, String> _cancelKeys = {};
   void resetLocal() {
     _creationAttempt = null;
     _creating = false;
     _simulationAttempts.clear();
     _paymentKeys.clear();
+    _channelKeys.clear();
+    _latestAttempts.clear();
     _cancelKeys.clear();
   }
 
@@ -1043,6 +1055,7 @@ class HttpOrderRepository implements OrderRepository {
           provider: 'mock',
           mode: PaymentMode.simulation,
           cashOnDelivery: cash,
+          channels: _channels(value['channels']),
         );
       }
       if (value['provider'] == 'paydunya' && value['mode'] == 'redirect') {
@@ -1051,6 +1064,7 @@ class HttpOrderRepository implements OrderRepository {
           mode: PaymentMode.redirect,
           environment: _paymentEnvironment(value['environment']),
           cashOnDelivery: cash,
+          channels: _channels(value['channels']),
         );
       }
       // Online payment down but cash allowed: ordering stays possible, cash only.
@@ -1065,6 +1079,109 @@ class HttpOrderRepository implements OrderRepository {
     throw const ApiException(
       'Le paiement est indisponible. Réessaie avant de créer une commande.',
     );
+  }
+
+  static const _cardChannel = PaymentChannel(
+    id: 'card',
+    label: 'Carte bancaire',
+    flow: PaymentFlow.redirect,
+    requiresPhone: false,
+  );
+
+  /// A server without `channels` (older API) still serves its hosted page.
+  List<PaymentChannel> _channels(Object? value) {
+    if (value is! List) return const [_cardChannel];
+    return List.unmodifiable(
+      value.map(PaymentChannel.fromJson).whereType<PaymentChannel>(),
+    );
+  }
+
+  @override
+  Future<PaymentAttempt> startChannelPayment(
+    String orderId, {
+    required String channel,
+    String? phone,
+    String? otp,
+  }) async {
+    final payer = <String, String>{
+      if (phone != null) 'phone': phone,
+      if (otp != null) 'otp': otp,
+    };
+    // The OTP is single use: it is part of the replay fingerprint, never stored.
+    final fingerprint = '$channel|${phone ?? ''}|${otp ?? ''}';
+    final current = _channelKeys[orderId];
+    final key = current != null && current.fingerprint == fingerprint
+        ? current.key
+        : HttpApiClient.newIdempotencyKey();
+    _channelKeys[orderId] = (fingerprint: fingerprint, key: key);
+    final intent = await _api.post(
+      '/payment-intents',
+      authenticated: true,
+      idempotencyKey: key,
+      body: {
+        'orderId': orderId,
+        'channel': channel,
+        if (payer.isNotEmpty) 'payer': payer,
+      },
+    );
+    _channelKeys.remove(orderId);
+    final attempt = intent is Map<String, dynamic>
+        ? _attemptFromJson(intent)
+        : null;
+    if (attempt == null || intent['orderId'] != orderId) {
+      throw const ApiException(
+        'Réponse de paiement invalide. Vérifie la commande avant de réessayer.',
+      );
+    }
+    return _latestAttempts[orderId] = attempt;
+  }
+
+  PaymentAttempt? _attemptFromJson(Map<String, dynamic> json) {
+    final id = json['id'];
+    final amount = json['amount'];
+    final status = _paymentStatus(json['status']);
+    if (id is! String || id.isEmpty || amount is! int || amount < 0) {
+      return null;
+    }
+    if (status == PaymentStatus.unknown) return null;
+    final failure = json['failureMessage'];
+    final last4 = json['payerPhoneLast4'];
+    return PaymentAttempt(
+      id: id,
+      channel: json['channel'] is String ? json['channel'] as String : null,
+      status: status,
+      amount: amount,
+      nextAction: _nextAction(json['nextAction']),
+      failureMessage: failure is String && failure.trim().isNotEmpty
+          ? failure
+          : null,
+      payerPhoneLast4: last4 is String && RegExp(r'^\d{4}$').hasMatch(last4)
+          ? last4
+          : null,
+      environment: _paymentEnvironment(json['environment']),
+    );
+  }
+
+  PaymentNextAction? _nextAction(Object? value) {
+    if (value is! Map<String, dynamic>) return null;
+    switch (value['type']) {
+      case 'await_confirmation':
+        return const AwaitPhoneConfirmation();
+      case 'simulation':
+        return const SimulateCardPayment();
+      case 'redirect':
+        final uri = Uri.tryParse('${value['url'] ?? ''}');
+        if (uri == null || uri.host.isEmpty || uri.userInfo.isNotEmpty) {
+          return null;
+        }
+        // HTTPS only, except the explicit local Wave simulator (http, mock).
+        final localSimulator =
+            uri.scheme == 'http' &&
+            uri.path.contains('/api/v1/payments/mock/wave/');
+        if (uri.scheme != 'https' && !localSimulator) return null;
+        return OpenPaymentPage(uri);
+    }
+    return null;
   }
 
   @override
@@ -1132,20 +1249,61 @@ class HttpOrderRepository implements OrderRepository {
   }
 
   @override
-  Future<void> refreshPayment(String orderId) async {
+  Future<PaymentRefresh> refreshPayment(String orderId) async {
     final result = await _api.post(
       '/orders/$orderId/payment/refresh',
       authenticated: true,
       idempotencyKey: HttpApiClient.newIdempotencyKey(),
       body: const {},
     );
+    final status = result is Map<String, dynamic>
+        ? _paymentStatus(result['paymentStatus'])
+        : PaymentStatus.unknown;
     if (result is! Map<String, dynamic> ||
         result['orderId'] != orderId ||
-        _paymentStatus(result['paymentStatus']) == PaymentStatus.unknown) {
+        status == PaymentStatus.unknown) {
       throw const ApiException(
         'Le résultat du paiement n’a pas pu être vérifié.',
       );
     }
+    final attempt = result['attempt'];
+    PaymentAttempt? parsed;
+    if (attempt is Map<String, dynamic> &&
+        attempt['id'] is String &&
+        _paymentStatus(attempt['status']) != PaymentStatus.unknown) {
+      final failure = attempt['failureMessage'];
+      parsed = PaymentAttempt(
+        id: attempt['id'] as String,
+        channel: attempt['channel'] is String
+            ? attempt['channel'] as String
+            : null,
+        status: _paymentStatus(attempt['status']),
+        failureMessage: failure is String && failure.trim().isNotEmpty
+            ? failure
+            : null,
+      );
+    }
+    final known = _latestAttempts[orderId];
+    if (parsed != null && known != null && known.id == parsed.id) {
+      _latestAttempts[orderId] = PaymentAttempt(
+        id: known.id,
+        channel: known.channel,
+        status: parsed.status,
+        amount: known.amount,
+        nextAction: known.nextAction,
+        failureMessage: parsed.failureMessage,
+        payerPhoneLast4: known.payerPhoneLast4,
+        environment: known.environment,
+      );
+    }
+    return PaymentRefresh(
+      paymentStatus: status,
+      orderConfirmed:
+          _orderStatus(result['orderStatus']) == OrderStatus.confirmed,
+      orderCancelled:
+          _orderStatus(result['orderStatus']) == OrderStatus.cancelled,
+      attempt: parsed,
+    );
   }
 
   @override
@@ -1428,8 +1586,7 @@ class HttpOrderRepository implements OrderRepository {
       paymentEnvironment: _paymentEnvironment(json['paymentEnvironment']),
       paymentMethodLabel: switch (json['paymentMethod']) {
         'mock' => 'Paiement simulé — aucun débit',
-        'paydunya' =>
-          json['paymentEnvironment'] == 'test' ? 'PayDunya (test)' : 'PayDunya',
+        'paydunya' => _payDunyaLabel(json),
         'cash' => kCashOnDeliveryLabel,
         _ => _string(json['paymentMethod'], fallback: 'Paiement'),
       },
@@ -1441,6 +1598,22 @@ class HttpOrderRepository implements OrderRepository {
       updatedAt: ApiValues.date(json['updatedAt'], 'modification commande'),
       paymentUrl: json['checkoutUrl'] as String?,
     );
+  }
+
+  static const _channelLabels = {
+    'orange-money-ci': 'Orange Money',
+    'mtn-ci': 'MTN MoMo',
+    'moov-ci': 'Moov Money',
+    'wave-ci': 'Wave',
+    'card': 'Carte bancaire',
+  };
+
+  /// « Orange Money · PayDunya » once a channel was chosen; the label keeps
+  /// its « PayDunya » marker and the explicit test mode.
+  String _payDunyaLabel(Map<String, dynamic> json) {
+    final channel = _channelLabels[json['paymentChannel']];
+    final base = channel == null ? 'PayDunya' : '$channel · PayDunya';
+    return json['paymentEnvironment'] == 'test' ? '$base (test)' : base;
   }
 
   PaymentEnvironment _paymentEnvironment(dynamic value) => switch (value) {

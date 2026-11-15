@@ -20,7 +20,9 @@ import 'package:provider/provider.dart';
 import 'package:miadounou/core/repositories/reviews_repository.dart';
 import 'package:miadounou/core/repositories/http_api_client.dart';
 import 'package:miadounou/core/repositories/http_repositories.dart';
+
 import 'fixtures/mock_repositories.dart';
+
 import 'package:miadounou/core/state/cart_controller.dart';
 import 'package:miadounou/core/state/order_controller.dart';
 import 'package:miadounou/core/state/session_controller.dart';
@@ -76,9 +78,7 @@ Future<void> fonts({bool force = false}) async {
   }
   final icons = FontLoader('MaterialIcons')
     ..addFont(
-      File(
-        materialIconsPath(),
-      ).readAsBytes().then(ByteData.sublistView),
+      File(materialIconsPath()).readAsBytes().then(ByteData.sublistView),
     );
   await icons.load();
 }
@@ -218,6 +218,9 @@ void main() {
           baseUrl: 'https://example.test/api/v1',
           client: MockClient((r) async {
             expect(r.method, 'GET');
+            if (r.url.path.endsWith('/checkout/payment-options')) {
+              return f.ok({'provider': 'paydunya', 'mode': 'redirect'});
+            }
             return f.ok({
               'id': 'order-1',
               'paymentStatus': 'PENDING',
@@ -258,7 +261,8 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(find.text('Ouvrir le paiement · 7 500 FCFA'), findsOneWidget);
+        expect(find.text('Payer · 7 500 FCFA'), findsOneWidget);
+        expect(find.text('Carte bancaire'), findsOneWidget);
         expect(tester.takeException(), isNull);
         await capture(tester, key, 'payment-resume-${width.toInt()}');
         await tester.pumpWidget(const SizedBox());

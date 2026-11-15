@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' hide Category;
 
 import 'package:miadounou/core/models/catalog_models.dart';
 import 'package:miadounou/core/repositories/repositories.dart';
+import '../validation/user_error_message.dart';
 
 enum LoadState { idle, loading, ready, error }
 
@@ -166,7 +167,7 @@ class CatalogController extends ChangeNotifier {
       } else {
         _favorites.remove(productId);
       }
-      error = e.toString();
+      error = userErrorMessage(e);
       notifyListeners();
     }
   }
@@ -228,7 +229,7 @@ class CatalogController extends ChangeNotifier {
       await refreshFavorites();
     } catch (e) {
       if (_disposed || generation != _generation) return;
-      error = e.toString();
+      error = userErrorMessage(e);
       state = LoadState.error;
     } finally {
       if (!_disposed && generation == _generation) notifyListeners();

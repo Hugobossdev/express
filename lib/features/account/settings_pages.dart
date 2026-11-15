@@ -15,6 +15,8 @@ import 'package:miadounou/shared/widgets/app_state_views.dart';
 import 'package:miadounou/shared/widgets/brand_widgets.dart';
 import 'package:miadounou/theme.dart';
 
+import '../../core/state/recent_searches.dart';
+
 /// EX-37 — Notifications.
 class NotificationsPage extends StatefulWidget {
   const NotificationsPage({super.key});
@@ -77,7 +79,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                     activeThumbColor: AppColors.primary,
                     title: Text(
                       'Notifications push',
-                      style: t.titleSmall?.copyWith(fontSize: 14.5),
+                      style: t.titleSmall?.copyWith(fontSize: 14),
                     ),
                     subtitle: Text(
                       'Suivi de commande et offres',
@@ -97,7 +99,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                       activeThumbColor: AppColors.primary,
                       title: Text(
                         'SMS',
-                        style: t.titleSmall?.copyWith(fontSize: 14.5),
+                        style: t.titleSmall?.copyWith(fontSize: 14),
                       ),
                       onChanged: (v) => context
                           .read<SessionController>()
@@ -112,7 +114,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                       activeThumbColor: AppColors.primary,
                       title: Text(
                         'E-mail',
-                        style: t.titleSmall?.copyWith(fontSize: 14.5),
+                        style: t.titleSmall?.copyWith(fontSize: 14),
                       ),
                       subtitle: Text(
                         'Confirmation, livraison, annulation et remboursement',
@@ -353,7 +355,7 @@ class PrivacyPage extends StatelessWidget {
           AppNotice(
             icon: Icons.shield_outlined,
             title: 'Tes données',
-            message: 'Ton profil, tes adresses et tes commandes sont transmis au Core API pour assurer le service. La préférence de partage ci-dessus est locale à cette session.',
+            message: 'Ton profil, tes adresses et tes commandes sont transmis à Miadounou pour assurer le service. La préférence de partage ci-dessus est locale à cette session.',
           ),
           const SizedBox(height: AppSpacing.m),
           const PrivacyTools(),
@@ -450,8 +452,6 @@ class DietPreferencesPage extends StatelessWidget {
             icon: Icons.warning_amber_rounded,
             message: 'Ces préférences restent sur cet appareil pour cette session. Elles ne filtrent pas le catalogue et ne sont pas transmises à la cuisine. La cuisine est partagée : la présence de traces ne peut pas être exclue.',
           ),
-          const SizedBox(height: AppSpacing.m),
-          const Center(child: DemoDataBadge()),
         ],
       ),
     );
@@ -611,6 +611,49 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
+  /// What the customer can rely on. Each line is enforced by the Core API
+  /// (AGENTS.md §4); none is a marketing promise.
+  static const _commitments = <(IconData, String, String)>[
+    (
+      Icons.verified_outlined,
+      'Prix confirmés par le serveur',
+      'Le total affiché avant validation est recalculé par Miadounou. '
+          'Le montant payé est celui confirmé par le serveur.',
+    ),
+    (
+      Icons.lock_clock_outlined,
+      'Paiement confirmé avant préparation',
+      'Une commande payée en ligne n’est préparée qu’après la confirmation '
+          'du paiement par l’opérateur.',
+    ),
+    (
+      Icons.warning_amber_rounded,
+      'Allergènes',
+      'Les allergènes indiqués sont ceux vérifiés par la cuisine. La cuisine '
+          'est partagée : la présence de traces ne peut pas être exclue.',
+    ),
+    (
+      Icons.location_on_outlined,
+      'Position du livreur',
+      'Visible uniquement pendant ta livraison, si la mission et le '
+          'consentement du livreur l’autorisent.',
+    ),
+    (
+      Icons.pin_outlined,
+      'Code de remise',
+      'Ta commande n’est déclarée livrée qu’avec le code que tu donnes au '
+          'livreur, une fois la commande en main.',
+    ),
+  ];
+
+  Future<void> _clearSearchHistory() async {
+    await RecentSearches.clear();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Historique de recherche effacé.')),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
@@ -625,9 +668,56 @@ class _SettingsPageState extends State<SettingsPage> {
           AppSpacing.m,
           AppSpacing.s,
           AppSpacing.m,
-          AppSpacing.l,
+          AppSpacing.xl,
         ),
         children: [
+          Text('Préférences', style: t.titleMedium),
+          const SizedBox(height: AppSpacing.s),
+          AppMenuTile(
+            icon: Icons.notifications_active_outlined,
+            title: 'Notifications',
+            onTap: () => context.push(AppRoutes.notifications),
+          ),
+          const SizedBox(height: AppSpacing.l),
+          Text('Données sur cet appareil', style: t.titleMedium),
+          const SizedBox(height: AppSpacing.s),
+          AppMenuTile(
+            icon: Icons.history,
+            title: 'Effacer l’historique de recherche',
+            subtitle: 'Il est aussi effacé à la déconnexion',
+            onTap: _clearSearchHistory,
+          ),
+          AppMenuTile(
+            icon: Icons.lock_outline,
+            title: 'Confidentialité et données',
+            onTap: () => context.push(AppRoutes.privacy),
+          ),
+          const SizedBox(height: AppSpacing.l),
+          Text('Nos engagements', style: t.titleMedium),
+          const SizedBox(height: AppSpacing.s),
+          AppCard(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+            child: Column(
+              children: [
+                for (final (i, c) in _commitments.indexed) ...[
+                  if (i > 0) const Divider(indent: 56),
+                  ListTile(
+                    leading: Icon(c.$1, color: AppColors.action),
+                    title: Text(c.$2, style: t.titleSmall),
+                    subtitle: Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(
+                        c.$3,
+                        style: t.bodySmall?.copyWith(
+                          color: AppColors.secondaryText,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
           const SizedBox(height: AppSpacing.l),
           Text('À propos', style: t.titleMedium),
           const SizedBox(height: AppSpacing.s),
@@ -638,14 +728,26 @@ class _SettingsPageState extends State<SettingsPage> {
                 Text('MIADOUNOU EXPRESS', style: t.titleSmall),
                 const SizedBox(height: 2),
                 Text(
-                  'Catalogue backend connecté · autres modules en intégration',
+                  'Plats cuisinés et gâteaux sur mesure, livrés. Certaines fonctions sont encore en préparation.',
                   style: t.bodySmall?.copyWith(color: AppColors.secondaryText),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: AppSpacing.l),
-          Center(child: DemoDataBadge(label: 'Catalogue API actif')),
+          const SizedBox(height: AppSpacing.s),
+          AppMenuTile(
+            icon: Icons.support_agent_outlined,
+            title: 'Centre d’aide',
+            onTap: () => context.push(AppRoutes.helpCenter),
+          ),
+          AppMenuTile(
+            icon: Icons.description_outlined,
+            title: 'Licences des logiciels utilisés',
+            onTap: () => showLicensePage(
+              context: context,
+              applicationName: 'Miadounou Express',
+            ),
+          ),
         ],
       ),
     );

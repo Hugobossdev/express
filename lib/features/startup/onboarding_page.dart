@@ -23,13 +23,13 @@ class _OnboardingPageState extends State<OnboardingPage> {
   static const List<_Slide> _slides = [
     _Slide(
       image: AppImages.spread,
-      title: 'Une dark kitchen, mille combinaisons',
+      title: 'Une cuisine, mille combinaisons',
       body: 'Nos cuisines préparent chaque plat à la commande. Aucun stock de plats finis, que du frais.',
     ),
     _Slide(
       image: AppImages.jollof,
       title: 'Compose ton repas comme tu l\'aimes',
-      body: 'Base, protéine, légumes, sauces et suppléments : le Food Builder calcule le prix en direct.',
+      body: 'Base, protéine, légumes, sauces et suppléments : le prix se recalcule à chaque choix.',
     ),
     _Slide(
       image: AppImages.skewers,
@@ -42,6 +42,17 @@ class _OnboardingPageState extends State<OnboardingPage> {
   void dispose() {
     _controller.dispose();
     super.dispose();
+  }
+
+  /// How far step [index] is from the page being shown (0 = current,
+  /// 1 = a full page away). Always 0 when "reduce motion" is on.
+  double _distanceFrom(BuildContext context, int index) {
+    if (MediaQuery.disableAnimationsOf(context)) return 0;
+    if (!_controller.hasClients || !_controller.position.haveDimensions) {
+      return (index - _index).abs().clamp(0, 1).toDouble();
+    }
+    final page = _controller.page ?? _index.toDouble();
+    return (page - index).abs().clamp(0.0, 1.0);
   }
 
   void _finish() {
@@ -95,11 +106,24 @@ class _OnboardingPageState extends State<OnboardingPage> {
                                         children: [
                                           SizedBox(
                                             height:
-                                                (constraints.maxHeight * 0.55)
-                                                    .clamp(160.0, 400.0),
-                                            child: ClipRRect(
-                                              borderRadius:
-                                                  BorderRadius.circular(28),
+                                                (constraints.maxHeight * 0.58)
+                                                    .clamp(160.0, 420.0),
+                                            // The photo follows the swipe:
+                                            // it settles to full size as
+                                            // its step becomes current.
+                                            child: AnimatedBuilder(
+                                              animation: _controller,
+                                              builder: (context, child) =>
+                                                  Transform.scale(
+                                                    scale:
+                                                        1 -
+                                                        0.08 *
+                                                            _distanceFrom(
+                                                              context,
+                                                              i,
+                                                            ),
+                                                    child: child,
+                                                  ),
                                               child: FoodImage(
                                                 asset: s.image,
                                                 width: double.infinity,

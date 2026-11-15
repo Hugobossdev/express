@@ -16,6 +16,8 @@ import 'package:miadounou/shared/widgets/app_state_views.dart';
 import 'package:miadounou/shared/widgets/brand_widgets.dart';
 import 'package:miadounou/theme.dart';
 
+import '../../core/validation/user_error_message.dart';
+
 /// EX-19 — Liste et sélection des adresses de livraison.
 class AddressesPage extends StatelessWidget {
   const AddressesPage({super.key});
@@ -79,8 +81,8 @@ class AddressesPage extends StatelessWidget {
                                 ? Icons.radio_button_checked
                                 : Icons.radio_button_unchecked,
                             color: selected
-                                ? AppColors.primary
-                                : AppColors.border,
+                                ? AppColors.action
+                                : AppColors.secondaryText,
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -171,8 +173,6 @@ class AddressesPage extends StatelessWidget {
                     ),
                   );
                 }),
-                const SizedBox(height: AppSpacing.s),
-                const Center(child: DemoDataBadge()),
               ],
             ),
       bottomNavigationBar: StickyActionBar(
@@ -315,9 +315,11 @@ class _AddressEditPageState extends State<AddressEditPage> {
       }
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Enregistrement impossible : $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Enregistrement impossible : ${userErrorMessage(e)}'),
+        ),
+      );
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -399,7 +401,7 @@ class _AddressEditPageState extends State<AddressEditPage> {
                 contentPadding: EdgeInsets.zero,
                 title: Text(
                   z.name,
-                  style: t.titleSmall?.copyWith(fontSize: 14.5),
+                  style: t.titleSmall?.copyWith(fontSize: 14),
                 ),
                 subtitle: Text(
                   z.served
@@ -442,7 +444,7 @@ class _AddressEditPageState extends State<AddressEditPage> {
               contentPadding: EdgeInsets.zero,
               title: Text(
                 'Définir comme adresse par défaut',
-                style: t.titleSmall?.copyWith(fontSize: 14.5),
+                style: t.titleSmall?.copyWith(fontSize: 14),
               ),
               onChanged: (v) => setState(() => _isDefault = v),
             ),
@@ -484,7 +486,7 @@ class ZoneUnavailablePage extends StatelessWidget {
       icon: Icons.location_off_outlined,
       tone: AppStateTone.danger,
       title: '${zoneName ?? 'Cette zone'} n\'est pas encore livrée',
-      message: 'Notre dark kitchen ne couvre pas encore cette zone. Choisis une autre adresse ou reviens bientôt.',
+      message: 'Notre cuisine ne livre pas encore cette zone. Choisis une autre adresse ou reviens bientôt.',
       actionLabel: 'Choisir une autre zone',
       onAction: () =>
           context.canPop() ? context.pop() : context.go(AppRoutes.home),

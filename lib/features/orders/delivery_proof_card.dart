@@ -10,7 +10,11 @@ import '../../theme.dart';
 /// Code de remise à donner au livreur. Le serveur ne garde qu'une empreinte : chaque demande
 /// produit un nouveau code et invalide le précédent. Il n'est demandé qu'à l'action du client.
 class DeliveryProofCard extends StatefulWidget {
-  const DeliveryProofCard({super.key, required this.orderId, required this.api});
+  const DeliveryProofCard({
+    super.key,
+    required this.orderId,
+    required this.api,
+  });
   final String orderId;
   final HttpApiClient api;
 
@@ -62,7 +66,9 @@ class _DeliveryProofCardState extends State<DeliveryProofCard> {
       final expires = result is Map
           ? DateTime.tryParse('${result['expiresAt']}')
           : null;
-      if (code is! String || !RegExp(r'^\d{6}$').hasMatch(code) || expires == null) {
+      if (code is! String ||
+          !RegExp(r'^\d{6}$').hasMatch(code) ||
+          expires == null) {
         throw const ApiException('Code de remise invalide reçu du serveur.');
       }
       if (!mounted) return;
@@ -155,12 +161,17 @@ class _DeliveryProofCardState extends State<DeliveryProofCard> {
                     )
                   : const Icon(Icons.pin_outlined, size: 18),
               label: Text(
-                _code == null ? 'Afficher mon code' : 'Code expiré · en obtenir un nouveau',
+                _code == null
+                    ? 'Afficher mon code'
+                    : 'Code expiré · en obtenir un nouveau',
               ),
             ),
           if (_error != null) ...[
             const SizedBox(height: AppSpacing.xs),
-            Text(_error!, style: t.bodySmall?.copyWith(color: AppColors.danger)),
+            Text(
+              _error!,
+              style: t.bodySmall?.copyWith(color: AppColors.danger),
+            ),
           ],
         ],
       ),

@@ -400,6 +400,17 @@ class CartController extends ChangeNotifier {
     await _save(_items.where((i) => i.id != id).toList());
   }
 
+  /// Puts back a line the customer has just removed, at its former position.
+  /// The server re-validates price and availability like any other save.
+  Future<void> restoreItem(CartItem item, int index) async {
+    if (needsChoice) {
+      throw const ApiException('Choisis d’abord le panier à conserver.');
+    }
+    if (_items.any((i) => i.id == item.id)) return;
+    final next = [..._items]..insert(index.clamp(0, _items.length), item);
+    await _save(next);
+  }
+
   void _resetOrderOptions() {
     coupon = null;
     requestedTime = null;

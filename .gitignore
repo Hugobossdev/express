@@ -16,3 +16,6 @@ __pycache__/
 *.pyc
 /maps.defines.json
 /ios/Runner/GoogleService-Info.plist
+
+# Vidages mémoire Java
+*.hprof

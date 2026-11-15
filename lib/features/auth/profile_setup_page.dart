@@ -7,6 +7,7 @@ import '../../nav.dart';
 import '../../core/validation/form_validators.dart';
 import '../../shared/widgets/app_state_views.dart';
 import '../../theme.dart';
+import '../../core/validation/user_error_message.dart';
 
 /// EX-06 Inscription / profil
 class ProfileSetupPage extends StatefulWidget {
@@ -47,7 +48,7 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
       if (!mounted) return;
       context.go(context.read<SessionController>().takeReturnLocation());
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      if (mounted) setState(() => _error = userErrorMessage(error));
     } finally {
       if (mounted) setState(() => _saving = false);
     }

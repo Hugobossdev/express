@@ -28,6 +28,9 @@ import 'core/notifications/notification_service.dart';
 import 'core/notifications/notification_token_service.dart';
 import 'nav.dart';
 import 'theme.dart';
+import 'shared/widgets/brand_widgets.dart';
+import 'shared/widgets/network_banner.dart';
+import 'core/state/recent_searches.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -110,7 +113,11 @@ class _MiadounouAppState extends State<MiadounouApp> {
         (authRepo as HttpAuthRepository).clearPrivateCache();
       }
       _guestForScope = authenticated ? cartRepo.takeGuestItems() : const [];
-      if (!authenticated) cartRepo.resetLocal();
+      if (!authenticated) {
+        cartRepo.resetLocal();
+        // Search terms can be personal: they do not survive a sign-out.
+        RecentSearches.clear();
+      }
     };
     router = AppRouter.createRouter(session: session);
     AppRouter.router = router;
@@ -196,7 +203,9 @@ class _SessionData extends StatelessWidget {
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
           builder: (context, child) => push.NotificationListener(
             service: app.widget.notificationService,
-            child: child ?? const SizedBox.shrink(),
+            child: NetworkBannerHost(
+              child: ReadableWidth(child: child ?? const SizedBox.shrink()),
+            ),
           ),
           debugShowCheckedModeBanner: false,
           theme: lightTheme,

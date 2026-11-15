@@ -7,6 +7,7 @@ import 'package:miadounou/core/state/catalog_controller.dart';
 import 'package:miadounou/features/cart/quick_add_sheet.dart';
 import 'package:miadounou/nav.dart';
 import 'package:miadounou/shared/widgets/app_state_views.dart';
+import 'package:miadounou/shared/widgets/motion.dart';
 import 'package:miadounou/shared/widgets/product_widgets.dart';
 import 'package:miadounou/theme.dart';
 
@@ -46,27 +47,41 @@ class FavoritesPage extends StatelessWidget {
               actionLabel: 'Explorer le menu',
               onAction: () => context.go(AppRoutes.explore),
             )
-          : ListView.separated(
-              padding: const EdgeInsets.all(AppSpacing.m),
-              itemCount: favorites.length + 1,
-              separatorBuilder: (_, __) =>
-                  const SizedBox(height: AppSpacing.s + 4),
-              itemBuilder: (context, i) {
-                if (i == favorites.length) {
-                  return unavailable > 0
-                      ? AppNotice(
-                          icon: Icons.location_off_outlined,
-                          message: unavailableText,
-                        )
-                      : const Center(child: DemoDataBadge());
-                }
-                final p = favorites[i];
-                return ProductListCard(
-                  product: p,
-                  onTap: () => context.push('${AppRoutes.product}/${p.id}'),
-                  onAdd: () => QuickAddSheet.show(context, p),
-                );
-              },
+          : EntranceGroup(
+              child: ListView.separated(
+                padding: const EdgeInsets.all(AppSpacing.m),
+                itemCount: favorites.length + 2,
+                separatorBuilder: (_, __) =>
+                    const SizedBox(height: AppSpacing.s + 4),
+                itemBuilder: (context, i) {
+                  if (i == 0) {
+                    return Text(
+                      favorites.length > 1
+                          ? '${favorites.length} plats enregistrés'
+                          : '1 plat enregistré',
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: AppColors.secondaryText),
+                    );
+                  }
+                  if (i == favorites.length + 1) {
+                    return unavailable > 0
+                        ? AppNotice(
+                            icon: Icons.location_off_outlined,
+                            message: unavailableText,
+                          )
+                        : const SizedBox.shrink();
+                  }
+                  final p = favorites[i - 1];
+                  return EntranceItem(
+                    index: i - 1,
+                    child: ProductListCard(
+                      product: p,
+                      onTap: () => context.push('${AppRoutes.product}/${p.id}'),
+                      onAdd: () => QuickAddSheet.show(context, p),
+                    ),
+                  );
+                },
+              ),
             ),
     );
   }

@@ -23,7 +23,19 @@ class _SkeletonBoxState extends State<SkeletonBox>
   late final AnimationController _c = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1100),
-  )..repeat(reverse: true);
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Respect the system "reduce motion" setting: a still placeholder.
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _c.stop();
+      _c.value = 0.5;
+    } else if (!_c.isAnimating) {
+      _c.repeat(reverse: true);
+    }
+  }
 
   @override
   void dispose() {
@@ -159,69 +171,6 @@ class AppStateMessage extends StatelessWidget {
 }
 
 enum AppStateTone { neutral, danger, success }
-
-/// Small "Données de démonstration" pill.
-class DemoDataBadge extends StatelessWidget {
-  const DemoDataBadge({
-    super.key,
-    this.label = 'Données de démonstration',
-    this.compact = false,
-  });
-  final String label;
-  final bool compact;
-
-  @override
-  Widget build(BuildContext context) {
-    final normalized = label.toLowerCase();
-    final isDemoLabel =
-        normalized.contains('démonstr') ||
-        normalized.contains('demo') ||
-        normalized.contains('simulation') ||
-        normalized.contains('simulé') ||
-        normalized.contains('démo');
-    if (isDemoLabel) {
-      return const SizedBox.shrink();
-    }
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: compact ? 8 : 12,
-        vertical: compact ? 4 : 6,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceSoft,
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.science_outlined,
-            size: compact ? 12 : 14,
-            color: AppColors.primary,
-          ),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: AppColors.primaryDark,
-              fontWeight: FontWeight.w800,
-              fontSize: 11,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class CatalogDataBadge extends StatelessWidget {
-  const CatalogDataBadge({super.key});
-
-  @override
-  Widget build(BuildContext context) =>
-      DemoDataBadge(label: 'Catalogue connecté au backend');
-}
 
 /// Inline informational / warning banner.
 class AppNotice extends StatelessWidget {

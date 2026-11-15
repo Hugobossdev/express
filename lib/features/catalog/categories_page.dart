@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/models/catalog_models.dart';
 import '../../core/state/catalog_controller.dart';
 import '../../nav.dart';
 import '../../shared/widgets/app_state_views.dart';
-import '../../shared/widgets/brand_widgets.dart';
+import '../../shared/widgets/motion.dart';
 import '../../shared/widgets/product_widgets.dart';
 import '../../theme.dart';
 import '../cart/quick_add_sheet.dart';
@@ -18,19 +19,11 @@ class CategoriesPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final catalog = context.watch<CatalogController>();
     final t = Theme.of(context).textTheme;
+    final width = MediaQuery.sizeOf(context).width;
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const Text('Explorer la carte'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.search),
-            onPressed: () => context.push(AppRoutes.search),
-          ),
-          const SizedBox(width: 4),
-        ],
-      ),
+      appBar: AppBar(title: const Text('Explorer la carte')),
       body: SafeArea(
         top: false,
         child: switch (catalog.state) {
@@ -52,92 +45,156 @@ class CategoriesPage extends StatelessWidget {
               title: 'Aucune catégorie',
               message: 'La carte sera bientôt disponible dans ta zone.',
             ),
-          LoadState.ready => ListView(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.m,
-              0,
-              AppSpacing.m,
-              AppSpacing.xl,
-            ),
-            children: [
-              HomeSearchFieldPlaceholder(
-                onTap: () => context.push(AppRoutes.search),
+          LoadState.ready => EntranceGroup(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.m,
+                0,
+                AppSpacing.m,
+                AppSpacing.xl,
               ),
-              const SizedBox(height: AppSpacing.l),
-              Text(
-                'Toutes les catégories',
-                style: t.titleLarge?.copyWith(fontSize: 19),
-              ),
-              const SizedBox(height: AppSpacing.s + 4),
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  mainAxisSpacing: AppSpacing.m,
-                  crossAxisSpacing: AppSpacing.m,
-                  childAspectRatio: 1.05,
+              children: [
+                HomeSearchFieldPlaceholder(
+                  onTap: () => context.push(AppRoutes.search),
                 ),
-                itemCount: catalog.categories.length,
-                itemBuilder: (context, i) {
-                  final c = catalog.categories[i];
-                  final count = catalog.byCategory(c.id).length;
-                  return AppCard(
-                    padding: const EdgeInsets.all(10),
-                    onTap: () => context.push(
-                      '${AppRoutes.catalog}?categorie=${c.id}&titre=${Uri.encodeComponent(c.name)}',
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: FoodImage(
-                            asset: c.imageAsset,
-                            width: double.infinity,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.s + 2),
-                        Text(
-                          c.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: t.titleSmall?.copyWith(fontSize: 14.5),
-                        ),
-                        Text(
-                          '$count plat${count > 1 ? 's' : ''} · ${c.tagline}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: t.bodySmall?.copyWith(
-                            color: AppColors.secondaryText,
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: AppSpacing.l),
-              if (catalog.configurables.isNotEmpty)
-                const SectionHeader(
-                  title: 'À composer soi-même',
-                  subtitle: 'Nos produits configurables',
+                const SizedBox(height: AppSpacing.l),
+                Text(
+                  'Toutes les catégories',
+                  style: t.titleLarge?.copyWith(fontSize: 20),
                 ),
-              const SizedBox(height: AppSpacing.s + 4),
-              ...catalog.configurables.map(
-                (p) => Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.s + 4),
-                  child: ProductListCard(
-                    product: p,
-                    onTap: () => context.push('${AppRoutes.product}/${p.id}'),
-                    onAdd: () => QuickAddSheet.show(context, p),
+                const SizedBox(height: AppSpacing.s + 4),
+                GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: width >= 600 ? 3 : 2,
+                    mainAxisSpacing: AppSpacing.s + 4,
+                    crossAxisSpacing: AppSpacing.s + 4,
+                    childAspectRatio: 1.08,
                   ),
+                  itemCount: catalog.categories.length,
+                  itemBuilder: (context, i) {
+                    final c = catalog.categories[i];
+                    return EntranceItem(
+                      index: i,
+                      child: _CategoryTile(
+                        category: c,
+                        count: catalog.byCategory(c.id).length,
+                      ),
+                    );
+                  },
                 ),
-              ),
-              const SizedBox(height: AppSpacing.s),
-              const CatalogDataBadge(),
-            ],
+                if (catalog.configurables.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.l),
+                  const SectionHeader(
+                    title: 'À composer soi-même',
+                    subtitle: 'Nos produits configurables',
+                  ),
+                  const SizedBox(height: AppSpacing.s + 4),
+                  ...catalog.configurables.map(
+                    (p) => Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.s + 4),
+                      child: ProductListCard(
+                        product: p,
+                        onTap: () =>
+                            context.push('${AppRoutes.product}/${p.id}'),
+                        onAdd: () => QuickAddSheet.show(context, p),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ),
         },
+      ),
+    );
+  }
+}
+
+/// A category as a full photo with its name and number of dishes on it.
+class _CategoryTile extends StatelessWidget {
+  const _CategoryTile({required this.category, required this.count});
+  final Category category;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final dishes = '$count plat${count > 1 ? 's' : ''}';
+    return PressableScale(
+      child: Semantics(
+        button: true,
+        label: [
+          category.name,
+          dishes,
+          if (category.tagline.isNotEmpty) category.tagline,
+        ].join(', '),
+        excludeSemantics: true,
+        child: Material(
+          color: AppColors.surfaceSoft,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => context.push(
+              '${AppRoutes.catalog}?categorie=${category.id}&titre=${Uri.encodeComponent(category.name)}',
+            ),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                FoodImage(
+                  asset: category.imageAsset,
+                  width: MediaQuery.sizeOf(context).width / 2,
+                  radius: 0,
+                ),
+                // Legibility scrim under the name and the count.
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      stops: const [0.38, 0.68, 1],
+                      colors: [
+                        AppColors.text.withValues(alpha: 0),
+                        AppColors.text.withValues(alpha: 0.7),
+                        AppColors.text.withValues(alpha: 0.9),
+                      ],
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 12,
+                  right: 12,
+                  bottom: 10,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        category.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.titleSmall?.copyWith(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        category.tagline.isEmpty
+                            ? dishes
+                            : '$dishes · ${category.tagline}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.bodySmall?.copyWith(color: Colors.white),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -149,31 +206,39 @@ class HomeSearchFieldPlaceholder extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: AppColors.white,
-    borderRadius: BorderRadius.circular(AppRadius.md),
-    child: InkWell(
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      onTap: onTap,
-      child: Container(
-        height: 50,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(color: AppColors.border),
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.search, color: AppColors.secondaryText, size: 20),
-            const SizedBox(width: AppSpacing.s + 2),
-            Expanded(
-              child: Text(
-                'Rechercher dans la carte',
-                style: Theme.of(context).textTheme.bodyMedium
-                    ?.copyWith(color: AppColors.secondaryText),
-              ),
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: 'Rechercher dans la carte',
+    excludeSemantics: true,
+    child: Material(
+      color: AppColors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        side: const BorderSide(color: AppColors.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 52),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Row(
+              children: [
+                const Icon(Icons.search, color: AppColors.secondaryText),
+                const SizedBox(width: AppSpacing.s + 2),
+                Expanded(
+                  child: Text(
+                    'Rechercher dans la carte',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(color: AppColors.secondaryText),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     ),

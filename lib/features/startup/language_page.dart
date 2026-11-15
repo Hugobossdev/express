@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 
 import '../../core/state/session_controller.dart';
 import '../../nav.dart';
-import '../../shared/widgets/app_state_views.dart';
 import '../../shared/widgets/brand_widgets.dart';
 import '../../theme.dart';
 
@@ -92,7 +91,6 @@ class _LanguagePageState extends State<LanguagePage> {
                 );
               }),
               const Spacer(),
-              const DemoDataBadge(label: 'Traductions de démonstration'),
               const SizedBox(height: AppSpacing.m),
               ElevatedButton(
                 onPressed: () {

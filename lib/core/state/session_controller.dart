@@ -6,6 +6,7 @@ import '../validation/auth_error_message.dart';
 import '../notifications/notification_permission_service.dart';
 import '../notifications/notification_token_service.dart';
 import '../session/session_persistence.dart';
+import '../validation/user_error_message.dart';
 
 /// Holds onboarding, authenticated session and delivery-zone state.
 class SessionController extends ChangeNotifier {
@@ -229,7 +230,7 @@ class SessionController extends ChangeNotifier {
         _zone = selected ?? _zones.first;
       }
     } catch (e) {
-      zonesError = e.toString();
+      zonesError = userErrorMessage(e);
       debugPrint('loadZones failed: $e');
     }
     if (generation != _zonesGeneration) return;
@@ -454,7 +455,7 @@ class SessionController extends ChangeNotifier {
       if (zoneMatch != null) _zone = zoneMatch;
     } catch (e) {
       if (generation != revision) return;
-      addressesError = e.toString();
+      addressesError = userErrorMessage(e);
       debugPrint('loadAddresses failed: $e');
     } finally {
       if (generation == revision) {

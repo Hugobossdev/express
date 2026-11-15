@@ -159,7 +159,17 @@ class MockCartRepository implements CartRepository {
 
 class MockOrderRepository implements OrderRepository {
   @override
-  Future<void> refreshPayment(String orderId) async {}
+  Future<PaymentRefresh> refreshPayment(String orderId) async =>
+      const PaymentRefresh(paymentStatus: PaymentStatus.pending);
+  @override
+  PaymentAttempt? latestAttempt(String orderId) => null;
+  @override
+  Future<PaymentAttempt> startChannelPayment(
+    String orderId, {
+    required String channel,
+    String? phone,
+    String? otp,
+  }) async => throw MockApiException('Aucun paiement réel en démonstration.');
   @override
   OrderCreationAttempt? get creationAttempt => null;
   @override
@@ -370,7 +380,12 @@ class MockAuthRepository implements AuthRepository {
   }
 
   Map<String, bool> _preferences = {};
-  Map<String, bool> channels = const {'inApp': true, 'push': true, 'email': false, 'sms': false};
+  Map<String, bool> channels = const {
+    'inApp': true,
+    'push': true,
+    'email': false,
+    'sms': false,
+  };
   @override
   Future<Map<String, bool>> fetchNotificationChannels() async {
     _guardOffline();

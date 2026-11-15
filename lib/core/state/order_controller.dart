@@ -4,6 +4,7 @@ import '../models/order_models.dart';
 import '../repositories/http_api_client.dart';
 import '../repositories/repositories.dart';
 import 'catalog_controller.dart';
+import '../validation/user_error_message.dart';
 
 class OrderController extends ChangeNotifier {
   bool _disposed = false;
@@ -91,7 +92,7 @@ class OrderController extends ChangeNotifier {
       state = LoadState.ready;
     } catch (e) {
       if (_disposed || generation != _loadGeneration) return;
-      error = e.toString();
+      error = userErrorMessage(e);
       state = LoadState.error;
       debugPrint('OrderController.load failed: $e');
     } finally {

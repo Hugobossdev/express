@@ -2,7 +2,9 @@ import 'package:miadounou/shared/widgets/accessible_actions.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/state/catalog_controller.dart';
+import 'app_state_views.dart';
 import 'data_notices.dart';
+import 'motion.dart';
 
 import 'package:flutter/material.dart';
 
@@ -34,6 +36,14 @@ class FoodImage extends StatelessWidget {
     child: const Icon(Icons.restaurant_menu, color: AppColors.secondaryText),
   );
 
+  /// Decodes at the displayed size (not the full upload) to save memory and
+  /// mobile data; null lets Flutter use the intrinsic size.
+  int? _decodeWidth(BuildContext context) {
+    final w = width;
+    if (w == null || !w.isFinite || w <= 0) return null;
+    return (w * MediaQuery.devicePixelRatioOf(context)).round();
+  }
+
   @override
   Widget build(BuildContext context) {
     final uri = Uri.tryParse(asset);
@@ -41,6 +51,8 @@ class FoodImage extends StatelessWidget {
         uri != null &&
         (uri.scheme == 'https' || uri.scheme == 'http') &&
         uri.host.isNotEmpty;
+    final cacheWidth = _decodeWidth(context);
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: asset.isEmpty
@@ -51,6 +63,22 @@ class FoodImage extends StatelessWidget {
               width: width,
               height: height,
               fit: fit,
+              cacheWidth: cacheWidth,
+              // Product names are always shown beside the photo.
+              excludeFromSemantics: true,
+              // Space is reserved while loading: no layout jump.
+              loadingBuilder: (context, child, progress) => progress == null
+                  ? child
+                  : SkeletonBox(width: width, height: height ?? 84, radius: 0),
+              frameBuilder: (context, child, frame, sync) =>
+                  sync || reduceMotion
+                  ? child
+                  : AnimatedOpacity(
+                      opacity: frame == null ? 0 : 1,
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOut,
+                      child: child,
+                    ),
               errorBuilder: (_, _, _) => _placeholder(),
             )
           : Image.asset(
@@ -58,6 +86,8 @@ class FoodImage extends StatelessWidget {
               width: width,
               height: height,
               fit: fit,
+              cacheWidth: cacheWidth,
+              excludeFromSemantics: true,
               errorBuilder: (_, _, _) => _placeholder(),
             ),
     );
@@ -86,17 +116,167 @@ class ProductBadgeChip extends StatelessWidget {
       ),
       child: Text(
         label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: Theme.of(context).textTheme.labelSmall?.copyWith(
           color: Colors.white,
           fontWeight: FontWeight.w800,
-          fontSize: 11,
+          fontSize: 12,
         ),
       ),
     );
   }
 }
 
-/// Horizontal product card used in list sections.
+/// A product photo with its badge and, when relevant, the sold-out veil.
+class _ProductPhoto extends StatelessWidget {
+  const _ProductPhoto({
+    required this.product,
+    required this.width,
+    required this.height,
+    required this.radius,
+    this.decodeWidth,
+  });
+  final Product product;
+  final double width;
+
+  /// Null: the photo fills the height its parent gives it.
+  final double? height;
+  final double radius;
+
+  /// Layout width when [width] is unbounded (decode-size hint only).
+  final double? decodeWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    // Sold-out photos are dimmed, so the state is not carried by the
+    // label alone.
+    final photo = Opacity(
+      opacity: product.available ? 1 : 0.55,
+      child: FoodImage(
+        asset: product.imageAsset,
+        width: width.isFinite ? width : decodeWidth,
+        height: height,
+        radius: radius,
+      ),
+    );
+    return Stack(
+      fit: height == null ? StackFit.expand : StackFit.loose,
+      children: [
+        if (height == null) Positioned.fill(child: photo) else photo,
+        ..._overlays(context),
+      ],
+    );
+  }
+
+  List<Widget> _overlays(BuildContext context) => [
+    if (product.badge != ProductBadge.none)
+      Positioned(
+        top: 8,
+        left: 8,
+        right: 8,
+        // On a narrow photo the badge shrinks rather than losing letters.
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.topLeft,
+          child: ProductBadgeChip(badge: product.badge),
+        ),
+      ),
+    if (!product.available)
+      Positioned(
+        left: 8,
+        right: 8,
+        bottom: 8,
+        child: Align(
+          alignment: Alignment.bottomLeft,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: AppColors.text,
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+            ),
+            child: Text(
+              'Épuisé',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: Colors.white,
+                fontWeight: FontWeight.w800,
+                fontSize: 12,
+              ),
+            ),
+          ),
+        ),
+      ),
+  ];
+}
+
+/// Icon + short fact (preparation time, "Composable").
+class _MetaLabel extends StatelessWidget {
+  const _MetaLabel({
+    required this.icon,
+    required this.label,
+    this.color = AppColors.secondaryText,
+    this.strong = false,
+  });
+  final IconData icon;
+  final String label;
+  final Color color;
+  final bool strong;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Icon(icon, size: 14, color: color),
+      const SizedBox(width: 4),
+      Flexible(
+        child: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+            color: color,
+            fontWeight: strong ? FontWeight.w800 : FontWeight.w600,
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+/// The price, always whole: on a narrow card it shrinks slightly instead
+/// of being cut.
+class _Price extends StatelessWidget {
+  const _Price({required this.product, required this.style});
+  final Product product;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.centerLeft,
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Text(
+        product.configurable
+            ? 'dès ${Formatters.price(product.basePrice)}'
+            : Formatters.price(product.basePrice),
+        maxLines: 1,
+        style: style?.copyWith(
+          fontWeight: FontWeight.w800,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
+      ),
+    ),
+  );
+}
+
+bool _canAdd(BuildContext context, Product product) =>
+    product.available &&
+    (context.watch<CatalogController?>()?.canOrder ?? true);
+
+/// Product row of the catalogue, search and favourites lists.
 class ProductListCard extends StatelessWidget {
   const ProductListCard({
     super.key,
@@ -111,142 +291,109 @@ class ProductListCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    return Material(
-      color: AppColors.white,
-      borderRadius: BorderRadius.circular(AppRadius.lg),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            border: Border.all(color: AppColors.border),
-          ),
-          child: Row(
-            children: [
-              Stack(
+    final photoWidth = MediaQuery.sizeOf(context).width < 360 ? 88.0 : 108.0;
+    return PressableScale(
+      child: Material(
+        color: AppColors.white,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          side: const BorderSide(color: AppColors.border),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            // The photo takes the height of the text beside it (never
+            // less than a square), so no card has a hole under its picture.
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  FoodImage(asset: product.imageAsset, width: 96, height: 96),
-                  if (!product.available)
-                    Positioned.fill(
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: AppColors.text.withValues(alpha: 0.5),
-                          borderRadius: BorderRadius.circular(AppRadius.md),
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          'Épuisé',
-                          style: t.labelSmall?.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: photoWidth),
+                    child: SizedBox(
+                      width: photoWidth,
+                      child: _ProductPhoto(
+                        product: product,
+                        width: photoWidth,
+                        height: null,
+                        radius: AppRadius.md,
                       ),
                     ),
-                ],
-              ),
-              const SizedBox(width: AppSpacing.m),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Expanded(
-                          child: Text(
-                            product.name,
+                        Text(
+                          product.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: t.titleSmall?.copyWith(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            height: 1.25,
+                          ),
+                        ),
+                        if (product.shortDescription.isNotEmpty) ...[
+                          const SizedBox(height: 3),
+                          Text(
+                            product.shortDescription,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: t.titleSmall?.copyWith(
-                              fontSize: 15,
-                              height: 1.25,
-                            ),
-                          ),
-                        ),
-                        if (product.badge != ProductBadge.none) ...[
-                          const SizedBox(width: AppSpacing.s),
-                          ProductBadgeChip(badge: product.badge),
-                        ],
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    ProvenanceNotice(
-                      provenance: product.provenance,
-                      compact: true,
-                    ),
-                    Text(
-                      product.shortDescription,
-                      maxLines: 1,
-                      softWrap: true,
-                      overflow: TextOverflow.ellipsis,
-                      style: t.bodySmall?.copyWith(
-                        color: AppColors.secondaryText,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.schedule,
-                          size: 13,
-                          color: AppColors.secondaryText,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          '${product.prepMinutes} min',
-                          style: t.labelSmall?.copyWith(
-                            color: AppColors.secondaryText,
-                          ),
-                        ),
-                        if (product.configurable) ...[
-                          const SizedBox(width: 10),
-                          Icon(Icons.tune, size: 13, color: AppColors.action),
-                          const SizedBox(width: 4),
-                          Text(
-                            'Composable',
-                            style: t.labelSmall?.copyWith(
-                              color: AppColors.action,
-                              fontWeight: FontWeight.w800,
+                            style: t.bodySmall?.copyWith(
+                              color: AppColors.secondaryText,
                             ),
                           ),
                         ],
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.s),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            product.configurable
-                                ? 'dès ${Formatters.price(product.basePrice)}'
-                                : Formatters.price(product.basePrice),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: t.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w800,
+                        ProvenanceNotice(
+                          provenance: product.provenance,
+                          compact: true,
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 12,
+                          runSpacing: 4,
+                          children: [
+                            _MetaLabel(
+                              icon: Icons.schedule,
+                              label: '${product.prepMinutes} min',
                             ),
-                          ),
+                            if (product.configurable)
+                              const _MetaLabel(
+                                icon: Icons.tune,
+                                label: 'Composable',
+                                color: AppColors.action,
+                                strong: true,
+                              ),
+                          ],
                         ),
-                        AddButton(
-                          onPressed:
-                              (product.available &&
-                                  (context
-                                          .watch<CatalogController?>()
-                                          ?.canOrder ??
-                                      true))
-                              ? onAdd
-                              : null,
+                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _Price(
+                                product: product,
+                                style: t.titleMedium,
+                              ),
+                            ),
+                            AddButton(
+                              label: 'Ajouter ${product.name}',
+                              onPressed: _canAdd(context, product)
+                                  ? onAdd
+                                  : null,
+                            ),
+                          ],
                         ),
                       ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -254,7 +401,7 @@ class ProductListCard extends StatelessWidget {
   }
 }
 
-/// Vertical card used in horizontal carousels.
+/// Photo-first card used in the home carousels.
 class ProductTile extends StatelessWidget {
   const ProductTile({
     super.key,
@@ -266,99 +413,103 @@ class ProductTile extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onAdd;
 
+  static const double width = 196;
+  static const double _photoHeight = 128;
+
+  /// Height a row of tiles needs for [products] at the current text size:
+  /// the tallest card decides, so verified products leave no empty band.
+  static double heightFor(BuildContext context, Iterable<Product> products) {
+    var notices = 0;
+    for (final product in products) {
+      final count = ProvenanceNotice.compactLines(product.provenance).length;
+      if (count > notices) notices = count;
+    }
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    return _photoHeight + 68 + (40 + 17 * notices) * scale;
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     return SizedBox(
-      width: 184,
-      child: Material(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-              border: Border.all(color: AppColors.border),
-            ),
+      width: width,
+      child: PressableScale(
+        child: Material(
+          color: AppColors.white,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            side: const BorderSide(color: AppColors.border),
+          ),
+          child: InkWell(
+            onTap: onTap,
+            // In a carousel the card takes the row height and the price
+            // sits on its bottom edge; alone, it wraps its content.
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Stack(
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    FoodImage(
-                      asset: product.imageAsset,
+                    _ProductPhoto(
+                      product: product,
                       width: double.infinity,
-                      height: 112,
+                      decodeWidth: width,
+                      height: _photoHeight,
+                      radius: 0,
                     ),
-                    if (product.badge != ProductBadge.none)
-                      Positioned(
-                        top: 8,
-                        left: 8,
-                        child: ProductBadgeChip(badge: product.badge),
-                      ),
-                    if (!product.available)
-                      Positioned.fill(
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: AppColors.text.withValues(alpha: 0.5),
-                            borderRadius: BorderRadius.circular(AppRadius.md),
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(
-                            'Épuisé',
-                            style: t.labelMedium?.copyWith(
-                              color: Colors.white,
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            product.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: t.titleSmall?.copyWith(
+                              fontSize: 15,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.s + 2),
-                Text(
-                  product.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: t.titleSmall?.copyWith(fontSize: 15),
-                ),
-                const SizedBox(height: 2),
-                ProvenanceNotice(provenance: product.provenance, compact: true),
-                Text(
-                  product.shortDescription,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: t.bodySmall?.copyWith(color: AppColors.secondaryText),
-                ),
-                const SizedBox(height: AppSpacing.s + 2),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        product.configurable
-                            ? 'dès ${Formatters.price(product.basePrice)}'
-                            : Formatters.price(product.basePrice),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: t.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
+                          Text(
+                            product.shortDescription,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: t.bodySmall?.copyWith(
+                              color: AppColors.secondaryText,
+                            ),
+                          ),
+                          ProvenanceNotice(
+                            provenance: product.provenance,
+                            compact: true,
+                          ),
+                        ],
                       ),
                     ),
-                    AddButton(
-                      onPressed:
-                          (product.available &&
-                              (context.watch<CatalogController?>()?.canOrder ??
-                                  true))
-                          ? onAdd
-                          : null,
-                      size: 34,
-                    ),
                   ],
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 4, 6, 6),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: _Price(
+                          product: product,
+                          style: t.titleSmall?.copyWith(fontSize: 15),
+                        ),
+                      ),
+                      AddButton(
+                        label: 'Ajouter ${product.name}',
+                        onPressed: _canAdd(context, product) ? onAdd : null,
+                        size: 36,
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -369,25 +520,61 @@ class ProductTile extends StatelessWidget {
   }
 }
 
+/// Round "add" control. The disc is [size] wide; the touch target is always
+/// at least 44 px.
 class AddButton extends StatelessWidget {
-  const AddButton({super.key, required this.onPressed, this.size = 38});
+  const AddButton({
+    super.key,
+    required this.onPressed,
+    this.size = 38,
+    this.label = 'Ajouter au panier',
+  });
   final VoidCallback? onPressed;
   final double size;
+  final String label;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: onPressed == null ? AppColors.border : AccessibleActions.action,
-    shape: const CircleBorder(),
-    child: InkWell(
-      customBorder: const CircleBorder(),
+  Widget build(BuildContext context) {
+    final enabled = onPressed != null;
+    final target = size < 44 ? 44.0 : size;
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: label,
+      excludeSemantics: true,
       onTap: onPressed,
-      child: SizedBox(
-        width: size,
-        height: size,
-        child: Icon(Icons.add, color: Colors.white, size: size * 0.55),
+      child: Tooltip(
+        message: label,
+        child: InkResponse(
+          onTap: onPressed,
+          customBorder: const CircleBorder(),
+          radius: target / 2,
+          child: SizedBox(
+            width: target,
+            height: target,
+            child: Center(
+              child: AnimatedContainer(
+                duration: AppMotion.fast,
+                width: size,
+                height: size,
+                decoration: BoxDecoration(
+                  color: enabled
+                      ? AccessibleActions.action
+                      : AppColors.disabledFill,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.add,
+                  color: enabled ? Colors.white : AppColors.disabledLabel,
+                  size: size * 0.55,
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// Section header with optional "Voir tout" action.
@@ -415,9 +602,9 @@ class SectionHeader extends StatelessWidget {
             Text(
               title,
               style: Theme.of(context).textTheme.titleLarge
-                  ?.copyWith(fontSize: 19),
+                  ?.copyWith(fontSize: 20),
             ),
-            if (subtitle != null)
+            if (subtitle != null && subtitle!.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 2),
                 child: Text(
@@ -430,11 +617,26 @@ class SectionHeader extends StatelessWidget {
         ),
       ),
       if (actionLabel != null && onAction != null)
-        TextButton(onPressed: onAction, child: Text(actionLabel!)),
+        TextButton(
+          onPressed: onAction,
+          style: TextButton.styleFrom(
+            minimumSize: const Size(44, 44),
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(actionLabel!),
+              const SizedBox(width: 2),
+              const Icon(Icons.chevron_right_rounded, size: 18),
+            ],
+          ),
+        ),
     ],
   );
 }
 
+/// A category shown as a small plate: round photo on a white rim.
 class CategoryBubble extends StatelessWidget {
   const CategoryBubble({
     super.key,
@@ -446,55 +648,60 @@ class CategoryBubble extends StatelessWidget {
   final VoidCallback onTap;
   final bool selected;
 
+  static const double _plate = 72;
+
+  /// Height of a row of bubbles at the current text size (two label lines).
+  static double heightFor(BuildContext context) =>
+      _plate + 12 + 32 * MediaQuery.textScalerOf(context).scale(1);
+
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 84,
-    child: InkWell(
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      onTap: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(3),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: selected ? AppColors.primary : AppColors.border,
-                width: selected ? 2 : 1,
-              ),
-            ),
-            child: ClipOval(
-              child: Image.asset(
-                category.imageAsset,
-                width: 62,
-                height: 62,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Container(
-                  width: 62,
-                  height: 62,
-                  color: AppColors.surfaceSoft,
-                  child: const Icon(
-                    Icons.lunch_dining,
-                    color: AppColors.secondaryText,
+  Widget build(BuildContext context) => ConstrainedBox(
+    // As wide as its name on one line when it fits, so no name is cut in
+    // the middle of a word.
+    constraints: const BoxConstraints(minWidth: 80, maxWidth: 128),
+    child: IntrinsicWidth(
+      child: PressableScale(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          onTap: onTap,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AnimatedContainer(
+                duration: AppMotion.base,
+                width: _plate,
+                height: _plate,
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: AppColors.white,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: selected ? AppColors.primary : AppColors.border,
+                    width: selected ? 2 : 1,
                   ),
                 ),
+                child: FoodImage(
+                  asset: category.imageAsset,
+                  width: _plate - 8,
+                  height: _plate - 8,
+                  radius: _plate,
+                ),
               ),
-            ),
+              const SizedBox(height: 6),
+              Text(
+                category.name,
+                maxLines: 2,
+                textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: selected ? AppColors.action : AppColors.text,
+                  height: 1.2,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 6),
-          Text(
-            category.name,
-            maxLines: 2,
-            textAlign: TextAlign.center,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: selected ? AppColors.action : AppColors.text,
-              height: 1.2,
-            ),
-          ),
-        ],
+        ),
       ),
     ),
   );

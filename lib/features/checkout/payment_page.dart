@@ -12,11 +12,13 @@ class PaymentPage extends StatelessWidget {
   Widget build(BuildContext context) => ServerPaymentPage(orderId: orderId);
 }
 
-/// EX-25 — Confirmation de commande: the live order detail is the confirmation.
+/// EX-25 — Confirmation de commande: the live order detail, opened with the
+/// payment result the server confirmed.
 class OrderConfirmedPage extends StatelessWidget {
   const OrderConfirmedPage({super.key, required this.orderId});
   final String orderId;
 
   @override
-  Widget build(BuildContext context) => OrderDetailPage(orderId: orderId);
+  Widget build(BuildContext context) =>
+      OrderDetailPage(orderId: orderId, confirmation: true);
 }

@@ -118,6 +118,9 @@ void main() {
           } else {
             writes++;
           }
+          if (request.url.path.endsWith('/checkout/payment-options')) {
+            return ok({'provider': 'paydunya', 'mode': 'redirect'});
+          }
           return ok(order());
         }),
       )..accessToken = 'unit-token';
@@ -140,10 +143,14 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(reads, ['/api/v1/orders/isolated-order']);
+      expect(reads, [
+        '/api/v1/orders/isolated-order',
+        '/api/v1/checkout/payment-options',
+      ]);
       expect(writes, 0);
       expect(find.text('Paiement sécurisé avec PayDunya'), findsOneWidget);
-      expect(find.textContaining('Ouvrir PayDunya'), findsOneWidget);
+      expect(find.textContaining('Payer · '), findsOneWidget);
+      expect(find.text('Carte bancaire'), findsOneWidget);
       expect(find.textContaining('ne peut plus être modifié'), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
@@ -162,8 +169,11 @@ void main() {
         final api = HttpApiClient(
           baseUrl: 'https://api.example.test/api/v1',
           client: MockClient(
-            (request) async =>
-                fail ? http.Response('{}', 503) : response.future,
+            (request) async => fail
+                ? http.Response('{}', 503)
+                : request.url.path.endsWith('/checkout/payment-options')
+                ? ok({'provider': 'paydunya', 'mode': 'redirect'})
+                : response.future,
           ),
         )..accessToken = 'unit-token';
         final repository = HttpOrderRepository(api);
@@ -199,9 +209,13 @@ void main() {
           (widget) =>
               widget is ElevatedButton &&
               widget.child is Text &&
-              ((widget.child as Text).data ?? '').startsWith('Ouvrir PayDunya'),
+              ((widget.child as Text).data ?? '').startsWith('Payer · '),
         );
         expect(payButtons, findsOneWidget);
+        // Nothing is preselected: the customer chooses the method first.
+        expect(tester.widget<ElevatedButton>(payButtons).onPressed, isNull);
+        await tester.tap(find.text('Carte bancaire'));
+        await tester.pumpAndSettle();
         expect(tester.widget<ElevatedButton>(payButtons).onPressed, isNotNull);
         expect(find.textContaining('ne peut plus être modifié'), findsNothing);
         expect(tester.takeException(), isNull);
@@ -228,7 +242,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.text('Actualiser'), findsOneWidget);
-        expect(find.textContaining('Ouvrir PayDunya'), findsNothing);
+        expect(find.text('Carte bancaire'), findsNothing);
         expect(tester.takeException(), isNull);
         await capture(tester, key, 'error-${width.toInt()}');
         await tester.pumpWidget(const SizedBox());

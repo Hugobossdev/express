@@ -194,19 +194,24 @@ class FoodBuilderController extends ChangeNotifier {
   List<String> get missingRequirements => [
     if (!product.available) 'Ce produit est momentanément indisponible.',
     if (!variantSatisfied) 'Choisis une variante disponible.',
-    ...product.modifierGroups.where((g) => !groupSatisfied(g)).map((g) {
-      final invalid = g.options
-          .where((o) => selectedIssue(g, o) != null)
-          .map((o) => o.label)
-          .toList();
-      if (invalid.isNotEmpty) {
-        return '${g.title} : retire ${invalid.join(', ')} (indisponible ou incompatible)';
-      }
-      return g.min == g.max
-          ? '${g.title} : ${g.min} choix requis'
-          : '${g.title} : entre ${g.min} et ${g.max} choix';
-    }),
+    ...product.modifierGroups
+        .where((g) => !groupSatisfied(g))
+        .map(requirementOf),
   ];
+
+  /// What an unsatisfied group still needs, in the customer's words.
+  String requirementOf(ModifierGroup g) {
+    final invalid = g.options
+        .where((o) => selectedIssue(g, o) != null)
+        .map((o) => o.label)
+        .toList();
+    if (invalid.isNotEmpty) {
+      return '${g.title} : retire ${invalid.join(', ')} (indisponible ou incompatible)';
+    }
+    return g.min == g.max
+        ? '${g.title} : ${g.min} choix requis'
+        : '${g.title} : entre ${g.min} et ${g.max} choix';
+  }
 
   // ----------------------------------------------------------------- actions
 

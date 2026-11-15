@@ -1,10 +1,12 @@
 import 'fixtures/api_fixtures.dart';
+
 import 'package:miadounou/features/orders/orders_page.dart';
 import 'package:miadounou/features/cart/cart_page.dart';
 import 'package:miadounou/features/checkout/checkout_page.dart';
 import 'package:miadounou/features/home/home_page.dart';
 import 'package:miadounou/features/builder/food_builder_controller.dart';
 import 'package:flutter/services.dart';
+
 import 'fixtures/demo_catalog.dart';
 
 import 'dart:convert';
@@ -24,7 +26,9 @@ import 'package:miadounou/core/models/cart_models.dart';
 import 'package:miadounou/core/models/order_models.dart';
 import 'package:miadounou/core/repositories/http_api_client.dart';
 import 'package:miadounou/core/repositories/http_repositories.dart';
+
 import 'fixtures/mock_repositories.dart';
+
 import 'package:miadounou/core/repositories/repositories.dart';
 import 'package:miadounou/core/state/cart_controller.dart';
 import 'package:miadounou/core/state/catalog_controller.dart';
@@ -303,12 +307,20 @@ void main() {
             }
             if (r.url.path.endsWith('/payment-intents')) {
               intents++;
+              expect(jsonDecode(r.body), {
+                'orderId': 'order-1',
+                'channel': 'card',
+              });
               return ok({
                 'id': 'intent-1',
+                'orderId': 'order-1',
                 'provider': 'mock',
                 'mock': true,
+                'channel': 'card',
+                'status': 'PROCESSING',
                 'amount': 1500,
                 'currency': 'XOF',
+                'nextAction': {'type': 'simulation'},
               });
             }
             if (r.url.path.endsWith('/simulate')) {
@@ -336,10 +348,10 @@ void main() {
               ..isAuthenticated = true
               ..selectedAddress = address();
         final router = GoRouter(
-          initialLocation: '/paiement-demo',
+          initialLocation: '/paiement',
           routes: [
             GoRoute(
-              path: '/paiement-demo',
+              path: '/paiement',
               builder: (_, s) =>
                   PaymentPage(orderId: s.uri.queryParameters['commande']),
             ),
@@ -379,9 +391,12 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Paiement simulé — aucun débit'), findsOneWidget);
         await capture(tester, key, 'simulation-checkout-${width.toInt()}');
-        await tester.tap(find.text('Créer la commande et continuer'));
+        await tester.tap(find.text('Carte bancaire'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('pay-submit')));
         await tester.pumpAndSettle();
         expect(writes.length, 1);
+        expect(intents, 0);
         await capture(tester, key, 'creation-uncertain-${width.toInt()}');
         await tester.tap(find.text('Retour au panier'));
         await tester.pumpAndSettle();
@@ -414,6 +429,12 @@ void main() {
         );
         expect(cart.items.map((i) => i.id), ['added-later']);
         expect(repo.creationAttempt, isNull);
+        expect(intents, 0);
+        await tester.tap(find.text('Carte bancaire'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('pay-submit')));
+        await tester.pumpAndSettle();
+        expect(intents, 1);
         await capture(tester, key, 'simulation-choice-${width.toInt()}');
         final semantics = tester.ensureSemantics();
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
@@ -654,12 +675,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(
           tester
-              .widget<ElevatedButton>(
-                find.widgetWithText(
-                  ElevatedButton,
-                  'Créer la commande et continuer',
-                ),
-              )
+              .widget<ElevatedButton>(find.byKey(const ValueKey('pay-submit')))
               .onPressed,
           isNull,
         );
@@ -668,14 +684,11 @@ void main() {
         fail = false;
         await tester.tap(find.text('Actualiser'));
         await tester.pumpAndSettle();
+        await tester.tap(find.text('Carte bancaire'));
+        await tester.pumpAndSettle();
         expect(
           tester
-              .widget<ElevatedButton>(
-                find.widgetWithText(
-                  ElevatedButton,
-                  'Créer la commande et continuer',
-                ),
-              )
+              .widget<ElevatedButton>(find.byKey(const ValueKey('pay-submit')))
               .onPressed,
           isNotNull,
         );

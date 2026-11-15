@@ -10,6 +10,7 @@ import 'package:miadounou/core/state/catalog_controller.dart';
 import 'package:miadounou/nav.dart';
 import 'package:miadounou/shared/widgets/accessible_actions.dart';
 import 'package:miadounou/shared/widgets/app_state_views.dart';
+import 'package:miadounou/shared/widgets/motion.dart';
 import 'package:miadounou/shared/widgets/product_widgets.dart';
 import 'package:miadounou/theme.dart';
 import 'package:miadounou/features/cart/quick_add_sheet.dart';
@@ -31,6 +32,34 @@ class _CatalogPageState extends State<CatalogPage> {
   CatalogSort _sort = CatalogSort.recommended;
   bool _onlyAvailable = false;
   bool _onlyConfigurable = false;
+
+  /// Lets the chip of the category the customer arrived with scroll into
+  /// view instead of staying hidden at the end of the row.
+  final GlobalKey _selectedCategoryKey = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    if (_categoryId != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _revealCategory());
+    }
+  }
+
+  void _revealCategory() {
+    final chip = _selectedCategoryKey.currentContext;
+    if (chip == null || !mounted) return;
+    Scrollable.ensureVisible(chip, alignment: 0.5);
+  }
+
+  bool get _filtered =>
+      _onlyAvailable || _onlyConfigurable || _sort != CatalogSort.recommended;
+
+  void _resetFilters({bool category = false}) => setState(() {
+    if (category) _categoryId = null;
+    _onlyAvailable = false;
+    _onlyConfigurable = false;
+    _sort = CatalogSort.recommended;
+  });
 
   List<Product> _apply(List<Product> source) {
     var list = source.where((p) {
@@ -55,23 +84,68 @@ class _CatalogPageState extends State<CatalogPage> {
     return list;
   }
 
+  static String _sortLabel(CatalogSort sort) => switch (sort) {
+    CatalogSort.recommended => 'Recommandé',
+    CatalogSort.priceAsc => 'Prix croissant',
+    CatalogSort.priceDesc => 'Prix décroissant',
+    CatalogSort.fastest => 'Plus rapide',
+  };
+
   @override
   Widget build(BuildContext context) =>
       AccessibleActions(child: _buildContent(context));
+
+  Widget _categoryChip({
+    required String label,
+    required bool selected,
+    required VoidCallback onSelected,
+    String? image,
+  }) => FilterChip(
+    key: selected ? _selectedCategoryKey : null,
+    avatar: image == null
+        ? null
+        : FoodImage(asset: image, width: 24, height: 24, radius: 24),
+    label: Text(label),
+    selected: selected,
+    showCheckmark: false,
+    onSelected: (_) => onSelected(),
+    labelStyle: Theme.of(context).textTheme.labelLarge
+        ?.copyWith(color: selected ? Colors.white : AppColors.text),
+  );
+
+  Widget _toggleChip({
+    required IconData icon,
+    required String label,
+    required bool selected,
+    required ValueChanged<bool> onSelected,
+  }) => FilterChip(
+    avatar: Icon(
+      icon,
+      size: 17,
+      color: selected ? Colors.white : AppColors.secondaryText,
+    ),
+    label: Text(label),
+    selected: selected,
+    showCheckmark: false,
+    onSelected: onSelected,
+    labelStyle: Theme.of(context).textTheme.labelLarge
+        ?.copyWith(color: selected ? Colors.white : AppColors.text),
+  );
 
   Widget _buildContent(BuildContext context) {
     final catalog = context.watch<CatalogController>();
     final t = Theme.of(context).textTheme;
     final products = _apply(catalog.products);
-    final categoryName = _categoryId == null
+    final category = _categoryId == null
         ? null
-        : catalog.categoryById(_categoryId!)?.name;
+        : catalog.categoryById(_categoryId!);
+    final count = products.length;
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         leading: const AppBackButton(fallback: AppRoutes.explore),
-        title: Text(categoryName ?? widget.title ?? 'Catalogue'),
+        title: Text(category?.name ?? widget.title ?? 'Catalogue'),
         actions: [
           IconButton(
             tooltip: 'Actualiser le catalogue',
@@ -79,6 +153,7 @@ class _CatalogPageState extends State<CatalogPage> {
             onPressed: catalog.state == LoadState.loading ? null : catalog.load,
           ),
           IconButton(
+            tooltip: 'Rechercher',
             icon: const Icon(Icons.search),
             onPressed: () => context.push(AppRoutes.search),
           ),
@@ -87,103 +162,107 @@ class _CatalogPageState extends State<CatalogPage> {
       body: SafeArea(
         top: false,
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SizedBox(
-              height: 52,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.m),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(AppSpacing.m, 4, 8, 4),
+              child: Row(
                 children: [
-                  FilterChip(
-                    label: const Text('Toutes catégories'),
-                    selected: _categoryId == null,
-                    onSelected: (_) => setState(() => _categoryId = null),
-                    showCheckmark: false,
-                    labelStyle: t.labelLarge?.copyWith(
-                      color: _categoryId == null
-                          ? Colors.white
-                          : AppColors.text,
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: _categoryChip(
+                      label: 'Tout',
+                      selected: _categoryId == null,
+                      onSelected: () => setState(() => _categoryId = null),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  ...catalog.categories.map(
-                    (Category c) => Padding(
+                  for (final Category c in catalog.categories)
+                    Padding(
                       padding: const EdgeInsets.only(right: 8),
-                      child: FilterChip(
-                        label: Text(c.name),
+                      child: _categoryChip(
+                        label: c.name,
+                        image: c.imageAsset,
                         selected: _categoryId == c.id,
-                        showCheckmark: false,
-                        onSelected: (_) => setState(() => _categoryId = c.id),
-                        labelStyle: t.labelLarge?.copyWith(
-                          color: _categoryId == c.id
-                              ? Colors.white
-                              : AppColors.text,
-                        ),
+                        onSelected: () => setState(() => _categoryId = c.id),
                       ),
                     ),
-                  ),
                 ],
               ),
             ),
-            SizedBox(
-              height: 48,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.m),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(AppSpacing.m, 0, 8, 4),
+              child: Row(
                 children: [
-                  FilterChip(
-                    avatar: Icon(
-                      Icons.check_circle_outline,
-                      size: 17,
-                      color: _onlyAvailable
-                          ? Colors.white
-                          : AppColors.secondaryText,
-                    ),
-                    label: const Text('Disponible'),
-                    selected: _onlyAvailable,
-                    showCheckmark: false,
-                    onSelected: (v) => setState(() => _onlyAvailable = v),
-                    labelStyle: t.labelLarge?.copyWith(
-                      color: _onlyAvailable ? Colors.white : AppColors.text,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  FilterChip(
-                    avatar: Icon(
-                      Icons.tune,
-                      size: 17,
-                      color: _onlyConfigurable
-                          ? Colors.white
-                          : AppColors.secondaryText,
-                    ),
-                    label: const Text('Composable'),
-                    selected: _onlyConfigurable,
-                    showCheckmark: false,
-                    onSelected: (v) => setState(() => _onlyConfigurable = v),
-                    labelStyle: t.labelLarge?.copyWith(
-                      color: _onlyConfigurable ? Colors.white : AppColors.text,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
                   ActionChip(
                     avatar: const Icon(
                       Icons.swap_vert,
                       size: 17,
                       color: AppColors.ink,
                     ),
-                    label: Text(switch (_sort) {
-                      CatalogSort.recommended => 'Recommandé',
-                      CatalogSort.priceAsc => 'Prix croissant',
-                      CatalogSort.priceDesc => 'Prix décroissant',
-                      CatalogSort.fastest => 'Plus rapide',
-                    }),
+                    label: Text(_sortLabel(_sort)),
                     onPressed: _showSortSheet,
                   ),
+                  const SizedBox(width: 8),
+                  _toggleChip(
+                    icon: Icons.check_circle_outline,
+                    label: 'Disponible',
+                    selected: _onlyAvailable,
+                    onSelected: (v) => setState(() => _onlyAvailable = v),
+                  ),
+                  const SizedBox(width: 8),
+                  _toggleChip(
+                    icon: Icons.tune,
+                    label: 'Composable',
+                    selected: _onlyConfigurable,
+                    onSelected: (v) => setState(() => _onlyConfigurable = v),
+                  ),
+                  const SizedBox(width: 8),
                 ],
               ),
             ),
-            const SizedBox(height: AppSpacing.s),
             const CatalogFreshnessNotice(),
+            if (count > 0)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.m,
+                  4,
+                  AppSpacing.s,
+                  0,
+                ),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 44),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            [
+                              '$count plat${count > 1 ? 's' : ''}',
+                              if (category != null &&
+                                  category.tagline.isNotEmpty)
+                                category.tagline,
+                            ].join(' · '),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: t.bodyMedium?.copyWith(
+                              color: AppColors.secondaryText,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (_filtered)
+                        TextButton(
+                          onPressed: _resetFilters,
+                          child: const Text('Réinitialiser'),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
             Expanded(
               child: switch (catalog.state) {
                 LoadState.loading ||
@@ -204,40 +283,48 @@ class _CatalogPageState extends State<CatalogPage> {
                   title: 'Aucun résultat',
                   message: 'Aucun plat ne correspond à ces filtres.',
                   actionLabel: 'Réinitialiser les filtres',
-                  onAction: () => setState(() {
-                    _categoryId = null;
-                    _onlyAvailable = false;
-                    _onlyConfigurable = false;
-                    _sort = CatalogSort.recommended;
-                  }),
+                  onAction: () => _resetFilters(category: true),
                 ),
                 LoadState.ready ||
                 LoadState.error ||
                 LoadState.loading ||
-                LoadState.idle => ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.m,
-                    AppSpacing.s,
-                    AppSpacing.m,
-                    AppSpacing.xl,
+                LoadState.idle => RefreshIndicator(
+                  color: AppColors.primary,
+                  onRefresh: () => context.read<CatalogController>().load(),
+                  // The list replays its short entrance when a filter or
+                  // the sort changes, so the change is visible.
+                  child: EntranceGroup(
+                    trigger: Object.hash(
+                      _categoryId,
+                      _onlyAvailable,
+                      _onlyConfigurable,
+                      _sort,
+                    ),
+                    child: ListView.separated(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.m,
+                        AppSpacing.s,
+                        AppSpacing.m,
+                        AppSpacing.xl,
+                      ),
+                      itemCount: products.length,
+                      separatorBuilder: (_, __) =>
+                          const SizedBox(height: AppSpacing.s + 4),
+                      itemBuilder: (context, i) {
+                        final p = products[i];
+                        return EntranceItem(
+                          index: i,
+                          child: ProductListCard(
+                            product: p,
+                            onTap: () =>
+                                context.push('${AppRoutes.product}/${p.id}'),
+                            onAdd: () => QuickAddSheet.show(context, p),
+                          ),
+                        );
+                      },
+                    ),
                   ),
-                  itemCount: products.length + 1,
-                  separatorBuilder: (_, __) =>
-                      const SizedBox(height: AppSpacing.s + 4),
-                  itemBuilder: (context, i) {
-                    if (i == products.length) {
-                      return const Padding(
-                        padding: EdgeInsets.only(top: AppSpacing.m),
-                        child: Center(child: CatalogDataBadge()),
-                      );
-                    }
-                    final p = products[i];
-                    return ProductListCard(
-                      product: p,
-                      onTap: () => context.push('${AppRoutes.product}/${p.id}'),
-                      onAdd: () => QuickAddSheet.show(context, p),
-                    );
-                  },
                 ),
               },
             ),
@@ -254,9 +341,21 @@ class _CatalogPageState extends State<CatalogPage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const SizedBox(height: AppSpacing.m),
-            Text('Trier par', style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: AppSpacing.s),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.l,
+                0,
+                AppSpacing.l,
+                AppSpacing.s,
+              ),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Trier par',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
+            ),
             ...CatalogSort.values.map(
               (s) => RadioListTile<CatalogSort>(
                 value: s,

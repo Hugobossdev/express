@@ -244,7 +244,7 @@ void main() {
             builder: (_, s) => CakeQuotePage(id: 'cake-fixture', api: client),
           ),
           GoRoute(
-            path: '/paiement-demo',
+            path: '/paiement',
             builder: (_, s) => Scaffold(
               body: Text(
                 'Paiement commun : ${s.uri.queryParameters['commande']}',

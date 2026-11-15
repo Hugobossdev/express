@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -15,11 +18,24 @@ import '../../shared/widgets/accessible_actions.dart';
 import '../../shared/widgets/app_state_views.dart';
 import '../../shared/widgets/brand_widgets.dart';
 import '../../theme.dart';
+import 'payment_method_picker.dart';
+import 'payment_preferences.dart';
 
 /// One server-backed payment surface for checkout, history and accepted Cake quotes.
+///
+/// The customer picks a method in a flat list (Orange Money, MTN MoMo, Moov
+/// Money, Wave, card, and cash when allowed). Each tap on « Payer » is a new
+/// server attempt; a failed attempt keeps the order payable until it expires.
 class ServerPaymentPage extends StatefulWidget {
   const ServerPaymentPage({super.key, this.orderId});
   final String? orderId;
+
+  /// Interval of automatic checks while the customer validates on the phone.
+  static Duration pollInterval = const Duration(seconds: 4);
+
+  /// After this delay, automatic checks stop and the customer checks manually.
+  static Duration pollTimeout = const Duration(minutes: 3);
+
   @override
   State<ServerPaymentPage> createState() => _ServerPaymentPageState();
 }
@@ -30,9 +46,22 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
   PaymentOptions? _options;
   DemoOrder? _order;
   bool _busy = false, _loading = true;
-  // EXPRESS: customer choice between online payment and cash on delivery.
-  bool _cashSelected = false;
   String? _error, _cartError, _outcome;
+
+  // Method selection (channel id or [kCashOnDelivery]) and payer fields.
+  String? _selected;
+  String? _phoneError;
+  final _phone = TextEditingController();
+  final _otp = TextEditingController();
+  final _scroll = ScrollController();
+  bool _preferencesApplied = false;
+
+  // Latest attempt and its follow-up (phone validation, external page).
+  PaymentAttempt? _attempt;
+  bool _externalOpened = false;
+  Timer? _poll;
+  DateTime? _pollUntil;
+  bool _pollExpired = false;
 
   bool get _uncertain =>
       _repository.creationAttempt != null &&
@@ -40,12 +69,11 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
   bool get _simulation => _order != null
       ? _order!.simulatedPayment
       : _options?.mode == PaymentMode.simulation;
-  bool get _payDunya => _order != null
-      ? _order!.paymentMethodLabel.startsWith('PayDunya')
-      : _options?.provider == 'paydunya';
   bool get _sandbox =>
       (_order?.paymentEnvironment ?? _options?.environment) ==
       PaymentEnvironment.test;
+  bool get _onlineOrder =>
+      _order != null && _order!.paymentMethodLabel != kCashOnDeliveryLabel;
   bool get _terminal =>
       _order != null &&
       (![
@@ -53,23 +81,50 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
             PaymentStatus.processing,
           ].contains(_order!.paymentStatus) ||
           _order!.isTerminated);
+  bool get _waitingPhone =>
+      _attempt != null &&
+      _attempt!.active &&
+      _attempt!.nextAction is AwaitPhoneConfirmation;
+  bool get _cardSimulation =>
+      _attempt != null &&
+      _attempt!.active &&
+      _attempt!.nextAction is SimulateCardPayment;
+  bool get _waitingExternal =>
+      _attempt != null &&
+      _attempt!.active &&
+      _attempt!.nextAction is OpenPaymentPage &&
+      _externalOpened;
+
+  List<PaymentChannel> get _channels => _options?.channels ?? const [];
+  bool get _cashAllowed =>
+      _order == null && !_uncertain && _options?.cashOnDelivery == true;
+  PaymentChannel? get _channel =>
+      _channels.where((c) => c.id == _selected).firstOrNull;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _repository = context.read<OrderRepository>();
+    _otp.addListener(_fieldsChanged);
+    _phone.addListener(_fieldsChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _load();
     });
+  }
+
+  void _fieldsChanged() {
+    if (mounted) setState(() => _phoneError = null);
   }
 
   @override
   void didUpdateWidget(covariant ServerPaymentPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.orderId != widget.orderId && _order?.id != widget.orderId) {
+      _stopPolling();
       _order = null;
       _outcome = null;
+      _attempt = null;
       _load();
     }
   }
@@ -77,6 +132,10 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _stopPolling();
+    _phone.dispose();
+    _otp.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -86,7 +145,7 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
         !_busy &&
         !_loading &&
         _order != null &&
-        _payDunya &&
+        _onlineOrder &&
         !_terminal) {
       _load(verify: true);
     }
@@ -103,20 +162,26 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
       if (id != null) {
         var order = await _repository.fetchOrder(id);
         if (order == null) throw const ApiException('Commande introuvable.');
-        if (verify &&
-            order.paymentMethodLabel.startsWith('PayDunya') &&
+        final payable =
             [
               PaymentStatus.pending,
               PaymentStatus.processing,
             ].contains(order.paymentStatus) &&
-            !order.isTerminated) {
-          await _repository.refreshPayment(id);
+            !order.isTerminated &&
+            order.paymentMethodLabel != kCashOnDeliveryLabel;
+        if (verify && payable) {
+          final refresh = await _repository.refreshPayment(id);
+          _applyRefresh(refresh);
           order = await _repository.fetchOrder(id);
           if (order == null) throw const ApiException('Commande introuvable.');
         }
         if (!mounted) return;
         _order = order;
         await _consumeCart(order);
+        if (payable && _options == null) {
+          _options = await _repository.fetchPaymentOptions();
+        }
+        _restoreAttempt(order, payable);
         if (mounted && widget.orderId == null) {
           context.go(
             '${AppRoutes.payment}?commande=${Uri.encodeQueryComponent(order.id)}',
@@ -127,6 +192,9 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
         if (!mounted) return;
         _options = options;
       }
+      // Convenience only: never delays or blocks the payment page.
+      unawaited(_applyPreferences());
+      if (mounted && _terminal) _stopPolling();
     } catch (e) {
       if (mounted) {
         _error = e is ApiException
@@ -136,6 +204,70 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  /// A rebuilt page resumes the session's latest attempt (waiting state).
+  void _restoreAttempt(DemoOrder order, bool payable) {
+    if (!payable) return;
+    final saved = _repository.latestAttempt(order.id);
+    if (saved == null || _attempt?.id == saved.id) return;
+    _attempt = saved;
+    if (!saved.active) return;
+    if (saved.nextAction is OpenPaymentPage) _externalOpened = true;
+    if (saved.nextAction is AwaitPhoneConfirmation && _poll == null) {
+      _startPolling(order.id);
+    }
+  }
+
+  /// Remembered method and number on this device; account number otherwise.
+  Future<void> _applyPreferences() async {
+    if (_preferencesApplied || _options == null) return;
+    _preferencesApplied = true;
+    String? accountPhone;
+    try {
+      accountPhone = context.read<SessionController>().user?.phone;
+    } on ProviderNotFoundException {
+      accountPhone = null;
+    }
+    final account = normalizeIvorianPhone(accountPhone ?? '');
+    if (_phone.text.isEmpty && account != null) _phone.text = account;
+    final saved = await PaymentPreferences.load();
+    if (!mounted) return;
+    final available = {
+      ..._channels.map((c) => c.id),
+      if (_cashAllowed) kCashOnDelivery,
+    };
+    setState(() {
+      if (_selected == null && available.contains(saved.channel)) {
+        _selected = saved.channel;
+      }
+      // The number used last time wins over the account number, unless typed.
+      if (saved.phone != null &&
+          (_phone.text.isEmpty || _phone.text == account)) {
+        _phone.text = saved.phone!;
+      }
+    });
+  }
+
+  void _applyRefresh(PaymentRefresh refresh) {
+    final attempt = refresh.attempt;
+    if (attempt == null) return;
+    final previous = _attempt;
+    if (previous != null && previous.id == attempt.id) {
+      _attempt = PaymentAttempt(
+        id: attempt.id,
+        channel: attempt.channel,
+        status: attempt.status,
+        amount: previous.amount,
+        nextAction: previous.nextAction,
+        failureMessage: attempt.failureMessage,
+        payerPhoneLast4: previous.payerPhoneLast4,
+        environment: previous.environment,
+      );
+    } else if (attempt.failed) {
+      _attempt = attempt;
+    }
+    if (_attempt != null && !_attempt!.active) _stopPolling();
   }
 
   Future<void> _consumeCart(DemoOrder order) async {
@@ -154,55 +286,156 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
     }
   }
 
-  Future<void> _create() async {
+  /// Creates the order (checkout) or replays an uncertain creation.
+  /// Returns null when the customer must act first (error, cash redirect).
+  Future<DemoOrder?> _createOrder({required bool cash}) async {
+    DemoOrder order;
+    if (_repository.creationAttempt != null) {
+      order = await _repository.retryOrderCreation();
+    } else {
+      final cart = context.read<CartController>();
+      final address = context.read<SessionController>().selectedAddress;
+      if (_options == null || address == null || !cart.readyToPay) {
+        throw const ApiException(
+          'Recalcule le devis dans le panier avant de créer la commande.',
+        );
+      }
+      order = await context.read<OrderController>().create(
+        items: cart.items.map(OrderItem.fromCartItem).toList(),
+        address: address,
+        subtotal: cart.quote.subtotal,
+        deliveryFee: cart.quote.deliveryFee,
+        serviceFee: cart.quote.serviceFee,
+        discount: cart.quote.discount,
+        paymentMethodLabel: cash ? kCashOnDelivery : _options!.provider,
+        quoteId: cart.quote.quoteId,
+        instructions: cart.orderInstructions,
+        slot: cart.deliverySlot,
+      );
+    }
+    if (!mounted) return null;
+    _order = order;
+    await _consumeCart(order);
+    // Cash on delivery: no online payment step, the order is already confirmed.
+    if (mounted && order.paymentMethodLabel == kCashOnDeliveryLabel) {
+      context.go('${AppRoutes.tracking}/${Uri.encodeComponent(order.id)}');
+      return null;
+    }
+    return order;
+  }
+
+  /// Canonical location, including after an imperative push from checkout.
+  /// The page may be rebuilt: the attempt is kept by the repository.
+  void _goCanonical() {
+    final order = _order;
+    if (!mounted || order == null || widget.orderId != null) return;
+    context.go(
+      '${AppRoutes.payment}?commande=${Uri.encodeQueryComponent(order.id)}',
+    );
+  }
+
+  /// Uncertain creation: replay exactly the same request, nothing else.
+  Future<void> _verifyCreation() async {
     if (_busy) return;
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      DemoOrder order;
-      if (_repository.creationAttempt != null) {
-        order = await _repository.retryOrderCreation();
-      } else {
-        final cart = context.read<CartController>();
-        final address = context.read<SessionController>().selectedAddress;
-        if (_options == null || address == null || !cart.readyToPay) {
-          throw const ApiException(
-            'Recalcule le devis dans le panier avant de créer la commande.',
-          );
-        }
-        order = await context.read<OrderController>().create(
-          items: cart.items.map(OrderItem.fromCartItem).toList(),
-          address: address,
-          subtotal: cart.quote.subtotal,
-          deliveryFee: cart.quote.deliveryFee,
-          serviceFee: cart.quote.serviceFee,
-          discount: cart.quote.discount,
-          paymentMethodLabel: _cashSelected || !_options!.online
-              ? kCashOnDelivery
-              : _options!.provider,
-          quoteId: cart.quote.quoteId,
-          instructions: cart.orderInstructions,
-          slot: cart.deliverySlot,
-        );
-      }
-      if (!mounted) return;
-      _order = order;
-      await _consumeCart(order);
-      // Cash on delivery: no online payment step, the order is already confirmed.
-      if (mounted && order.paymentMethodLabel == kCashOnDeliveryLabel) {
-        context.go('${AppRoutes.tracking}/${Uri.encodeComponent(order.id)}');
-        return;
-      }
-      // Use a canonical location, including after an imperative push from checkout.
-      if (mounted) {
-        context.go(
-          '${AppRoutes.payment}?commande=${Uri.encodeQueryComponent(order.id)}',
-        );
-      }
+      if (await _createOrder(cash: false) != null) _goCanonical();
     } catch (e) {
-      if (mounted && !_uncertain && _quoteRejected(e)) {
+      if (mounted) _error = _creationError(e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  String _creationError(Object e) => _uncertain
+      ? 'La réponse de création n’a pas été reçue. Vérifie cette tentative avant de commander à nouveau, même si le devis a expiré.'
+      : e is ApiException
+      ? e.message
+      : 'Création non confirmée. Réessaie.';
+
+  static bool _quoteRejected(Object error) =>
+      error is ApiException &&
+      error.statusCode == 409 &&
+      error.message.contains('Quote used or expired');
+
+  String? _validate() {
+    final channel = _channel;
+    if (_selected == null) return 'Choisis un moyen de paiement.';
+    if (channel == null) return null;
+    if (channel.requiresPhone && normalizeIvorianPhone(_phone.text) == null) {
+      _phoneError =
+          'Numéro ivoirien attendu : 10 chiffres commençant par 01, 05 ou 07.';
+      return _phoneError;
+    }
+    if (channel.flow == PaymentFlow.otp &&
+        !RegExp(r'^\d{4,6}$').hasMatch(_otp.text.trim())) {
+      return 'Saisis le code de paiement Orange Money (4 à 6 chiffres).';
+    }
+    return null;
+  }
+
+  bool get _formReady {
+    final channel = _channel;
+    if (_selected == null) return false;
+    if (_selected == kCashOnDelivery) return _cashAllowed;
+    if (channel == null) return false;
+    if (channel.requiresPhone && _phone.text.trim().isEmpty) return false;
+    if (channel.flow == PaymentFlow.otp && _otp.text.trim().length < 4) {
+      return false;
+    }
+    return true;
+  }
+
+  Future<void> _payNow() async {
+    if (_busy) return;
+    final invalid = _validate();
+    if (invalid != null) {
+      setState(() => _error = invalid);
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      var order = _order;
+      if (order == null) {
+        order = await _createOrder(cash: _selected == kCashOnDelivery);
+        if (order == null || !mounted) return;
+      }
+      final channel = _channel!;
+      final phone = channel.requiresPhone
+          ? normalizeIvorianPhone(_phone.text)
+          : null;
+      final attempt = await _repository.startChannelPayment(
+        order.id,
+        channel: channel.id,
+        phone: phone,
+        otp: channel.flow == PaymentFlow.otp ? _otp.text.trim() : null,
+      );
+      unawaited(PaymentPreferences.save(channel: channel.id, phone: phone));
+      if (!mounted) return;
+      _otp.clear();
+      _externalOpened = false;
+      _pollExpired = false;
+      setState(() => _attempt = attempt);
+      _revealResult();
+      switch (attempt.nextAction) {
+        case OpenPaymentPage(:final url) when attempt.active:
+          await _openExternal(url);
+        case AwaitPhoneConfirmation() when attempt.active:
+          _startPolling(order.id);
+        default:
+          break;
+      }
+      await _syncOrder(order.id);
+      if (mounted && !_terminal) _goCanonical();
+    } catch (e) {
+      if (!mounted) return;
+      if (_order == null && !_uncertain && _quoteRejected(e)) {
         // The server refused an expired quote: price again, then let the
         // customer check the new total and confirm a second time.
         final cart = context.read<CartController>();
@@ -210,76 +443,59 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
         _error = cart.readyToPay
             ? 'Le devis avait expiré. Les montants ont été recalculés : vérifie le total puis confirme à nouveau.'
             : (cart.quoteError ?? CartController.quoteExpiredMessage);
-      } else if (mounted) {
-        _error = _uncertain
-            ? 'La réponse de création n’a pas été reçue. Vérifie cette tentative avant de commander à nouveau, même si le devis a expiré.'
-            : e is ApiException
+      } else if (_order == null) {
+        _error = _creationError(e);
+      } else {
+        _error = e is ApiException
             ? e.message
-            : 'Création non confirmée. Réessaie.';
+            : 'Résultat non confirmé. Vérifie la commande avant de réessayer.';
       }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
-  static bool _quoteRejected(Object error) =>
-      error is ApiException &&
-      error.statusCode == 409 &&
-      error.message.contains('Quote used or expired');
+  /// The outcome (failure, waiting card) sits above the form: bring it into view.
+  void _revealResult() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _scroll.hasClients && _scroll.offset > 0) {
+        _scroll.animateTo(
+          0,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
 
-  Future<void> _pay({String? outcome}) async {
+  Future<void> _openExternal(Uri url) async {
+    if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
+      throw const ApiException(
+        'Impossible d’ouvrir la page de paiement. Réessaie.',
+      );
+    }
+    if (mounted) setState(() => _externalOpened = true);
+  }
+
+  /// Card simulator (PAYMENT_PROVIDER=mock only): explicit success or failure.
+  Future<void> _simulate(String outcome) async {
     final order = _order;
-    if (_busy || order == null) return;
+    final attempt = _attempt;
+    if (_busy || order == null || attempt == null) return;
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      final launch = await _repository.resumePayment(order.id);
-      if (!mounted) return;
-      switch (launch) {
-        case SimulationPayment():
-          if (outcome == null ||
-              launch.amount != order.total ||
-              launch.currency != 'XOF') {
-            throw const ApiException(
-              'Le montant du paiement a changé. Actualise la commande.',
-            );
-          }
-          // Keep the selected outcome after an uncertain response, including navigation.
-          _outcome = outcome;
-          await _repository.simulatePayment(launch.id, outcome);
-          break;
-        case RedirectPayment():
-          _order = order.copyWith(paymentEnvironment: launch.environment);
-          if (outcome != null) {
-            throw const ApiException(
-              'Le mode de paiement a changé. Actualise la commande.',
-            );
-          }
-          if (!await launchUrl(
-            launch.url,
-            mode: LaunchMode.externalApplication,
-          )) {
-            throw const ApiException(
-              'Impossible d’ouvrir la page sécurisée. Reprends ce paiement.',
-            );
-          }
-          break;
+      if (attempt.amount != null && attempt.amount != order.total) {
+        throw const ApiException(
+          'Le montant du paiement a changé. Actualise la commande.',
+        );
       }
-      if (!mounted) return;
-      final refreshed = await _repository.fetchOrder(order.id);
-      if (!mounted) return;
-      if (refreshed == null) throw const ApiException('Commande introuvable.');
-      setState(() => _order = refreshed);
-      // The payment result is already known from [refreshed]; syncing the
-      // orders list is best effort and must not hide a successful payment.
-      try {
-        await context.read<OrderController>().refreshOrder(order.id);
-      } catch (_) {}
-      if (mounted && _terminal) {
-        context.go('${AppRoutes.orderConfirmed}/${order.id}');
-      }
+      // Keep the selected outcome after an uncertain response, including navigation.
+      _outcome = outcome;
+      await _repository.simulatePayment(attempt.id, outcome);
+      await _syncOrder(order.id);
     } catch (e) {
       if (mounted) {
         _error = e is ApiException
@@ -291,11 +507,78 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
     }
   }
 
+  Future<void> _syncOrder(String id) async {
+    final refreshed = await _repository.fetchOrder(id);
+    if (!mounted) return;
+    if (refreshed == null) throw const ApiException('Commande introuvable.');
+    setState(() => _order = refreshed);
+    // The payment result is already known from [refreshed]; syncing the
+    // orders list is best effort and must not hide a successful payment.
+    try {
+      await context.read<OrderController>().refreshOrder(id);
+    } catch (_) {}
+    if (mounted && _terminal) {
+      _stopPolling();
+      if (refreshed.paymentStatus == PaymentStatus.paid) {
+        HapticFeedback.mediumImpact();
+        context.go('${AppRoutes.orderConfirmed}/$id');
+      }
+    }
+  }
+
+  void _startPolling(String orderId) {
+    _stopPolling();
+    _pollUntil = DateTime.now().add(ServerPaymentPage.pollTimeout);
+    _poll = Timer.periodic(ServerPaymentPage.pollInterval, (_) async {
+      if (!mounted || _busy) return;
+      if (DateTime.now().isAfter(_pollUntil!)) {
+        _stopPolling();
+        setState(() => _pollExpired = true);
+        return;
+      }
+      try {
+        final refresh = await _repository.refreshPayment(orderId);
+        if (!mounted) return;
+        setState(() => _applyRefresh(refresh));
+        if (refresh.orderConfirmed || refresh.orderCancelled) {
+          await _syncOrder(orderId);
+        }
+      } catch (_) {
+        // Weak network: the next tick or the manual check retries.
+      }
+    });
+  }
+
+  void _stopPolling() {
+    _poll?.cancel();
+    _poll = null;
+  }
+
+  Future<void> _dialUssd(String code) async {
+    final uri = Uri(scheme: 'tel', path: code);
+    if (!await launchUrl(uri)) {
+      if (mounted) {
+        setState(
+          () => _error =
+              'Compose $code depuis ton téléphone pour obtenir le code.',
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final cart = context.watch<CartController>();
     final total = _order?.total ?? cart.quote.total;
     final disabled = _busy || _loading;
+    final choosing =
+        !_uncertain &&
+        !_terminal &&
+        !_waitingPhone &&
+        !_cardSimulation &&
+        !_waitingExternal &&
+        (_order != null || _options != null) &&
+        (_channels.isNotEmpty || _cashAllowed);
     return AccessibleActions(
       child: Scaffold(
         backgroundColor: AppColors.background,
@@ -305,82 +588,129 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 640),
             child: ListView(
-              padding: const EdgeInsets.all(AppSpacing.m),
+              controller: _scroll,
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.m,
+                AppSpacing.s,
+                AppSpacing.m,
+                AppSpacing.l,
+              ),
               children: [
-                if (_loading || _busy) const LinearProgressIndicator(),
-                if (!_loading)
-                  AppNotice(
-                    foregroundColor: _simulation || _sandbox
-                        ? const Color(0xFF855200)
-                        : AccessibleActions.action,
-                    tone: _simulation || _sandbox
-                        ? AppNoticeTone.warning
-                        : AppNoticeTone.info,
-                    icon: _simulation || _sandbox
-                        ? Icons.science_outlined
-                        : Icons.shield_outlined,
-                    title: _simulation
-                        ? 'Paiement simulé — aucun débit'
-                        : _sandbox
-                        ? 'PayDunya — mode test'
-                        : _uncertain
-                        ? 'Création à vérifier'
-                        : _payDunya
-                        ? 'Paiement sécurisé avec PayDunya'
-                        : 'Paiement sécurisé',
-                    message: _simulation
-                        ? 'Aucun moyen de paiement ne sera débité. Un succès transmet la commande à la cuisine ; un échec l’annule.'
-                        : _sandbox
-                        ? (_terminal
-                              ? 'Ce paiement utilise le sandbox PayDunya : aucun débit réel.'
-                              : 'Aucun débit réel. Effectue le paiement sur le sandbox, puis reviens ici pour vérifier le résultat.')
-                        : _uncertain
-                        ? 'La tentative est conservée pendant cette session. La vérification reprend exactement la même demande.'
-                        : _options == null && _order == null
-                        ? 'Le mode de paiement doit être chargé avant de créer la commande.'
-                        : 'Le paiement s’ouvre chez le prestataire. Seule la confirmation serveur valide la commande.',
-                  ),
-                const SizedBox(height: AppSpacing.l),
+                // Reserved height: the page does not jump when work starts
+                // or ends.
+                SizedBox(
+                  height: 4,
+                  child: _loading || _busy
+                      ? LinearProgressIndicator(
+                          minHeight: 4,
+                          backgroundColor: AppColors.border,
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                        )
+                      : null,
+                ),
+                const SizedBox(height: AppSpacing.s + 4),
+                // What is being paid comes first, then how it is secured.
+                if (!_uncertain && (!_loading || _order != null)) ...[
+                  _amountCard(total),
+                  const SizedBox(height: AppSpacing.s + 4),
+                ],
+                if (_terminal) ...[
+                  _resultCard(),
+                  const SizedBox(height: AppSpacing.s + 4),
+                ],
+                if (!_loading) _environmentNotice(),
                 if (_error != null) ...[
+                  const SizedBox(height: AppSpacing.s + 4),
                   Semantics(
                     liveRegion: true,
-                    child: Text(
-                      _error!,
-                      style: const TextStyle(color: Color(0xFFB42318)),
+                    child: AppNotice(
+                      tone: AppNoticeTone.danger,
+                      icon: Icons.error_outline,
+                      message: _error!,
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.m),
                   if (!_uncertain)
-                    TextButton(
-                      onPressed: disabled ? null : () => _load(verify: true),
-                      child: const Text('Actualiser'),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        onPressed: disabled ? null : () => _load(verify: true),
+                        child: const Text('Actualiser'),
+                      ),
                     ),
                 ],
                 if (_cartError != null) ...[
-                  Text(_cartError!),
-                  TextButton(
-                    onPressed: disabled ? null : _load,
-                    child: const Text('Vérifier le panier'),
-                  ),
-                ],
-                if (!_uncertain && (!_loading || _order != null))
-                  AppCard(
-                    child: SummaryRow(
-                      label: _order == null
-                          ? 'Total du devis'
-                          : 'Montant de la commande',
-                      value: Formatters.price(total),
-                      emphasize: true,
+                  const SizedBox(height: AppSpacing.s + 4),
+                  AppNotice(tone: AppNoticeTone.warning, message: _cartError!),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton(
+                      onPressed: disabled ? null : _load,
+                      child: const Text('Vérifier le panier'),
                     ),
                   ),
+                ],
+                if (_attempt?.failed == true && !_terminal) ...[
+                  const SizedBox(height: AppSpacing.s + 4),
+                  Semantics(
+                    liveRegion: true,
+                    child: AppNotice(
+                      key: const ValueKey('payment-attempt-failed'),
+                      tone: AppNoticeTone.danger,
+                      icon: Icons.error_outline,
+                      title: 'Paiement non abouti',
+                      message:
+                          '${_attempt!.failureMessage ?? 'Le paiement n’a pas abouti.'} Ta commande reste réservée : choisis un moyen et réessaie.',
+                    ),
+                  ),
+                ],
+                if (_waitingPhone) ...[
+                  const SizedBox(height: AppSpacing.m),
+                  _phoneWaitingCard(disabled),
+                ],
+                if (_waitingExternal) ...[
+                  const SizedBox(height: AppSpacing.m),
+                  _externalWaitingCard(disabled),
+                ],
+                if (choosing) ...[
+                  const SizedBox(height: AppSpacing.l),
+                  PaymentMethodPicker(
+                    channels: _channels,
+                    cashAllowed: _cashAllowed,
+                    selected: _selected,
+                    enabled: !disabled,
+                    phone: _phone,
+                    otp: _otp,
+                    phoneError: _phoneError,
+                    onSelected: (value) => setState(() {
+                      _selected = value;
+                      _error = null;
+                    }),
+                    onDialUssd: _channel?.ussd == null
+                        ? null
+                        : () => _dialUssd(_channel!.ussd!),
+                  ),
+                ],
+                if (_order == null &&
+                    !_uncertain &&
+                    _options != null &&
+                    _channels.isEmpty &&
+                    !_cashAllowed) ...[
+                  const SizedBox(height: AppSpacing.m),
+                  const AppNotice(
+                    tone: AppNoticeTone.warning,
+                    message: 'Aucun moyen de paiement n’est disponible pour le moment. Réessaie plus tard.',
+                  ),
+                ],
                 if (_order != null) ...[
-                  if (_payDunya && !_terminal)
+                  if (_onlineOrder && !_terminal) ...[
+                    const SizedBox(height: AppSpacing.m),
                     OutlinedButton.icon(
                       onPressed: disabled ? null : () => _load(verify: true),
                       icon: const Icon(Icons.refresh),
                       label: const Text('Vérifier le paiement'),
                     ),
-                  const SizedBox(height: AppSpacing.m),
+                  ],
+                  const SizedBox(height: AppSpacing.s),
                   TextButton(
                     onPressed: disabled
                         ? null
@@ -390,70 +720,13 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
                     child: const Text('Voir la commande'),
                   ),
                 ],
-                if (_order == null &&
-                    !_uncertain &&
-                    _options?.cashOnDelivery == true) ...[
-                  const SizedBox(height: AppSpacing.m),
-                  Text(
-                    'Mode de paiement',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  RadioGroup<bool>(
-                    groupValue: _cashSelected || _options?.online != true,
-                    onChanged: (value) {
-                      if (!disabled && value != null) {
-                        setState(() => _cashSelected = value);
-                      }
-                    },
-                    child: Column(
-                      children: [
-                        if (_options?.online == true)
-                          const RadioListTile<bool>(
-                            key: ValueKey('pay-online'),
-                            value: false,
-                            title: Text('Payer en ligne'),
-                            subtitle: Text('Mobile Money ou carte'),
-                          ),
-                        const RadioListTile<bool>(
-                          key: ValueKey('pay-cash'),
-                          value: true,
-                          title: Text('Payer à la livraison'),
-                          subtitle: Text(
-                            'En espèces, montant exact remis au livreur. Une seule commande de ce type à la fois.',
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
                 if (_order == null) ...[
-                  const SizedBox(height: AppSpacing.m),
+                  const SizedBox(height: AppSpacing.s),
                   TextButton(
                     onPressed: disabled
                         ? null
                         : () => context.go(AppRoutes.cart),
                     child: const Text('Retour au panier'),
-                  ),
-                ],
-                if (_terminal) ...[
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(switch (_order!.paymentStatus) {
-                      PaymentStatus.paid =>
-                        _sandbox
-                            ? 'Paiement de test confirmé — aucun débit réel.'
-                            : 'Paiement confirmé.',
-                      PaymentStatus.failed => 'Le paiement a échoué.',
-                      PaymentStatus.cancelled => 'Le paiement est annulé.',
-                      PaymentStatus.refunded => 'Le paiement a été remboursé.',
-                      PaymentStatus.partiallyRefunded =>
-                        'Le paiement a été partiellement remboursé.',
-                      _ => 'Consulte le statut de la commande.',
-                    }),
-                  ),
-                  const SizedBox(height: AppSpacing.s),
-                  const Text(
-                    'Ce paiement ne peut plus être modifié. Consulte le statut de la commande.',
                   ),
                 ],
               ],
@@ -468,56 +741,293 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (_order == null)
-                    ElevatedButton(
-                      onPressed:
-                          disabled ||
-                              (!_uncertain &&
-                                  (_options == null || !cart.readyToPay))
-                          ? null
-                          : _create,
-                      child: Text(
-                        _uncertain
-                            ? 'Vérifier la création'
-                            : 'Créer la commande et continuer',
-                      ),
-                    )
-                  else if (_simulation && !_terminal) ...[
-                    ElevatedButton(
-                      onPressed: disabled || _outcome == 'FAILED'
-                          ? null
-                          : () => _pay(outcome: 'SUCCEEDED'),
-                      child: const Text('Simuler un succès'),
-                    ),
-                    const SizedBox(height: AppSpacing.s),
-                    OutlinedButton(
-                      onPressed: disabled || _outcome == 'SUCCEEDED'
-                          ? null
-                          : () => _pay(outcome: 'FAILED'),
-                      child: const Text('Simuler un échec'),
-                    ),
-                  ] else if (!_terminal)
-                    ElevatedButton(
-                      onPressed: disabled ? null : () => _pay(),
-                      child: Text(
-                        '${_payDunya ? 'Ouvrir PayDunya' : 'Ouvrir le paiement'} · ${Formatters.price(total)}',
-                      ),
-                    )
-                  else
-                    ElevatedButton(
-                      onPressed: disabled
-                          ? null
-                          : () => context.go(
-                              '${AppRoutes.orderDetail}/${_order!.id}',
-                            ),
-                      child: const Text('Voir le résultat'),
-                    ),
-                ],
+                children: _actions(cart, total, disabled, choosing),
               ),
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  /// The amount, as large as the action that pays it.
+  Widget _amountCard(int total) {
+    final t = Theme.of(context).textTheme;
+    return AppCard(
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: const BoxDecoration(
+              color: AppColors.surfaceSoft,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.receipt_long_outlined,
+              size: 22,
+              color: AppColors.action,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _order == null ? 'Total du devis' : 'Montant de la commande',
+                  style: t.bodySmall?.copyWith(color: AppColors.secondaryText),
+                ),
+                const SizedBox(height: 2),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    Formatters.price(total),
+                    maxLines: 1,
+                    style: t.titleLarge?.copyWith(
+                      fontSize: 26,
+                      fontWeight: FontWeight.w800,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Final state of the payment, as confirmed by the server.
+  Widget _resultCard() {
+    final t = Theme.of(context).textTheme;
+    final status = _order!.paymentStatus;
+    final (icon, color) = switch (status) {
+      PaymentStatus.paid => (Icons.check_circle_rounded, AppColors.success),
+      PaymentStatus.failed ||
+      PaymentStatus.cancelled => (Icons.cancel_rounded, AppColors.danger),
+      _ => (Icons.info_rounded, AppColors.ink),
+    };
+    return AppCard(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 28, color: color),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Semantics(
+                  liveRegion: true,
+                  child: Text(switch (status) {
+                    PaymentStatus.paid =>
+                      _sandbox
+                          ? 'Paiement de test confirmé — aucun débit réel.'
+                          : 'Paiement confirmé.',
+                    PaymentStatus.failed => 'Le paiement a échoué.',
+                    PaymentStatus.cancelled => 'Le paiement est annulé.',
+                    PaymentStatus.refunded => 'Le paiement a été remboursé.',
+                    PaymentStatus.partiallyRefunded =>
+                      'Le paiement a été partiellement remboursé.',
+                    _ => 'Consulte le statut de la commande.',
+                  }, style: t.titleSmall?.copyWith(fontSize: 15)),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Ce paiement ne peut plus être modifié. Consulte le statut de la commande.',
+                  style: t.bodySmall?.copyWith(
+                    color: AppColors.secondaryText,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _actions(
+    CartController cart,
+    int total,
+    bool disabled,
+    bool choosing,
+  ) {
+    if (_uncertain) {
+      return [
+        ElevatedButton(
+          onPressed: disabled ? null : _verifyCreation,
+          child: const Text('Vérifier la création'),
+        ),
+      ];
+    }
+    if (_terminal) {
+      return [
+        ElevatedButton(
+          onPressed: disabled
+              ? null
+              : () => context.go('${AppRoutes.orderDetail}/${_order!.id}'),
+          child: const Text('Voir le résultat'),
+        ),
+      ];
+    }
+    if (_cardSimulation) {
+      return [
+        ElevatedButton(
+          onPressed: disabled || _outcome == 'FAILED'
+              ? null
+              : () => _simulate('SUCCEEDED'),
+          child: const Text('Simuler un succès'),
+        ),
+        const SizedBox(height: AppSpacing.s),
+        OutlinedButton(
+          onPressed: disabled || _outcome == 'SUCCEEDED'
+              ? null
+              : () => _simulate('FAILED'),
+          child: const Text('Simuler un échec'),
+        ),
+      ];
+    }
+    if (_waitingPhone || _waitingExternal) {
+      return [
+        OutlinedButton(
+          onPressed: disabled
+              ? null
+              : () => setState(() {
+                  _stopPolling();
+                  _externalOpened = false;
+                  _attempt = null;
+                }),
+          child: const Text('Changer de moyen de paiement'),
+        ),
+      ];
+    }
+    final cash = _selected == kCashOnDelivery;
+    final ready =
+        choosing &&
+        _formReady &&
+        (_order != null || (_options != null && cart.readyToPay));
+    return [
+      ElevatedButton(
+        key: const ValueKey('pay-submit'),
+        onPressed: disabled || !ready ? null : _payNow,
+        child: Text(
+          cash
+              ? 'Commander · paiement à la livraison'
+              : 'Payer · ${Formatters.price(total)}',
+        ),
+      ),
+    ];
+  }
+
+  Widget _environmentNotice() {
+    final warning = _simulation || _sandbox;
+    return AppNotice(
+      foregroundColor: warning ? AppColors.warning : AccessibleActions.action,
+      tone: warning ? AppNoticeTone.warning : AppNoticeTone.info,
+      icon: warning ? Icons.science_outlined : Icons.shield_outlined,
+      title: _simulation
+          ? 'Paiement simulé — aucun débit'
+          : _sandbox
+          ? 'PayDunya — mode test'
+          : _uncertain
+          ? 'Création à vérifier'
+          : 'Paiement sécurisé avec PayDunya',
+      message: _simulation
+          ? 'Aucun compte n’est débité. Orange : code 1234 ; MTN/Moov : validé après quelques secondes (numéro finissant par 99 = délai dépassé, 98 = refus) ; Wave : page de simulation.'
+          : _sandbox
+          ? (_terminal
+                ? 'Ce paiement utilise le sandbox PayDunya : aucun débit réel.'
+                : 'Aucun débit réel. Effectue le paiement sur le sandbox, puis reviens ici pour vérifier le résultat.')
+          : _uncertain
+          ? 'La tentative est conservée pendant cette session. La vérification reprend exactement la même demande.'
+          : _options == null && _order == null
+          ? 'Les moyens de paiement doivent être chargés avant de créer la commande.'
+          : 'Seule la confirmation du serveur valide la commande.',
+    );
+  }
+
+  Widget _phoneWaitingCard(bool disabled) {
+    final label =
+        _channels.where((c) => c.id == _attempt?.channel).firstOrNull?.label ??
+        'Mobile Money';
+    final last4 = _attempt?.payerPhoneLast4;
+    return AppCard(
+      key: const ValueKey('payment-waiting-phone'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              if (!_pollExpired)
+                const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              if (!_pollExpired) const SizedBox(width: AppSpacing.s),
+              Expanded(
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    'Valide le paiement sur ton téléphone',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.s),
+          Text(
+            _pollExpired
+                ? 'Toujours en attente. Si tu as validé, vérifie le paiement ; sinon change de moyen.'
+                : '$label${last4 == null ? '' : ' · numéro se terminant par $last4'} : confirme avec ton code secret. Cette page se met à jour toute seule.',
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _externalWaitingCard(bool disabled) {
+    final action = _attempt?.nextAction;
+    final wave = _attempt?.channel == 'wave-ci';
+    return AppCard(
+      key: const ValueKey('payment-waiting-external'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            wave ? 'Termine le paiement dans Wave' : 'Termine le paiement',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: AppSpacing.s),
+          const Text(
+            'Reviens ensuite ici : le résultat est vérifié automatiquement au retour.',
+          ),
+          if (action is OpenPaymentPage)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: disabled
+                    ? null
+                    : () => _openExternal(action.url).catchError((Object e) {
+                        if (mounted) {
+                          setState(
+                            () => _error = e is ApiException
+                                ? e.message
+                                : 'Impossible d’ouvrir la page de paiement.',
+                          );
+                        }
+                      }),
+                icon: const Icon(Icons.open_in_new),
+                label: const Text('Rouvrir la page de paiement'),
+              ),
+            ),
+        ],
       ),
     );
   }

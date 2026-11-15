@@ -24,11 +24,7 @@ class BrandLogo extends StatelessWidget {
           width: size,
           height: size,
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [AppColors.primary, Color(0xFFFF8A5B)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
+            color: AppColors.primary,
             borderRadius: BorderRadius.circular(size * 0.32),
           ),
           child: Icon(
@@ -69,9 +65,9 @@ class BrandLogo extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: 2),
                 child: Text(
-                  'Dark kitchen · repas sur mesure',
+                  'Plats cuisinés et livrés',
                   style: t.bodySmall?.copyWith(
-                    fontSize: 11,
+                    fontSize: 12,
                     color: AppColors.secondaryText,
                   ),
                 ),
@@ -238,11 +234,18 @@ class AppMenuTile extends StatelessWidget {
               Container(
                 width: 38,
                 height: 38,
+                // Brand tint by default; a caller's colour keeps its own.
                 decoration: BoxDecoration(
-                  color: (iconColor ?? AppColors.ink).withValues(alpha: 0.10),
+                  color:
+                      iconColor?.withValues(alpha: 0.10) ??
+                      AppColors.surfaceSoft,
                   borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
-                child: Icon(icon, size: 19, color: iconColor ?? AppColors.ink),
+                child: Icon(
+                  icon,
+                  size: 19,
+                  color: iconColor ?? AppColors.action,
+                ),
               ),
               const SizedBox(width: AppSpacing.m - 2),
               Expanded(
@@ -256,7 +259,7 @@ class AppMenuTile extends StatelessWidget {
                             title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: t.titleSmall?.copyWith(fontSize: 14.5),
+                            style: t.titleSmall?.copyWith(fontSize: 14),
                           ),
                         ),
                         if (badge != null) ...[
@@ -275,7 +278,7 @@ class AppMenuTile extends StatelessWidget {
                             child: Text(
                               badge!,
                               style: t.labelSmall?.copyWith(
-                                fontSize: 11,
+                                fontSize: 12,
                                 fontWeight: FontWeight.w800,
                                 color: AppColors.primaryDark,
                               ),
@@ -345,6 +348,33 @@ class AppCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.lg),
         onTap: onTap,
         child: content,
+      ),
+    );
+  }
+}
+
+/// Keeps the phone-first layout at a readable width on tablets and the web:
+/// beyond [maxWidth] the app is centred on the background colour, and the
+/// MediaQuery size reports the narrowed width so layouts adapt to it.
+class ReadableWidth extends StatelessWidget {
+  const ReadableWidth({super.key, required this.child, this.maxWidth = 760});
+  final Widget child;
+  final double maxWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    if (media.size.width <= maxWidth) return child;
+    return ColoredBox(
+      color: AppColors.background,
+      child: Center(
+        child: SizedBox(
+          width: maxWidth,
+          child: MediaQuery(
+            data: media.copyWith(size: Size(maxWidth, media.size.height)),
+            child: child,
+          ),
+        ),
       ),
     );
   }

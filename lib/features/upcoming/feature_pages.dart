@@ -1,6 +1,5 @@
 import 'package:flutter/services.dart';
 
-
 import 'package:miadounou/shared/widgets/app_back_button.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -16,6 +15,8 @@ import 'package:miadounou/core/utils/formatters.dart';
 import 'package:miadounou/nav.dart';
 import 'package:miadounou/shared/widgets/brand_widgets.dart';
 import 'package:miadounou/theme.dart';
+
+import '../../core/validation/user_error_message.dart';
 
 /// P2/P3 feature surfaces. They use the EngagementRepository boundary, which
 /// resolves to Core API in real mode and to explicit mock data in demo mode.
@@ -63,9 +64,11 @@ class _GroupOrderPageState extends State<GroupOrderPage> {
       );
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Création impossible : $error')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Création impossible : ${userErrorMessage(error)}'),
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -87,7 +90,9 @@ class _GroupOrderPageState extends State<GroupOrderPage> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Impossible de rejoindre la session : $error'),
+            content: Text(
+              'Impossible de rejoindre la session : ${userErrorMessage(error)}',
+            ),
           ),
         );
       }
@@ -152,6 +157,7 @@ class _GroupOrderPageState extends State<GroupOrderPage> {
               ),
               const SizedBox(width: AppSpacing.s),
               IconButton.filled(
+                tooltip: 'Rejoindre le groupe',
                 onPressed: _busy ? null : _joinGroup,
                 icon: const Icon(Icons.login),
               ),
@@ -230,7 +236,11 @@ class _ScheduledMealsPageState extends State<ScheduledMealsPage> {
           } catch (error) {
             if (context.mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Création impossible : $error')),
+                SnackBar(
+                  content: Text(
+                    'Création impossible : ${userErrorMessage(error)}',
+                  ),
+                ),
               );
             }
           }
@@ -449,7 +459,9 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Activation impossible : $error')),
+          SnackBar(
+            content: Text('Activation impossible : ${userErrorMessage(error)}'),
+          ),
         );
       }
     }
@@ -617,7 +629,11 @@ class _VoiceOrderPageState extends State<VoiceOrderPage> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Interprétation impossible : $error')),
+          SnackBar(
+            content: Text(
+              'Interprétation impossible : ${userErrorMessage(error)}',
+            ),
+          ),
         );
       }
     } finally {
@@ -827,6 +843,7 @@ class _CodeCard extends StatelessWidget {
           ),
         ),
         IconButton(
+          tooltip: 'Copier le code d’invitation',
           onPressed: code == '—'
               ? null
               : () async {
@@ -1010,8 +1027,9 @@ Future<void> _addProduct(
     }
   } catch (e) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Ajout non confirmé : $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Ajout non confirmé : ${userErrorMessage(e)}')),
+      );
     }
   }
 }
@@ -1058,7 +1076,9 @@ Future<void> _featureAction(
   } catch (e) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Modification non confirmée : $e')),
+        SnackBar(
+          content: Text('Modification non confirmée : ${userErrorMessage(e)}'),
+        ),
       );
     }
   }

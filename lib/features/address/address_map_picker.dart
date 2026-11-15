@@ -9,6 +9,8 @@ import 'package:miadounou/core/maps/maps_repository.dart';
 import 'package:miadounou/core/maps/location_service.dart';
 import 'package:miadounou/theme.dart';
 
+import '../../core/validation/user_error_message.dart';
+
 class AddressMapSelection {
   final MapPlace place;
   final MapCoverage coverage;
@@ -77,7 +79,9 @@ class _AddressMapPickerState extends State<AddressMapPicker> {
           }
         });
       } catch (e) {
-        if (mounted && generation == _generation) setState(() => _error = '$e');
+        if (mounted && generation == _generation) {
+          setState(() => _error = userErrorMessage(e));
+        }
       } finally {
         if (mounted && generation == _generation) setState(() => _busy = false);
       }
@@ -128,7 +132,9 @@ class _AddressMapPickerState extends State<AddressMapPicker> {
       });
       if (_mapReady) _map.move(point, 16);
     } catch (e) {
-      if (mounted && generation == _generation) setState(() => _error = '$e');
+      if (mounted && generation == _generation) {
+        setState(() => _error = userErrorMessage(e));
+      }
     } finally {
       if (mounted && generation == _generation) setState(() => _busy = false);
     }

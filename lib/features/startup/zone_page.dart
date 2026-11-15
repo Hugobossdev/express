@@ -7,7 +7,6 @@ import '../../core/state/cart_controller.dart';
 import '../../core/state/session_controller.dart';
 import '../../core/utils/formatters.dart';
 import '../../nav.dart';
-import '../../shared/widgets/app_state_views.dart';
 import '../../shared/widgets/brand_widgets.dart';
 import '../../theme.dart';
 
@@ -112,8 +111,6 @@ class _ZonePageState extends State<ZonePage> {
                       ),
                     );
                   }),
-                  const SizedBox(height: AppSpacing.s),
-                  const DemoDataBadge(),
                 ],
               ),
             ),
