@@ -17,6 +17,10 @@ class GoogleMapView extends StatefulWidget {
   final double zoom;
   final LatLng? destination, courier;
   final List<LatLng> routePoints;
+
+  /// Delivery perimeters drawn under the route and pins.
+  final List<Polygon> polygons;
+  final List<CircleMarker> circles;
   final ValueChanged<LatLng>? onSelect;
   final VoidCallback? onReady;
   const GoogleMapView({
@@ -27,6 +31,8 @@ class GoogleMapView extends StatefulWidget {
     this.destination,
     this.courier,
     this.routePoints = const [],
+    this.polygons = const [],
+    this.circles = const [],
     this.onSelect,
     this.onReady,
   });
@@ -194,6 +200,9 @@ class _GoogleMapViewState extends State<GoogleMapView> {
                 }
               },
             ),
+            if (widget.polygons.isNotEmpty)
+              PolygonLayer(polygons: widget.polygons),
+            if (widget.circles.isNotEmpty) CircleLayer(circles: widget.circles),
             if (widget.routePoints.isNotEmpty)
               PolylineLayer(
                 polylines: [

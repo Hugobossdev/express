@@ -42,7 +42,92 @@ class DeliveryRoute {
   );
 }
 
+/// Outer ring and holes of one delivery polygon.
+typedef AreaPolygon = ({List<LatLng> outer, List<List<LatLng>> holes});
+typedef AreaCircle = ({LatLng center, double radiusMeters});
+
+/// Served delivery perimeters, for display only: the server decides coverage.
+class DeliveryAreas {
+  final List<AreaPolygon> polygons;
+  final List<AreaCircle> circles;
+
+  /// Served zones that have no perimeter and therefore cannot be drawn.
+  final int zonesWithoutArea;
+  const DeliveryAreas(this.polygons, this.circles, this.zonesWithoutArea);
+  static const empty = DeliveryAreas([], [], 0);
+  bool get isEmpty => polygons.isEmpty && circles.isEmpty;
+  List<LatLng> get points => [
+    for (final p in polygons) ...p.outer,
+    for (final c in circles) c.center,
+  ];
+
+  /// Malformed shapes are skipped rather than failing the whole map.
+  factory DeliveryAreas.fromJson(Object? json) {
+    final data = json is Map ? json : const {};
+    final polygons = <AreaPolygon>[];
+    final circles = <AreaCircle>[];
+    // GeoJSON positions are longitude first.
+    List<LatLng>? ring(Object? raw) {
+      if (raw is! List || raw.length < 4 || raw.length > 20000) return null;
+      final points = <LatLng>[];
+      for (final p in raw) {
+        if (p is! List || p.length < 2 || p[0] is! num || p[1] is! num) {
+          return null;
+        }
+        final lng = (p[0] as num).toDouble(), lat = (p[1] as num).toDouble();
+        if (!lat.isFinite || !lng.isFinite || lat.abs() > 90 || lng.abs() > 180) {
+          return null;
+        }
+        points.add(LatLng(lat, lng));
+      }
+      return points;
+    }
+
+    void polygon(Object? rings) {
+      if (rings is! List || rings.isEmpty) return;
+      final parsed = rings.map(ring).toList();
+      if (parsed.contains(null)) return;
+      polygons.add((
+        outer: parsed.first!,
+        holes: parsed.skip(1).map((r) => r!).toList(),
+      ));
+    }
+
+    final areas = data['areas'];
+    for (final area in areas is List ? areas : const []) {
+      if (area is! Map) continue;
+      final geometry = area['geometry'];
+      if (geometry is Map) {
+        final coordinates = geometry['coordinates'];
+        if (geometry['type'] == 'Polygon') {
+          polygon(coordinates);
+        } else if (geometry['type'] == 'MultiPolygon' && coordinates is List) {
+          coordinates.forEach(polygon);
+        }
+        continue;
+      }
+      final lat = area['lat'], lng = area['lng'], radius = area['radiusMeters'];
+      if (lat is num &&
+          lng is num &&
+          radius is num &&
+          lat.abs() <= 90 &&
+          lng.abs() <= 180 &&
+          radius > 0 &&
+          radius <= 500000) {
+        circles.add((
+          center: LatLng(lat.toDouble(), lng.toDouble()),
+          radiusMeters: radius.toDouble(),
+        ));
+      }
+    }
+    final without = data['zonesWithoutArea'];
+    return DeliveryAreas(polygons, circles, without is int && without > 0 ? without : 0);
+  }
+}
+
 abstract class MapsRepository {
+  /// Perimeters of served zones; empty when unknown or unavailable.
+  Future<DeliveryAreas> areas() async => DeliveryAreas.empty;
   Future<List<PlaceSuggestion>> search(String input, String token);
   Future<MapPlace> place(String id, String token);
   Future<MapPlace> reverse(LatLng point);
@@ -53,6 +138,17 @@ abstract class MapsRepository {
 class HttpMapsRepository implements MapsRepository {
   final HttpApiClient api;
   HttpMapsRepository(this.api);
+  Future<DeliveryAreas>? _areas;
+
+  /// Loaded once per session; a failure is not cached.
+  @override
+  Future<DeliveryAreas> areas() => _areas ??= _get('areas', {})
+      .then(DeliveryAreas.fromJson)
+      .catchError((Object error) {
+        _areas = null;
+        throw error;
+      });
+
   Future<dynamic> _get(String path, Map<String, String> query) => api.get(
     '/client/maps/$path?${Uri(queryParameters: query).query}',
     authenticated: true,
@@ -127,6 +223,8 @@ class UnavailableMapsRepository implements MapsRepository {
       const MapCoverage(false, []);
   @override
   Future<DeliveryRoute?> route(String orderId) async => null;
+  @override
+  Future<DeliveryAreas> areas() async => DeliveryAreas.empty;
 }
 
 String newMapSearchSession() {

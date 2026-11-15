@@ -116,4 +116,60 @@ void main() {
       expect(await HttpMapsRepository(client).route('order'), isNull);
     },
   );
+  test('Delivery areas are loaded once, read longitude first and skip bad shapes',
+      () async {
+    var calls = 0;
+    final client = HttpApiClient(
+        baseUrl: 'http://localhost/api/v1',
+        client: MockClient((request) async {
+          calls++;
+          expect(request.url.path, '/api/v1/client/maps/areas');
+          return http.Response(
+              encodeApiFixture({
+                'data': {
+                  'zonesWithoutArea': 13,
+                  'areas': [
+                    {
+                      'zoneIds': ['a'],
+                      'geometry': {
+                        'type': 'Polygon',
+                        'coordinates': [
+                          [[-4.0, 5.3], [-3.9, 5.3], [-3.9, 5.4], [-4.0, 5.3]],
+                          [[-3.95, 5.32], [-3.93, 5.32], [-3.93, 5.34], [-3.95, 5.32]],
+                        ]
+                      }
+                    },
+                    {
+                      'zoneIds': ['b'],
+                      'geometry': {
+                        'type': 'MultiPolygon',
+                        'coordinates': [
+                          [[[-5.0, 6.0], [-4.9, 6.0], [-4.9, 6.1], [-5.0, 6.0]]],
+                          [[[200, 6.0], [-4.9, 6.0], [-4.9, 6.1], [200, 6.0]]],
+                        ]
+                      }
+                    },
+                    {'zoneIds': ['c'], 'lat': 5.35, 'lng': -4.01, 'radiusMeters': 1500},
+                    {'zoneIds': ['d'], 'lat': 5.35, 'lng': -4.01, 'radiusMeters': -1},
+                    'invalid',
+                  ]
+                }
+              }),
+              200);
+        }));
+    client.setTokens(
+        {'accessToken': 'test-access', 'refreshToken': 'test-refresh'});
+    final repository = HttpMapsRepository(client);
+    final areas = await repository.areas();
+    expect(areas.polygons.length, 2);
+    expect(areas.polygons.first.outer.first.latitude, 5.3);
+    expect(areas.polygons.first.outer.first.longitude, -4.0);
+    expect(areas.polygons.first.holes.length, 1);
+    expect(areas.circles.single.radiusMeters, 1500);
+    expect(areas.zonesWithoutArea, 13);
+    await repository.areas();
+    expect(calls, 1);
+    expect(DeliveryAreas.fromJson('unexpected').isEmpty, isTrue);
+    expect((await UnavailableMapsRepository().areas()).isEmpty, isTrue);
+  });
 }

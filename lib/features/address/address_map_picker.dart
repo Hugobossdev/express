@@ -37,10 +37,35 @@ class _AddressMapPickerState extends State<AddressMapPicker> {
   LatLng? _point;
   String? _error;
   bool _busy = false;
+  DeliveryAreas _areas = DeliveryAreas.empty;
   @override
   void initState() {
     super.initState();
     _point = widget.initialPoint;
+    unawaited(_loadAreas());
+  }
+
+  // Perimeters are a visual aid: the map stays usable if they fail to load.
+  Future<void> _loadAreas() async {
+    try {
+      final areas = await context.read<MapsRepository>().areas();
+      if (!mounted) return;
+      setState(() => _areas = areas);
+      _showAreas();
+    } catch (_) {}
+  }
+
+  // Without a pin the map opens on the whole world: frame the served zones.
+  void _showAreas() {
+    final points = _areas.points;
+    if (!_mapReady || _point != null || points.length < 2) return;
+    _map.fitCamera(
+      CameraFit.coordinates(
+        coordinates: points,
+        padding: const EdgeInsets.all(32),
+        maxZoom: 15,
+      ),
+    );
   }
 
   @override
@@ -205,7 +230,31 @@ class _AddressMapPickerState extends State<AddressMapPicker> {
                   center: point ?? const LatLng(0, 0),
                   zoom: point == null ? 2 : 16,
                   destination: point,
-                  onReady: () => _mapReady = true,
+                  polygons: [
+                    for (final area in _areas.polygons)
+                      Polygon(
+                        points: area.outer,
+                        holePointsList: area.holes,
+                        color: AppColors.primary.withValues(alpha: 0.12),
+                        borderColor: AppColors.primary,
+                        borderStrokeWidth: 2,
+                      ),
+                  ],
+                  circles: [
+                    for (final area in _areas.circles)
+                      CircleMarker(
+                        point: area.center,
+                        radius: area.radiusMeters,
+                        useRadiusInMeter: true,
+                        color: AppColors.primary.withValues(alpha: 0.12),
+                        borderColor: AppColors.primary,
+                        borderStrokeWidth: 2,
+                      ),
+                  ],
+                  onReady: () {
+                    _mapReady = true;
+                    _showAreas();
+                  },
                   onSelect: (value) => _select(point: value),
                 ),
               ),
@@ -218,6 +267,12 @@ class _AddressMapPickerState extends State<AddressMapPicker> {
             const Text(
               'Touche la carte ou déplace le repère. Le GPS est utilisé uniquement à ta demande.',
             ),
+            if (!_areas.isEmpty)
+              Text(
+                'Zones livrées en surbrillance (tracés © contributeurs OpenStreetMap).'
+                '${_areas.zonesWithoutArea > 0 ? ' ${_areas.zonesWithoutArea} zone(s) desservie(s) sans contour restent sélectionnables dans le formulaire.' : ''}',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
             if (_coverage?.configured == false)
               const Text(
                 'Périmètres GPS non configurés : confirme ta zone dans le formulaire.',

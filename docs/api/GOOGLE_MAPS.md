@@ -19,7 +19,7 @@ Le backend utilise :
 Activer la facturation puis ces API dans le projet Google Cloud : Map Tiles API, Places API (New), Geocoding API, Routes API, Maps Static API. Créer deux clés distinctes :
 
 - **clé serveur** (`GOOGLE_MAPS_SERVER_API_KEY`) : limitée aux quatre API serveur et, si possible, aux adresses IP de sortie de l'API. Elle ne quitte jamais Core API et n'apparaît dans aucune erreur ;
-- **clé Express** (`GOOGLE_MAPS_API_KEY`) : limitée à Map Tiles API, avec restriction par application Android/iOS et par domaine Web. Elle est présente dans l'application distribuée : ne jamais y mettre la clé serveur.
+- **clé Express** (`GOOGLE_MAPS_API_KEY`) : limitée à Map Tiles API. Ne pas ajouter de restriction « applications Android/iOS » : Express appelle Google en HTTP direct, sans les en-têtes que ces restrictions exigent, et la carte serait refusée. Pour le Web, une clé distincte restreinte par domaine (référent HTTP) est possible. Elle est présente dans l'application distribuée : ne jamais y mettre la clé serveur.
 
 Configurer quotas et alertes de facturation. Ne pas enregistrer de clé dans Git, les journaux ou les captures.
 
