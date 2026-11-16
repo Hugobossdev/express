@@ -5,6 +5,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'dart:convert';
 
 // ignore: implementation_imports
+import 'package:google_fonts/google_fonts.dart';
 import 'package:google_fonts/src/google_fonts_base.dart' as fonts_for_test;
 
 import 'dart:io';
@@ -68,6 +69,16 @@ Future<void> fonts({bool force = false}) async {
     if (bytes == null) throw StateError('Unbundled test font');
     return http.Response.bytes(bytes, 200);
   });
+  // Load the theme fonts before any test runs. With an empty font cache
+  // (fresh machine, /tmp cleared at boot) the load otherwise lands in the
+  // middle of a test and fails it with "animation still running".
+  final fontCache = Directory.systemTemp.createTempSync('express-fonts');
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(
+        const MethodChannel('plugins.flutter.io/path_provider'),
+        (_) async => fontCache.path,
+      );
+  await GoogleFonts.pendingFonts([lightTheme.textTheme.bodyMedium]);
   if (!captureEnabled && !force) return;
   for (final weight in [400, 500, 600, 700, 800]) {
     final bytes = await File('test/fixtures/fonts/Manrope-$weight.ttf')
