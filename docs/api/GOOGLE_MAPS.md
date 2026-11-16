@@ -11,21 +11,21 @@ Le backend utilise :
 | Besoin | API Google | Variable d'URL |
 | --- | --- | --- |
 | Autocomplétion, détail d'un lieu | Places API (New) | `GOOGLE_PLACES_API_BASE_URL` |
-| Géocodage inverse, image de la carte Admin | Geocoding API, Maps Static API | `GOOGLE_MAPS_API_BASE_URL` |
+| Géocodage inverse | Geocoding API | `GOOGLE_MAPS_API_BASE_URL` |
 | Trajet, distance, durée | Routes API (`computeRoutes`) | `GOOGLE_ROUTES_API_BASE_URL` |
 
 ## Configuration Google Cloud
 
-Activer la facturation puis ces API dans le projet Google Cloud : Map Tiles API, Places API (New), Geocoding API, Routes API, Maps Static API. Créer deux clés distinctes :
+Activer la facturation puis ces API dans le projet Google Cloud : Map Tiles API, Places API (New), Geocoding API, Routes API. Maps Static API n'est plus utilisée depuis le 2026-11-15. Créer deux clés distinctes :
 
-- **clé serveur** (`GOOGLE_MAPS_SERVER_API_KEY`) : limitée aux quatre API serveur et, si possible, aux adresses IP de sortie de l'API. Elle ne quitte jamais Core API et n'apparaît dans aucune erreur ;
-- **clé Express** (`GOOGLE_MAPS_API_KEY`) : limitée à Map Tiles API. Ne pas ajouter de restriction « applications Android/iOS » : Express appelle Google en HTTP direct, sans les en-têtes que ces restrictions exigent, et la carte serait refusée. Pour le Web, une clé distincte restreinte par domaine (référent HTTP) est possible. Elle est présente dans l'application distribuée : ne jamais y mettre la clé serveur.
+- **clé serveur** (`GOOGLE_MAPS_SERVER_API_KEY`) : limitée aux trois API serveur (Places, Geocoding, Routes) et, si possible, aux adresses IP de sortie de l'API. Elle ne quitte jamais Core API et n'apparaît dans aucune erreur ;
+- **clé de tuiles** (`GOOGLE_MAPS_API_KEY`, la même dans Express, Dely et Admin) : limitée à Map Tiles API. Ne pas ajouter de restriction « applications Android/iOS » : Express appelle Google en HTTP direct, sans les en-têtes que ces restrictions exigent, et la carte serait refusée. Pour le Web, une clé distincte restreinte par domaine (référent HTTP) est possible. Elle est présente dans l'application distribuée : ne jamais y mettre la clé serveur.
 
 Configurer quotas et alertes de facturation. Ne pas enregistrer de clé dans Git, les journaux ou les captures.
 
 ## Variables locales
 
-`express/.env` (ignoré par Git) :
+`express/.env`, et les trois premières lignes dans `dely/.env` et `admin/.env` (ignorés par Git) :
 
 ```dotenv
 GOOGLE_MAPS_API_KEY=
@@ -61,7 +61,7 @@ Geocoding API signale un refus (clé invalide, quota) par un HTTP 200 avec un `s
 
 ## Tuiles, session et attribution
 
-Express crée une session de tuiles (`POST /v1/createSession`, valable environ deux semaines) à la première carte et la réutilise ; « Réessayer » en crée une nouvelle. La mention « Google Maps » et le copyright du cadrage affiché (`/tile/v1/viewport`) sont visibles sur la carte, comme l'exigent les règles : https://developers.google.com/maps/documentation/tile/policies. L'image de la carte Admin (Maps Static API) contient déjà le logo et le copyright.
+Express crée une session de tuiles (`POST /v1/createSession`, valable environ deux semaines) à la première carte et la réutilise ; « Réessayer » en crée une nouvelle. La mention « Google Maps » et le copyright du cadrage affiché (`/tile/v1/viewport`) sont visibles sur la carte, comme l'exigent les règles : https://developers.google.com/maps/documentation/tile/policies. Dely et Admin affichent leurs cartes avec le même mécanisme (`lib/core/maps/google_tile_map.dart`, copie identique dans les deux applications).
 
 ## Contrats et protections
 
@@ -110,6 +110,14 @@ géographiquement. Les huit cuisines ont été activées sur demande explicite l
 le fichier `data/perimetres-livraison-apercu.svg` fournit un aperçu séparé.
 Prix, activation des cuisines et disponibilité des zones restent contrôlés
 indépendamment côté backend.
+
+## Routes ajoutées le 2026-11-15
+
+- `GET /client/maps/areas` (CUSTOMER) : `{ areas, zonesWithoutArea }`. Chaque élément de `areas` porte `zoneIds`, `names` et soit `geometry` (GeoJSON `Polygon`/`MultiPolygon`, longitude puis latitude), soit `lat`/`lng`/`radiusMeters`. Une géométrie partagée par plusieurs zones n'est envoyée qu'une fois. `zonesWithoutArea` compte les zones desservies sans périmètre : elles restent commandables mais ne peuvent pas être dessinées. Les tracés viennent d'OpenStreetMap (ODbL) : afficher « © contributeurs OpenStreetMap ».
+- `GET /driver/deliveries/:id/route?lat=&lng=` (DRIVER, propriétaire de la livraison) : trajet depuis la position du téléphone vers la cuisine (`ASSIGNED`, `TO_PICKUP`, `AT_PICKUP`, `RETURN_REQUIRED`) ou vers le client (`PICKED_UP`, `TO_DROPOFF`, `ARRIVED`). Réponse `{ available: true, target: "KITCHEN"|"CUSTOMER", distanceMeters, durationSeconds, encodedPolyline, computedAt, estimated }` ou `{ available: false, reason: "NOT_ACTIVE"|"DESTINATION_UNAVAILABLE"|"NO_ROUTE", target? }`. Aucun appel Google sans destination ; quota commun 40/min.
+- `GET /driver/deliveries/:id` renvoie désormais `kitchen.latitude` et `kitchen.longitude` (null si la cuisine n'a pas de repère).
+- `GET /admin/dispatch/jobs/:id/map` (image Maps Static) est supprimée : la fiche livraison de l'Admin dessine le point renvoyé par `jobs/:id/tracking` sur les tuiles.
+- `GET /admin/dispatch/map?kitchenId=` (ADMIN/STAFF, `dispatch.read`, périmètre cuisine) : `{ computedAt, kitchens: [{ id, name, lat, lng }], deliveries: [{ id, orderId, kitchenId, status, destination: { lat, lng } | null, driver: { lat, lng, recordedAt } | null }] }`, 200 livraisons non terminées au plus. `driver` n'est présent que pour le livreur actuel, actif, approuvé, consentant, avec un point de moins de 90 s ; mêmes règles que `jobs/:id/tracking`. Aucun appel Google.
 
 ## Limites de validation
 
