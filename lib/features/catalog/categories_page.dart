@@ -39,7 +39,7 @@ class CategoriesPage extends StatelessWidget {
             actionLabel: 'Réessayer',
             onAction: () => context.read<CatalogController>().load(),
           ),
-          LoadState.ready when catalog.categories.isEmpty =>
+          LoadState.ready when catalog.populatedCategories.isEmpty =>
             const AppStateMessage(
               icon: Icons.category_outlined,
               title: 'Aucune catégorie',
@@ -72,9 +72,9 @@ class CategoriesPage extends StatelessWidget {
                     crossAxisSpacing: AppSpacing.s + 4,
                     childAspectRatio: 1.08,
                   ),
-                  itemCount: catalog.categories.length,
+                  itemCount: catalog.populatedCategories.length,
                   itemBuilder: (context, i) {
-                    final c = catalog.categories[i];
+                    final c = catalog.populatedCategories[i];
                     return EntranceItem(
                       index: i,
                       child: _CategoryTile(

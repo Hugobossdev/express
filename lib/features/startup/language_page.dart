@@ -22,8 +22,6 @@ class _LanguagePageState extends State<LanguagePage> {
 
   static const List<(String, String, String)> _langs = [
     ('fr', 'Français', 'Langue par défaut de l\'application'),
-    ('en', 'English', 'Bientôt disponible'),
-    ('ee', 'Ewe', 'Bientôt disponible'),
   ];
 
   @override

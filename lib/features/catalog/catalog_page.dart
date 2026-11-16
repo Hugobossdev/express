@@ -30,7 +30,8 @@ class CatalogPage extends StatefulWidget {
 class _CatalogPageState extends State<CatalogPage> {
   late String? _categoryId = widget.categoryId;
   CatalogSort _sort = CatalogSort.recommended;
-  bool _onlyAvailable = false;
+  // Default view: what can be ordered now. The chip reveals the rest.
+  bool _onlyAvailable = true;
   bool _onlyConfigurable = false;
 
   /// Lets the chip of the category the customer arrived with scroll into
@@ -52,11 +53,11 @@ class _CatalogPageState extends State<CatalogPage> {
   }
 
   bool get _filtered =>
-      _onlyAvailable || _onlyConfigurable || _sort != CatalogSort.recommended;
+      !_onlyAvailable || _onlyConfigurable || _sort != CatalogSort.recommended;
 
   void _resetFilters({bool category = false}) => setState(() {
     if (category) _categoryId = null;
-    _onlyAvailable = false;
+    _onlyAvailable = true;
     _onlyConfigurable = false;
     _sort = CatalogSort.recommended;
   });
@@ -85,7 +86,7 @@ class _CatalogPageState extends State<CatalogPage> {
   }
 
   static String _sortLabel(CatalogSort sort) => switch (sort) {
-    CatalogSort.recommended => 'Recommandé',
+    CatalogSort.recommended => 'Ordre de la carte',
     CatalogSort.priceAsc => 'Prix croissant',
     CatalogSort.priceDesc => 'Prix décroissant',
     CatalogSort.fastest => 'Plus rapide',
@@ -177,7 +178,7 @@ class _CatalogPageState extends State<CatalogPage> {
                       onSelected: () => setState(() => _categoryId = null),
                     ),
                   ),
-                  for (final Category c in catalog.categories)
+                  for (final Category c in catalog.populatedCategories)
                     Padding(
                       padding: const EdgeInsets.only(right: 8),
                       child: _categoryChip(
@@ -363,7 +364,7 @@ class _CatalogPageState extends State<CatalogPage> {
                 groupValue: _sort,
                 activeColor: AppColors.primary,
                 title: Text(switch (s) {
-                  CatalogSort.recommended => 'Recommandé',
+                  CatalogSort.recommended => 'Ordre de la carte',
                   CatalogSort.priceAsc => 'Prix croissant',
                   CatalogSort.priceDesc => 'Prix décroissant',
                   CatalogSort.fastest => 'Temps de préparation',

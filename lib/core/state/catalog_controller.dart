@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' hide Category;
 
 import 'package:miadounou/core/models/catalog_models.dart';
 import 'package:miadounou/core/repositories/repositories.dart';
+
 import '../validation/user_error_message.dart';
 
 enum LoadState { idle, loading, ready, error }
@@ -98,8 +99,14 @@ class CatalogController extends ChangeNotifier {
   List<Product> get configurables => products
       .where((p) => p.configurable && !p.isCake && p.available)
       .toList();
+
+  /// Categories the customer can actually order from: one with only
+  /// unavailable dishes would open on a greyed-out list.
   List<Category> get populatedCategories => categories
-      .where((category) => products.any((p) => p.categoryId == category.id))
+      .where(
+        (category) =>
+            products.any((p) => p.categoryId == category.id && p.available),
+      )
       .toList();
 
   static const Set<String> _traditionalCategories = {'cat_bowls', 'cat_grill'};

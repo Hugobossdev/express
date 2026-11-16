@@ -7,8 +7,12 @@ class DataProvenance {
     this.priceStatus,
     this.allergensStatus,
     this.reviewRequired,
+    this.photoCredit,
   });
   final String? stockStatus, priceStatus, allergensStatus;
+
+  /// Author and licence of an illustration photo (attribution is mandatory).
+  final String? photoCredit;
   final bool? reviewRequired;
   bool get isTest => stockStatus == 'TEST_DATA';
   bool get allergensVerified => allergensStatus == 'VERIFIED';
@@ -27,6 +31,7 @@ class DataProvenance {
     'priceStatus': priceStatus,
     'allergensStatus': allergensStatus,
     'reviewRequired': reviewRequired,
+    if (photoCredit != null) 'photoCredit': photoCredit,
   };
   factory DataProvenance.fromJson(dynamic value) {
     if (value == null) return const DataProvenance();
@@ -39,7 +44,17 @@ class DataProvenance {
     if (value['reviewRequired'] != null && value['reviewRequired'] is! bool) {
       throw const FormatException('Provenance invalide.');
     }
+    // Catalog metadata carries `photo`; a persisted copy carries `photoCredit`.
+    final photo = value['photo'];
+    final author = photo is Map ? photo['author'] : null;
+    final license = photo is Map ? photo['license'] : null;
+    final stored = value['photoCredit'];
     return DataProvenance(
+      photoCredit: author is String && license is String
+          ? 'Photo d’illustration : $author, $license'
+          : stored is String
+          ? stored
+          : null,
       stockStatus: value['stockStatus'],
       priceStatus: value['priceStatus'],
       allergensStatus: value['allergensStatus'],

@@ -339,6 +339,13 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                               product.description,
                               style: t.bodyMedium?.copyWith(height: 1.5),
                             ),
+                            if (product.provenance.photoCredit != null) ...[
+                              const SizedBox(height: 6),
+                              Text(
+                                product.provenance.photoCredit!,
+                                style: t.bodySmall,
+                              ),
+                            ],
                           ],
                         ),
                       ),

@@ -197,7 +197,7 @@ class _SearchPageState extends State<SearchPage> {
                   }
                   if (_results == null) {
                     final suggestions = catalog.suggestions;
-                    final categories = catalog.categories;
+                    final categories = catalog.populatedCategories;
                     return ListView(
                       padding: const EdgeInsets.symmetric(
                         vertical: AppSpacing.m,

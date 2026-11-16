@@ -1,11 +1,11 @@
 {
-    "name": "miadounou",
-    "short_name": "miadounou",
+    "name": "Miadounou Express",
+    "short_name": "Miadounou",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Miadounou Express : commande de plats cuisinés et de gâteaux sur mesure, livrés.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

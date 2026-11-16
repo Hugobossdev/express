@@ -262,11 +262,22 @@ void main() {
       );
       final catalog = CatalogController(repo);
       await catalog.load();
-      expect(catalog.populatedCategories, hasLength(4));
+      // A section is listed only when it holds a dish that can be ordered:
+      // the empty category and those with only unavailable dishes are hidden.
+      final orderable = {
+        for (final p in products)
+          if (p['available'] == true) p['category']['id'] as String,
+      };
+      expect(orderable, isNotEmpty);
       expect(
-        catalog.populatedCategories.expand((c) => catalog.byCategory(c.id)),
-        hasLength(16),
+        catalog.populatedCategories.map((c) => c.id).toSet(),
+        catalog.categories
+            .where((c) => catalog.byCategory(c.id).any((p) => p.available))
+            .map((c) => c.id)
+            .toSet(),
       );
+      expect(catalog.populatedCategories, hasLength(orderable.length));
+      expect(catalog.populatedCategories.any((c) => c.slug == 'empty'), isFalse);
       catalog.dispose();
     },
   );
