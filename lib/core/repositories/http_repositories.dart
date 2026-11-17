@@ -1550,6 +1550,14 @@ class HttpOrderRepository implements OrderRepository {
               min: 1,
               max: 20,
             ),
+            modifiers: decodeJsonList(
+              item['modifiers'],
+              SelectedModifier.fromJson,
+            ),
+            removals: decodeJsonList(
+              item['removals'],
+              RemovableIngredient.fromJson,
+            ),
           );
         })
         .toList(growable: false);

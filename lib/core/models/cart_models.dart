@@ -9,6 +9,7 @@ class SelectedModifier {
   final String groupTitle;
   final String optionId;
   final String optionLabel;
+
   /// Unit price of one portion of this option.
   final int priceDelta;
   final int quantity;
@@ -43,6 +44,10 @@ class SelectedModifier {
         quantity: (json['quantity'] as num?)?.toInt() ?? 1,
       );
 }
+
+/// Single place that formats a selected option: "2× Fromage" or "Fromage".
+String modifierLabel(SelectedModifier m) =>
+    m.quantity > 1 ? '${m.quantity}× ${m.optionLabel}' : m.optionLabel;
 
 @immutable
 class CustomerPreferences {
@@ -111,12 +116,11 @@ class CartItem {
   int get unitPrice => unitBasePrice + modifiersTotal;
   int get lineTotal => unitPrice * quantity;
 
-  String get summaryLine => modifiers.isEmpty
-      ? (variantLabel ?? 'Recette classique')
-      : [
-          if (variantLabel != null) variantLabel!,
-          ...modifiers.map((m) => m.optionLabel),
-        ].join(' • ');
+  String get summaryLine => [
+    if (variantLabel != null) variantLabel!,
+    ...modifiers.map(modifierLabel),
+    ...removals.map((r) => 'Sans ${r.label}'),
+  ].join(' • ').ifEmpty('Recette classique');
 
   CartItem copyWith({int? quantity, String? note}) => CartItem(
     kitchenId: kitchenId,
@@ -326,4 +330,8 @@ class OrderPageResult<T> {
   const OrderPageResult(this.items, {this.nextCursor});
   final List<T> items;
   final String? nextCursor;
+}
+
+extension on String {
+  String ifEmpty(String fallback) => isEmpty ? fallback : this;
 }

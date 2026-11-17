@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'cart_models.dart';
+import 'catalog_models.dart';
 
 @immutable
 class AppUser {
@@ -257,6 +258,8 @@ class OrderItem {
   final String details;
   final int unitPrice;
   final int quantity;
+  final List<SelectedModifier> modifiers;
+  final List<RemovableIngredient> removals;
 
   const OrderItem({
     required this.id,
@@ -265,6 +268,8 @@ class OrderItem {
     required this.details,
     required this.unitPrice,
     required this.quantity,
+    this.modifiers = const [],
+    this.removals = const [],
   });
 
   int get lineTotal => unitPrice * quantity;
@@ -276,6 +281,8 @@ class OrderItem {
     'details': details,
     'unitPrice': unitPrice,
     'quantity': quantity,
+    'modifiers': modifiers.map((m) => m.toJson()).toList(),
+    'removals': removals.map((r) => r.toJson()).toList(),
   };
 
   factory OrderItem.fromJson(Map<String, dynamic> json) => OrderItem(
@@ -285,6 +292,8 @@ class OrderItem {
     details: json['details'] as String? ?? '',
     unitPrice: (json['unitPrice'] as num).toInt(),
     quantity: (json['quantity'] as num).toInt(),
+    modifiers: decodeJsonList(json['modifiers'], SelectedModifier.fromJson),
+    removals: decodeJsonList(json['removals'], RemovableIngredient.fromJson),
   );
 
   factory OrderItem.fromCartItem(CartItem item) => OrderItem(
@@ -294,8 +303,14 @@ class OrderItem {
     details: item.summaryLine,
     unitPrice: item.unitPrice,
     quantity: item.quantity,
+    modifiers: item.modifiers,
+    removals: item.removals,
   );
 }
+
+// Legacy snapshots lack these lists: absent means empty.
+List<T> decodeJsonList<T>(Object? raw, T Function(Map<String, dynamic>) from) =>
+    raw is List ? [for (final e in raw) from(e as Map<String, dynamic>)] : [];
 
 enum PaymentEnvironment { unknown, test, live }
 

@@ -816,8 +816,7 @@ class _LiveRecap extends StatelessWidget {
           if (b.variant != null) Text(b.variant!.label, style: t.bodySmall),
           ...mods.map(
             (m) => SummaryRow(
-              label:
-                  '  ${m.quantity > 1 ? '${m.quantity}× ' : ''}${m.optionLabel}',
+              label: '  ${modifierLabel(m)}',
               value: Formatters.priceDelta(m.lineDelta),
             ),
           ),

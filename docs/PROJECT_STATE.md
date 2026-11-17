@@ -1,5 +1,19 @@
 > Référence actuelle — 17 octobre 2026 : Admin officiel Flutter Web/Dart dans admin/, Core API NestJS commun. admin-web/ est retiré ; les mentions antérieures de prototype Flutter et de cible Next.js sont historiques et remplacées par ADR 0002. Voir docs/testing/ADMIN_FLUTTER_CONNECTION_2026-10-17.md pour le raccordement actuel.
 
+# Personnalisation des plats, lot Express — 2026-11-17
+
+- Date : 2026-11-17.
+- Périmètre : Express CLIENT uniquement (branche feat/personnalisation-plats, tâches 6 à 9, commits f973a1c..HEAD).
+- Objectif du lot : permettre au client de composer un plat avec quantités par option, groupes conditionnels et ingrédients retirables, et afficher ces choix dans le panier, la commande et l'historique.
+- Fonctionnalités réellement terminées : modèles quantités/conditions/ingrédients retirables et décodage du catalogue ; moteur de choix (compteurs, visibilité conditionnelle, réapplication des défauts des groupes révélés) ; configurateur avec compteurs, groupes conditionnels, retraits, ajout rapide et récapitulatif ; fonction partagée modifierLabel ("2× Fromage" / "Fromage") utilisée par le récapitulatif et le panier ; CartItem.summaryLine affiche quantités et "Sans X" ; OrderItem décode modifiers (quantity, lineDelta) et removals, les instantanés anciens (sans quantity/removals) donnent quantité 1, aucun retrait, affichage inchangé.
+- Fichiers modifiés : lib/core/models/{cart_models,catalog_models,modifier_choices,order_models}.dart ; lib/core/repositories/{catalog_decoder,http_repositories}.dart ; lib/features/builder/{food_builder_controller,food_builder_page}.dart ; lib/features/cart/quick_add_sheet.dart ; test/{personnalisation_models,modifier_choices_quantities,food_builder_personnalisation,personnalisation_display}_test.dart.
+- API / tables / événements modifiés : aucun côté Express ; consomme les champs quantity/lineDelta/removals des lignes de commande exposés par le Core API (lot backend de la même branche).
+- Tests effectués et résultats : flutter analyze 0 erreur/0 warning (82 infos de dépréciation préexistantes) ; flutter test 272 réussis, 4 ignorés, 0 échec ; personnalisation_display_test 5/5 (rouge constaté avant implémentation).
+- Tests non effectués : aucune vérification visuelle ni sur appareil ; aucun test de bout en bout contre un Core API en marche.
+- Décisions prises : format monétaire existant de l'app conservé ("+ 1 000 FCFA"). Le texte de détail d'une commande reste celui fourni par le serveur (déjà formaté avec "2×" et "Sans"), les listes structurées sont décodées en plus.
+- Incohérences / risques connus : Admin pas encore mis à jour ; migration backend non appliquée à aucune base de données.
+- Prochaine tâche recommandée : lot Admin (admin/) puis application de la migration et test de bout en bout sur un environnement de test.
+
 # Vérification des builds Android — 2026-10-14 (en cours)
 
 - Date : 2026-10-14 (Africa/Lagos).
