@@ -80,6 +80,35 @@ void main() {
     });
   });
 
+  test('a line with removals is never swapped for a plain twin', () async {
+    final cart = CartController(
+      cart: MockCartRepository(),
+      pricing: MockPricingRepository(),
+    );
+    await cart.init();
+    cart.setDeliveryContext('kitchen-a', available: true, zoneId: 'za');
+    await cart.addItem(
+      CartItem.fromBuilder(
+        id: 'line-1',
+        product: dish('a1', 'Placali', 'kitchen-a'),
+        variant: null,
+        modifiers: const [],
+        quantity: 1,
+        removals: const [RemovableIngredient(id: 'tomate', label: 'Tomate')],
+      ),
+    );
+    cart.setDeliveryContext('kitchen-b', available: true, zoneId: 'zb');
+
+    final left = await cart.revalidateContext(
+      catalog: [dish('b1', 'Placali', 'kitchen-b')],
+    );
+
+    expect(left, 1);
+    expect(cart.items.single.productId, 'a1');
+    expect(cart.items.single.removals.single.id, 'tomate');
+    cart.dispose();
+  });
+
   test('changing zone selects a saved address of the new zone', () async {
     final session = SessionController(
       auth: HttpAuthRepository(HttpApiClient(baseUrl: 'https://fixture.test/api/v1')),

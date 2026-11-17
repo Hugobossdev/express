@@ -83,7 +83,8 @@ class FoodBuilderPage extends StatelessWidget {
     if (product == null ||
         (cartItemId == null &&
             product.modifierGroups.isEmpty &&
-            product.variants.isEmpty) ||
+            product.variants.isEmpty &&
+            product.removableIngredients.isEmpty) ||
         (cartItemId != null && original == null)) {
       return Scaffold(
         backgroundColor: AppColors.background,

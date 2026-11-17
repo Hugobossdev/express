@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:miadounou/core/models/cart_models.dart';
 import 'package:miadounou/core/models/catalog_models.dart';
+import 'package:miadounou/core/models/order_models.dart';
 import 'package:miadounou/core/repositories/catalog_decoder.dart';
 import 'package:miadounou/core/repositories/http_repositories.dart';
 
@@ -125,5 +126,37 @@ void main() {
       {'groupId': 'g1', 'optionId': 'fromage'},
     ]);
     expect(cartLineRequestJson(_item()).containsKey('removals'), isFalse);
+  });
+
+  test('a dish with only removable ingredients goes to the configurator', () {
+    final p = decodeCatalogProduct(
+      _product()
+        ..['configurable'] = false
+        ..['modifierGroups'] = [],
+    );
+    expect(p.modifierGroups, isEmpty);
+    expect(p.configurable, isTrue);
+  });
+
+  test('malformed historical modifiers are skipped, not fatal', () {
+    final item = OrderItem.fromJson({
+      'id': 'l1',
+      'productName': 'Burger',
+      'imageAsset': '',
+      'details': '',
+      'unitPrice': 3000,
+      'quantity': 1,
+      'modifiers': [
+        {'optionLabel': 'Sans oignon'},
+        _fromage(2).toJson(),
+        'x',
+      ],
+      'removals': [
+        {'id': 'tomate'},
+        {'id': 'oignon', 'label': 'Oignon'},
+      ],
+    });
+    expect(item.modifiers.single.optionId, 'fromage');
+    expect(item.removals.single.id, 'oignon');
   });
 }

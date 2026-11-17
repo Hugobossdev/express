@@ -1,5 +1,14 @@
 > Référence actuelle — 17 octobre 2026 : Admin officiel Flutter Web/Dart dans admin/, Core API NestJS commun. admin-web/ est retiré ; les mentions antérieures de prototype Flutter et de cible Next.js sont historiques et remplacées par ADR 0002. Voir docs/testing/ADMIN_FLUTTER_CONNECTION_2026-10-17.md pour le raccordement actuel.
 
+# Personnalisation des plats, correctifs de revue finale (Express) — 2026-11-17
+
+- Date : 2026-11-17.
+- Périmètre : Express CLIENT, branche feat/personnalisation-plats, constats 1 et 4 de la revue finale.
+- Fonctionnalités réellement terminées : un plat avec ingrédients retirables mais sans groupe est « personnalisable » (décodeur) et s'ouvre dans le configurateur (ajout rapide, fiche, `_addProduct`) ; le transfert vers une autre cuisine refuse une ligne avec retraits ; un modificateur ou retrait historique malformé est ignoré au lieu de casser la commande.
+- Fichiers modifiés : lib/core/repositories/catalog_decoder.dart, lib/core/state/cart_controller.dart, lib/core/models/order_models.dart, lib/features/builder/food_builder_page.dart ; tests : personnalisation_models_test, cart_zone_fixes_test, food_builder_personnalisation_test.
+- Tests effectués et résultats : flutter analyze 0 erreur/0 warning (infos de dépréciation préexistantes) ; flutter test 0 échec.
+- Prochaine tâche recommandée : fusion de la branche après relecture.
+
 # Personnalisation des plats, lot Express — 2026-11-17
 
 - Date : 2026-11-17.

@@ -308,9 +308,20 @@ class OrderItem {
   );
 }
 
-// Legacy snapshots lack these lists: absent means empty.
-List<T> decodeJsonList<T>(Object? raw, T Function(Map<String, dynamic>) from) =>
-    raw is List ? [for (final e in raw) from(e as Map<String, dynamic>)] : [];
+// Legacy snapshots lack these lists: absent means empty. A malformed historical
+// entry is skipped so one bad line never hides the whole order.
+List<T> decodeJsonList<T>(Object? raw, T Function(Map<String, dynamic>) from) {
+  final out = <T>[];
+  for (final e in raw is List ? raw : const []) {
+    if (e is! Map<String, dynamic>) continue;
+    try {
+      out.add(from(e));
+    } on TypeError {
+      continue;
+    }
+  }
+  return out;
+}
 
 enum PaymentEnvironment { unknown, test, live }
 

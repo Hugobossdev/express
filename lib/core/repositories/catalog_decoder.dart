@@ -98,6 +98,17 @@ Product decodeCatalogProduct(dynamic value) {
     );
   }
   if (j['currency'] != 'XOF') ApiValues.invalid('devise');
+  final removable =
+      ApiValues.list(
+        j['removableIngredients'] ?? [],
+        'ingrédients retirables',
+      ).map((raw) {
+        final r = ApiValues.map(raw, 'ingrédient retirable');
+        return RemovableIngredient(
+          id: ApiValues.text(r['id'], 'identifiant ingrédient'),
+          label: ApiValues.text(r['label'], 'nom ingrédient'),
+        );
+      }).toList();
   return Product(
     id: ApiValues.text(j['id'], 'identifiant produit'),
     name: ApiValues.text(j['name'], 'nom produit'),
@@ -114,10 +125,11 @@ Product decodeCatalogProduct(dynamic value) {
     basePrice: price,
     imageAsset: j['imageUrl'] as String? ?? '',
     available: ApiValues.boolean(j['available'], 'disponibilité'),
-    // Options are only reachable through the configurator, whatever the flag.
+    // Options and removals are only reachable through the configurator.
     configurable:
         ApiValues.boolean(j['configurable'], 'personnalisation') ||
-        groups.isNotEmpty,
+        groups.isNotEmpty ||
+        removable.isNotEmpty,
     prepMinutes: ApiValues.integer(j['prepMinutes'], 'préparation', max: 10080),
     badge:
         ProductBadge.values
@@ -128,16 +140,7 @@ Product decodeCatalogProduct(dynamic value) {
     tags: ApiValues.strings(j['tags'] ?? [], 'tags'),
     variants: variants,
     modifierGroups: groups,
-    removableIngredients: ApiValues.list(
-      j['removableIngredients'] ?? [],
-      'ingrédients retirables',
-    ).map((raw) {
-      final r = ApiValues.map(raw, 'ingrédient retirable');
-      return RemovableIngredient(
-        id: ApiValues.text(r['id'], 'identifiant ingrédient'),
-        label: ApiValues.text(r['label'], 'nom ingrédient'),
-      );
-    }).toList(),
+    removableIngredients: removable,
     cakePolicy: cake == null
         ? null
         : CakePolicy.fromJson(Map<String, dynamic>.from(cake)),

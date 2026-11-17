@@ -315,7 +315,10 @@ class CartController extends ChangeNotifier {
         next.add(item);
         continue;
       }
-      final twin = item.variantId == null && item.modifiers.isEmpty
+      final twin =
+          item.variantId == null &&
+              item.modifiers.isEmpty &&
+              item.removals.isEmpty
           ? catalog
                 .where(
                   (p) =>

@@ -195,6 +195,33 @@ void main() {
     expect(restored.modifiersTotal, 1000);
   });
 
+  testWidgets('a dish with only removable ingredients can be composed', (
+    t,
+  ) async {
+    final cart = await _pump(
+      t,
+      Product(
+        id: 'meal',
+        name: 'Salade',
+        shortDescription: '',
+        description: '',
+        categoryId: 'category',
+        basePrice: 3000,
+        imageAsset: '',
+        createdAt: DateTime(2026),
+        updatedAt: DateTime(2026),
+        configurable: true,
+        removableIngredients: const [
+          RemovableIngredient(id: 'tomate', label: 'Tomate'),
+        ],
+      ),
+    );
+    expect(find.text('Composition indisponible'), findsNothing);
+    await _tap(t, find.widgetWithText(FilterChip, 'Tomate'));
+    await _tap(t, find.text('Ajouter au panier'));
+    expect(cart.items.single.removals.map((r) => r.id), ['tomate']);
+  });
+
   testWidgets('quick add is refused when a required group exists', (t) async {
     final catalog = CatalogController(MockCatalogRepository())
       ..state = LoadState.ready;
