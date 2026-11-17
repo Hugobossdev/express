@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/models/cart_models.dart';
 import '../../core/models/catalog_models.dart';
+import '../../core/models/modifier_choices.dart';
 import '../../core/state/cart_controller.dart';
 import '../../core/utils/formatters.dart';
 import '../../nav.dart';
@@ -21,6 +22,12 @@ import '../../core/validation/user_error_message.dart';
 
 /// Quick add bottom sheet (EX-13 variantes) for non-configurable products.
 /// Configurable products are routed to the Food Builder instead.
+/// A required group shown with the defaults the configurator would apply.
+bool _requiredVisibleByDefault(Product product) {
+  final choices = ModifierChoices(product.modifierGroups)..applyDefaults();
+  return product.modifierGroups.any((g) => g.min > 0 && choices.visible(g));
+}
+
 class QuickAddSheet extends StatefulWidget {
   const QuickAddSheet({super.key, required this.product});
   final Product product;
@@ -36,7 +43,7 @@ class QuickAddSheet extends StatefulWidget {
     // A required choice (even a conditional one) needs the configurator.
     if (product.isCake ||
         product.configurable ||
-        product.modifierGroups.any((g) => g.min > 0)) {
+        _requiredVisibleByDefault(product)) {
       context.push(AppRoutes.configure(product));
       return;
     }

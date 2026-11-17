@@ -534,6 +534,14 @@ class _GroupSection extends StatelessWidget {
                   : (subtitle ?? const SizedBox.shrink()),
             ),
             const SizedBox(width: AppSpacing.s),
+            if (group.selection == ModifierSelection.multiple &&
+                group.options.any((o) => o.maxQuantity > 1)) ...[
+              Text(
+                'jusqu\'à ${group.max}',
+                style: t.labelSmall?.copyWith(color: AppColors.secondaryText),
+              ),
+              const SizedBox(width: AppSpacing.s),
+            ],
             counter,
           ],
         ),
@@ -622,13 +630,6 @@ class _OptionTile extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: t.titleSmall?.copyWith(fontSize: 15),
                         ),
-                        if (counted)
-                          Text(
-                            'jusqu\'à ${option.maxQuantity}',
-                            style: t.labelSmall?.copyWith(
-                              color: AppColors.secondaryText,
-                            ),
-                          ),
                         if (option.allergens.isNotEmpty)
                           Padding(
                             padding: const EdgeInsets.only(top: 2),
@@ -761,7 +762,14 @@ class _QuantityCounter extends StatelessWidget {
               ? () => b.setOptionQuantity(group, option, n - 1)
               : null,
         ),
-        SizedBox(width: 24, child: Text('$n', textAlign: TextAlign.center)),
+        SizedBox(
+          width: 24,
+          child: Semantics(
+            label: '${option.label} : $n',
+            excludeSemantics: true,
+            child: Text('$n', textAlign: TextAlign.center),
+          ),
+        ),
         button(
           'Augmenter ${option.label}',
           Icons.add_circle_outline,

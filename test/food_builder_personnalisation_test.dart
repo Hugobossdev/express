@@ -140,6 +140,8 @@ void main() {
     expect(find.text('jusqu\'à 3'), findsOneWidget);
     await _tap(t, _sem('Augmenter Fromage'));
     await _tap(t, _sem('Augmenter Fromage'));
+    expect(find.bySemanticsLabel(RegExp('Fromage : 2')), findsWidgets);
+    expect(find.bySemanticsLabel(RegExp('Fromage : 2')), findsWidgets);
     expect(find.textContaining('2× Fromage'), findsOneWidget);
     expect(find.textContaining('+ 1 000 FCFA'), findsOneWidget);
   });
@@ -217,7 +219,10 @@ void main() {
             child: const Text('GO'),
           ),
         ),
-        GoRoute(path: '/food-builder/:id', builder: (_, _) => const Text('CFG')),
+        GoRoute(
+          path: '/food-builder/:id',
+          builder: (_, _) => const Text('CFG'),
+        ),
       ],
     );
     await t.pumpWidget(
@@ -229,4 +234,58 @@ void main() {
     await _tap(t, find.text('GO'));
     expect(find.text('CFG'), findsOneWidget);
   });
+
+  testWidgets(
+    'quick add stays allowed when the only required group is hidden',
+    (t) async {
+      final catalog = CatalogController(MockCatalogRepository())
+        ..state = LoadState.ready;
+      final product = Product(
+        id: 'meal',
+        name: 'Repas test',
+        shortDescription: '',
+        description: '',
+        categoryId: 'category',
+        basePrice: 3000,
+        imageAsset: '',
+        createdAt: DateTime(2026),
+        updatedAt: DateTime(2026),
+        modifierGroups: [
+          const ModifierGroup(
+            id: 'protein',
+            title: 'Protéine',
+            selection: ModifierSelection.single,
+            min: 0,
+            max: 1,
+            step: 1,
+            options: [ModifierOption(id: 'beef', label: 'Bœuf')],
+          ),
+          _groups[1],
+        ],
+      );
+      final router = GoRouter(
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (c, _) => TextButton(
+              onPressed: () => QuickAddSheet.show(c, product),
+              child: const Text('GO'),
+            ),
+          ),
+          GoRoute(
+            path: '/food-builder/:id',
+            builder: (_, _) => const Text('CFG'),
+          ),
+        ],
+      );
+      await t.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: catalog,
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+      await _tap(t, find.text('GO'));
+      expect(find.text('CFG'), findsNothing);
+    },
+  );
 }
