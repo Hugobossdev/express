@@ -1,5 +1,24 @@
 > Référence actuelle — 17 octobre 2026 : Admin officiel Flutter Web/Dart dans admin/, Core API NestJS commun. admin-web/ est retiré ; les mentions antérieures de prototype Flutter et de cible Next.js sont historiques et remplacées par ADR 0002. Voir docs/testing/ADMIN_FLUTTER_CONNECTION_2026-10-17.md pour le raccordement actuel.
 
+# Personnalisation des plats — mise en production et données — 2026-11-17
+
+- Date : 2026-11-17.
+- Périmètre : TRANSVERSE (Core API, Express, Admin) — exploitation, aucun code modifié dans ce lot.
+- Objectif du lot : rendre cohérents le code déployé, la base de production et le catalogue après le chantier « personnalisation des plats ».
+- Fonctionnalités réellement terminées :
+  - Branches `feat/personnalisation-plats` fusionnées (avance rapide) dans `main` des dépôts backend (389b12e), express (19680c7) et admin (3d37167), poussées sur GitHub ; branches locales supprimées. Le `main` backend embarque aussi le commit 2a7bff2 (script de retrait de l'étiquette stock-test) qui n'avait jamais été poussé.
+  - Migration `202611160001_removable_ingredients` appliquée sur la base Render (`prisma migrate deploy`) : colonne `products."removableIngredients" JSONB NOT NULL DEFAULT '[]'`.
+  - API redéployée automatiquement par Render (déploiement dep-dbua2ku1egvs739gkcf0, live) ; le catalogue public expose `removableIngredients`.
+  - Ingrédients à retirer renseignés pour 28 plats d'après leur description (écriture directe en base, avant le déploiement : pas d'entrée d'audit ni de nouvelle version pour ces 28). Liste : `docs/catalogue/ingredients-retirables-2026-11-17.json` (racine du projet).
+  - 15 plats dont le groupe « Personnalisation » contenait des options « Sans … » convertis via l'API admin (PATCH configuration, motif « Conversion des options « Sans … » en ingrédients à retirer », 15 entrées d'audit, version 2 → 3) : les « Sans X » deviennent l'ingrédient retirable « X » ; « Sauce à part » reste une option ; groupe supprimé s'il devient vide. Total : 43 plats avec ingrédients à retirer, plus aucune option « Sans … » en doublon (hors niveau de piment et « Sans sauce »).
+- Fichiers modifiés : ce journal uniquement.
+- API / tables / événements modifiés : table `products` (colonne ajoutée et données) ; aucun changement de contrat dans ce lot.
+- Tests effectués et résultats : suites complètes sur l'état fusionné — backend 617 tests (608 réussis, 0 échec, 9 ignorés), Express 276 réussis, Admin 312 réussis ; vérifications en production : colonne présente, 85 plats, 43 avec liste, 15 entrées d'audit, API `/health/ready` 200.
+- Tests non effectués : aucune commande de bout en bout passée en production avec quantité/retrait ; nouvelles versions d'Express (mobile) et d'Admin (Flutter Web) non reconstruites ni publiées ; aucun contrôle visuel sur appareil réel.
+- Décisions prises : les 15 plats à « Personnalisation » n'ont pas reçu de liste avant le déploiement (éviter les doublons et ne pas retirer la fonction au code alors en ligne) ; conversion faite après déploiement, via l'API pour l'audit. Les listes sont déduites des descriptions et doivent être relues par la cuisine.
+- Incohérences / risques connus : paniers en cours contenant une ancienne option « Sans … » convertie peuvent être refusés au paiement (le client devra recomposer le plat) ; les 28 listes écrites directement n'ont pas de trace d'audit ; les 15 plats convertis restent « prix à valider / allergènes non vérifiés » comme avant la conversion.
+- Prochaine tâche recommandée : reconstruire et publier l'admin Flutter Web et l'application Express, puis passer une commande réelle avec quantité, retrait et groupe conditionnel ; faire relire les listes d'ingrédients par la cuisine.
+
 # Personnalisation des plats, correctifs de revue finale (Express) — 2026-11-17
 
 - Date : 2026-11-17.
