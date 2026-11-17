@@ -91,4 +91,38 @@ void main() {
       ..applyDefaults();
     expect(shown.inGroup('cuisson'), {'saignant'});
   });
+
+  final cuissonB = ModifierGroup(
+    id: 'cuisson',
+    title: 'Cuisson',
+    selection: ModifierSelection.single,
+    min: 1,
+    max: 1,
+    step: 1,
+    visibleWhen: const ['boeuf'],
+    options: [opt('saignant'), opt('a_point', def: true)],
+  );
+
+  test('revealed group applies its non-first default', () {
+    final c = ModifierChoices([meat, cuissonB])..applyDefaults();
+    expect(c.inGroup('viande'), {'boeuf'});
+    expect(c.inGroup('cuisson'), {'a_point'});
+  });
+
+  test('group listed before its trigger gets its defaults', () {
+    final c = ModifierChoices([cuissonB, meat])..applyDefaults();
+    expect(c.inGroup('cuisson'), {'a_point'});
+  });
+
+  test('setQuantity never throws when group is over max', () {
+    final c = ModifierChoices(
+      [garnish],
+      initial: {
+        'garniture': {'fromage', 'oignon'},
+      },
+      initialQuantities: {'fromage': 3, 'oignon': 2},
+    );
+    c.setQuantity(garnish, garnish.options[1], 2);
+    expect(c.quantityOf('oignon'), 2);
+  });
 }

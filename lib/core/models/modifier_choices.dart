@@ -50,7 +50,9 @@ class ModifierChoices {
     }
     if (g.selection == ModifierSelection.single) return;
     final room = g.max - (unitsIn(g.id) - quantityOf(o.id));
-    final q = n.clamp(1, o.maxQuantity < room ? o.maxQuantity : room);
+    final cap = o.maxQuantity < room ? o.maxQuantity : room;
+    if (cap < 1) return; // restored cart already over the limit
+    final q = n.clamp(1, cap);
     if (q == 1) {
       quantities.remove(o.id);
     } else {
@@ -188,27 +190,34 @@ class ModifierChoices {
     _applyDefaults(targets.toList());
   }
 
-  void _applyDefaults(List<ModifierGroup> groups) {
-    // Explicit catalog defaults precede legacy first-choice fallback.
-    for (final group in groups) {
-      if (!visible(group)) continue;
-      for (final option in group.options.where((o) => o.isDefault)) {
-        if (option.available && blockedReason(group, option) == null) {
-          selected.putIfAbsent(group.id, () => {}).add(option.id);
+  void _applyDefaults(List<ModifierGroup> targets) {
+    // Each round handles the newly visible groups (explicit defaults before
+    // the first-choice fallback); a pick can reveal more groups, so repeat.
+    final done = <String>{};
+    for (var round = 0; round <= targets.length; round++) {
+      final batch = targets
+          .where((g) => !done.contains(g.id) && visible(g))
+          .toList();
+      if (batch.isEmpty) return;
+      done.addAll(batch.map((g) => g.id));
+      for (final group in batch) {
+        for (final option in group.options.where((o) => o.isDefault)) {
+          if (option.available && blockedReason(group, option) == null) {
+            selected.putIfAbsent(group.id, () => {}).add(option.id);
+          }
         }
       }
-    }
-    for (final group in groups) {
-      if (!visible(group) ||
-          group.selection != ModifierSelection.single ||
-          group.min == 0 ||
-          inGroup(group.id).isNotEmpty) {
-        continue;
+      for (final group in batch) {
+        if (group.selection != ModifierSelection.single ||
+            group.min == 0 ||
+            inGroup(group.id).isNotEmpty) {
+          continue;
+        }
+        final option = group.options
+            .where((o) => o.available && blockedReason(group, o) == null)
+            .firstOrNull;
+        if (option != null) selected[group.id] = {option.id};
       }
-      final option = group.options
-          .where((o) => o.available && blockedReason(group, o) == null)
-          .firstOrNull;
-      if (option != null) selected[group.id] = {option.id};
     }
   }
 
