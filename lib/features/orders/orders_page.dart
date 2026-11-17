@@ -288,7 +288,7 @@ class OrderCard extends StatelessWidget {
                       ),
                     const SizedBox(height: 2),
                     Text(
-                      'Commande ${order.id}',
+                      'Commande n° ${Formatters.shortId(order.id)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: t.labelSmall?.copyWith(

@@ -162,7 +162,7 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
               const SizedBox(height: AppSpacing.m),
               Row(
                 children: [
-                  FoodImage(asset: p.imageAsset, width: 72, height: 72),
+                  FoodImage(asset: p.listImage, width: 72, height: 72),
                   const SizedBox(width: AppSpacing.m),
                   Expanded(
                     child: Column(
@@ -231,7 +231,8 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
                 ),
               ),
               if (p.portion?.isNotEmpty == true) Text('Portion : ${p.portion}'),
-              ProvenanceNotice(provenance: p.provenance),
+              if (p.provenance.isTest)
+                ProvenanceNotice(provenance: p.provenance),
               ...[
                 const SizedBox(height: AppSpacing.m),
                 AppNotice(

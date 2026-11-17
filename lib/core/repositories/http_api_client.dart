@@ -32,6 +32,9 @@ class HttpApiClient {
       ),
       _client = client ?? http.Client();
 
+  /// Per-attempt limit; tests shorten it.
+  static Duration requestTimeout = const Duration(seconds: 20);
+
   final Uri _baseUri;
   String get realtimeOrigin =>
       _baseUri.replace(path: '', query: null, fragment: null).toString();
@@ -252,26 +255,33 @@ class HttpApiClient {
           ? null
           : relative.queryParameters,
     );
-    try {
-      final streamed = await _client
-          .send(
-            http.Request(method, uri)
-              ..headers.addAll(headers)
-              ..body = body == null ? '' : jsonEncode(body),
-          )
-          .timeout(const Duration(seconds: 10));
-      final response = await http.Response.fromStream(streamed)
-          .timeout(const Duration(seconds: 10));
-      NetworkStatus.instance.markReachable();
-      return response;
-    } on TimeoutException {
-      NetworkStatus.instance.markUnreachable();
-      throw const ApiException('Le serveur met trop de temps à répondre.');
-    } on http.ClientException {
-      NetworkStatus.instance.markUnreachable();
-      throw const ApiException(
-        'Le serveur est indisponible. Vérifie la connexion.',
-      );
+    // The hosted API answers in 2 to 13 s when it wakes up: 20 s per try,
+    // and reads (safe to repeat) get one more try before "offline".
+    for (var attempt = 1; ; attempt++) {
+      final lastTry = method != 'GET' || attempt == 2;
+      try {
+        final streamed = await _client
+            .send(
+              http.Request(method, uri)
+                ..headers.addAll(headers)
+                ..body = body == null ? '' : jsonEncode(body),
+            )
+            .timeout(requestTimeout);
+        final response = await http.Response.fromStream(streamed)
+            .timeout(requestTimeout);
+        NetworkStatus.instance.markReachable();
+        return response;
+      } on TimeoutException {
+        if (!lastTry) continue;
+        NetworkStatus.instance.markUnreachable();
+        throw const ApiException('Le serveur met trop de temps à répondre.');
+      } on http.ClientException {
+        if (!lastTry) continue;
+        NetworkStatus.instance.markUnreachable();
+        throw const ApiException(
+          'Le serveur est indisponible. Vérifie la connexion.',
+        );
+      }
     }
   }
 

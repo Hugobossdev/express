@@ -1,5 +1,10 @@
 /// Formatting helpers shared across the app.
 class Formatters {
+  /// Customer-readable reference for a UUID: "04ED7838". The full id stays
+  /// in routes and API calls; support finds it by prefix.
+  static String shortId(String id) =>
+      id.substring(0, id.length < 8 ? id.length : 8).toUpperCase();
+
   /// Formats an integer XOF amount: 12500 -> "12 500 FCFA"
   static String price(int amount) => '${groupedNumber(amount)} FCFA';
 

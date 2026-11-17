@@ -17,6 +17,7 @@ import '../../nav.dart';
 import '../../shared/widgets/accessible_actions.dart';
 import '../../shared/widgets/app_state_views.dart';
 import '../../shared/widgets/brand_widgets.dart';
+import '../../core/validation/user_error_message.dart';
 import '../../theme.dart';
 import 'payment_method_picker.dart';
 import 'payment_preferences.dart';
@@ -353,13 +354,15 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
   String _creationError(Object e) => _uncertain
       ? 'La réponse de création n’a pas été reçue. Vérifie cette tentative avant de commander à nouveau, même si le devis a expiré.'
       : e is ApiException
-      ? e.message
+      ? apiErrorMessage(e)
       : 'Création non confirmée. Réessaie.';
 
   static bool _quoteRejected(Object error) =>
       error is ApiException &&
       error.statusCode == 409 &&
-      error.message.contains('Quote used or expired');
+      (error.code == 'QUOTE_EXPIRED' ||
+          // shortcut: pre-code backend text, drop once Render runs this release.
+          error.message.contains('Quote used or expired'));
 
   String? _validate() {
     final channel = _channel;

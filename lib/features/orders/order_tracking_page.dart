@@ -298,6 +298,29 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
                           .format(context),
               ),
             ),
+            if (expressOrderLate(
+              order,
+              liveTracking,
+              status,
+              DateTime.now(),
+            )) ...[
+              const SizedBox(height: AppSpacing.m),
+              AppNotice(
+                tone: AppNoticeTone.warning,
+                icon: Icons.schedule,
+                title: 'Ta commande prend du retard',
+                message: 'Elle aurait dû avancer depuis un moment. Tu peux prévenir le support, il fera le point avec la cuisine.',
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () =>
+                      context.push('${AppRoutes.claim}?commande=${order.id}'),
+                  icon: const Icon(Icons.support_agent),
+                  label: const Text('Contacter le support'),
+                ),
+              ),
+            ],
             const SizedBox(height: AppSpacing.m),
             LiveDeliveryMap(order: order, position: liveTracking),
             if (positionIsStale(liveTracking?.recordedAt)) ...[
@@ -307,13 +330,15 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
                 style: t.bodySmall?.copyWith(color: AppColors.warning),
               ),
             ],
-            const SizedBox(height: AppSpacing.s),
-            AppNotice(
-              icon: Icons.info_outline,
-              message: liveTracking?.hasCourierPosition == true
-                  ? 'Position récente du coursier. Elle est disponible uniquement pendant la livraison autorisée.'
-                  : 'La position GPS sera affichée uniquement si la mission, la fraîcheur et le consentement du coursier l’autorisent.',
-            ),
+            // Without a position the map card already says when it will show.
+            if (liveTracking?.hasCourierPosition == true) ...[
+              const SizedBox(height: AppSpacing.s),
+              const AppNotice(
+                icon: Icons.info_outline,
+                message:
+                    'Position récente du coursier. Elle est disponible uniquement pendant la livraison autorisée.',
+              ),
+            ],
             const SizedBox(height: AppSpacing.l),
             Row(
               children: [
@@ -377,6 +402,28 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
                       value: Formatters.price(item.unitPrice * item.quantity),
                     ),
                   if (order.items.isNotEmpty) const Divider(height: 20),
+                  SummaryRow(
+                    label: 'Sous-total',
+                    value: Formatters.price(order.subtotal),
+                  ),
+                  SummaryRow(
+                    label: 'Livraison',
+                    value: order.deliveryFee == 0
+                        ? 'Offerte'
+                        : Formatters.price(order.deliveryFee),
+                  ),
+                  if (order.serviceFee > 0)
+                    SummaryRow(
+                      label: 'Emballage',
+                      value: Formatters.price(order.serviceFee),
+                    ),
+                  if (order.discount > 0)
+                    SummaryRow(
+                      label: 'Remise',
+                      value: '- ${Formatters.price(order.discount)}',
+                      valueColor: AppColors.success,
+                    ),
+                  const Divider(height: 20),
                   SummaryRow(
                     label: 'Créneau',
                     value: order.slot ?? 'Au plus vite',
@@ -454,7 +501,7 @@ class _StatusHero extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Commande n° ${order.id}',
+            'Commande n° ${Formatters.shortId(order.id)}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: t.labelMedium?.copyWith(color: AppColors.secondaryText),
@@ -900,7 +947,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                 ),
                 const SizedBox(height: AppSpacing.s + 2),
                 Text(
-                  'Commande n° ${order.id}',
+                  'Commande n° ${Formatters.shortId(order.id)}',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: t.titleSmall,

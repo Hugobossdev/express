@@ -170,10 +170,11 @@ class _DeliveryMapState extends State<DeliveryMap> with WidgetsBindingObserver {
     final courier = _courier, destination = _destination;
 
     final center = courier ?? destination;
+    final route = _route;
 
-    final route = courier == null ? null : _route;
-
-    if (!MapsConfig.enabled || center == null) {
+    // No courier position yet (most of the order's life): a full map would
+    // only show the customer's own address, so a short note is clearer.
+    if (!MapsConfig.enabled || center == null || courier == null) {
       return Container(
         padding: const EdgeInsets.all(AppSpacing.m),
         decoration: BoxDecoration(
@@ -188,8 +189,8 @@ class _DeliveryMapState extends State<DeliveryMap> with WidgetsBindingObserver {
             Expanded(
               child: Text(
                 !MapsConfig.enabled
-                    ? 'Google Maps indisponible ou non configuré. Le suivi des statuts reste disponible.'
-                    : 'Aucune position GPS disponible pour cette commande.',
+                    ? 'Carte indisponible. Le suivi des statuts reste disponible.'
+                    : 'La position du livreur s’affichera ici pendant la livraison.',
                 style: Theme.of(context).textTheme.bodySmall
                     ?.copyWith(color: AppColors.text, height: 1.4),
               ),
@@ -219,13 +220,7 @@ class _DeliveryMapState extends State<DeliveryMap> with WidgetsBindingObserver {
         ),
         Row(
           children: [
-            Expanded(
-              child: Text(
-                courier == null
-                    ? 'Position du livreur indisponible ou ancienne'
-                    : 'Position GPS récente · consentement actif',
-              ),
-            ),
+            Expanded(child: Text('Position GPS récente · consentement actif')),
             IconButton(
               tooltip: 'Recentrer',
               onPressed: () => _mapReady ? _map.move(center, 14) : null,
@@ -237,7 +232,7 @@ class _DeliveryMapState extends State<DeliveryMap> with WidgetsBindingObserver {
           Text(
             '${(route.distanceMeters / 1000).toStringAsFixed(1)} km · environ ${(route.durationSeconds / 60).ceil()} min de trajet estimé · arrivée estimée vers ${TimeOfDay.fromDateTime(route.computedAt.add(Duration(seconds: route.durationSeconds)).toLocal()).format(context)}',
           ),
-        if (_routeError != null && courier != null)
+        if (_routeError != null)
           TextButton(
             onPressed: () => _refreshRoute(force: true),
             child: Text(_routeError!),

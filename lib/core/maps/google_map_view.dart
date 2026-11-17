@@ -177,6 +177,12 @@ class _GoogleMapViewState extends State<GoogleMapView> {
             initialCenter: widget.center,
             initialZoom: widget.zoom,
             maxZoom: 20,
+            // A view-only map (tracking) must not swallow the page scroll.
+            interactionOptions: InteractionOptions(
+              flags: widget.onSelect == null
+                  ? InteractiveFlag.none
+                  : InteractiveFlag.all,
+            ),
             onMapReady: () {
               widget.onReady?.call();
               _scheduleCopyright(session);

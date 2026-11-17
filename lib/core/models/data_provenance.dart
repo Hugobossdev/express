@@ -16,15 +16,13 @@ class DataProvenance {
   final bool? reviewRequired;
   bool get isTest => stockStatus == 'TEST_DATA';
   bool get allergensVerified => allergensStatus == 'VERIFIED';
+
+  /// Customer-facing warnings only. Price and review statuses are back-office
+  /// workflow: the server quote is the price the customer pays.
   List<String> get notices => [
     if (isTest) 'Stock TEST : essais locaux uniquement.',
-    if (priceStatus != 'CONFIRMED')
-      priceStatus == 'PROPOSED'
-          ? 'Prix proposé, à confirmer.'
-          : 'Statut du prix non renseigné.',
     if (!allergensVerified)
       'Allergènes non vérifiés : demander confirmation à la cuisine.',
-    if (reviewRequired == true) 'Relecture des informations demandée.',
   ];
   Map<String, dynamic> toJson() => {
     'stockStatus': stockStatus,

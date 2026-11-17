@@ -1511,6 +1511,17 @@ class HttpOrderRepository implements OrderRepository {
       courierFirstName: courier?['firstName'] as String?,
       courierVehicleType: courier?['vehicleType'] as String?,
       timeline: timeline,
+      late:
+          payload['events'] is List &&
+          (payload['events'] as List).any(
+            (e) =>
+                e is Map &&
+                const {
+                  'order.acceptance_late',
+                  'order.preparation_late',
+                  'order.delivery_late',
+                }.contains(e['type']),
+          ),
     );
   }
 

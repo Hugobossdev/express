@@ -580,6 +580,9 @@ class TrackingSnapshot {
   final String? courierVehicleType;
   final List<TrackingEvent> timeline;
 
+  /// The server logged a delay alert (acceptance, preparation or delivery).
+  final bool late;
+
   const TrackingSnapshot({
     required this.orderId,
     required this.deliveryStatus,
@@ -590,6 +593,7 @@ class TrackingSnapshot {
     this.courierFirstName,
     this.courierVehicleType,
     this.timeline = const [],
+    this.late = false,
   });
 
   bool get hasCourierPosition =>

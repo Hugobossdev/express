@@ -124,6 +124,10 @@ Product decodeCatalogProduct(dynamic value) {
         : ApiValues.text(category['id'], 'identifiant catégorie'),
     basePrice: price,
     imageAsset: j['imageUrl'] as String? ?? '',
+    thumbnail: switch (metadata['photo']) {
+      {'thumbnailUrl': final String url} when url.startsWith('https://') => url,
+      _ => null,
+    },
     available: ApiValues.boolean(j['available'], 'disponibilité'),
     // Options and removals are only reachable through the configurator.
     configurable:

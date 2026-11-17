@@ -70,14 +70,29 @@ class FoodImage extends StatelessWidget {
               loadingBuilder: (context, child, progress) => progress == null
                   ? child
                   : SkeletonBox(width: width, height: height ?? 84, radius: 0),
-              frameBuilder: (context, child, frame, sync) =>
-                  sync || reduceMotion
+              // The web reports no download progress, so loadingBuilder never
+              // shows its skeleton there: keep a tinted backdrop until the
+              // first frame instead of a blank card.
+              frameBuilder: (context, child, frame, sync) => sync
                   ? child
-                  : AnimatedOpacity(
-                      opacity: frame == null ? 0 : 1,
-                      duration: const Duration(milliseconds: 220),
-                      curve: Curves.easeOut,
-                      child: child,
+                  : Stack(
+                      fit: StackFit.passthrough,
+                      children: [
+                        const Positioned.fill(
+                          child: ColoredBox(color: AppColors.surfaceSoft),
+                        ),
+                        reduceMotion
+                            ? Opacity(
+                                opacity: frame == null ? 0 : 1,
+                                child: child,
+                              )
+                            : AnimatedOpacity(
+                                opacity: frame == null ? 0 : 1,
+                                duration: const Duration(milliseconds: 220),
+                                curve: Curves.easeOut,
+                                child: child,
+                              ),
+                      ],
                     ),
               errorBuilder: (_, _, _) => _placeholder(),
             )
@@ -154,7 +169,7 @@ class _ProductPhoto extends StatelessWidget {
     final photo = Opacity(
       opacity: product.available ? 1 : 0.55,
       child: FoodImage(
-        asset: product.imageAsset,
+        asset: product.listImage,
         width: width.isFinite ? width : decodeWidth,
         height: height,
         radius: radius,
@@ -380,12 +395,14 @@ class ProductListCard extends StatelessWidget {
                                 style: t.titleMedium,
                               ),
                             ),
-                            AddButton(
-                              label: 'Ajouter ${product.name}',
-                              onPressed: _canAdd(context, product)
-                                  ? onAdd
-                                  : null,
-                            ),
+                            // Sold out: no button that looks tappable.
+                            if (product.available)
+                              AddButton(
+                                label: 'Ajouter ${product.name}',
+                                onPressed: _canAdd(context, product)
+                                    ? onAdd
+                                    : null,
+                              ),
                           ],
                         ),
                       ],
@@ -503,11 +520,12 @@ class ProductTile extends StatelessWidget {
                           style: t.titleSmall?.copyWith(fontSize: 15),
                         ),
                       ),
-                      AddButton(
-                        label: 'Ajouter ${product.name}',
-                        onPressed: _canAdd(context, product) ? onAdd : null,
-                        size: 36,
-                      ),
+                      if (product.available)
+                        AddButton(
+                          label: 'Ajouter ${product.name}',
+                          onPressed: _canAdd(context, product) ? onAdd : null,
+                          size: 36,
+                        ),
                     ],
                   ),
                 ),

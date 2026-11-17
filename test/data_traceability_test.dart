@@ -15,7 +15,9 @@ import 'package:miadounou/core/models/catalog_models.dart';
 import 'package:miadounou/core/models/order_models.dart';
 import 'package:miadounou/core/repositories/http_api_client.dart';
 import 'package:miadounou/core/repositories/http_repositories.dart';
+
 import 'fixtures/mock_repositories.dart';
+
 import 'package:miadounou/core/state/catalog_controller.dart';
 import 'package:miadounou/core/state/cart_controller.dart';
 import 'package:miadounou/core/state/order_controller.dart';
@@ -727,7 +729,7 @@ void main() {
           'cards',
         );
         await show(Scaffold(body: QuickAddSheet(product: p)), 'quick-add');
-        expect(find.textContaining('Allergènes non vérifiés'), findsWidgets);
+        expect(find.textContaining('Allergènes à confirmer'), findsWidgets);
         expect(
           tester
               .widget<ElevatedButton>(

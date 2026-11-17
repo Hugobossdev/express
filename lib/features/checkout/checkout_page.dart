@@ -185,8 +185,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                         tone: AppNoticeTone.danger,
                         icon: Icons.location_off_outlined,
                         title: 'Zone non desservie',
-                        message:
-                            'Choisis une adresse située dans une zone couverte pour continuer.',
+                        message: 'Choisis une adresse située dans une zone couverte pour continuer.',
                       ),
                     ],
                   ],
@@ -228,7 +227,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                     ),
                     const SizedBox(height: AppSpacing.s),
                     Text(
-                      'Heure de cet appareil : ${DateTime.now().timeZoneName}. La cuisine confirme le créneau au calcul du devis.',
+                      'Heures affichées selon l’heure de ton téléphone. La cuisine confirme le créneau au calcul du devis.',
                       style: t.bodySmall?.copyWith(
                         color: AppColors.secondaryText,
                         height: 1.4,
@@ -252,6 +251,14 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   message: cart.quoteError!,
                   tone: AppNoticeTone.danger,
                   icon: Icons.error_outline,
+                ),
+              ],
+              if (cart.couponError != null) ...[
+                const SizedBox(height: AppSpacing.m),
+                AppNotice(
+                  message: '${cart.couponError!} Le code a été retiré.',
+                  tone: AppNoticeTone.warning,
+                  icon: Icons.local_offer_outlined,
                 ),
               ],
               if (!cart.quoteLoading && !cart.readyToPay)
@@ -331,15 +338,20 @@ class _CheckoutPageState extends State<CheckoutPage> {
                             label: 'Sous-total',
                             value: Formatters.price(cart.quote.subtotal),
                           ),
+                          // Without a server quote the fees are unknown, not zero.
                           SummaryRow(
                             label: 'Livraison',
-                            value: cart.quote.deliveryFee == 0
+                            value: cart.quote.quoteId == null
+                                ? 'À confirmer'
+                                : cart.quote.deliveryFee == 0
                                 ? 'Offerte'
                                 : Formatters.price(cart.quote.deliveryFee),
                           ),
                           SummaryRow(
                             label: 'Emballage',
-                            value: Formatters.price(cart.quote.serviceFee),
+                            value: cart.quote.quoteId == null
+                                ? 'À confirmer'
+                                : Formatters.price(cart.quote.serviceFee),
                           ),
                           if (cart.quote.discount > 0)
                             SummaryRow(
@@ -389,8 +401,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
               ),
               const SizedBox(height: AppSpacing.m),
               const AppNotice(
-                message:
-                    'La disponibilité et le total sont confirmés par la cuisine. Le paiement est validé après confirmation du prestataire.',
+                message: 'La disponibilité et le total sont confirmés par la cuisine. Le paiement est validé après confirmation du prestataire.',
                 icon: Icons.info_outline,
                 tone: AppNoticeTone.warning,
               ),

@@ -135,14 +135,14 @@ class AccountPage extends StatelessWidget {
               children: [
                 AppMenuTile(
                   icon: Icons.event_available_outlined,
-                  title: 'Repas programmés',
-                  subtitle: 'Préparer les prochains créneaux',
+                  title: 'Rappels repas',
+                  subtitle: 'Noter tes prochains repas',
                   onTap: () => context.push(AppRoutes.scheduled),
                 ),
                 AppMenuTile(
-                  icon: Icons.auto_awesome_outlined,
-                  title: 'Assistant culinaire',
-                  subtitle: 'Des plats dans ton budget',
+                  icon: Icons.savings_outlined,
+                  title: 'Idées selon mon budget',
+                  subtitle: 'Les plats qui rentrent dans ton budget',
                   onTap: () => context.push(AppRoutes.aiAssistant),
                 ),
               ],

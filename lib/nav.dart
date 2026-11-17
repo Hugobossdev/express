@@ -411,6 +411,9 @@ class AppRouter {
         GoRoute(
           path: AppRoutes.referral,
           name: 'referral',
+          // Not ready for launch (see docs/audits/EXPRESS_UI_TEST_20261117.md):
+          // old links land on the account instead of a half-built page.
+          redirect: (c, s) => AppRoutes.account,
           builder: (c, s) => const ReferralPage(),
         ),
         GoRoute(
@@ -441,6 +444,9 @@ class AppRouter {
         GoRoute(
           path: AppRoutes.groupOrder,
           name: 'groupOrder',
+          // Not ready for launch (see docs/audits/EXPRESS_UI_TEST_20261117.md):
+          // old links land on the account instead of a half-built page.
+          redirect: (c, s) => AppRoutes.account,
           builder: (c, s) => const GroupOrderPage(),
         ),
         GoRoute(
@@ -461,6 +467,9 @@ class AppRouter {
         GoRoute(
           path: AppRoutes.voiceOrder,
           name: 'voiceOrder',
+          // Not ready for launch (see docs/audits/EXPRESS_UI_TEST_20261117.md):
+          // old links land on the account instead of a half-built page.
+          redirect: (c, s) => AppRoutes.account,
           builder: (c, s) => const VoiceOrderPage(),
         ),
       ],

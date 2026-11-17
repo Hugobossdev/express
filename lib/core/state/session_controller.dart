@@ -224,10 +224,16 @@ class SessionController extends ChangeNotifier {
         );
       } else {
         _zones = zones;
-        final selected = _zones
-            .where((item) => item.id == _zone.id)
-            .firstOrNull;
-        _zone = selected ?? _zones.first;
+        DeliveryZone? byId(String? id) =>
+            id == null ? null : _zones.where((z) => z.id == id).firstOrNull;
+        // Keep the customer's zone; after a failed first load the current
+        // zone is a placeholder, so fall back on their addresses before the
+        // first zone of the list.
+        _zone =
+            byId(_zone.id) ??
+            byId(selectedAddress?.zoneId) ??
+            byId(addresses.where((a) => a.isDefault).firstOrNull?.zoneId) ??
+            _zones.first;
       }
     } catch (e) {
       zonesError = userErrorMessage(e);

@@ -429,8 +429,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       ),
                     ),
                     const SizedBox(height: AppSpacing.m),
-                    ProvenanceNotice(provenance: product.provenance),
-                    const SizedBox(height: 4),
+                    if (product.provenance.isTest)
+                      ProvenanceNotice(provenance: product.provenance),
                     AppNotice(
                       title: 'Allergènes à confirmer',
                       tone: AppNoticeTone.warning,

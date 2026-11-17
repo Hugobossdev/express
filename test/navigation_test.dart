@@ -107,7 +107,7 @@ void main() {
   testWidgets('feature page return icon is an actionable button', (
     tester,
   ) async {
-    final router = await mountApp(tester, AppRoutes.groupOrder);
+    final router = await mountApp(tester, AppRoutes.scheduled);
     await tester.tap(find.byTooltip('Retour'));
     await tester.pumpAndSettle();
     expect(visibleUri(router).path, AppRoutes.account);
@@ -160,7 +160,7 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expectHidden();
-    expect(find.text('Repas programmés'), findsOneWidget);
+    expect(find.text('Rappels repas'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/network/network_status.dart';
 import '../../core/state/catalog_controller.dart';
+import '../../core/state/session_controller.dart';
 import '../../theme.dart';
 
 /// Shows a persistent strip at the top of every screen while the Core API
@@ -51,11 +52,13 @@ class _OfflineStripState extends State<_OfflineStrip> {
 
   Future<void> _retry() async {
     final catalog = context.read<CatalogController?>();
+    final session = context.read<SessionController?>();
     if (catalog == null) return;
     setState(() => _retrying = true);
     try {
-      // A light public read: its outcome updates NetworkStatus.
-      await catalog.load();
+      // Light public reads: their outcome updates NetworkStatus. Zones too,
+      // since without one the catalogue load sends no request at all.
+      await Future.wait([catalog.load(), ?session?.loadZones()]);
     } catch (_) {
       // The strip stays visible; nothing else to report.
     } finally {

@@ -10,6 +10,7 @@ import '../../core/repositories/reviews_repository.dart';
 import '../../core/state/order_controller.dart';
 import '../../core/state/session_controller.dart';
 import '../../nav.dart';
+import '../../core/utils/formatters.dart';
 
 class ReviewsPage extends StatefulWidget {
   const ReviewsPage({super.key, this.orderId});
@@ -183,14 +184,14 @@ class _ReviewsPageState extends State<ReviewsPage> {
                     DropdownMenuItem(
                       value: orderId,
                       child: Text(
-                        'Commande ${orderId!.substring(0, orderId!.length.clamp(0, 8))}',
+                        'Commande n° ${Formatters.shortId(orderId!)}',
                       ),
                     ),
                   ...delivered.map(
                     (o) => DropdownMenuItem(
                       value: o.id,
                       child: Text(
-                        'Commande ${o.id.substring(0, o.id.length.clamp(0, 8))} · ${o.createdAt.toLocal().toString().split(' ').first}',
+                        'Commande n° ${Formatters.shortId(o.id)} · ${o.createdAt.toLocal().toString().split(' ').first}',
                       ),
                     ),
                   ),

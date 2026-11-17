@@ -120,7 +120,12 @@ class _ReorderPageState extends State<ReorderPage> {
                     children: [
                       Row(
                         children: [
-                          Expanded(child: Text(o.id, style: t.titleSmall)),
+                          Expanded(
+                            child: Text(
+                              'Commande n° ${Formatters.shortId(o.id)}',
+                              style: t.titleSmall,
+                            ),
+                          ),
                           Text(
                             Formatters.price(o.total),
                             style: t.titleSmall?.copyWith(

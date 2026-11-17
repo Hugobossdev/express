@@ -633,7 +633,7 @@ class _BuilderCallout extends StatelessWidget {
                       backgroundColor: AppColors.white,
                       side: const BorderSide(color: AppColors.border),
                       avatar: FoodImage(
-                        asset: p.imageAsset,
+                        asset: p.listImage,
                         width: 24,
                         height: 24,
                         radius: 24,

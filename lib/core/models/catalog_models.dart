@@ -254,6 +254,10 @@ class Product {
   final String categoryId;
   final int basePrice;
   final String imageAsset;
+
+  /// Small version of [imageAsset] for lists and cards (about 6× lighter).
+  final String? thumbnail;
+  String get listImage => thumbnail ?? imageAsset;
   final bool available;
   final bool configurable;
   final int prepMinutes;
@@ -279,6 +283,7 @@ class Product {
     required this.categoryId,
     required this.basePrice,
     required this.imageAsset,
+    this.thumbnail,
     required this.createdAt,
     required this.updatedAt,
     this.available = true,
@@ -304,6 +309,7 @@ class Product {
     categoryId: categoryId,
     basePrice: basePrice,
     imageAsset: imageAsset,
+    thumbnail: thumbnail,
     createdAt: createdAt,
     updatedAt: updatedAt,
     available: available ?? this.available,
@@ -329,6 +335,7 @@ class Product {
     'categoryId': categoryId,
     'basePrice': basePrice,
     'imageAsset': imageAsset,
+    if (thumbnail != null) 'thumbnail': thumbnail,
     'available': available,
     'configurable': configurable,
     'prepMinutes': prepMinutes,
@@ -356,6 +363,7 @@ class Product {
     categoryId: json['categoryId'] as String,
     basePrice: (json['basePrice'] as num).toInt(),
     imageAsset: json['imageAsset'] as String,
+    thumbnail: json['thumbnail'] as String?,
     available: json['available'] as bool? ?? true,
     configurable: json['configurable'] as bool? ?? false,
     prepMinutes: (json['prepMinutes'] as num?)?.toInt() ?? 20,

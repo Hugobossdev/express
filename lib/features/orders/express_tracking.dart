@@ -69,3 +69,18 @@ String vehicleLabel(String? vehicleType) => switch (vehicleType) {
 bool positionIsStale(DateTime? recordedAt, {DateTime? now}) =>
     recordedAt != null &&
     (now ?? DateTime.now()).difference(recordedAt) > const Duration(minutes: 2);
+
+/// Late when the server logged a delay alert, or, should that alert job not
+/// run, when an as-soon-as-possible order is still open two hours after it
+/// was placed (well beyond any Express preparation plus delivery time).
+bool expressOrderLate(
+  DemoOrder order,
+  TrackingSnapshot? tracking,
+  String status,
+  DateTime now,
+) =>
+    !order.isTerminated &&
+    status != 'pending_payment' &&
+    ((tracking?.late ?? false) ||
+        (order.slot == null &&
+            now.difference(order.createdAt) > const Duration(hours: 2)));

@@ -8,6 +8,7 @@ import '../models/catalog_models.dart';
 import '../models/order_models.dart';
 import '../repositories/http_api_client.dart';
 import '../repositories/repositories.dart';
+import '../validation/user_error_message.dart';
 
 enum CartChoice { merge, account, guest }
 
@@ -501,40 +502,33 @@ class CartController extends ChangeNotifier {
           'Le panier contient des articles non livrables dans la zone sélectionnée.',
         );
       }
-      final result = await _pricing.quote(
-        items: List.of(_items),
-        zone: zone,
-        addressId: addressId,
-        coupon: coupon,
-        requestedTime: requestedTime,
-      );
+      final result = await _requestQuote(coupon);
       if (!_disposed && generation == _quoteGeneration) {
-        quote = result;
-        if (result.items != null) _items = List.of(result.items!);
-        final validFor = result.validFor;
-        _quoteValidity = validFor == null ? null : validFor - _quoteMargin;
-        _quoteAge
-          ..reset()
-          ..start();
-        final delay =
-            _quoteValidity ?? result.expiresAt?.difference(DateTime.now());
-        if (delay != null) {
-          if (delay.isNegative) {
-            quoteError = quoteExpiredMessage;
-          } else {
-            _expiry = Timer(delay, () {
-              if (!_disposed && generation == _quoteGeneration) {
-                quoteError = quoteExpiredMessage;
-                notifyListeners();
-              }
-            });
-          }
-        }
+        _applyQuote(result, generation);
       }
     } catch (e) {
-      if (!_disposed && generation == _quoteGeneration) {
-        quoteError = _message(e);
+      if (_disposed || generation != _quoteGeneration) return;
+      final rejected = coupon;
+      // A server refusal with a code applied: if the same cart prices without
+      // it, the code was the cause, so drop it instead of blocking checkout.
+      if (rejected != null &&
+          e is ApiException &&
+          e.statusCode != null &&
+          e.statusCode! < 500) {
+        try {
+          final result = await _requestQuote(null);
+          if (_disposed || generation != _quoteGeneration) return;
+          coupon = null;
+          couponError = e.code == 'COUPON_INVALID'
+              ? e.message
+              : 'Code « ${rejected.code} » refusé : invalide, expiré ou épuisé.';
+          _applyQuote(result, generation);
+          return;
+        } catch (_) {
+          // Still refused without the code: report the original error.
+        }
       }
+      quoteError = _message(e);
     } finally {
       if (!_disposed && generation == _quoteGeneration) {
         quoteLoading = false;
@@ -543,7 +537,39 @@ class CartController extends ChangeNotifier {
     }
   }
 
+  Future<PriceQuote> _requestQuote(Coupon? withCoupon) => _pricing.quote(
+    items: List.of(_items),
+    zone: zone,
+    addressId: addressId,
+    coupon: withCoupon,
+    requestedTime: requestedTime,
+  );
+
+  void _applyQuote(PriceQuote result, int generation) {
+    quote = result;
+    if (result.items != null) _items = List.of(result.items!);
+    final validFor = result.validFor;
+    _quoteValidity = validFor == null ? null : validFor - _quoteMargin;
+    _quoteAge
+      ..reset()
+      ..start();
+    final delay =
+        _quoteValidity ?? result.expiresAt?.difference(DateTime.now());
+    if (delay != null) {
+      if (delay.isNegative) {
+        quoteError = quoteExpiredMessage;
+      } else {
+        _expiry = Timer(delay, () {
+          if (!_disposed && generation == _quoteGeneration) {
+            quoteError = quoteExpiredMessage;
+            notifyListeners();
+          }
+        });
+      }
+    }
+  }
+
   String _message(Object e) => e is ApiException
-      ? e.message
+      ? apiErrorMessage(e)
       : 'Le panier n’a pas été confirmé. Réessaie ou recharge-le.';
 }

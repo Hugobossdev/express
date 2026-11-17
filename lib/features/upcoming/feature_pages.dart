@@ -253,7 +253,7 @@ class _ScheduledMealsPageState extends State<ScheduledMealsPage> {
   Widget build(BuildContext context) {
     final engagement = context.watch<EngagementController>();
     return _FeatureScaffold(
-      title: 'Repas programmés',
+      title: 'Rappels repas',
       icon: Icons.event_available_outlined,
       child: ListView(
         padding: const EdgeInsets.all(AppSpacing.m),
@@ -261,7 +261,7 @@ class _ScheduledMealsPageState extends State<ScheduledMealsPage> {
           _IntroCard(
             icon: Icons.calendar_month_outlined,
             title: 'Ton rythme, ton menu',
-            body: 'Prépare tes prochaines commandes et garde la main sur chaque créneau.',
+            body: 'Note les repas que tu veux commander. Rien n’est commandé automatiquement : tu valides chaque commande toi-même.',
           ),
           const SizedBox(height: AppSpacing.m),
           _LoadFeedback(name: 'schedules', retry: engagement.loadSchedules),
@@ -365,14 +365,14 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
     final engagement = context.watch<EngagementController>();
     final recommendations = engagement.recommendations;
     return _FeatureScaffold(
-      title: 'Assistant culinaire',
-      icon: Icons.auto_awesome_outlined,
+      title: 'Idées selon mon budget',
+      icon: Icons.savings_outlined,
       child: ListView(
         padding: const EdgeInsets.all(AppSpacing.m),
         children: [
           _IntroCard(
-            icon: Icons.auto_awesome,
-            title: 'Compose ton envie',
+            icon: Icons.savings_outlined,
+            title: 'Mange bien sans dépasser',
             body: 'Choisis un budget par plat pour retrouver les produits correspondants du catalogue.',
           ),
           const SizedBox(height: AppSpacing.l),
@@ -507,9 +507,13 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
                   plan.name,
                   style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
-                subtitle: Text(
-                  '${plan.mealsPerWeek} repas / semaine · ${plan.billingPeriod}',
-                ),
+                subtitle: Text(switch (plan.billingPeriod) {
+                  'WEEK' =>
+                    '${plan.mealsPerWeek} repas / semaine · facturé chaque semaine',
+                  'MONTH' =>
+                    '${plan.mealsPerWeek} repas / semaine · facturé chaque mois',
+                  _ => '${plan.mealsPerWeek} repas / semaine',
+                }),
                 isThreeLine: true,
                 trailing: Text(
                   Formatters.price(plan.price),

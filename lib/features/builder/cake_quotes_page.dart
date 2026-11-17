@@ -157,7 +157,7 @@ class _CakeQuotesPageState extends State<CakeQuotesPage> {
   @override
   Widget build(BuildContext context) => _CakeSurface(
     child: _CakeScaffold(
-      appBar: AppBar(title: const Text('Mes devis Cake')),
+      appBar: AppBar(title: const Text('Mes devis gâteau')),
       body: !current
           ? const Center(
               child: Text('Reconnecte-toi pour consulter tes devis.'),

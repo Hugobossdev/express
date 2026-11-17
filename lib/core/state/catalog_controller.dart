@@ -201,8 +201,14 @@ class CatalogController extends ChangeNotifier {
     return null;
   }
 
-  List<Product> byCategory(String categoryId) =>
-      products.where((p) => p.categoryId == categoryId).toList();
+  /// Orderable dishes first, so a row never opens on sold-out cards; the
+  /// sort is stable and keeps the server order within each group.
+  List<Product> byCategory(String categoryId) => [
+    for (final available in [true, false])
+      ...products.where(
+        (p) => p.categoryId == categoryId && p.available == available,
+      ),
+  ];
 
   Category? categoryById(String id) {
     for (final c in categories) {

@@ -173,7 +173,7 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
                             ),
                             const SizedBox(height: 3),
                             Text(
-                              '${ticket.id} · ${Formatters.dateTime(ticket.updatedAt)}',
+                              'Ticket n° ${Formatters.shortId(ticket.id)} · ${Formatters.dateTime(ticket.updatedAt)}',
                               style: t.labelSmall?.copyWith(
                                 color: AppColors.secondaryText,
                               ),
@@ -280,7 +280,7 @@ class _ClaimPageState extends State<ClaimPage> {
     try {
       final subject = widget.orderId == null
           ? _subject
-          : '$_subject sur la commande ${widget.orderId}';
+          : '$_subject sur la commande n° ${Formatters.shortId(widget.orderId!)}';
       final ticket = await context.read<SupportController>().createTicket(
         subject,
         _body.text.trim(),
@@ -318,7 +318,8 @@ class _ClaimPageState extends State<ClaimPage> {
             if (widget.orderId != null) ...[
               AppNotice(
                 icon: Icons.receipt_long_outlined,
-                message: 'Réclamation liée à la commande ${widget.orderId}.',
+                message:
+                    'Réclamation liée à la commande n° ${Formatters.shortId(widget.orderId!)}.',
               ),
               const SizedBox(height: AppSpacing.m),
             ],
@@ -360,7 +361,7 @@ class _ClaimPageState extends State<ClaimPage> {
             const SizedBox(height: AppSpacing.s),
             AppNotice(
               icon: Icons.info_outline,
-              message: 'Ta demande est enregistrée. L’équipe support peut la reprendre à tout moment.',
+              message: 'Après l’envoi, l’équipe support suit ta demande (9 h – 22 h).',
             ),
           ],
         ),
@@ -460,7 +461,7 @@ class _TicketPageState extends State<TicketPage> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(ticket.id),
+        title: Text('Ticket n° ${Formatters.shortId(ticket.id)}'),
         actions: [
           if (ticket.status != TicketStatus.resolved)
             TextButton(
