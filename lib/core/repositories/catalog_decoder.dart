@@ -49,6 +49,12 @@ Product decodeCatalogProduct(dynamic value) {
           'incompatibilités',
         ),
         note: _optionalText(o['note']),
+        maxQuantity: ApiValues.integer(
+          o['maxQuantity'] ?? 1,
+          'quantité max option',
+          min: 1,
+          max: 100,
+        ),
       );
     }).toList();
     final min = ApiValues.integer(g['min'], 'minimum', max: 100);
@@ -67,6 +73,7 @@ Product decodeCatalogProduct(dynamic value) {
       min: min,
       max: max,
       step: ApiValues.integer(g['step'] ?? 1, 'étape', min: 1, max: 100),
+      visibleWhen: ApiValues.strings(g['visibleWhen'] ?? [], 'conditions'),
       options: options,
     );
   }).toList();
@@ -121,6 +128,16 @@ Product decodeCatalogProduct(dynamic value) {
     tags: ApiValues.strings(j['tags'] ?? [], 'tags'),
     variants: variants,
     modifierGroups: groups,
+    removableIngredients: ApiValues.list(
+      j['removableIngredients'] ?? [],
+      'ingrédients retirables',
+    ).map((raw) {
+      final r = ApiValues.map(raw, 'ingrédient retirable');
+      return RemovableIngredient(
+        id: ApiValues.text(r['id'], 'identifiant ingrédient'),
+        label: ApiValues.text(r['label'], 'nom ingrédient'),
+      );
+    }).toList(),
     cakePolicy: cake == null
         ? null
         : CakePolicy.fromJson(Map<String, dynamic>.from(cake)),

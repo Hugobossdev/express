@@ -9,7 +9,9 @@ class SelectedModifier {
   final String groupTitle;
   final String optionId;
   final String optionLabel;
+  /// Unit price of one portion of this option.
   final int priceDelta;
+  final int quantity;
 
   const SelectedModifier({
     required this.groupId,
@@ -17,7 +19,10 @@ class SelectedModifier {
     required this.optionId,
     required this.optionLabel,
     required this.priceDelta,
+    this.quantity = 1,
   });
+
+  int get lineDelta => priceDelta * quantity;
 
   Map<String, dynamic> toJson() => {
     'groupId': groupId,
@@ -25,6 +30,7 @@ class SelectedModifier {
     'optionId': optionId,
     'optionLabel': optionLabel,
     'priceDelta': priceDelta,
+    'quantity': quantity,
   };
 
   factory SelectedModifier.fromJson(Map<String, dynamic> json) =>
@@ -34,6 +40,7 @@ class SelectedModifier {
         optionId: json['optionId'] as String,
         optionLabel: json['optionLabel'] as String,
         priceDelta: (json['priceDelta'] as num).toInt(),
+        quantity: (json['quantity'] as num?)?.toInt() ?? 1,
       );
 }
 
@@ -72,6 +79,7 @@ class CartItem {
   final String? variantId;
   final String? variantLabel;
   final List<SelectedModifier> modifiers;
+  final List<RemovableIngredient> removals;
   final int unitBasePrice;
   final int quantity;
   final String? note;
@@ -94,11 +102,12 @@ class CartItem {
     this.variantId,
     this.variantLabel,
     this.modifiers = const [],
+    this.removals = const [],
     this.note,
     this.allergens = const [],
   });
 
-  int get modifiersTotal => modifiers.fold(0, (sum, m) => sum + m.priceDelta);
+  int get modifiersTotal => modifiers.fold(0, (sum, m) => sum + m.lineDelta);
   int get unitPrice => unitBasePrice + modifiersTotal;
   int get lineTotal => unitPrice * quantity;
 
@@ -124,6 +133,7 @@ class CartItem {
     variantId: variantId,
     variantLabel: variantLabel,
     modifiers: modifiers,
+    removals: removals,
     note: note ?? this.note,
     allergens: allergens,
   );
@@ -139,6 +149,7 @@ class CartItem {
     'variantId': variantId,
     'variantLabel': variantLabel,
     'modifiers': modifiers.map((m) => m.toJson()).toList(),
+    'removals': removals.map((r) => r.toJson()).toList(),
     'unitBasePrice': unitBasePrice,
     'quantity': quantity,
     'note': note,
@@ -168,6 +179,13 @@ class CartItem {
             ?.map((e) => SelectedModifier.fromJson(e as Map<String, dynamic>))
             .toList() ??
         const [],
+    removals:
+        (json['removals'] as List?)
+            ?.map(
+              (e) => RemovableIngredient.fromJson(e as Map<String, dynamic>),
+            )
+            .toList() ??
+        const [],
     note: json['note'] as String?,
     allergens: (json['allergens'] as List?)?.cast<String>() ?? const [],
     createdAt: DateTime.parse(json['createdAt'] as String),
@@ -181,6 +199,7 @@ class CartItem {
     required List<SelectedModifier> modifiers,
     required int quantity,
     String? note,
+    List<RemovableIngredient> removals = const [],
   }) {
     final now = DateTime.now();
     final allergens = <String>{...product.allergens};
@@ -198,6 +217,7 @@ class CartItem {
       variantId: variant?.id,
       variantLabel: variant?.label,
       modifiers: List.unmodifiable(modifiers),
+      removals: List.unmodifiable(removals),
       note: note,
       allergens: allergens.toList(),
     );

@@ -88,6 +88,9 @@ class ModifierOption {
 
   final String? note;
 
+  /// Max units of this option per dish (1 = plain on/off choice).
+  final int maxQuantity;
+
   const ModifierOption({
     required this.id,
     required this.label,
@@ -98,12 +101,14 @@ class ModifierOption {
     this.allergens = const [],
     this.incompatibleWith = const [],
     this.note,
+    this.maxQuantity = 1,
   });
 
   Map<String, dynamic> toJson() => {
     'id': id,
     'label': label,
     'priceDelta': priceDelta,
+    'maxQuantity': maxQuantity,
     'available': available,
     'isDefault': isDefault,
     'imageAsset': imageAsset,
@@ -123,7 +128,23 @@ class ModifierOption {
     incompatibleWith:
         (json['incompatibleWith'] as List?)?.cast<String>() ?? const [],
     note: json['note'] as String?,
+    maxQuantity: (json['maxQuantity'] as num?)?.toInt() ?? 1,
   );
+}
+
+@immutable
+class RemovableIngredient {
+  final String id;
+  final String label;
+  const RemovableIngredient({required this.id, required this.label});
+
+  Map<String, dynamic> toJson() => {'id': id, 'label': label};
+
+  factory RemovableIngredient.fromJson(Map<String, dynamic> json) =>
+      RemovableIngredient(
+        id: json['id'] as String,
+        label: json['label'] as String,
+      );
 }
 
 enum ModifierSelection { single, multiple }
@@ -150,7 +171,12 @@ class ModifierGroup {
     required this.options,
     required this.step,
     this.subtitle,
+    this.visibleWhen = const [],
   });
+
+  /// Option ids, any one of which must be selected for this group to show
+  /// (empty = always visible).
+  final List<String> visibleWhen;
 
   bool get isRequired => min > 0;
 
@@ -162,6 +188,7 @@ class ModifierGroup {
     'min': min,
     'max': max,
     'step': step,
+    'visibleWhen': visibleWhen,
     'options': options.map((o) => o.toJson()).toList(),
   };
 
@@ -176,6 +203,7 @@ class ModifierGroup {
     min: (json['min'] as num).toInt(),
     max: (json['max'] as num).toInt(),
     step: (json['step'] as num?)?.toInt() ?? 1,
+    visibleWhen: (json['visibleWhen'] as List?)?.cast<String>() ?? const [],
     options: (json['options'] as List)
         .map((e) => ModifierOption.fromJson(e as Map<String, dynamic>))
         .toList(),
@@ -234,6 +262,7 @@ class Product {
   final List<ProductVariant> variants;
   final List<ModifierGroup> modifierGroups;
   final List<String> tags;
+  final List<RemovableIngredient> removableIngredients;
   final CakePolicy? cakePolicy;
   bool get isCake => cakePolicy != null;
   final DateTime createdAt;
@@ -261,6 +290,7 @@ class Product {
     this.modifierGroups = const [],
     this.tags = const [],
     this.cakePolicy,
+    this.removableIngredients = const [],
   });
 
   Product copyWith({bool? available}) => Product(
@@ -285,6 +315,7 @@ class Product {
     modifierGroups: modifierGroups,
     tags: tags,
     cakePolicy: cakePolicy,
+    removableIngredients: removableIngredients,
   );
 
   Map<String, dynamic> toJson() => {
@@ -305,6 +336,9 @@ class Product {
     'allergens': allergens,
     'tags': tags,
     'cakePolicy': cakePolicy?.toJson(),
+    'removableIngredients': removableIngredients
+        .map((r) => r.toJson())
+        .toList(),
     'variants': variants.map((v) => v.toJson()).toList(),
     'modifierGroups': modifierGroups.map((g) => g.toJson()).toList(),
     'createdAt': createdAt.toIso8601String(),
@@ -331,6 +365,13 @@ class Product {
     ),
     allergens: (json['allergens'] as List?)?.cast<String>() ?? const [],
     tags: (json['tags'] as List?)?.cast<String>() ?? const [],
+    removableIngredients:
+        (json['removableIngredients'] as List?)
+            ?.map(
+              (e) => RemovableIngredient.fromJson(e as Map<String, dynamic>),
+            )
+            .toList() ??
+        const [],
     cakePolicy: json['cakePolicy'] is Map<String, dynamic>
         ? CakePolicy.fromJson(json['cakePolicy'] as Map<String, dynamic>)
         : null,

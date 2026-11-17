@@ -34,6 +34,22 @@ CartItem _serverCartLine(dynamic value) {
       ApiValues.text(m[key], key);
     }
     ApiValues.integer(m['priceDelta'], 'supplément panier', min: -2147483647);
+    final q = ApiValues.integer(
+      m['quantity'] ?? 1,
+      'quantité option',
+      min: 1,
+      max: 100,
+    );
+    if (m['lineDelta'] != null &&
+        ApiValues.integer(m['lineDelta'], 'total option', min: -2147483647) !=
+            (m['priceDelta'] as num) * q) {
+      throw const ApiException('Montants de la ligne panier incohérents.');
+    }
+  }
+  for (final removal in ApiValues.list(j['removals'] ?? [], 'retraits')) {
+    final r = ApiValues.map(removal, 'retrait');
+    ApiValues.text(r['id'], 'identifiant retrait');
+    ApiValues.text(r['label'], 'nom retrait');
   }
   final line = CartItem.fromJson(j);
   if (line.unitPrice < 0 ||
@@ -46,6 +62,27 @@ CartItem _serverCartLine(dynamic value) {
   }
   return line;
 }
+
+/// Request shape shared by cart, quote, order and validation calls.
+Map<String, dynamic> cartLineRequestJson(CartItem item) => {
+  'id': item.id,
+  'productId': item.productId,
+  'variantId': item.variantId,
+  'quantity': item.quantity,
+  'modifiers': item.modifiers
+      .map(
+        (m) => {
+          'groupId': m.groupId,
+          'optionId': m.optionId,
+          if (m.quantity > 1) 'quantity': m.quantity,
+        },
+      )
+      .toList(growable: false),
+  if (item.removals.isNotEmpty)
+    'removals': item.removals.map((r) => r.id).toList(),
+  if (item.note != null) 'note': item.note,
+  if (item.preferences != null) 'preferences': item.preferences!.toJson(),
+};
 
 class CatalogApiException implements Exception {
   const CatalogApiException(this.message, {this.statusCode});
@@ -725,22 +762,7 @@ class HttpPricingRepository implements PricingRepository {
     );
   }
 
-  Map<String, dynamic> _lineJson(CartItem item) => {
-    'id': item.id,
-    'productId': item.productId,
-    'variantId': item.variantId,
-    'quantity': item.quantity,
-    'modifiers': item.modifiers
-        .map(
-          (modifier) => {
-            'groupId': modifier.groupId,
-            'optionId': modifier.optionId,
-          },
-        )
-        .toList(growable: false),
-    if (item.note != null) 'note': item.note,
-    if (item.preferences != null) 'preferences': item.preferences!.toJson(),
-  };
+  Map<String, dynamic> _lineJson(CartItem item) => cartLineRequestJson(item);
 }
 
 class HttpCartRepository implements CartRepository {
@@ -864,21 +886,7 @@ class HttpCartRepository implements CartRepository {
     }
     return _write('/cart', {
       'expectedUpdatedAt': _updatedAt,
-      'items': items
-          .map(
-            (i) => {
-              'id': i.id,
-              'productId': i.productId,
-              'variantId': i.variantId,
-              'quantity': i.quantity,
-              'modifiers': i.modifiers
-                  .map((m) => {'groupId': m.groupId, 'optionId': m.optionId})
-                  .toList(),
-              if (i.note != null) 'note': i.note,
-              if (i.preferences != null) 'preferences': i.preferences!.toJson(),
-            },
-          )
-          .toList(),
+      'items': items.map(cartLineRequestJson).toList(),
     });
   }
 
