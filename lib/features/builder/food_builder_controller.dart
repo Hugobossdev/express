@@ -46,7 +46,15 @@ class FoodBuilderController extends ChangeNotifier {
         _choices.selected
             .putIfAbsent(modifier.groupId, () => {})
             .add(modifier.optionId);
+        if (modifier.quantity > 1) {
+          _choices.quantities[modifier.optionId] = modifier.quantity;
+        }
       }
+      _removals.addAll(
+        initialItem.removals
+            .map((r) => r.id)
+            .where((id) => product.removableIngredients.any((r) => r.id == id)),
+      );
       // Groups emptied by a catalog change get their defaults back.
       final emptied = product.modifierGroups
           .where(
@@ -105,6 +113,14 @@ class FoodBuilderController extends ChangeNotifier {
   String _instructions = '';
   String _spiceLevel = 'Normal';
   final Set<String> _preferences = <String>{};
+  final Set<String> _removals = <String>{};
+  String? _clearedNotice;
+
+  /// Ids of the ingredients the customer wants left out (free).
+  Set<String> get removals => Set.unmodifiable(_removals);
+
+  /// Shown once after a change hid a group that held a choice.
+  String? get clearedNotice => _clearedNotice;
 
   static const List<String> spiceLevels = [
     'Sans piment',
@@ -131,7 +147,7 @@ class FoodBuilderController extends ChangeNotifier {
   List<BuilderStep> get steps {
     final byStep = <int, List<ModifierGroup>>{};
     for (final g in product.modifierGroups) {
-      byStep.putIfAbsent(g.step, () => []).add(g);
+      if (_choices.visible(g)) byStep.putIfAbsent(g.step, () => []).add(g);
     }
     final keys = byStep.keys.toList()..sort();
     final result = <BuilderStep>[];
@@ -163,6 +179,10 @@ class FoodBuilderController extends ChangeNotifier {
   Set<String> selectedIn(String groupId) => _choices.inGroup(groupId);
   bool isSelected(String groupId, String optionId) =>
       selectedIn(groupId).contains(optionId);
+  int quantityOf(String optionId) => _choices.quantityOf(optionId);
+  int unitsIn(String groupId) => _choices.unitsIn(groupId);
+  bool canIncrement(ModifierGroup g, ModifierOption o) =>
+      !submitting && _choices.canIncrement(g, o);
 
   /// Every option id currently selected, across all groups.
   Set<String> get allSelectedOptionIds => _choices.all;
@@ -195,7 +215,7 @@ class FoodBuilderController extends ChangeNotifier {
     if (!product.available) 'Ce produit est momentanément indisponible.',
     if (!variantSatisfied) 'Choisis une variante disponible.',
     ...product.modifierGroups
-        .where((g) => !groupSatisfied(g))
+        .where((g) => _choices.visible(g) && !groupSatisfied(g))
         .map(requirementOf),
   ];
 
@@ -217,7 +237,48 @@ class FoodBuilderController extends ChangeNotifier {
 
   void toggle(ModifierGroup group, ModifierOption option) {
     if (submitting) return;
-    _choices.toggle(group, option);
+    _change(() => _choices.toggle(group, option));
+  }
+
+  void setOptionQuantity(ModifierGroup group, ModifierOption option, int n) {
+    if (submitting) return;
+    _change(() => _choices.setQuantity(group, option, n));
+  }
+
+  void toggleRemoval(String id) {
+    if (submitting || !product.removableIngredients.any((r) => r.id == id)) {
+      return;
+    }
+    if (!_removals.remove(id)) _removals.add(id);
+    notifyListeners();
+  }
+
+  /// Applies a choice change, then hides/clears dependent groups and gives
+  /// defaults to the groups it revealed.
+  void _change(void Function() apply) {
+    final before = product.modifierGroups
+        .where(_choices.visible)
+        .map((g) => g.id)
+        .toSet();
+    apply();
+    final cleared = _choices.pruneHidden();
+    _choices.applyDefaults(
+      only: product.modifierGroups
+          .where((g) => _choices.visible(g) && !before.contains(g.id))
+          .map((g) => g.id)
+          .toSet(),
+    );
+    _clearedNotice = cleared.isEmpty
+        ? null
+        : cleared
+              .map(
+                (id) => product.modifierGroups
+                    .firstWhere((g) => g.id == id)
+                    .title
+                    .toLowerCase(),
+              )
+              .map((t) => 'Choix de $t retirés')
+              .join(' · ');
     notifyListeners();
   }
 
@@ -284,6 +345,7 @@ class FoodBuilderController extends ChangeNotifier {
               optionId: o.id,
               optionLabel: o.label,
               priceDelta: o.priceDelta,
+              quantity: _choices.quantityOf(o.id),
             ),
           );
         }
@@ -292,8 +354,12 @@ class FoodBuilderController extends ChangeNotifier {
     return result;
   }
 
+  List<RemovableIngredient> get selectedRemovals => product.removableIngredients
+      .where((r) => _removals.contains(r.id))
+      .toList();
+
   int get modifiersTotal =>
-      selectedModifiers.fold(0, (s, m) => s + m.priceDelta);
+      selectedModifiers.fold(0, (s, m) => s + m.lineDelta);
   int get unitPrice => basePrice + modifiersTotal;
   int get totalPrice => unitPrice * _quantity;
 
@@ -332,6 +398,7 @@ class FoodBuilderController extends ChangeNotifier {
       modifiers: selectedModifiers,
       quantity: _quantity,
       note: note.isEmpty ? null : note,
+      removals: selectedRemovals,
     );
     return CartItem(
       kitchenId: item.kitchenId,
@@ -354,6 +421,7 @@ class FoodBuilderController extends ChangeNotifier {
       createdAt: original?.createdAt ?? item.createdAt,
       updatedAt: item.updatedAt,
       modifiers: item.modifiers,
+      removals: item.removals,
       note: item.note,
       allergens: allergens,
     );

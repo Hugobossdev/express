@@ -33,7 +33,10 @@ class QuickAddSheet extends StatefulWidget {
       );
       return;
     }
-    if (product.isCake || product.configurable) {
+    // A required choice (even a conditional one) needs the configurator.
+    if (product.isCake ||
+        product.configurable ||
+        product.modifierGroups.any((g) => g.min > 0)) {
       context.push(AppRoutes.configure(product));
       return;
     }

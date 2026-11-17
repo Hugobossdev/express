@@ -311,6 +311,13 @@ class _BuilderView extends StatelessWidget {
                       ),
                       const SizedBox(height: AppSpacing.m),
                     ],
+                    if (b.clearedNotice != null) ...[
+                      AppNotice(
+                        tone: AppNoticeTone.warning,
+                        message: b.clearedNotice!,
+                      ),
+                      const SizedBox(height: AppSpacing.m),
+                    ],
                     if (noticeFirst) provenance,
                     if (step.groups.isEmpty)
                       const _PreferencesStep()
@@ -475,7 +482,7 @@ class _GroupSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final b = context.watch<FoodBuilderController>();
     final t = Theme.of(context).textTheme;
-    final count = b.selectedIn(group.id).length;
+    final count = b.unitsIn(group.id);
     final ok = b.groupSatisfied(group);
     final subtitle = group.subtitle == null
         ? null
@@ -560,7 +567,9 @@ class _OptionTile extends StatelessWidget {
     final maxed =
         !selected &&
         group.selection == ModifierSelection.multiple &&
-        b.selectedIn(group.id).length >= group.max;
+        b.unitsIn(group.id) >= group.max;
+    final counted =
+        group.selection == ModifierSelection.multiple && option.maxQuantity > 1;
     final disabled = b.submitting || blocked || maxed;
     final single = group.selection == ModifierSelection.single;
 
@@ -575,7 +584,7 @@ class _OptionTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadius.md),
           child: InkWell(
             borderRadius: BorderRadius.circular(AppRadius.md),
-            onTap: disabled ? null : () => b.toggle(group, option),
+            onTap: disabled || counted ? null : () => b.toggle(group, option),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 160),
               constraints: const BoxConstraints(minHeight: 56),
@@ -613,6 +622,13 @@ class _OptionTile extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: t.titleSmall?.copyWith(fontSize: 15),
                         ),
+                        if (counted)
+                          Text(
+                            'jusqu\'à ${option.maxQuantity}',
+                            style: t.labelSmall?.copyWith(
+                              color: AppColors.secondaryText,
+                            ),
+                          ),
                         if (option.allergens.isNotEmpty)
                           Padding(
                             padding: const EdgeInsets.only(top: 2),
@@ -676,27 +692,84 @@ class _OptionTile extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  // A radio for one choice, a box for several; an empty
-                  // mark stays visible on white.
-                  Icon(
-                    single
-                        ? (selected
-                              ? Icons.radio_button_checked
-                              : Icons.radio_button_unchecked)
-                        : (selected
-                              ? Icons.check_box_rounded
-                              : Icons.check_box_outline_blank_rounded),
-                    size: 22,
-                    color: selected
-                        ? AppColors.action
-                        : AppColors.secondaryText,
-                  ),
+                  if (counted)
+                    _QuantityCounter(group: group, option: option)
+                  else
+                    // A radio for one choice, a box for several; an empty
+                    // mark stays visible on white.
+                    Icon(
+                      single
+                          ? (selected
+                                ? Icons.radio_button_checked
+                                : Icons.radio_button_unchecked)
+                          : (selected
+                                ? Icons.check_box_rounded
+                                : Icons.check_box_outline_blank_rounded),
+                      size: 22,
+                      color: selected
+                          ? AppColors.action
+                          : AppColors.secondaryText,
+                    ),
                 ],
               ),
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// [−] n [+] for an option that can be taken several times.
+class _QuantityCounter extends StatelessWidget {
+  const _QuantityCounter({required this.group, required this.option});
+  final ModifierGroup group;
+  final ModifierOption option;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = context.watch<FoodBuilderController>();
+    final n = b.isSelected(group.id, option.id) ? b.quantityOf(option.id) : 0;
+    Widget button(String label, IconData icon, VoidCallback? onTap) =>
+        Semantics(
+          label: label,
+          button: true,
+          enabled: onTap != null,
+          excludeSemantics: true,
+          onTap: onTap,
+          child: InkResponse(
+            onTap: onTap,
+            child: SizedBox(
+              width: 44,
+              height: 44,
+              child: Icon(
+                icon,
+                color: onTap == null
+                    ? AppColors.secondaryText
+                    : AppColors.action,
+              ),
+            ),
+          ),
+        );
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        button(
+          'Diminuer ${option.label}',
+          Icons.remove_circle_outline,
+          n > 0 && !b.submitting
+              ? () => b.setOptionQuantity(group, option, n - 1)
+              : null,
+        ),
+        SizedBox(width: 24, child: Text('$n', textAlign: TextAlign.center)),
+        button(
+          'Augmenter ${option.label}',
+          Icons.add_circle_outline,
+          b.canIncrement(group, option)
+              ? () => b.setOptionQuantity(group, option, n + 1)
+              : null,
+        ),
+      ],
     );
   }
 }
@@ -709,7 +782,8 @@ class _LiveRecap extends StatelessWidget {
     final b = context.watch<FoodBuilderController>();
     final t = Theme.of(context).textTheme;
     final mods = b.selectedModifiers;
-    if (mods.isEmpty) return const SizedBox.shrink();
+    final removed = b.selectedRemovals;
+    if (mods.isEmpty && removed.isEmpty) return const SizedBox.shrink();
     return AppCard(
       color: AppColors.surfaceSoft,
       child: Column(
@@ -734,10 +808,12 @@ class _LiveRecap extends StatelessWidget {
           if (b.variant != null) Text(b.variant!.label, style: t.bodySmall),
           ...mods.map(
             (m) => SummaryRow(
-              label: '  ${m.optionLabel}',
-              value: Formatters.priceDelta(m.priceDelta),
+              label:
+                  '  ${m.quantity > 1 ? '${m.quantity}× ' : ''}${m.optionLabel}',
+              value: Formatters.priceDelta(m.lineDelta),
             ),
           ),
+          ...removed.map((r) => Text('  Sans ${r.label}', style: t.bodySmall)),
           const Divider(height: 18),
           SummaryRow(
             label: 'Prix unitaire',
@@ -777,6 +853,27 @@ class _PreferencesStepState extends State<_PreferencesStep> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (b.product.removableIngredients.isNotEmpty) ...[
+          Text('Retirer des ingrédients (gratuit)', style: t.titleMedium),
+          const SizedBox(height: AppSpacing.s),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: b.product.removableIngredients.map((r) {
+              final selected = b.removals.contains(r.id);
+              return FilterChip(
+                label: Text(r.label),
+                selected: selected,
+                showCheckmark: false,
+                onSelected: (_) => b.toggleRemoval(r.id),
+                labelStyle: t.labelLarge?.copyWith(
+                  color: selected ? Colors.white : AppColors.text,
+                ),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: AppSpacing.l),
+        ],
         if (b.genericSpiceAllowed) ...[
           Text('Niveau de piment', style: t.titleMedium),
           const SizedBox(height: AppSpacing.s),
