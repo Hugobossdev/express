@@ -24,7 +24,7 @@ class _ReviewsPageState extends State<ReviewsPage> {
   List<CustomerReview> reviews = [];
   String? cursor, error, submissionError, orderId, key;
   bool mine = false, busy = false, sending = false, loaded = false;
-  int rating = 5, generation = 0;
+  int rating = 0, generation = 0;
   Map<String, dynamic>? pending;
   @override
   void initState() {
@@ -86,6 +86,10 @@ class _ReviewsPageState extends State<ReviewsPage> {
 
   Future<void> submit() async {
     if (sending || orderId == null) return;
+    if (rating == 0) {
+      setState(() => submissionError = 'Choisis une note de 1 à 5 étoiles.');
+      return;
+    }
     if (comment.text.trim().isEmpty || comment.text.trim().length > 240) {
       setState(
         () => submissionError = 'Écris un commentaire de 1 à 240 caractères.',

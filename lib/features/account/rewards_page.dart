@@ -387,51 +387,14 @@ class ReferralPage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Invite un ami, gagnez tous les deux',
-                  style: t.titleMedium,
-                ),
+                Text('Parrainage', style: t.titleMedium),
                 const SizedBox(height: 6),
                 Text(
-                  'Ton ami reçoit 1 000 FCFA sur sa première commande, et tu gagnes 250 points de fidélité.',
+                  'Le parrainage n’est pas encore ouvert : aucun code ni avantage n’est attribué pour l’instant.',
                   style: t.bodySmall?.copyWith(color: AppColors.secondaryText),
                 ),
               ],
             ),
-          ),
-          const SizedBox(height: AppSpacing.m),
-          Text('Ton code de parrainage', style: t.titleSmall),
-          const SizedBox(height: AppSpacing.s),
-          AppCard(
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Parrainage non disponible',
-                    style: t.titleLarge?.copyWith(
-                      fontSize: 19,
-                      letterSpacing: 1.2,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Copier le code',
-                  icon: const Icon(Icons.copy_rounded, color: AppColors.action),
-                  onPressed: null,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.m),
-          ElevatedButton.icon(
-            onPressed: null,
-            icon: const Icon(Icons.share_outlined, size: 19),
-            label: const Text('Partager mon code'),
-          ),
-          const SizedBox(height: AppSpacing.l),
-          AppNotice(
-            icon: Icons.info_outline,
-            message: 'Le parrainage n’est pas encore disponible.',
           ),
         ],
       ),

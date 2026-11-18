@@ -195,6 +195,12 @@ void main() {
         await tester.ensureVisible(find.text('Soumettre mon avis'));
         await tester.tap(find.text('Soumettre mon avis'));
         await tester.pumpAndSettle();
+        expect(find.text('Choisis une note de 1 à 5 étoiles.'), findsOneWidget);
+        expect(writes, isEmpty);
+        await tester.tap(find.byTooltip('5 étoiles'));
+        await tester.pump();
+        await tester.tap(find.text('Soumettre mon avis'));
+        await tester.pumpAndSettle();
         expect(find.text('Avis reçu, en attente de modération.'), findsNothing);
         expect(find.text('Vérifier l’envoi'), findsOneWidget);
         await capture(tester, key, 'reviews-retry-${width.toInt()}');

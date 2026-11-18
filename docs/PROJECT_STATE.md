@@ -2091,3 +2091,9 @@ Validation complémentaire : compilation Web réussie dans express/build/web-tra
 - Tests non effectués : aucun appareil Android/iOS, aucun lecteur d'écran ; aucun code réel reçu par SMS ou email ; la capture `otp` est prise sans demande de code en cours (état désactivé) ; formulaire de téléphone et erreurs de connexion non capturés.
 - Incohérences / risques connus : recherche, favoris, fidélité, constructeur de gâteau, assistance, avis et création de profil gardent leur mise en page précédente (ils héritent des cartes et tuiles partagées déjà refaites).
 - Prochaine tâche recommandée : relecture sur appareil réel de tout le parcours refait avant d'aller plus loin.
+
+## 2026-11-18 (soir) — Avis et parrainage (audit complet)
+
+- Avis (`reviews_page.dart`) : aucune étoile présélectionnée ; envoi sans note refusé (« Choisis une note de 1 à 5 étoiles. »), vérifié dans `test/corrections_ui_test.dart`.
+- Parrainage (`rewards_page.dart`) : promesse de 1 000 FCFA / 250 points, faux code et boutons désactivés retirés ; une phrase indique que le parrainage n'est pas ouvert.
+- Tests : `flutter test` 286 réussis ; analyse ciblée sans erreur. Non vérifié à l'écran. Non commité.
