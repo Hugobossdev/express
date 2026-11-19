@@ -1,10 +1,12 @@
 import '../../core/state/session_controller.dart';
 
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../core/repositories/http_repositories.dart';
 
@@ -255,9 +257,11 @@ class CakeRequestPage extends StatefulWidget {
 
 class _CakeRequestPageState extends State<CakeRequestPage> {
   final form = GlobalKey<FormState>();
-  final message = TextEditingController(),
-      notes = TextEditingController(),
-      reference = TextEditingController();
+  final message = TextEditingController(), notes = TextEditingController();
+  // Reference photo: sent to private storage, the quote keeps its file id.
+  Uint8List? photo;
+  String? photoId, photoError;
+  bool photoBusy = false;
   late final int session;
   StreamSubscription<int>? sessionChanges;
   List<Map<String, dynamic>> products = [], addresses = [];
@@ -312,7 +316,9 @@ class _CakeRequestPageState extends State<CakeRequestPage> {
           pendingKey = null;
           message.clear();
           notes.clear();
-          reference.clear();
+          photo = null;
+          photoId = null;
+          photoError = null;
           busy = false;
           error = 'Session modifiée. Ferme cette demande.';
         });
@@ -326,8 +332,44 @@ class _CakeRequestPageState extends State<CakeRequestPage> {
     sessionChanges?.cancel();
     message.dispose();
     notes.dispose();
-    reference.dispose();
     super.dispose();
+  }
+
+  Future<void> pickPhoto() async {
+    final XFile? file;
+    try {
+      file = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 2000,
+        imageQuality: 85,
+      );
+    } catch (_) {
+      if (mounted) {
+        setState(() => photoError = 'Impossible d’ouvrir tes photos.');
+      }
+      return;
+    }
+    if (file == null || !current) return;
+    final bytes = await file.readAsBytes();
+    setState(() {
+      photoBusy = true;
+      photoError = null;
+    });
+    try {
+      final id = await widget.api.uploadCustomerPhoto(bytes);
+      if (!current) return;
+      setState(() {
+        photo = bytes;
+        photoId = id;
+        // The draft request changed: a retry must not reuse the old one.
+        pending = null;
+        pendingKey = null;
+      });
+    } on ApiException catch (e) {
+      if (current) setState(() => photoError = e.message);
+    } finally {
+      if (current) setState(() => photoBusy = false);
+    }
   }
 
   Future<void> load({bool next = false}) async {
@@ -483,7 +525,7 @@ class _CakeRequestPageState extends State<CakeRequestPage> {
           'note': notes.text.trim(),
           'cake': {
             'message': message.text.trim(),
-            'referenceImageUrl': reference.text.trim(),
+            'referenceImageFileId': ?photoId,
             'imagePrinting': false,
           },
         },
@@ -538,200 +580,205 @@ class _CakeRequestPageState extends State<CakeRequestPage> {
         appBar: AppBar(title: const Text('Demande de gâteau')),
         body: Form(
           key: form,
-          child: ListView(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(20),
-            children: [
-              if (busy) const LinearProgressIndicator(),
-              if (error != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Semantics(liveRegion: true, child: Text(error!)),
-                ),
-              if (!busy && products.isEmpty)
-                const Text(
-                  'Aucun gâteau personnalisable publié. La cuisine doit en proposer un avant de recevoir une demande.',
-                ),
-              DropdownButtonFormField<String>(
-                initialValue: productId,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Gâteau'),
-                items: [
-                  for (final x in products)
-                    DropdownMenuItem(
-                      value: '${x['id']}',
-                      child: Text(
-                        '${x['name']}',
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                ],
-                onChanged: locked
-                    ? null
-                    : (v) => setState(() => selectProduct(v)),
-                validator: (v) => v == null ? 'Choisis un gâteau.' : null,
-              ),
-              if (more)
-                TextButton(
-                  onPressed: locked ? null : () => load(next: true),
-                  child: const Text('Charger davantage de gâteaux'),
-                ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                initialValue: addressId,
-                isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'Adresse de livraison',
-                ),
-                items: [
-                  for (final a in addresses)
-                    DropdownMenuItem(
-                      value: '${a['id']}',
-                      child: Text(
-                        '${a['label']} · ${a['line1']}',
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                ],
-                onChanged: locked ? null : (v) => setState(() => addressId = v),
-                validator: (v) =>
-                    v == null ? 'Choisis une adresse enregistrée.' : null,
-              ),
-              if (addresses.isEmpty && !busy)
-                const Text('Ajoute d’abord une adresse dans ton compte.'),
-              if (p != null) ...[
-                if (_rows(p['variants']).isNotEmpty)
+            // Column, not ListView: every field stays built so Form.validate()
+            // also checks the ones scrolled out of view.
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (busy) const LinearProgressIndicator(),
+                if (error != null)
                   Padding(
-                    padding: const EdgeInsets.only(top: 16),
-                    child: DropdownButtonFormField<String>(
-                      key: ValueKey(productId),
-                      initialValue: variantId,
-                      isExpanded: true,
-                      decoration: const InputDecoration(labelText: 'Variante'),
-                      items: [
-                        for (final v in _rows(
-                          p['variants'],
-                        ).where((v) => v['available'] == true))
-                          DropdownMenuItem(
-                            value: '${v['id']}',
-                            child: Text('${v['name']}'),
-                          ),
-                      ],
-                      onChanged: locked
-                          ? null
-                          : (v) => setState(() => variantId = v),
-                      validator: (v) =>
-                          v == null ? 'Choisis une variante disponible.' : null,
-                    ),
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Semantics(liveRegion: true, child: Text(error!)),
                   ),
-                for (final group in choices.groups) ...[
-                  const SizedBox(height: 20),
-                  Text(
-                    '${group.title} · ${group.min} à ${group.max} choix',
-                    style: Theme.of(context).textTheme.titleMedium,
+                if (!busy && products.isEmpty)
+                  const Text(
+                    'Aucun gâteau personnalisable publié. La cuisine doit en proposer un avant de recevoir une demande.',
                   ),
-                  for (final option in group.options)
-                    CheckboxListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(option.label),
-                      subtitle: choices.blockedReason(group, option) == null
-                          ? null
-                          : Text(choices.blockedReason(group, option)!),
-                      value: choices.contains(group.id, option.id),
-                      onChanged:
-                          locked || choices.blockedReason(group, option) != null
-                          ? null
-                          : (v) => setState(() {
-                              choices.toggle(group, option);
-                            }),
+                DropdownButtonFormField<String>(
+                  initialValue: productId,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Gâteau'),
+                  items: [
+                    for (final x in products)
+                      DropdownMenuItem(
+                        value: '${x['id']}',
+                        child: Text(
+                          '${x['name']}',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
+                  onChanged: locked
+                      ? null
+                      : (v) => setState(() => selectProduct(v)),
+                  validator: (v) => v == null ? 'Choisis un gâteau.' : null,
+                ),
+                if (more)
+                  TextButton(
+                    onPressed: locked ? null : () => load(next: true),
+                    child: const Text('Charger davantage de gâteaux'),
+                  ),
+                const SizedBox(height: 16),
+                DropdownButtonFormField<String>(
+                  initialValue: addressId,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Adresse de livraison',
+                  ),
+                  items: [
+                    for (final a in addresses)
+                      DropdownMenuItem(
+                        value: '${a['id']}',
+                        child: Text(
+                          '${a['label']} · ${a['line1']}',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
+                  onChanged: locked
+                      ? null
+                      : (v) => setState(() => addressId = v),
+                  validator: (v) =>
+                      v == null ? 'Choisis une adresse enregistrée.' : null,
+                ),
+                if (addresses.isEmpty && !busy)
+                  const Text('Ajoute d’abord une adresse dans ton compte.'),
+                if (p != null) ...[
+                  if (_rows(p['variants']).isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 16),
+                      child: DropdownButtonFormField<String>(
+                        key: ValueKey(productId),
+                        initialValue: variantId,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          labelText: 'Variante',
+                        ),
+                        items: [
+                          for (final v in _rows(
+                            p['variants'],
+                          ).where((v) => v['available'] == true))
+                            DropdownMenuItem(
+                              value: '${v['id']}',
+                              child: Text('${v['name']}'),
+                            ),
+                        ],
+                        onChanged: locked
+                            ? null
+                            : (v) => setState(() => variantId = v),
+                        validator: (v) => v == null
+                            ? 'Choisis une variante disponible.'
+                            : null,
+                      ),
                     ),
+                  for (final group in choices.groups) ...[
+                    const SizedBox(height: 20),
+                    Text(
+                      '${group.title} · ${group.min} à ${group.max} choix',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    for (final option in group.options)
+                      CheckboxListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(option.label),
+                        subtitle: choices.blockedReason(group, option) == null
+                            ? null
+                            : Text(choices.blockedReason(group, option)!),
+                        value: choices.contains(group.id, option.id),
+                        onChanged:
+                            locked ||
+                                choices.blockedReason(group, option) != null
+                            ? null
+                            : (v) => setState(() {
+                                choices.toggle(group, option);
+                              }),
+                      ),
+                  ],
                 ],
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: message,
+                  enabled: !locked,
+                  maxLength:
+                      (policyData?['messageMaxLength'] as num?)?.toInt() ?? 40,
+                  validator: (v) {
+                    final option =
+                        '${policyData?['messageOptionId'] ?? 'cake_message'}';
+                    final hasOption = selected.values.any(
+                      (choices) => choices.contains(option),
+                    );
+                    final hasText = v?.trim().isNotEmpty == true;
+                    return hasOption == hasText
+                        ? null
+                        : hasText
+                        ? 'Sélectionne l’option message du gâteau.'
+                        : 'Saisis le message associé à l’option choisie.';
+                  },
+                  decoration: const InputDecoration(
+                    labelText: 'Message sur le gâteau',
+                    helperText: 'Sélectionne aussi l’option message si le catalogue la propose.',
+                    helperMaxLines: 3,
+                  ),
+                ),
+                TextFormField(
+                  controller: notes,
+                  enabled: !locked,
+                  maxLength:
+                      (policyData?['notesMaxLength'] as num?)?.toInt() ?? 200,
+                  maxLines: 3,
+                  decoration: const InputDecoration(
+                    labelText: 'Détails souhaités',
+                    helperMaxLines: 2,
+                    helperText:
+                        'Décris la réalisation souhaitée pour la cuisine.',
+                  ),
+                ),
+                _ReferencePhoto(
+                  photo: photo,
+                  busy: photoBusy,
+                  error: photoError,
+                  onPick: locked || photoBusy ? null : pickPhoto,
+                  onRemove: locked || photoBusy
+                      ? null
+                      : () => setState(() {
+                          photo = null;
+                          photoId = null;
+                          photoError = null;
+                        }),
+                ),
+                OutlinedButton.icon(
+                  onPressed: locked || p == null ? null : chooseDate,
+                  icon: const Icon(Icons.event),
+                  label: Text(
+                    requested == null
+                        ? 'Choisir la date et l’heure'
+                        : cakeQuoteDate(requested!.toIso8601String()),
+                  ),
+                ),
+                if (p != null)
+                  Text(
+                    'Prévoir au moins ${policy.minimumLeadHours} h ; au plus ${policy.maximumAdvanceDays} jours à l’avance. La cuisine confirme aussi le délai de livraison.',
+                  ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Cette demande ne réserve pas la capacité et ne déclenche aucun paiement. La cuisine proposera un prix final, livraison comprise.',
+                ),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: busy || !current ? null : submit,
+                  child: Text(
+                    pending == null
+                        ? 'Envoyer la demande'
+                        : 'Reprendre la même demande',
+                  ),
+                ),
+                if (!busy && products.isEmpty)
+                  TextButton(onPressed: load, child: const Text('Réessayer')),
               ],
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: message,
-                enabled: !locked,
-                maxLength:
-                    (policyData?['messageMaxLength'] as num?)?.toInt() ?? 40,
-                validator: (v) {
-                  final option =
-                      '${policyData?['messageOptionId'] ?? 'cake_message'}';
-                  final hasOption = selected.values.any(
-                    (choices) => choices.contains(option),
-                  );
-                  final hasText = v?.trim().isNotEmpty == true;
-                  return hasOption == hasText
-                      ? null
-                      : hasText
-                      ? 'Sélectionne l’option message du gâteau.'
-                      : 'Saisis le message associé à l’option choisie.';
-                },
-                decoration: const InputDecoration(
-                  labelText: 'Message sur le gâteau',
-                  helperText: 'Sélectionne aussi l’option message si le catalogue la propose.',
-                  helperMaxLines: 3,
-                ),
-              ),
-              TextFormField(
-                controller: notes,
-                enabled: !locked,
-                maxLength:
-                    (policyData?['notesMaxLength'] as num?)?.toInt() ?? 200,
-                maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: 'Détails souhaités',
-                  helperMaxLines: 2,
-                  helperText:
-                      'Décris la réalisation souhaitée pour la cuisine.',
-                ),
-              ),
-              TextFormField(
-                controller: reference,
-                enabled: !locked,
-                maxLength: 2000,
-                decoration: const InputDecoration(
-                  labelText: 'Image de référence',
-                  helperText: 'Lien HTTPS facultatif, sans identifiants.',
-                  helperMaxLines: 2,
-                ),
-                validator: (v) {
-                  if (v == null || v.trim().isEmpty) return null;
-                  final u = Uri.tryParse(v.trim());
-                  return u?.scheme == 'https' &&
-                          u!.host.isNotEmpty &&
-                          u.userInfo.isEmpty
-                      ? null
-                      : 'Utilise un lien HTTPS.';
-                },
-              ),
-              OutlinedButton.icon(
-                onPressed: locked || p == null ? null : chooseDate,
-                icon: const Icon(Icons.event),
-                label: Text(
-                  requested == null
-                      ? 'Choisir la date et l’heure'
-                      : cakeQuoteDate(requested!.toIso8601String()),
-                ),
-              ),
-              if (p != null)
-                Text(
-                  'Prévoir au moins ${policy.minimumLeadHours} h ; au plus ${policy.maximumAdvanceDays} jours à l’avance. La cuisine confirme aussi le délai de livraison.',
-                ),
-              const SizedBox(height: 16),
-              const Text(
-                'Cette demande ne réserve pas la capacité et ne déclenche aucun paiement. La cuisine proposera un prix final, livraison comprise.',
-              ),
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: busy || !current ? null : submit,
-                child: Text(
-                  pending == null
-                      ? 'Envoyer la demande'
-                      : 'Reprendre la même demande',
-                ),
-              ),
-              if (!busy && products.isEmpty)
-                TextButton(onPressed: load, child: const Text('Réessayer')),
-            ],
+            ),
           ),
         ),
       ),
@@ -962,6 +1009,86 @@ class _CakeQuotePageState extends State<CakeQuotePage> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Optional reference photo for the kitchen (JPEG or PNG, 5 Mo max).
+class _ReferencePhoto extends StatelessWidget {
+  const _ReferencePhoto({
+    required this.photo,
+    required this.busy,
+    required this.error,
+    required this.onPick,
+    required this.onRemove,
+  });
+  final Uint8List? photo;
+  final bool busy;
+  final String? error;
+  final VoidCallback? onPick, onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Photo de référence (facultatif)', style: t.titleSmall),
+          const SizedBox(height: 6),
+          if (photo != null)
+            Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Image.memory(
+                    photo!,
+                    width: 88,
+                    height: 88,
+                    fit: BoxFit.cover,
+                    semanticLabel: 'Photo de référence choisie',
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Photo jointe : la cuisine la verra avec ta demande.',
+                    style: t.bodySmall,
+                  ),
+                ),
+                TextButton(onPressed: onRemove, child: const Text('Retirer')),
+              ],
+            )
+          else
+            OutlinedButton.icon(
+              onPressed: onPick,
+              icon: busy
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.add_photo_alternate_outlined),
+              label: Text(busy ? 'Envoi de la photo…' : 'Ajouter une photo'),
+            ),
+          if (error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                error!,
+                style: t.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.error,
+                ),
+              ),
+            ),
+          const SizedBox(height: 4),
+          Text(
+            'JPEG ou PNG, 5 Mo au plus. Une photo jointe demande un devis de la cuisine.',
+            style: t.bodySmall,
+          ),
+        ],
       ),
     );
   }

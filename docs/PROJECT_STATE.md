@@ -2097,3 +2097,10 @@ Validation complémentaire : compilation Web réussie dans express/build/web-tra
 - Avis (`reviews_page.dart`) : aucune étoile présélectionnée ; envoi sans note refusé (« Choisis une note de 1 à 5 étoiles. »), vérifié dans `test/corrections_ui_test.dart`.
 - Parrainage (`rewards_page.dart`) : promesse de 1 000 FCFA / 250 points, faux code et boutons désactivés retirés ; une phrase indique que le parrainage n'est pas ouvert.
 - Tests : `flutter test` 286 réussis ; analyse ciblée sans erreur. Non vérifié à l'écran. Non commité.
+
+## 2026-11-19 — Photo de référence du gâteau envoyée depuis l'app
+
+- Devis gâteau : « Ajouter une photo » (galerie, `image_picker` 1.2) remplace le champ « lien HTTPS ». La photo part directement vers le stockage privé par lien signé (aucun jeton API envoyé au stockage), puis le serveur la vérifie ; le devis envoie `cake.referenceImageFileId`. JPEG ou PNG reconnus par leur signature, 5 Mo au plus. iOS : `NSPhotoLibraryUsageDescription` ajouté.
+- Tests : `test/cake_reference_photo_test.dart` (3) ; suite complète relancée.
+- Non testé : sélection réelle d'une photo sur téléphone ; stockage en production (non configuré sur Render).
+- Correctif : le formulaire de devis gâteau était dans un `ListView` qui détruit les champs hors écran ; `Form.validate()` les ignorait alors (message sans option non signalé avant l'envoi). Passage à `SingleChildScrollView` + `Column`. Suite complète : 289 réussis, 4 ignorés.

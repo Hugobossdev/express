@@ -319,6 +319,78 @@ class HttpApiClient {
     );
   }
 
+  /// Sends a customer photo (cake reference) to private storage and returns
+  /// its file id once the server has verified it. JPEG or PNG, 5 Mo max.
+  Future<String> uploadCustomerPhoto(List<int> bytes) async {
+    final mimeType = photoMimeType(bytes);
+    if (mimeType == null) {
+      throw const ApiException('Formats acceptés : photo JPEG ou PNG.');
+    }
+    if (bytes.isEmpty || bytes.length > 5 * 1024 * 1024) {
+      throw const ApiException('La photo doit faire 5 Mo au plus.');
+    }
+    final slot = await post(
+      '/client/files/upload-url',
+      authenticated: true,
+      body: {'mimeType': mimeType, 'size': bytes.length},
+    );
+    if (slot is! Map ||
+        slot['fileId'] is! String ||
+        slot['uploadUrl'] is! String) {
+      throw const ApiException('Réponse d’envoi invalide.');
+    }
+    final uploadUrl = Uri.tryParse(slot['uploadUrl'] as String);
+    if (uploadUrl == null || !const ['https', 'http'].contains(uploadUrl.scheme)) {
+      throw const ApiException('Adresse d’envoi invalide.');
+    }
+    try {
+      // Straight to storage with the signed link: no API token is sent there.
+      final response = await _client
+          .put(
+            uploadUrl,
+            headers: {
+              for (final e in (slot['headers'] as Map? ?? const {}).entries)
+                '${e.key}': '${e.value}',
+            },
+            body: bytes,
+          )
+          .timeout(const Duration(seconds: 60));
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw ApiException(
+          'La photo n’a pas pu être envoyée.',
+          statusCode: response.statusCode,
+        );
+      }
+    } on TimeoutException {
+      throw const ApiException('L’envoi de la photo a pris trop de temps.');
+    } on http.ClientException {
+      throw const ApiException(
+        'La photo n’a pas pu être envoyée. Vérifie la connexion.',
+      );
+    }
+    final fileId = slot['fileId'] as String;
+    await post('/client/files/$fileId/complete', authenticated: true);
+    return fileId;
+  }
+
+  /// JPEG or PNG from the file signature (names and extensions can lie).
+  static String? photoMimeType(List<int> bytes) {
+    if (bytes.length >= 8 &&
+        bytes[0] == 137 &&
+        bytes[1] == 80 &&
+        bytes[2] == 78 &&
+        bytes[3] == 71) {
+      return 'image/png';
+    }
+    if (bytes.length >= 3 &&
+        bytes[0] == 255 &&
+        bytes[1] == 216 &&
+        bytes[2] == 255) {
+      return 'image/jpeg';
+    }
+    return null;
+  }
+
   static String newIdempotencyKey() {
     final random = Random.secure();
     final bytes = List<int>.generate(16, (_) => random.nextInt(256));

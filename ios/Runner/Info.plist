@@ -5,6 +5,8 @@
 <plist version="1.0">
 
 <dict>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choisir une photo de référence pour ton gâteau personnalisé.</string>
 	<key>UIBackgroundModes</key>
 	<array><string>remote-notification</string></array>
 
