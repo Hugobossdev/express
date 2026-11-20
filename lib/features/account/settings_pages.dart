@@ -535,7 +535,7 @@ class _SettingsPageState extends State<SettingsPage> {
           'du paiement par l’opérateur.',
     ),
     (
-      Icons.warning_amber_rounded,
+      Icons.warning_amber,
       'Allergènes',
       'Les allergènes indiqués sont ceux vérifiés par la cuisine. La cuisine '
           'est partagée : la présence de traces ne peut pas être exclue.',

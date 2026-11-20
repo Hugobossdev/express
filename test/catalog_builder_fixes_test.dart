@@ -487,7 +487,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(repo.writes, 0);
       expect(cart.items.single.quantity, 3);
-      await tester.tap(find.byIcon(Icons.close_rounded));
+      await tester.tap(find.byIcon(Icons.close));
       await tester.pumpAndSettle();
       expect(cart.items.single.note, 'Garder cette consigne');
       expect(repo.writes, 0);

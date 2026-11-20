@@ -62,7 +62,7 @@ class _OrdersPageState extends State<OrdersPage> {
           actions: [
             IconButton(
               tooltip: 'Actualiser les commandes',
-              icon: const Icon(Icons.refresh_rounded),
+              icon: const Icon(Icons.refresh),
               onPressed: () => context.read<OrderController>().load(),
             ),
           ],

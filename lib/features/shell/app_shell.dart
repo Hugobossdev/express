@@ -14,12 +14,7 @@ class AppShell extends StatelessWidget {
   final Widget child;
 
   static const List<_TabSpec> _tabs = [
-    _TabSpec(
-      AppRoutes.home,
-      Icons.home_outlined,
-      Icons.home_rounded,
-      'Accueil',
-    ),
+    _TabSpec(AppRoutes.home, Icons.home_outlined, Icons.home, 'Accueil'),
     _TabSpec(
       AppRoutes.explore,
       Icons.explore_outlined,

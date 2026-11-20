@@ -808,10 +808,10 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
     final t = Theme.of(context).textTheme;
     final status = _order!.paymentStatus;
     final (icon, color) = switch (status) {
-      PaymentStatus.paid => (Icons.check_circle_rounded, AppColors.success),
+      PaymentStatus.paid => (Icons.check_circle, AppColors.success),
       PaymentStatus.failed ||
-      PaymentStatus.cancelled => (Icons.cancel_rounded, AppColors.danger),
-      _ => (Icons.info_rounded, AppColors.ink),
+      PaymentStatus.cancelled => (Icons.cancel, AppColors.danger),
+      _ => (Icons.info, AppColors.ink),
     };
     return AppCard(
       child: Row(

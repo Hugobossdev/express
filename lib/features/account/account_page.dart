@@ -240,7 +240,7 @@ class AccountPage extends StatelessWidget {
                   }
                 },
                 icon: const Icon(
-                  Icons.logout_rounded,
+                  Icons.logout,
                   size: 18,
                   color: AppColors.danger,
                 ),
@@ -298,7 +298,7 @@ class _ProfileHeader extends StatelessWidget {
                 ),
                 child: initials == null
                     ? Icon(
-                        signedIn ? Icons.person_rounded : Icons.person_outline,
+                        signedIn ? Icons.person : Icons.person_outline,
                         size: 28,
                         color: AppColors.action,
                       )

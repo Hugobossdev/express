@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:miadounou/core/utils/formatters.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/repositories/http_api_client.dart';
@@ -130,7 +131,7 @@ class _DeliveryProofCardState extends State<DeliveryProofCard> {
               ),
             ),
             Text(
-              'Valable jusqu’à ${TimeOfDay.fromDateTime(_expiresAt!.toLocal()).format(context)}',
+              'Valable jusqu’à ${Formatters.time(_expiresAt!)}',
               style: t.bodySmall,
             ),
             const SizedBox(height: AppSpacing.xs),

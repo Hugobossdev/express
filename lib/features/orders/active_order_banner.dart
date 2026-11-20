@@ -80,7 +80,7 @@ class ActiveOrderBanner extends StatelessWidget {
               onPressed: () =>
                   context.push('${AppRoutes.tracking}/${order.id}'),
               iconAlignment: IconAlignment.end,
-              icon: const Icon(Icons.chevron_right_rounded, size: 20),
+              icon: const Icon(Icons.chevron_right, size: 20),
               label: const Text('Suivre'),
             ),
           ],

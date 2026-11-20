@@ -85,11 +85,7 @@ class _OfflineStripState extends State<_OfflineStrip> {
             ),
             child: Row(
               children: [
-                const Icon(
-                  Icons.wifi_off_rounded,
-                  color: Colors.white,
-                  size: 20,
-                ),
+                const Icon(Icons.wifi_off, color: Colors.white, size: 20),
                 const SizedBox(width: AppSpacing.s + 4),
                 Expanded(
                   child: Text(

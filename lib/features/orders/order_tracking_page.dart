@@ -220,7 +220,7 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
         title: const Text('Suivi de commande'),
         leading: IconButton(
           tooltip: 'Retour',
-          icon: const Icon(Icons.arrow_back_rounded),
+          icon: const Icon(Icons.arrow_back),
           onPressed: () =>
               context.canPop() ? context.pop() : context.go(AppRoutes.orders),
         ),
@@ -293,10 +293,7 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
                     : _live
                     ? 'Suivi en direct'
                     : 'Actualisation automatique toutes les 10 secondes',
-                lastRead: lastRead == null
-                    ? null
-                    : TimeOfDay.fromDateTime(lastRead.toLocal())
-                          .format(context),
+                lastRead: lastRead == null ? null : Formatters.time(lastRead),
               ),
             ),
             if (expressOrderLate(
@@ -327,7 +324,7 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
             if (positionIsStale(liveTracking?.recordedAt)) ...[
               const SizedBox(height: AppSpacing.xs),
               Text(
-                'Dernière position connue à ${TimeOfDay.fromDateTime(liveTracking!.recordedAt!.toLocal()).format(context)} · elle peut ne plus être exacte.',
+                'Dernière position connue à ${Formatters.time(liveTracking!.recordedAt!)} · elle peut ne plus être exacte.',
                 style: t.bodySmall?.copyWith(color: AppColors.warning),
               ),
             ],
@@ -675,7 +672,7 @@ class OrderTimeline extends StatelessWidget {
                         ),
                       ),
                       child: Icon(
-                        done ? Icons.check_rounded : _icons[i],
+                        done ? Icons.check : _icons[i],
                         size: 18,
                         color: done
                             ? AppColors.white
@@ -773,7 +770,7 @@ class CourierCard extends StatelessWidget {
               color: AppColors.surfaceSoft,
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.person_rounded, color: AppColors.action),
+            child: const Icon(Icons.person, color: AppColors.action),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -816,8 +813,7 @@ class OrderChronology extends StatelessWidget {
                   SizedBox(
                     width: 64,
                     child: Text(
-                      TimeOfDay.fromDateTime(event.at.toLocal())
-                          .format(context),
+                      Formatters.time(event.at),
                       style: t.labelMedium?.copyWith(
                         color: AppColors.secondaryText,
                         fontFeatures: const [FontFeature.tabularFigures()],
@@ -1167,7 +1163,7 @@ class _PaidBanner extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
-                  Icons.check_rounded,
+                  Icons.check,
                   size: 28,
                   color: AppColors.white,
                 ),

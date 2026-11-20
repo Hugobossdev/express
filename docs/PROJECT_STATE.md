@@ -1,5 +1,37 @@
 > Référence actuelle — 17 octobre 2026 : Admin officiel Flutter Web/Dart dans admin/, Core API NestJS commun. admin-web/ est retiré ; les mentions antérieures de prototype Flutter et de cible Next.js sont historiques et remplacées par ADR 0002. Voir docs/testing/ADMIN_FLUTTER_CONNECTION_2026-10-17.md pour le raccordement actuel.
 
+# Montée en gamme visuelle « Premium Cream » (système de design) — 2026-11-20
+
+- Date : 2026-11-20.
+- Périmètre : Express CLIENT, interface. Aucun backend, contrat API, route ni dépendance modifié.
+- Objectif du lot : audit des 47 écrans capturés (grille Apple HIG) et corrections centralisées.
+- Fonctionnalités réellement terminées :
+  - `lib/theme.dart` : échelle typographique explicite et documentée (titre de page 26, section 20, carte 17, corps 15–16, légende 13, libellé ≥ 12) au lieu des tailles Material par défaut ; espacement des lettres neutre sur le texte courant (les légendes paraissaient espacées) ; boutons pleins, contour et `FilledButton` à la même hauteur (54) et même forme ; zone tactile 44×44 minimum pour les boutons texte et icône ; thèmes centraux ajoutés : radio, case, interrupteur, `ListTile`, menu, dialogue (titre/texte), sélecteurs date/heure, champs (libellé flottant, aide, erreur, icônes) ; ombre « raised » adoucie (10 % → 8 %).
+  - Icônes : variantes `_rounded` remplacées par la famille standard/outlined déjà majoritaire (39 usages).
+  - Heures : un seul format « 22h48 » partout (`Formatters.time`) ; le suivi affichait « 10:48 PM » dans certains contextes.
+  - Fidélité : cercle décoratif retiré de la carte de points.
+- Fichiers modifiés : lib/theme.dart, lib/features/account/rewards_page.dart, lib/features/orders/{order_tracking_page,delivery_map,delivery_proof_card}.dart, lib/shared/widgets/data_notices.dart, ~20 fichiers pour le nom des icônes, test/redesign_capture_test.dart (dossier de sortie configurable `CAPTURE_DIR`), test/catalog_builder_fixes_test.dart, test/catalog_operations_test.dart (icônes), test/payment_channels_test.dart (attente du réajustement de liste avant le tap).
+- API / tables / événements modifiés : aucun.
+- Tests effectués et résultats : `flutter test` 297 réussis, 4 ignorés, 0 échec ; `flutter analyze` sans erreur ni warning (infos de dépréciation préexistantes) ; 47 captures avant/après (320, 390, 768 px) sans exception ni débordement.
+- Tests non effectués : appareil Android/iOS réel, texte système agrandi, lecteur d'écran ; constructeur de gâteau, assistance et avis non capturés.
+- Décisions prises : couleurs AGENTS.md conservées (fond #FFF9F5) ; « Premium Cream » appliqué par la typographie, les composants et la retenue plutôt que par une nouvelle palette.
+- Incohérences / risques connus : texte courant passé de 14 à 15 et légendes de 12 à 13 : les écrans non capturés peuvent couper un texte plus tôt.
+- Prochaine tâche recommandée : relecture sur appareil avec texte agrandi ; captures du constructeur de gâteau et de l'assistance.
+
+# Correction « bottom overflowed » du squelette de chargement — 2026-11-20
+
+- Date : 2026-11-20.
+- Périmètre : Express CLIENT, interface.
+- Objectif du lot : supprimer l'erreur « A RenderFlex overflowed … on the bottom » relevée dans la console Flutter Web (105 à 198 px).
+- Fonctionnalités réellement terminées : `CatalogSkeleton` (13 usages) ne déborde plus quand la hauteur disponible est courte : les cartes en trop sont rognées (`SingleChildScrollView` non défilable) ; dans une liste il garde sa hauteur naturelle.
+- Fichiers modifiés : lib/shared/widgets/app_state_views.dart, test/catalog_skeleton_overflow_test.dart (nouveau), ce journal.
+- API / tables / événements modifiés : aucun.
+- Tests effectués et résultats : nouveau test vu en échec sans le correctif (débordement de 336 px) puis en succès ; `flutter test` 297 réussis, 4 ignorés, 0 échec ; `flutter analyze lib` sans erreur ni warning.
+- Tests non effectués : contrôle visuel après correctif dans le navigateur (volet fermé pendant la vérification) ; autres débordements éventuels sur d'autres écrans non recherchés.
+- Décisions prises : correction dans le widget partagé plutôt qu'à chaque écran appelant.
+- Incohérences / risques connus : aucun connu.
+- Prochaine tâche recommandée : parcourir les écrans en petite hauteur (paysage, clavier ouvert) pour repérer d'autres débordements.
+
 # Motion et micro-interactions Express — 2026-11-20
 
 - Date : 2026-11-20.

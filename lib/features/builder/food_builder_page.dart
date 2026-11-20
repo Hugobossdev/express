@@ -55,7 +55,7 @@ class FoodBuilderPage extends StatelessWidget {
       return Scaffold(
         appBar: AppBar(title: const Text('Personnalisation')),
         body: AppStateMessage(
-          icon: Icons.wifi_off_rounded,
+          icon: Icons.wifi_off,
           title: 'Catalogue indisponible',
           message: 'La composition ne peut pas être chargée. Tes articles restent dans le panier.',
           actionLabel: 'Réessayer',
@@ -90,7 +90,7 @@ class FoodBuilderPage extends StatelessWidget {
         backgroundColor: AppColors.background,
         appBar: AppBar(title: const Text('Compose ton plat')),
         body: AppStateMessage(
-          icon: Icons.tune_rounded,
+          icon: Icons.tune,
           title: 'Composition indisponible',
           message: cartItemId != null
               ? 'Cet article a changé. Rouvre-le depuis le panier.'
@@ -200,7 +200,7 @@ class _BuilderView extends StatelessWidget {
         title: Text(b.product.name),
         leading: IconButton(
           tooltip: 'Fermer',
-          icon: const Icon(Icons.close_rounded),
+          icon: const Icon(Icons.close),
           onPressed: () =>
               context.canPop() ? context.pop() : context.go(AppRoutes.home),
         ),
@@ -637,7 +637,7 @@ class _OptionTile extends StatelessWidget {
                             child: Row(
                               children: [
                                 const Icon(
-                                  Icons.warning_amber_rounded,
+                                  Icons.warning_amber,
                                   size: 13,
                                   color: AppColors.warning,
                                 ),
@@ -705,8 +705,8 @@ class _OptionTile extends StatelessWidget {
                                 ? Icons.radio_button_checked
                                 : Icons.radio_button_unchecked)
                           : (selected
-                                ? Icons.check_box_rounded
-                                : Icons.check_box_outline_blank_rounded),
+                                ? Icons.check_box
+                                : Icons.check_box_outline_blank),
                       size: 22,
                       color: selected
                           ? AppColors.action
@@ -954,7 +954,7 @@ class _PreferencesStepState extends State<_PreferencesStep> {
           AppNotice(
             title: 'Allergènes de ta composition',
             tone: AppNoticeTone.warning,
-            icon: Icons.warning_amber_rounded,
+            icon: Icons.warning_amber,
             message:
                 '${b.allergens.join(', ')}. Cuisine partagée : la présence de traces ne peut pas être exclue.',
           ),

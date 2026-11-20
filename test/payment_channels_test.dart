@@ -393,6 +393,9 @@ void main() {
       );
       expect(find.text('Orange Money'), findsOneWidget);
 
+      // The list settles after the first scroll: scroll again once it has.
+      await tester.ensureVisible(find.text('MTN MoMo'));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('MTN MoMo'));
       await tester.tap(find.text('MTN MoMo'));
       await tester.pumpAndSettle();

@@ -173,7 +173,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                             ),
                           ),
                           const Icon(
-                            Icons.chevron_right_rounded,
+                            Icons.chevron_right,
                             color: AppColors.action,
                           ),
                         ],

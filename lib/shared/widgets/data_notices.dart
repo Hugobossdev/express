@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:miadounou/core/utils/formatters.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/models/data_provenance.dart';
@@ -68,7 +69,7 @@ class CatalogFreshnessNotice extends StatelessWidget {
             tone: AppNoticeTone.warning,
             title: 'Catalogue à actualiser',
             message:
-                'Dernière lecture réussie à ${TimeOfDay.fromDateTime(time).format(context)}. Les ajouts sont suspendus.',
+                'Dernière lecture réussie à ${Formatters.time(time)}. Les ajouts sont suspendus.',
           ),
           TextButton(onPressed: catalog.load, child: const Text('Réessayer')),
         ],

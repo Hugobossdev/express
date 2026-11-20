@@ -242,7 +242,7 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
                   message:
                       '${p.allergens.isEmpty ? 'Informations non renseignées' : p.allergens.join(', ')}. Préparé dans une cuisine partagée : la présence de traces ne peut pas être exclue.',
                   tone: AppNoticeTone.warning,
-                  icon: Icons.warning_amber_rounded,
+                  icon: Icons.warning_amber,
                 ),
               ],
               const SizedBox(height: AppSpacing.l),

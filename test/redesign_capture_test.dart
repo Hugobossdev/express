@@ -27,7 +27,10 @@ import 'fixtures/mock_repositories.dart';
 /// `flutter test test/redesign_capture_test.dart
 /// --dart-define=CAPTURE_REDESIGN=true`. Demo catalogue only.
 const _enabled = bool.fromEnvironment('CAPTURE_REDESIGN');
-const _dir = '../docs/testing/evidence/express-redesign-20261110';
+const _dir = String.fromEnvironment(
+  'CAPTURE_DIR',
+  defaultValue: 'docs/testing/evidence/express-redesign-20261110',
+);
 
 /// A screen to capture: where it opens, then the moments to shoot, each
 /// after pumping the given time (ms).

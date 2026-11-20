@@ -174,7 +174,7 @@ class _ReorderPageState extends State<ReorderPage> {
                       const SizedBox(height: AppSpacing.s + 2),
                       ElevatedButton.icon(
                         onPressed: () => _reorder(o),
-                        icon: const Icon(Icons.replay_rounded, size: 18),
+                        icon: const Icon(Icons.replay, size: 18),
                         label: const Text('Recommander'),
                       ),
                     ],

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:miadounou/core/utils/formatters.dart';
 
 import 'package:latlong2/latlong.dart';
 
@@ -230,7 +231,7 @@ class _DeliveryMapState extends State<DeliveryMap> with WidgetsBindingObserver {
         ),
         if (route != null)
           Text(
-            '${(route.distanceMeters / 1000).toStringAsFixed(1)} km · environ ${(route.durationSeconds / 60).ceil()} min de trajet estimé · arrivée estimée vers ${TimeOfDay.fromDateTime(route.computedAt.add(Duration(seconds: route.durationSeconds)).toLocal()).format(context)}',
+            '${(route.distanceMeters / 1000).toStringAsFixed(1)} km · environ ${(route.durationSeconds / 60).ceil()} min de trajet estimé · arrivée estimée vers ${Formatters.time(route.computedAt.add(Duration(seconds: route.durationSeconds)))}',
           ),
         if (_routeError != null)
           TextButton(

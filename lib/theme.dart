@@ -60,42 +60,75 @@ class AppShadows {
   ];
   static List<BoxShadow> get raised => [
     BoxShadow(
-      color: AppColors.text.withValues(alpha: 0.10),
+      color: AppColors.text.withValues(alpha: 0.08),
       blurRadius: 24,
       offset: const Offset(0, 10),
     ),
   ];
 }
 
+/// Type scale, one role per style (Manrope). Body stays at 15 or more and
+/// captions at 12 or more; tracking is tightened on titles and left neutral
+/// on running text, where Material's default letter spacing read as airy.
+///
+/// | Role              | Style          | Size / line |
+/// | Hero / display    | displaySmall   | 34 / 1.15   |
+/// | Page title        | headlineSmall  | 26 / 1.2    |
+/// | Section title     | titleLarge     | 20 / 1.25   |
+/// | Card title        | titleMedium    | 17 / 1.3    |
+/// | Small title       | titleSmall     | 15 / 1.3    |
+/// | Body              | bodyLarge / bodyMedium | 16 / 1.5, 15 / 1.45 |
+/// | Caption, helper   | bodySmall      | 13 / 1.4    |
+/// | Button            | labelLarge     | 16 / 1.2    |
+/// | Label, badge      | labelMedium / labelSmall | 13, 12 |
 TextTheme _buildTextTheme() {
   final base = GoogleFonts.manropeTextTheme();
+  TextStyle? s(
+    TextStyle? b,
+    double size,
+    double height,
+    FontWeight w, [
+    double tracking = 0,
+  ]) => b?.copyWith(
+    fontSize: size,
+    height: height,
+    fontWeight: w,
+    letterSpacing: tracking,
+  );
   return base
       .copyWith(
-        displaySmall: base.displaySmall?.copyWith(
-          fontWeight: FontWeight.w800,
-          letterSpacing: -0.8,
-        ),
-        headlineMedium: base.headlineMedium?.copyWith(
-          fontWeight: FontWeight.w800,
-          letterSpacing: -0.6,
-        ),
-        headlineSmall: base.headlineSmall?.copyWith(
-          fontWeight: FontWeight.w800,
-          letterSpacing: -0.5,
-        ),
-        titleLarge: base.titleLarge?.copyWith(
-          fontWeight: FontWeight.w800,
-          letterSpacing: -0.4,
-        ),
-        titleMedium: base.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-        titleSmall: base.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-        bodyLarge: base.bodyLarge?.copyWith(height: 1.45),
-        bodyMedium: base.bodyMedium?.copyWith(height: 1.45),
-        bodySmall: base.bodySmall?.copyWith(height: 1.4),
-        labelLarge: base.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+        displayLarge: s(base.displayLarge, 48, 1.1, FontWeight.w800, -1.2),
+        displayMedium: s(base.displayMedium, 40, 1.1, FontWeight.w800, -1),
+        displaySmall: s(base.displaySmall, 34, 1.15, FontWeight.w800, -0.8),
+        headlineLarge: s(base.headlineLarge, 30, 1.2, FontWeight.w800, -0.6),
+        headlineMedium: s(base.headlineMedium, 28, 1.2, FontWeight.w800, -0.6),
+        headlineSmall: s(base.headlineSmall, 26, 1.2, FontWeight.w800, -0.5),
+        titleLarge: s(base.titleLarge, 20, 1.25, FontWeight.w800, -0.3),
+        titleMedium: s(base.titleMedium, 17, 1.3, FontWeight.w700, -0.1),
+        titleSmall: s(base.titleSmall, 15, 1.3, FontWeight.w700),
+        bodyLarge: s(base.bodyLarge, 16, 1.5, FontWeight.w500),
+        bodyMedium: s(base.bodyMedium, 15, 1.45, FontWeight.w500),
+        bodySmall: s(base.bodySmall, 13, 1.4, FontWeight.w500),
+        labelLarge: s(base.labelLarge, 16, 1.2, FontWeight.w700),
+        labelMedium: s(base.labelMedium, 13, 1.25, FontWeight.w600),
+        labelSmall: s(base.labelSmall, 12, 1.25, FontWeight.w600, 0.1),
       )
       .apply(bodyColor: AppColors.text, displayColor: AppColors.text);
 }
+
+/// Shared shape of every bordered control (buttons, fields).
+final _controlShape = RoundedRectangleBorder(
+  borderRadius: BorderRadius.circular(AppRadius.md),
+);
+
+/// Selected controls use the coral ink; unselected outlines stay readable.
+final _selectionColor = WidgetStateProperty.resolveWith<Color>(
+  (states) => states.contains(WidgetState.disabled)
+      ? AppColors.border
+      : states.contains(WidgetState.selected)
+      ? AppColors.action
+      : AppColors.secondaryText,
+);
 
 final ThemeData lightTheme = ThemeData(
   useMaterial3: true,
@@ -164,28 +197,99 @@ final ThemeData lightTheme = ThemeData(
       disabledForegroundColor: AppColors.disabledLabel,
       minimumSize: const Size.fromHeight(54),
       elevation: 0,
+      shadowColor: Colors.transparent,
       textStyle: GoogleFonts.manrope(fontSize: 16, fontWeight: FontWeight.w800),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      ),
+      shape: _controlShape,
     ),
   ),
   outlinedButtonTheme: OutlinedButtonThemeData(
     style: OutlinedButton.styleFrom(
       foregroundColor: AppColors.text,
-      minimumSize: const Size.fromHeight(50),
-      side: const BorderSide(color: AppColors.border),
-      textStyle: GoogleFonts.manrope(fontSize: 15, fontWeight: FontWeight.w700),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      ),
+      minimumSize: const Size.fromHeight(54),
+      side: const BorderSide(color: AppColors.border, width: 1.2),
+      textStyle: GoogleFonts.manrope(fontSize: 16, fontWeight: FontWeight.w700),
+      shape: _controlShape,
+    ),
+  ),
+  filledButtonTheme: FilledButtonThemeData(
+    style: FilledButton.styleFrom(
+      backgroundColor: AppColors.action,
+      foregroundColor: Colors.white,
+      disabledBackgroundColor: AppColors.disabledFill,
+      disabledForegroundColor: AppColors.disabledLabel,
+      minimumSize: const Size.fromHeight(54),
+      textStyle: GoogleFonts.manrope(fontSize: 16, fontWeight: FontWeight.w800),
+      shape: _controlShape,
     ),
   ),
   textButtonTheme: TextButtonThemeData(
     style: TextButton.styleFrom(
       foregroundColor: AppColors.action,
-      textStyle: GoogleFonts.manrope(fontSize: 14, fontWeight: FontWeight.w800),
+      // A text-only action still gets a 44 pt touch target.
+      minimumSize: const Size(44, 44),
+      textStyle: GoogleFonts.manrope(fontSize: 15, fontWeight: FontWeight.w800),
     ),
+  ),
+  iconButtonTheme: IconButtonThemeData(
+    style: IconButton.styleFrom(minimumSize: const Size(44, 44)),
+  ),
+  iconTheme: const IconThemeData(color: AppColors.text, size: 22),
+  radioTheme: RadioThemeData(fillColor: _selectionColor),
+  checkboxTheme: CheckboxThemeData(
+    fillColor: WidgetStateProperty.resolveWith(
+      (states) => states.contains(WidgetState.selected)
+          ? AppColors.action
+          : Colors.transparent,
+    ),
+    side: const BorderSide(color: AppColors.secondaryText, width: 1.6),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+  ),
+  switchTheme: SwitchThemeData(
+    thumbColor: WidgetStateProperty.resolveWith(
+      (states) => states.contains(WidgetState.selected)
+          ? Colors.white
+          : AppColors.secondaryText,
+    ),
+    trackColor: WidgetStateProperty.resolveWith(
+      (states) => states.contains(WidgetState.selected)
+          ? AppColors.action
+          : AppColors.surfaceSoft,
+    ),
+    trackOutlineColor: WidgetStateProperty.resolveWith(
+      (states) => states.contains(WidgetState.selected)
+          ? Colors.transparent
+          : AppColors.border,
+    ),
+  ),
+  listTileTheme: const ListTileThemeData(
+    iconColor: AppColors.action,
+    contentPadding: EdgeInsets.symmetric(horizontal: AppSpacing.m),
+    minVerticalPadding: 12,
+  ),
+  popupMenuTheme: PopupMenuThemeData(
+    color: AppColors.white,
+    surfaceTintColor: Colors.transparent,
+    elevation: 3,
+    shadowColor: AppColors.text.withValues(alpha: 0.12),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(AppRadius.sm),
+    ),
+    textStyle: GoogleFonts.manrope(
+      fontSize: 15,
+      fontWeight: FontWeight.w600,
+      color: AppColors.text,
+    ),
+  ),
+  datePickerTheme: const DatePickerThemeData(
+    backgroundColor: AppColors.white,
+    surfaceTintColor: Colors.transparent,
+    headerBackgroundColor: AppColors.surfaceSoft,
+    headerForegroundColor: AppColors.text,
+  ),
+  timePickerTheme: const TimePickerThemeData(
+    backgroundColor: AppColors.white,
+    dialBackgroundColor: AppColors.surfaceSoft,
+    hourMinuteColor: AppColors.surfaceSoft,
   ),
   inputDecorationTheme: InputDecorationTheme(
     filled: true,
@@ -199,6 +303,22 @@ final ThemeData lightTheme = ThemeData(
       color: AppColors.secondaryText,
       fontWeight: FontWeight.w600,
     ),
+    floatingLabelStyle: GoogleFonts.manrope(
+      color: AppColors.action,
+      fontWeight: FontWeight.w700,
+    ),
+    helperStyle: GoogleFonts.manrope(
+      fontSize: 13,
+      color: AppColors.secondaryText,
+      fontWeight: FontWeight.w500,
+    ),
+    errorStyle: GoogleFonts.manrope(
+      fontSize: 13,
+      color: AppColors.danger,
+      fontWeight: FontWeight.w600,
+    ),
+    prefixIconColor: AppColors.secondaryText,
+    suffixIconColor: AppColors.secondaryText,
     border: OutlineInputBorder(
       borderRadius: BorderRadius.circular(AppRadius.md),
       borderSide: const BorderSide(color: AppColors.border),
@@ -232,6 +352,19 @@ final ThemeData lightTheme = ThemeData(
   dialogTheme: DialogThemeData(
     backgroundColor: AppColors.white,
     surfaceTintColor: Colors.transparent,
+    titleTextStyle: GoogleFonts.manrope(
+      fontSize: 20,
+      fontWeight: FontWeight.w800,
+      color: AppColors.text,
+      letterSpacing: -0.3,
+    ),
+    contentTextStyle: GoogleFonts.manrope(
+      fontSize: 15,
+      height: 1.45,
+      fontWeight: FontWeight.w500,
+      color: AppColors.secondaryText,
+    ),
+    actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppRadius.lg),
     ),

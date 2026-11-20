@@ -208,7 +208,7 @@ void main() {
       expect(find.text('Sans oignon'), findsOneWidget);
       await t.runAsync(() => capture(key, 'classic-edit-${width.toInt()}'));
       expect(t.takeException(), isNull);
-      await t.tap(find.byIcon(Icons.close_rounded));
+      await t.tap(find.byIcon(Icons.close));
       await t.pumpAndSettle();
       expect(cart.items.single.toJson(), original.toJson());
       await t.tap(find.text('Modifier'));

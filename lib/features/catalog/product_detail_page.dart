@@ -434,7 +434,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                     AppNotice(
                       title: 'Allergènes à confirmer',
                       tone: AppNoticeTone.warning,
-                      icon: Icons.warning_amber_rounded,
+                      icon: Icons.warning_amber,
                       message: product.allergens.isEmpty
                           ? 'Informations sur les allergènes non renseignées. Demande confirmation à la cuisine avant de commander. La présence de traces ne peut pas être exclue.'
                           : 'Informations déclarées : ${product.allergens.join(', ')}. À confirmer auprès de la cuisine avant commande. Préparé dans une cuisine partagée : la présence de traces ne peut pas être exclue.',
@@ -502,7 +502,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                               ),
                             )
                           : null,
-                      icon: const Icon(Icons.tune_rounded, size: 19),
+                      icon: const Icon(Icons.tune, size: 19),
                       label: Text(
                         product.isCake ? 'Demander un devis' : 'Personnaliser',
                       ),
@@ -657,7 +657,7 @@ class _GlassBackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _GlassIconButton(
-    icon: Icons.arrow_back_rounded,
+    icon: Icons.arrow_back,
     color: AppColors.text,
     label: 'Retour',
     onTap: () => context.canPop() ? context.pop() : context.go(AppRoutes.home),

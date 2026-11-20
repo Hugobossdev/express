@@ -250,7 +250,7 @@ class HomeTopBar extends StatelessWidget {
                               borderRadius: BorderRadius.circular(14),
                             ),
                             child: const Icon(
-                              Icons.local_fire_department_rounded,
+                              Icons.local_fire_department,
                               color: Colors.white,
                               size: 24,
                             ),
@@ -280,7 +280,7 @@ class HomeTopBar extends StatelessWidget {
                                       ),
                                     ),
                                     const Icon(
-                                      Icons.keyboard_arrow_down_rounded,
+                                      Icons.keyboard_arrow_down,
                                       size: 22,
                                       color: AppColors.action,
                                     ),
@@ -297,7 +297,7 @@ class HomeTopBar extends StatelessWidget {
               ),
               const SizedBox(width: AppSpacing.s),
               _CircleIconButton(
-                icon: Icons.notifications_none_rounded,
+                icon: Icons.notifications_none,
                 label: 'Notifications',
                 onTap: () => context.push(AppRoutes.notifications),
               ),
@@ -606,7 +606,7 @@ class _BuilderCallout extends StatelessWidget {
                               shape: BoxShape.circle,
                             ),
                             child: const Icon(
-                              Icons.arrow_forward_rounded,
+                              Icons.arrow_forward,
                               size: 20,
                               color: AppColors.action,
                             ),
@@ -724,7 +724,7 @@ class CakeBuilderCallout extends StatelessWidget {
                             ),
                             const SizedBox(width: 2),
                             const Icon(
-                              Icons.arrow_forward_rounded,
+                              Icons.arrow_forward,
                               size: 16,
                               color: AppColors.action,
                             ),
@@ -857,11 +857,7 @@ class FloatingCartBar extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 6),
-              const Icon(
-                Icons.arrow_forward_rounded,
-                color: Colors.white,
-                size: 19,
-              ),
+              const Icon(Icons.arrow_forward, color: Colors.white, size: 19),
             ],
           ),
         ),

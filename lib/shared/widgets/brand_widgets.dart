@@ -28,7 +28,7 @@ class BrandLogo extends StatelessWidget {
             borderRadius: BorderRadius.circular(size * 0.32),
           ),
           child: Icon(
-            Icons.local_fire_department_rounded,
+            Icons.local_fire_department,
             color: Colors.white,
             size: size * 0.56,
           ),
@@ -304,7 +304,7 @@ class AppMenuTile extends StatelessWidget {
               ),
               trailing ??
                   const Icon(
-                    Icons.chevron_right_rounded,
+                    Icons.chevron_right,
                     color: AppColors.secondaryText,
                     size: 22,
                   ),

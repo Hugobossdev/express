@@ -581,7 +581,7 @@ class _TicketPageState extends State<TicketPage> {
                           color: Colors.white,
                         ),
                       )
-                    : const Icon(Icons.send_rounded, size: 20),
+                    : const Icon(Icons.send, size: 20),
               ),
             ),
           ],

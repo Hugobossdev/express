@@ -57,20 +57,6 @@ class RewardsPage extends StatelessWidget {
               color: AppColors.action,
               child: Stack(
                 children: [
-                  Positioned(
-                    right: -36,
-                    top: -44,
-                    child: ExcludeSemantics(
-                      child: Container(
-                        width: 150,
-                        height: 150,
-                        decoration: BoxDecoration(
-                          color: AppColors.primary.withValues(alpha: 0.55),
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                    ),
-                  ),
                   const Positioned(
                     right: AppSpacing.m,
                     top: AppSpacing.m,
@@ -152,9 +138,7 @@ class RewardsPage extends StatelessWidget {
                             shape: BoxShape.circle,
                           ),
                           child: Icon(
-                            unlocked
-                                ? Icons.card_giftcard_rounded
-                                : Icons.lock_outline,
+                            unlocked ? Icons.card_giftcard : Icons.lock_outline,
                             size: 20,
                             color: unlocked
                                 ? AppColors.success
@@ -363,4 +347,3 @@ class CouponsPage extends StatelessWidget {
     );
   }
 }
-

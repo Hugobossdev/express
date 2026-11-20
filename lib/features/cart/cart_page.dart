@@ -196,7 +196,7 @@ class CartPage extends StatelessWidget {
                           AppNotice(
                             title: 'Allergènes présents dans ce panier',
                             tone: AppNoticeTone.warning,
-                            icon: Icons.warning_amber_rounded,
+                            icon: Icons.warning_amber,
                             message: cart.allergenWarnings.join(', '),
                           ),
                         ],
