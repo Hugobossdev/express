@@ -64,35 +64,41 @@ class CatalogSkeleton extends StatelessWidget {
   final int itemCount;
 
   @override
-  Widget build(BuildContext context) => Column(
-    children: List.generate(
-      itemCount,
-      (i) => Padding(
-        padding: const EdgeInsets.only(bottom: AppSpacing.m),
-        child: Container(
-          padding: const EdgeInsets.all(AppSpacing.m),
-          decoration: BoxDecoration(
-            color: AppColors.white,
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            border: Border.all(color: AppColors.border),
-          ),
-          child: Row(
-            children: [
-              const SkeletonBox(width: 84, height: 84, radius: AppRadius.md),
-              const SizedBox(width: AppSpacing.m),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
-                    SkeletonBox(width: 150, height: 14),
-                    SizedBox(height: AppSpacing.s),
-                    SkeletonBox(width: 110, height: 12),
-                    SizedBox(height: AppSpacing.m),
-                    SkeletonBox(width: 80, height: 16),
-                  ],
+  // A placeholder never overflows: in a short space the extra cards are
+  // clipped; inside a list it keeps its natural height.
+  Widget build(BuildContext context) => SingleChildScrollView(
+    physics: const NeverScrollableScrollPhysics(),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: List.generate(
+        itemCount,
+        (i) => Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.m),
+          child: Container(
+            padding: const EdgeInsets.all(AppSpacing.m),
+            decoration: BoxDecoration(
+              color: AppColors.white,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Row(
+              children: [
+                const SkeletonBox(width: 84, height: 84, radius: AppRadius.md),
+                const SizedBox(width: AppSpacing.m),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: const [
+                      SkeletonBox(width: 150, height: 14),
+                      SizedBox(height: AppSpacing.s),
+                      SkeletonBox(width: 110, height: 12),
+                      SizedBox(height: AppSpacing.m),
+                      SkeletonBox(width: 80, height: 16),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
