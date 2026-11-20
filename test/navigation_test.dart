@@ -176,6 +176,28 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('budget ideas open the size picker instead of adding directly', (
+    tester,
+  ) async {
+    await mountApp(tester, AppRoutes.aiAssistant);
+    await tester.pumpAndSettle();
+    final tile = find.ancestor(
+      of: find.text('Brochettes de poulet'),
+      matching: find.byType(ListTile),
+    );
+    await tester.ensureVisible(tile);
+    await tester.tap(find.descendant(of: tile, matching: find.text('Ajouter')));
+    await tester.pumpAndSettle();
+    expect(find.byType(QuickAddSheet), findsOneWidget);
+    final cart = Provider.of<CartController>(
+      tester.element(find.byType(QuickAddSheet)),
+      listen: false,
+    );
+    expect(cart.count, 0);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('view cart action works after quick-add sheet is disposed', (
     tester,
   ) async {

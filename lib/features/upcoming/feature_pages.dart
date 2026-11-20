@@ -5,13 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import 'package:miadounou/core/models/cart_models.dart';
 import 'package:miadounou/core/models/catalog_models.dart';
 import 'package:miadounou/core/models/engagement_models.dart';
-import 'package:miadounou/core/state/cart_controller.dart';
 import 'package:miadounou/core/state/catalog_controller.dart';
 import 'package:miadounou/core/state/engagement_controller.dart';
 import 'package:miadounou/core/utils/formatters.dart';
+import 'package:miadounou/features/cart/quick_add_sheet.dart';
 import 'package:miadounou/nav.dart';
 import 'package:miadounou/shared/widgets/brand_widgets.dart';
 import 'package:miadounou/theme.dart';
@@ -715,7 +714,7 @@ class _VoiceOrderPageState extends State<VoiceOrderPage> {
                         ? 'Configurer'
                         : 'Ajouter ${item.quantity}',
                     onAction: () =>
-                        _addProduct(context, product, quantity: item.quantity),
+                        _addProduct(context, product),
                   ),
                 ],
               );
@@ -1005,38 +1004,10 @@ class _MealPlan {
   final String time;
 }
 
-Future<void> _addProduct(
-  BuildContext context,
-  Product product, {
-  int quantity = 1,
-}) async {
-  if (product.configurable) {
-    context.push('${AppRoutes.builder}/${product.id}?quantity=$quantity');
-    return;
-  }
-  try {
-    await context.read<CartController>().addItem(
-      CartItem.fromBuilder(
-        id: 'quick-${product.id}-${DateTime.now().microsecondsSinceEpoch}',
-        product: product,
-        variant: null,
-        modifiers: const [],
-        quantity: quantity,
-      ),
-    );
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${product.name} ajouté au panier.')),
-      );
-    }
-  } catch (e) {
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Ajout non confirmé : ${userErrorMessage(e)}')),
-      );
-    }
-  }
-}
+/// Same add path as the rest of the app: sold-out check, cake and
+/// configurator routing, size picker.
+Future<void> _addProduct(BuildContext context, Product product) =>
+    QuickAddSheet.show(context, product);
 
 extension _FirstOrNull<T> on Iterable<T> {
   T? get firstOrNull => isEmpty ? null : first;
