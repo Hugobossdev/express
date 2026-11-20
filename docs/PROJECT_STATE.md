@@ -1,5 +1,25 @@
 > Référence actuelle — 17 octobre 2026 : Admin officiel Flutter Web/Dart dans admin/, Core API NestJS commun. admin-web/ est retiré ; les mentions antérieures de prototype Flutter et de cible Next.js sont historiques et remplacées par ADR 0002. Voir docs/testing/ADMIN_FLUTTER_CONNECTION_2026-10-17.md pour le raccordement actuel.
 
+# Correction des 6 constats de l'audit Express — 2026-11-20
+
+- Date : 2026-11-20.
+- Périmètre : Express CLIENT (branche `fix/audit-express-20261120`, 5 commits, non fusionnée ni poussée).
+- Objectif du lot : corriger les constats de l'audit du même jour.
+- Fonctionnalités réellement terminées :
+  - « Idées selon mon budget » : « Ajouter » passe par `QuickAddSheet.show` (épuisé, gâteau, configurateur, choix obligatoire, tailles).
+  - Page Préférences alimentaires retirée (route `/preferences-alimentaires`, page, état en mémoire) : jamais reliée ni stockée, et sans champ backend.
+  - Commande de groupe, commande vocale et parrainage retirés d'Express (pages, routes `/commande-groupe`, `/commande-vocale`, `/parrainage`, méthodes de dépôt, modèles, faux dépôts, test) : ~765 lignes. Décision explicite du propriétaire, malgré la règle « ne pas supprimer un module » : les endpoints backend `/group-orders` et `/assistant/interpret` restent en place. Les anciens liens affichent désormais « Page introuvable » au lieu de rediriger vers le compte.
+  - `DemoOrder` renommé `CustomerOrder` ; `CustomerOrder.fromJson` tolère un statut paiement/production/livraison inconnu (`unknown`) au lieu de planter.
+  - Les commentaires qui citaient `docs/audits/EXPRESS_UI_TEST_20261117.md` (absent) ont disparu avec les routes retirées.
+  - iOS : identifiant `com.mycompany.CounterApp` → `com.miadounou.express` (aligné sur Android) ; nom affiché « Dreamflow » → « Miadounou Express » ; procédure `GoogleService-Info.plist` documentée dans docs/FCM_SETUP.md.
+- Fichiers modifiés : lib/nav.dart, lib/features/upcoming/feature_pages.dart, lib/features/account/{settings_pages,rewards_page}.dart, lib/core/state/{session_controller,engagement_controller}.dart, lib/core/models/{engagement_models,order_models}.dart, lib/core/repositories/{repositories,http_repositories}.dart et 12 fichiers renommage, test/{navigation,http_api_repositories,paydunya}_test.dart, test/fixtures/mock_repositories.dart, ios/Runner.xcodeproj/project.pbxproj, ios/Runner/Info.plist, docs/FCM_SETUP.md, docs/superpowers/{specs,plans}/2026-11-20-ajout-panier-budget*.md.
+- API / tables / événements modifiés : aucun.
+- Tests effectués et résultats : nouveaux tests vus en échec puis en succès (fenêtre de choix des idées budget ; statuts inconnus). `flutter analyze` 0 erreur/0 warning (84 infos de dépréciation préexistantes) ; `flutter test` 295 réussis, 4 ignorés, 0 échec.
+- Tests non effectués : aucune compilation iOS (pas de Xcode ici) ni Android ; aucun essai sur appareil ; push iOS non testable tant que le fichier Firebase manque.
+- Décisions prises : retrait plutôt que branchement des préférences alimentaires ; suppression côté Express seulement du code groupe/vocal/parrainage ; nom `CustomerOrder`.
+- Incohérences / risques connus : changer l'identifiant iOS impose une app iOS Firebase et un profil de signature Apple pour `com.miadounou.express` ; un `GoogleService-Info.plist` ajouté dans Xcode sera référencé par le projet alors qu'il est ignoré par Git (chaque poste devra le fournir).
+- Prochaine tâche recommandée : fournir `GoogleService-Info.plist`, compiler sur iPhone, puis fusionner la branche.
+
 # Audit du code Express (analyse seule) — 2026-11-20
 
 - Date : 2026-11-20.
