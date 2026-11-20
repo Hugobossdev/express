@@ -109,14 +109,11 @@ class AppRoutes {
   static const String reorder = '/recommander'; // EX-30
   static const String rewards = '/recompenses'; // EX-34
   static const String reviews = '/avis'; // EX-39
-  static const String groupOrder = '/commande-groupe'; // EX-40
   static const String scheduled = '/repas-programmes'; // EX-41
   static const String aiAssistant = '/assistant-ia'; // EX-43
-  static const String referral = '/parrainage';
 
   // P3
   static const String subscriptions = '/abonnements'; // EX-42
-  static const String voiceOrder = '/commande-vocale'; // EX-44
 }
 
 CustomTransitionPage<void> _fadePage(Widget child, GoRouterState state) =>
@@ -166,7 +163,6 @@ class AppRouter {
           AppRoutes.coupons,
           AppRoutes.reorder,
           AppRoutes.cakeBuilder,
-          AppRoutes.groupOrder,
           AppRoutes.scheduled,
           AppRoutes.subscriptions,
         ];
@@ -408,14 +404,6 @@ class AppRouter {
           builder: (c, s) => const RewardsPage(),
         ),
         GoRoute(
-          path: AppRoutes.referral,
-          name: 'referral',
-          // Not ready for launch (see docs/audits/EXPRESS_UI_TEST_20261117.md):
-          // old links land on the account instead of a half-built page.
-          redirect: (c, s) => AppRoutes.account,
-          builder: (c, s) => const ReferralPage(),
-        ),
-        GoRoute(
           path: AppRoutes.reorder,
           name: 'reorder',
           builder: (c, s) => const ReorderPage(),
@@ -436,14 +424,6 @@ class AppRouter {
         ),
 
         GoRoute(
-          path: AppRoutes.groupOrder,
-          name: 'groupOrder',
-          // Not ready for launch (see docs/audits/EXPRESS_UI_TEST_20261117.md):
-          // old links land on the account instead of a half-built page.
-          redirect: (c, s) => AppRoutes.account,
-          builder: (c, s) => const GroupOrderPage(),
-        ),
-        GoRoute(
           path: AppRoutes.scheduled,
           name: 'scheduled',
           builder: (c, s) => const ScheduledMealsPage(),
@@ -457,14 +437,6 @@ class AppRouter {
           path: AppRoutes.subscriptions,
           name: 'subscriptions',
           builder: (c, s) => const SubscriptionsPage(),
-        ),
-        GoRoute(
-          path: AppRoutes.voiceOrder,
-          name: 'voiceOrder',
-          // Not ready for launch (see docs/audits/EXPRESS_UI_TEST_20261117.md):
-          // old links land on the account instead of a half-built page.
-          redirect: (c, s) => AppRoutes.account,
-          builder: (c, s) => const VoiceOrderPage(),
         ),
       ],
       errorBuilder: (context, state) => Scaffold(

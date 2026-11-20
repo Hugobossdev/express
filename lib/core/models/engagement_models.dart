@@ -64,42 +64,6 @@ class LoyaltyEntry {
 }
 
 @immutable
-class GroupParticipant {
-  final String userId;
-  final String name;
-  final DateTime joinedAt;
-
-  const GroupParticipant({
-    required this.userId,
-    required this.name,
-    required this.joinedAt,
-  });
-}
-
-@immutable
-class GroupOrderSession {
-  final String id;
-  final String name;
-  final String code;
-  final String status;
-  final DateTime expiresAt;
-  final List<GroupParticipant> participants;
-  final bool sharedCheckoutAvailable;
-
-  const GroupOrderSession({
-    required this.id,
-    required this.name,
-    required this.code,
-    required this.status,
-    required this.expiresAt,
-    required this.participants,
-    required this.sharedCheckoutAvailable,
-  });
-
-  bool get isOpen => status == 'OPEN' && expiresAt.isAfter(DateTime.now());
-}
-
-@immutable
 class ScheduledMealItem {
   final String productId;
   final int quantity;
@@ -178,44 +142,5 @@ class MealSubscription {
     required this.price,
     required this.mealsPerWeek,
     required this.createdAt,
-  });
-}
-
-@immutable
-class AssistantOrderItem {
-  final String productId;
-  final int quantity;
-  final bool requiresConfiguration;
-
-  const AssistantOrderItem({
-    required this.productId,
-    required this.quantity,
-    required this.requiresConfiguration,
-  });
-}
-
-@immutable
-class AssistantAmbiguousMatch {
-  final String text;
-  final List<String> candidateNames;
-
-  const AssistantAmbiguousMatch({
-    required this.text,
-    required this.candidateNames,
-  });
-}
-
-@immutable
-class AssistantInterpretation {
-  final List<AssistantOrderItem> items;
-  final List<String> unmatched;
-  final List<AssistantAmbiguousMatch> ambiguous;
-  final bool requiresConfirmation;
-
-  const AssistantInterpretation({
-    required this.items,
-    required this.unmatched,
-    required this.ambiguous,
-    required this.requiresConfirmation,
   });
 }

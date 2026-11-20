@@ -732,37 +732,6 @@ class MockEngagementRepository
   }
 
   @override
-  Future<GroupOrderSession> createGroup(
-    String name, {
-    int expiresInMinutes = 1440,
-  }) async {
-    await Future<void>.delayed(_kShortDelay);
-    final now = DateTime.now();
-    return GroupOrderSession(
-      id: 'demo-group',
-      name: name,
-      code: 'MIA-DEMO-GROUP',
-      status: 'OPEN',
-      expiresAt: now.add(Duration(minutes: expiresInMinutes)),
-      participants: [
-        GroupParticipant(
-          userId: 'user_demo',
-          name: 'Client démo',
-          joinedAt: now,
-        ),
-      ],
-      sharedCheckoutAvailable: false,
-    );
-  }
-
-  @override
-  Future<GroupOrderSession> joinGroup(String code) async =>
-      createGroup('Commande de groupe');
-
-  @override
-  Future<void> closeGroup(String id) async {}
-
-  @override
   Future<List<MealSchedule>> fetchSchedules() async => const [];
 
   @override
@@ -870,34 +839,4 @@ class MockEngagementRepository
         .take(4)
         .toList(growable: false);
   }
-
-  @override
-  Future<AssistantInterpretation> interpretOrder(
-    String text, {
-    String? kitchenId,
-  }) async {
-    final query = text.trim().toLowerCase();
-    final products = DemoCatalog.products();
-    final product = products
-        .where((item) => item.name.toLowerCase().contains(query))
-        .firstOrNull;
-    return AssistantInterpretation(
-      items: product == null
-          ? const []
-          : [
-              AssistantOrderItem(
-                productId: product.id,
-                quantity: 1,
-                requiresConfiguration: product.configurable,
-              ),
-            ],
-      unmatched: product == null ? [text] : const [],
-      ambiguous: const [],
-      requiresConfirmation: true,
-    );
-  }
-}
-
-extension<T> on Iterable<T> {
-  T? get firstOrNull => isEmpty ? null : first;
 }

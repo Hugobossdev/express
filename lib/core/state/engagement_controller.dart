@@ -34,8 +34,6 @@ class EngagementController extends ChangeNotifier {
   List<Coupon> coupons = [];
   String? loyaltyError;
 
-  List<GroupOrderSession> groups = [];
-  GroupOrderSession? activeGroup;
   List<MealSchedule> schedules = [];
   List<SubscriptionPlan> subscriptionPlans = [];
   List<MealSubscription> subscriptions = [];
@@ -47,11 +45,8 @@ class EngagementController extends ChangeNotifier {
     kitchenId = value;
     _recommendationGeneration++;
     recommendations = [];
-    interpretation = null;
     notifyListeners();
   }
-
-  AssistantInterpretation? interpretation;
 
   Future<void> loadNotifications() async {
     notificationsState = LoadState.loading;
@@ -134,43 +129,6 @@ class EngagementController extends ChangeNotifier {
     coupons = [coupon, ...coupons];
     await loadLoyalty();
     return coupon;
-  }
-
-  Future<GroupOrderSession> createGroup(String name) async {
-    final group = await _repo.createGroup(name);
-    activeGroup = group;
-    groups = [group, ...groups.where((item) => item.id != group.id)];
-    notifyListeners();
-    return group;
-  }
-
-  Future<GroupOrderSession> joinGroup(String code) async {
-    final group = await _repo.joinGroup(code);
-    activeGroup = group;
-    groups = [group, ...groups.where((item) => item.id != group.id)];
-    notifyListeners();
-    return group;
-  }
-
-  Future<void> closeGroup(String id) async {
-    await _repo.closeGroup(id);
-    activeGroup = null;
-    groups = groups
-        .map(
-          (group) => group.id == id
-              ? GroupOrderSession(
-                  id: group.id,
-                  name: group.name,
-                  code: group.code,
-                  status: 'CLOSED',
-                  expiresAt: group.expiresAt,
-                  participants: group.participants,
-                  sharedCheckoutAvailable: group.sharedCheckoutAvailable,
-                )
-              : group,
-        )
-        .toList(growable: false);
-    notifyListeners();
   }
 
   final Map<String, bool> loading = {};
@@ -300,16 +258,5 @@ class EngagementController extends ChangeNotifier {
         if (generation == _recommendationGeneration) recommendations = value;
       },
     );
-  }
-
-  Future<AssistantInterpretation> interpretOrder(String text) async {
-    final generation = _recommendationGeneration;
-    final result = await _repo.interpretOrder(text, kitchenId: kitchenId);
-    if (_disposed || generation != _recommendationGeneration) {
-      throw StateError('La zone a changé. Relance ta demande.');
-    }
-    interpretation = result;
-    notifyListeners();
-    return interpretation!;
   }
 }

@@ -125,12 +125,6 @@ abstract class EngagementRepository {
   Future<List<LoyaltyEntry>> fetchLoyaltyEntries();
   Future<List<Coupon>> fetchCoupons();
   Future<Coupon> redeemReward(String rewardCode);
-  Future<GroupOrderSession> createGroup(
-    String name, {
-    int expiresInMinutes = 1440,
-  });
-  Future<GroupOrderSession> joinGroup(String code);
-  Future<void> closeGroup(String id);
   Future<List<MealSchedule>> fetchSchedules();
   Future<MealSchedule> createSchedule({
     required String name,
@@ -148,10 +142,6 @@ abstract class EngagementRepository {
   Future<List<Product>> fetchRecommendations({
     int? budget,
     String? tag,
-    String? kitchenId,
-  });
-  Future<AssistantInterpretation> interpretOrder(
-    String text, {
     String? kitchenId,
   });
 }

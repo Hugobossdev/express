@@ -1874,36 +1874,6 @@ class HttpEngagementRepository
   }
 
   @override
-  Future<GroupOrderSession> createGroup(
-    String name, {
-    int expiresInMinutes = 1440,
-  }) async {
-    final payload = await _api.post(
-      '/group-orders',
-      authenticated: true,
-      idempotencyKey: HttpApiClient.newIdempotencyKey(),
-      body: {'name': name, 'expiresInMinutes': expiresInMinutes},
-    );
-    return _groupFromJson(payload);
-  }
-
-  @override
-  Future<GroupOrderSession> joinGroup(String code) async {
-    final payload = await _api.post(
-      '/group-orders/join',
-      authenticated: true,
-      idempotencyKey: HttpApiClient.newIdempotencyKey(),
-      body: {'code': code.trim().toUpperCase()},
-    );
-    return _groupFromJson(payload);
-  }
-
-  @override
-  Future<void> closeGroup(String id) async {
-    await _api.post('/group-orders/$id/close', authenticated: true);
-  }
-
-  @override
   Future<List<MealSchedule>> fetchSchedules() async {
     final payload = await _api.get('/schedules?limit=100', authenticated: true);
     final items = payload is Map<String, dynamic> ? payload['items'] : payload;
@@ -2022,72 +1992,6 @@ class HttpEngagementRepository
       items,
       'recommandations',
     ).map(_assistantProductFromJson).toList(growable: false);
-  }
-
-  @override
-  Future<AssistantInterpretation> interpretOrder(
-    String text, {
-    String? kitchenId,
-  }) async {
-    final payload = await _api.post(
-      '/assistant/interpret',
-      body: {'text': text, if (kitchenId != null) 'kitchenId': kitchenId},
-    );
-    if (payload is! Map<String, dynamic>) {
-      throw const ApiException('Réponse de l’assistant invalide.');
-    }
-    final items = _list(payload['items']).whereType<Map<String, dynamic>>().map(
-      (item) => AssistantOrderItem(
-        productId: _string(item['productId']),
-        quantity: _int(item['quantity']),
-        requiresConfiguration: item['requiresConfiguration'] as bool? ?? false,
-      ),
-    );
-    final ambiguous = _list(payload['ambiguous'])
-        .whereType<Map<String, dynamic>>()
-        .map(
-          (item) => AssistantAmbiguousMatch(
-            text: _string(item['text']),
-            candidateNames: _list(item['candidates'])
-                .whereType<Map<String, dynamic>>()
-                .map((candidate) => _string(candidate['name']))
-                .toList(growable: false),
-          ),
-        );
-    return AssistantInterpretation(
-      items: items.toList(growable: false),
-      unmatched: _list(payload['unmatched'])
-          .whereType<String>()
-          .toList(growable: false),
-      ambiguous: ambiguous.toList(growable: false),
-      requiresConfirmation: payload['requiresConfirmation'] as bool? ?? true,
-    );
-  }
-
-  GroupOrderSession _groupFromJson(dynamic value) {
-    final json = value as Map<String, dynamic>;
-    return GroupOrderSession(
-      id: _string(json['id']),
-      name: _string(json['name'], fallback: 'Commande de groupe'),
-      code: _string(json['code']),
-      status: _string(json['status'], fallback: 'OPEN'),
-      expiresAt:
-          DateTime.tryParse(_string(json['expiresAt'])) ?? DateTime.now(),
-      participants: _list(json['participants'])
-          .whereType<Map<String, dynamic>>()
-          .map(
-            (participant) => GroupParticipant(
-              userId: _string(participant['userId']),
-              name: _string(participant['name'], fallback: 'Participant'),
-              joinedAt:
-                  DateTime.tryParse(_string(participant['joinedAt'])) ??
-                  DateTime.now(),
-            ),
-          )
-          .toList(growable: false),
-      sharedCheckoutAvailable:
-          json['sharedCheckoutAvailable'] as bool? ?? false,
-    );
   }
 
   MealSchedule _scheduleFromJson(dynamic value) {

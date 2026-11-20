@@ -106,7 +106,6 @@ class SessionController extends ChangeNotifier {
   bool addressesLoading = false;
   String? addressesError;
 
-  String referralCode = '';
 
   bool notifPush = false;
   bool pushBusy = false;

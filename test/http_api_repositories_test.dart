@@ -692,23 +692,6 @@ void main() {
     final api = HttpApiClient(
       baseUrl: 'https://api.example.test/api/v1',
       client: MockClient((request) async {
-        if (request.url.path.endsWith('/group-orders')) {
-          return _ok({
-            'id': 'group-1',
-            'name': 'Déjeuner équipe',
-            'code': 'MIA-ABC',
-            'status': 'OPEN',
-            'expiresAt': '2026-10-12T12:00:00.000Z',
-            'participants': [
-              {
-                'userId': 'user-1',
-                'name': 'Koffi',
-                'joinedAt': '2026-10-11T10:00:00.000Z',
-              },
-            ],
-            'sharedCheckoutAvailable': false,
-          });
-        }
         if (request.url.path.endsWith('/schedules')) {
           return _ok({
             'items': [
@@ -751,38 +734,20 @@ void main() {
             ],
           });
         }
-        expect(request.url.path, endsWith('/assistant/interpret'));
-        expect(jsonDecode(request.body), {'text': 'un jollof'});
-        return _ok({
-          'items': [
-            {
-              'productId': 'product-1',
-              'quantity': 1,
-              'requiresConfiguration': true,
-            },
-          ],
-          'unmatched': [],
-          'ambiguous': [],
-          'requiresConfirmation': true,
-        });
+        fail('Appel inattendu : ${request.url.path}');
       }),
     )..accessToken = 'access-1';
     final repository = HttpEngagementRepository(api);
 
-    final group = await repository.createGroup('Déjeuner équipe');
     final schedules = await repository.fetchSchedules();
     final plans = await repository.fetchSubscriptionPlans();
     final recommendations = await repository.fetchRecommendations(
       budget: 5000,
       tag: 'réconfortant',
     );
-    final interpretation = await repository.interpretOrder('un jollof');
 
-    expect(group.code, 'MIA-ABC');
-    expect(group.sharedCheckoutAvailable, isFalse);
     expect(schedules.single.automaticOrderingAvailable, isFalse);
     expect(plans.single.paymentIntegrationAvailable, isFalse);
     expect(recommendations.single.id, 'product-1');
-    expect(interpretation.items.single.requiresConfiguration, isTrue);
   });
 }
