@@ -239,7 +239,7 @@ class _OrderList extends StatelessWidget {
 /// and the next thing to do with it.
 class OrderCard extends StatelessWidget {
   const OrderCard({super.key, required this.order});
-  final DemoOrder order;
+  final CustomerOrder order;
 
   @override
   Widget build(BuildContext context) {
@@ -444,7 +444,7 @@ class _ItemThumbs extends StatelessWidget {
 /// the label stays in ink so it reads on every tint.
 class OrderStatusPill extends StatelessWidget {
   const OrderStatusPill({super.key, required this.order});
-  final DemoOrder order;
+  final CustomerOrder order;
 
   @override
   Widget build(BuildContext context) {

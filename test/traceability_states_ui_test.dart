@@ -25,7 +25,7 @@ import 'corrections_ui_test.dart' as visual;
 // Explicit failed transport: no socket, API, order creation or database access.
 class OfflineOrders extends MockOrderRepository {
   @override
-  Future<DemoOrder?> fetchOrder(String id) async =>
+  Future<CustomerOrder?> fetchOrder(String id) async =>
       throw const ApiException('offline fixture');
   @override
   Future<TrackingSnapshot> fetchTracking(String id) async =>
@@ -78,7 +78,7 @@ void main() {
           delivery: MockDeliveryRepository(),
         );
         final now = DateTime.utc(2026, 11, 3, 10);
-        final order = DemoOrder(
+        final order = CustomerOrder(
           id: 'synthetic-order',
           userId: 'synthetic',
           items: [],

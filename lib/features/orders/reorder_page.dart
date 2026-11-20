@@ -31,7 +31,7 @@ class _ReorderPageState extends State<ReorderPage> {
     });
   }
 
-  Future<void> _reorder(DemoOrder order) async {
+  Future<void> _reorder(CustomerOrder order) async {
     final cart = context.read<CartController>();
     if (!cart.isEmpty) {
       final confirm = await showDialog<bool>(

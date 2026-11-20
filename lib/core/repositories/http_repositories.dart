@@ -1318,7 +1318,7 @@ class HttpOrderRepository implements OrderRepository {
   }
 
   @override
-  Future<DemoOrder> cancelOrder(String orderId, String reason) async {
+  Future<CustomerOrder> cancelOrder(String orderId, String reason) async {
     final normalized = reason.trim();
     if (normalized.isEmpty || normalized.length > 1000) {
       throw const ApiException('Indique un motif de 1 à 1000 caractères.');
@@ -1341,9 +1341,9 @@ class HttpOrderRepository implements OrderRepository {
   final HttpApiClient _api;
 
   @override
-  Future<List<DemoOrder>> fetchOrders() async => (await fetchPage()).items;
+  Future<List<CustomerOrder>> fetchOrders() async => (await fetchPage()).items;
   @override
-  Future<OrderPageResult<DemoOrder>> fetchPage({String? before}) async {
+  Future<OrderPageResult<CustomerOrder>> fetchPage({String? before}) async {
     final payload = await _api.get(
       '/orders?limit=100${before == null ? '' : '&before=${Uri.encodeQueryComponent(before)}'}',
       authenticated: true,
@@ -1358,7 +1358,7 @@ class HttpOrderRepository implements OrderRepository {
   }
 
   @override
-  Future<DemoOrder?> fetchOrder(String orderId) async {
+  Future<CustomerOrder?> fetchOrder(String orderId) async {
     try {
       final payload = await _api.get('/orders/$orderId', authenticated: true);
       if (payload is! Map<String, dynamic>) {
@@ -1372,8 +1372,8 @@ class HttpOrderRepository implements OrderRepository {
   }
 
   @override
-  Future<DemoOrder> createOrder(
-    DemoOrder order, {
+  Future<CustomerOrder> createOrder(
+    CustomerOrder order, {
     String? quoteId,
     String? instructions,
   }) async {
@@ -1411,7 +1411,7 @@ class HttpOrderRepository implements OrderRepository {
     }
   }
 
-  String _paymentMethodFor(DemoOrder order, PaymentOptions options) {
+  String _paymentMethodFor(CustomerOrder order, PaymentOptions options) {
     if (order.paymentMethodLabel == kCashOnDelivery) {
       if (!options.cashOnDelivery) {
         throw const ApiException(
@@ -1429,7 +1429,7 @@ class HttpOrderRepository implements OrderRepository {
   }
 
   @override
-  Future<DemoOrder> retryOrderCreation() async {
+  Future<CustomerOrder> retryOrderCreation() async {
     final attempt = _creationAttempt;
     if (_creating || attempt == null) {
       throw const ApiException('Aucune création à vérifier.');
@@ -1444,7 +1444,7 @@ class HttpOrderRepository implements OrderRepository {
     }
   }
 
-  Future<DemoOrder> _sendCreation(OrderCreationAttempt attempt) async {
+  Future<CustomerOrder> _sendCreation(OrderCreationAttempt attempt) async {
     try {
       final payload = await _api.post(
         '/orders',
@@ -1529,7 +1529,7 @@ class HttpOrderRepository implements OrderRepository {
     );
   }
 
-  DemoOrder _orderFromJson(dynamic value) {
+  CustomerOrder _orderFromJson(dynamic value) {
     final json = value as Map<String, dynamic>;
     final subtotal = ApiValues.integer(json['subtotal'], 'sous-total commande');
     final deliveryFee = ApiValues.integer(
@@ -1597,7 +1597,7 @@ class HttpOrderRepository implements OrderRepository {
         'modification adresse',
       ),
     );
-    return DemoOrder(
+    return CustomerOrder(
       orderStatus: _orderStatus(json['status']),
       serverTotal: total,
       rawOrderStatus: json['status'] as String?,

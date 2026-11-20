@@ -42,14 +42,14 @@ abstract class CartRepository {
 }
 
 abstract class OrderRepository {
-  Future<List<DemoOrder>> fetchOrders();
-  Future<OrderPageResult<DemoOrder>> fetchPage({String? before});
-  Future<DemoOrder> createOrder(
-    DemoOrder order, {
+  Future<List<CustomerOrder>> fetchOrders();
+  Future<OrderPageResult<CustomerOrder>> fetchPage({String? before});
+  Future<CustomerOrder> createOrder(
+    CustomerOrder order, {
     String? quoteId,
     String? instructions,
   });
-  Future<DemoOrder?> fetchOrder(String orderId);
+  Future<CustomerOrder?> fetchOrder(String orderId);
   Future<TrackingSnapshot> fetchTracking(String orderId);
   Future<PaymentLaunch> resumePayment(String orderId);
   Future<PaymentOptions> fetchPaymentOptions();
@@ -71,9 +71,9 @@ abstract class OrderRepository {
   });
   Future<void> simulatePayment(String intentId, String outcome);
   OrderCreationAttempt? get creationAttempt;
-  Future<DemoOrder> retryOrderCreation();
+  Future<CustomerOrder> retryOrderCreation();
   void acknowledgeCartConsumption(String orderId);
-  Future<DemoOrder> cancelOrder(String orderId, String reason);
+  Future<CustomerOrder> cancelOrder(String orderId, String reason);
 }
 
 abstract class AuthRepository {

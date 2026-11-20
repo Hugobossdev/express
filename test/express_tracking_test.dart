@@ -2,13 +2,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:miadounou/core/models/order_models.dart';
 import 'package:miadounou/features/orders/express_tracking.dart';
 
-DemoOrder order({
+CustomerOrder order({
   String? customerStatus,
   OrderStatus orderStatus = OrderStatus.confirmed,
   PaymentStatus payment = PaymentStatus.paid,
   ProductionStatus production = ProductionStatus.queued,
   DeliveryStatus delivery = DeliveryStatus.waiting,
-}) => DemoOrder(
+}) => CustomerOrder(
   id: 'order',
   userId: 'synthetic',
   items: const [],

@@ -16,7 +16,7 @@ http.Response ok(Object data) => http.Response(
   headers: {'content-type': 'application/json'},
 );
 
-DemoOrder draft(String label) => DemoOrder(
+CustomerOrder draft(String label) => CustomerOrder(
   id: 'draft',
   userId: 'synthetic',
   items: const [],

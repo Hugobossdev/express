@@ -11,9 +11,9 @@ void main() {
   group('late order notice', () {
     final placed = DateTime(2026, 11, 16, 20, 58);
 
-    DemoOrder at(DateTime createdAt) {
+    CustomerOrder at(DateTime createdAt) {
       final o = order();
-      return DemoOrder(
+      return CustomerOrder(
         id: o.id,
         userId: o.userId,
         items: o.items,

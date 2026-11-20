@@ -33,7 +33,7 @@ class OrderController extends ChangeNotifier {
   final Map<String, DateTime> trackingLastSuccessfulRead = {};
   final Map<String, String> trackingErrors = {};
   bool stale(String id) => refreshErrors.containsKey(id);
-  List<DemoOrder> orders = [];
+  List<CustomerOrder> orders = [];
   String? nextCursor;
   bool loadingMore = false;
   int _loadGeneration = 0;
@@ -64,10 +64,10 @@ class OrderController extends ChangeNotifier {
     tracking.remove(id);
   });
 
-  List<DemoOrder> get active => orders.where((o) => !o.isTerminated).toList();
-  List<DemoOrder> get past => orders.where((o) => o.isTerminated).toList();
+  List<CustomerOrder> get active => orders.where((o) => !o.isTerminated).toList();
+  List<CustomerOrder> get past => orders.where((o) => o.isTerminated).toList();
 
-  DemoOrder? byId(String id) {
+  CustomerOrder? byId(String id) {
     for (final o in orders) {
       if (o.id == id) return o;
     }
@@ -123,7 +123,7 @@ class OrderController extends ChangeNotifier {
     }
   }
 
-  Future<DemoOrder> create({
+  Future<CustomerOrder> create({
     required List<OrderItem> items,
     required Address address,
     required int subtotal,
@@ -136,7 +136,7 @@ class OrderController extends ChangeNotifier {
     String? slot,
   }) async {
     final now = DateTime.now();
-    final order = DemoOrder(
+    final order = CustomerOrder(
       id: HttpApiClient.newIdempotencyKey(),
       userId: '',
       items: items,

@@ -289,9 +289,18 @@ void main() {
     expect(recorded.paymentMethodLabel, 'PayDunya (test)');
     expect(recorded.paymentEnvironment, PaymentEnvironment.test);
     expect(
-      DemoOrder.fromJson(recorded.toJson()).paymentEnvironment,
+      CustomerOrder.fromJson(recorded.toJson()).paymentEnvironment,
       PaymentEnvironment.test,
     );
+    final unknown = CustomerOrder.fromJson({
+      ...recorded.toJson(),
+      'paymentStatus': 'invented',
+      'productionStatus': 'invented',
+      'deliveryStatus': 'invented',
+    });
+    expect(unknown.paymentStatus, PaymentStatus.unknown);
+    expect(unknown.productionStatus, ProductionStatus.unknown);
+    expect(unknown.deliveryStatus, DeliveryStatus.unknown);
     expect(
       recorded.copyWith(paymentStatus: PaymentStatus.paid).paymentEnvironment,
       PaymentEnvironment.test,

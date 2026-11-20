@@ -326,7 +326,7 @@ List<T> decodeJsonList<T>(Object? raw, T Function(Map<String, dynamic>) from) {
 enum PaymentEnvironment { unknown, test, live }
 
 @immutable
-class DemoOrder {
+class CustomerOrder {
   final OrderStatus orderStatus;
   final int? serverTotal;
   final String? rawOrderStatus,
@@ -355,7 +355,7 @@ class DemoOrder {
   /// Customer status computed by the Core API (EXPRESS status manager); null in demo data.
   final String? customerStatus;
 
-  const DemoOrder({
+  const CustomerOrder({
     this.orderStatus = OrderStatus.created,
     this.serverTotal,
     this.rawOrderStatus,
@@ -448,12 +448,12 @@ class DemoOrder {
     return -1;
   }
 
-  DemoOrder copyWith({
+  CustomerOrder copyWith({
     PaymentEnvironment? paymentEnvironment,
     PaymentStatus? paymentStatus,
     ProductionStatus? productionStatus,
     DeliveryStatus? deliveryStatus,
-  }) => DemoOrder(
+  }) => CustomerOrder(
     orderStatus: orderStatus,
     serverTotal: serverTotal,
     rawOrderStatus: rawOrderStatus,
@@ -507,7 +507,7 @@ class DemoOrder {
     'updatedAt': updatedAt.toIso8601String(),
   };
 
-  factory DemoOrder.fromJson(Map<String, dynamic> json) => DemoOrder(
+  factory CustomerOrder.fromJson(Map<String, dynamic> json) => CustomerOrder(
     orderStatus:
         OrderStatus.values
             .where((v) => v.name == json['orderStatus'])
@@ -537,12 +537,15 @@ class DemoOrder {
         PaymentEnvironment.unknown,
     paymentStatus: PaymentStatus.values.firstWhere(
       (e) => e.name == json['paymentStatus'],
+      orElse: () => PaymentStatus.unknown,
     ),
     productionStatus: ProductionStatus.values.firstWhere(
       (e) => e.name == json['productionStatus'],
+      orElse: () => ProductionStatus.unknown,
     ),
     deliveryStatus: DeliveryStatus.values.firstWhere(
       (e) => e.name == json['deliveryStatus'],
+      orElse: () => DeliveryStatus.unknown,
     ),
     slot: json['slot'] as String?,
     createdAt: DateTime.parse(json['createdAt'] as String),

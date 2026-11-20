@@ -17,7 +17,7 @@ import 'package:miadounou/core/models/order_models.dart';
 import 'package:miadounou/theme.dart';
 
 class DeliveryMap extends StatefulWidget {
-  final DemoOrder order;
+  final CustomerOrder order;
 
   final TrackingSnapshot? position;
 

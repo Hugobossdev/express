@@ -489,7 +489,7 @@ class _StatusHero extends StatelessWidget {
     required this.connection,
     this.lastRead,
   });
-  final DemoOrder order;
+  final CustomerOrder order;
   final String statusLabel;
 
   /// Index in [kExpressSteps]; -1 before confirmation or after a failure.
@@ -745,7 +745,7 @@ class OrderTimeline extends StatelessWidget {
 /// Real last-mile map. It only renders coordinates authorized by the Core API.
 class LiveDeliveryMap extends StatelessWidget {
   const LiveDeliveryMap({super.key, required this.order, this.position});
-  final DemoOrder order;
+  final CustomerOrder order;
   final TrackingSnapshot? position;
   @override
   Widget build(BuildContext context) =>
@@ -1132,7 +1132,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
 /// plainly. A simulated or sandbox payment is named as such.
 class _PaidBanner extends StatelessWidget {
   const _PaidBanner({required this.order});
-  final DemoOrder order;
+  final CustomerOrder order;
 
   @override
   Widget build(BuildContext context) {

@@ -200,5 +200,5 @@ class OrderCreationAttempt {
   final String key;
   final Map<String, dynamic> body;
   final List<OrderItem> items;
-  DemoOrder? order;
+  CustomerOrder? order;
 }

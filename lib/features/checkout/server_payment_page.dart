@@ -45,7 +45,7 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
     with WidgetsBindingObserver {
   late OrderRepository _repository;
   PaymentOptions? _options;
-  DemoOrder? _order;
+  CustomerOrder? _order;
   bool _busy = false, _loading = true;
   String? _error, _cartError, _outcome;
 
@@ -208,7 +208,7 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
   }
 
   /// A rebuilt page resumes the session's latest attempt (waiting state).
-  void _restoreAttempt(DemoOrder order, bool payable) {
+  void _restoreAttempt(CustomerOrder order, bool payable) {
     if (!payable) return;
     final saved = _repository.latestAttempt(order.id);
     if (saved == null || _attempt?.id == saved.id) return;
@@ -271,7 +271,7 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
     if (_attempt != null && !_attempt!.active) _stopPolling();
   }
 
-  Future<void> _consumeCart(DemoOrder order) async {
+  Future<void> _consumeCart(CustomerOrder order) async {
     final attempt = _repository.creationAttempt;
     if (attempt?.order?.id != order.id) return;
     final cart = context.read<CartController>();
@@ -289,8 +289,8 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
 
   /// Creates the order (checkout) or replays an uncertain creation.
   /// Returns null when the customer must act first (error, cash redirect).
-  Future<DemoOrder?> _createOrder({required bool cash}) async {
-    DemoOrder order;
+  Future<CustomerOrder?> _createOrder({required bool cash}) async {
+    CustomerOrder order;
     if (_repository.creationAttempt != null) {
       order = await _repository.retryOrderCreation();
     } else {

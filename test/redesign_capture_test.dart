@@ -62,9 +62,9 @@ class _Shot {
 class _DemoPayments extends MockOrderRepository {
   /// The demo order in progress carries no server status: give it the one
   /// the Core API would send, so the tracking screens show a real stage.
-  DemoOrder _withServerStatus(DemoOrder o) => o.isTerminated
+  CustomerOrder _withServerStatus(CustomerOrder o) => o.isTerminated
       ? o
-      : DemoOrder(
+      : CustomerOrder(
           orderStatus: OrderStatus.confirmed,
           customerStatus: 'preparing',
           id: o.id,
@@ -84,11 +84,11 @@ class _DemoPayments extends MockOrderRepository {
         );
 
   @override
-  Future<List<DemoOrder>> fetchOrders() async =>
+  Future<List<CustomerOrder>> fetchOrders() async =>
       (await super.fetchOrders()).map(_withServerStatus).toList();
 
   @override
-  Future<DemoOrder?> fetchOrder(String orderId) async {
+  Future<CustomerOrder?> fetchOrder(String orderId) async {
     final order = await super.fetchOrder(orderId);
     return order == null ? null : _withServerStatus(order);
   }

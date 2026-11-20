@@ -175,7 +175,7 @@ class MockOrderRepository implements OrderRepository {
   @override
   void acknowledgeCartConsumption(String orderId) {}
   @override
-  Future<DemoOrder> retryOrderCreation() async =>
+  Future<CustomerOrder> retryOrderCreation() async =>
       throw MockApiException('Aucune création à vérifier.');
   @override
   Future<PaymentOptions> fetchPaymentOptions() async =>
@@ -184,7 +184,7 @@ class MockOrderRepository implements OrderRepository {
   Future<void> simulatePayment(String intentId, String outcome) async =>
       throw MockApiException('Aucun paiement backend en démonstration.');
   @override
-  Future<OrderPageResult<DemoOrder>> fetchPage({String? before}) async =>
+  Future<OrderPageResult<CustomerOrder>> fetchPage({String? before}) async =>
       OrderPageResult(before == null ? await fetchOrders() : []);
 
   @override
@@ -193,7 +193,7 @@ class MockOrderRepository implements OrderRepository {
   }
 
   @override
-  Future<DemoOrder> cancelOrder(String orderId, String reason) async {
+  Future<CustomerOrder> cancelOrder(String orderId, String reason) async {
     _guardOffline();
     _seed();
     final index = _orders.indexWhere((order) => order.id == orderId);
@@ -213,7 +213,7 @@ class MockOrderRepository implements OrderRepository {
     return cancelled;
   }
 
-  final List<DemoOrder> _orders = [];
+  final List<CustomerOrder> _orders = [];
   bool _seeded = false;
 
   void _seed() {
@@ -233,7 +233,7 @@ class MockOrderRepository implements OrderRepository {
       updatedAt: now.subtract(const Duration(days: 40)),
     );
     _orders.addAll([
-      DemoOrder(
+      CustomerOrder(
         id: 'DEMO-4821',
         userId: 'user_demo',
         items: const [
@@ -265,7 +265,7 @@ class MockOrderRepository implements OrderRepository {
         createdAt: now.subtract(const Duration(minutes: 12)),
         updatedAt: now.subtract(const Duration(minutes: 3)),
       ),
-      DemoOrder(
+      CustomerOrder(
         id: 'DEMO-4712',
         userId: 'user_demo',
         items: const [
@@ -298,7 +298,7 @@ class MockOrderRepository implements OrderRepository {
         createdAt: now.subtract(const Duration(days: 3, hours: 2)),
         updatedAt: now.subtract(const Duration(days: 3, hours: 1)),
       ),
-      DemoOrder(
+      CustomerOrder(
         id: 'DEMO-4590',
         userId: 'user_demo',
         items: const [
@@ -326,17 +326,17 @@ class MockOrderRepository implements OrderRepository {
   }
 
   @override
-  Future<List<DemoOrder>> fetchOrders() async {
+  Future<List<CustomerOrder>> fetchOrders() async {
     await Future<void>.delayed(_kShortDelay);
     _guardOffline();
     _seed();
-    final sorted = List<DemoOrder>.of(_orders)
+    final sorted = List<CustomerOrder>.of(_orders)
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return sorted;
   }
 
   @override
-  Future<DemoOrder?> fetchOrder(String orderId) async {
+  Future<CustomerOrder?> fetchOrder(String orderId) async {
     _seed();
     try {
       return _orders.firstWhere((o) => o.id == orderId);
@@ -346,8 +346,8 @@ class MockOrderRepository implements OrderRepository {
   }
 
   @override
-  Future<DemoOrder> createOrder(
-    DemoOrder order, {
+  Future<CustomerOrder> createOrder(
+    CustomerOrder order, {
     String? quoteId,
     String? instructions,
   }) async {

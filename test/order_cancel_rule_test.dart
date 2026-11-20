@@ -2,11 +2,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:miadounou/core/models/order_models.dart';
 
 /// Same cases as the backend's `requiredCancelTier` customer tier.
-DemoOrder _order(
+CustomerOrder _order(
   OrderStatus status,
   ProductionStatus production, [
   DeliveryStatus delivery = DeliveryStatus.waiting,
-]) => DemoOrder(
+]) => CustomerOrder(
   id: 'order',
   userId: 'synthetic',
   items: const [],

@@ -26,10 +26,10 @@ const _cancelledCashFailure = {
 
 class _TrackingOrders extends MockOrderRepository {
   _TrackingOrders(this.order, this.snapshot);
-  final DemoOrder order;
+  final CustomerOrder order;
   final TrackingSnapshot snapshot;
   @override
-  Future<DemoOrder?> fetchOrder(String id) async => order;
+  Future<CustomerOrder?> fetchOrder(String id) async => order;
   @override
   Future<TrackingSnapshot> fetchTracking(String id) async => snapshot;
 }
@@ -100,7 +100,7 @@ void main() {
     'a cancelled cash order shows the failure reason, not a bare cancellation',
     (tester) async {
       final now = DateTime.utc(2026, 11, 20, 12);
-      final order = DemoOrder(
+      final order = CustomerOrder(
         id: 'synthetic-order',
         userId: 'synthetic',
         items: [],

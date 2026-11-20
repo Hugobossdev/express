@@ -14,7 +14,7 @@ const List<(String, String)> kExpressSteps = [
 
 /// Server status first (fresh tracking, then order), local derivation only
 /// when the server did not send one (demo data, older API).
-String expressCustomerStatus(DemoOrder order, TrackingSnapshot? tracking) {
+String expressCustomerStatus(CustomerOrder order, TrackingSnapshot? tracking) {
   final server = tracking?.customerStatus ?? order.customerStatus;
   if (server != null && server.isNotEmpty) return server;
   if (order.orderStatus == OrderStatus.cancelled ||
@@ -74,7 +74,7 @@ bool positionIsStale(DateTime? recordedAt, {DateTime? now}) =>
 /// run, when an as-soon-as-possible order is still open two hours after it
 /// was placed (well beyond any Express preparation plus delivery time).
 bool expressOrderLate(
-  DemoOrder order,
+  CustomerOrder order,
   TrackingSnapshot? tracking,
   String status,
   DateTime now,

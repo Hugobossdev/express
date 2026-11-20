@@ -13,7 +13,7 @@ import '../../core/validation/user_error_message.dart';
 /// Server remains responsible for payment eligibility and cancellation rules.
 class OrderActions extends StatelessWidget {
   const OrderActions({super.key, required this.order});
-  final DemoOrder order;
+  final CustomerOrder order;
 
   void _resume(BuildContext context) =>
       context.push('${AppRoutes.payment}?commande=${order.id}');
