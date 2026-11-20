@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme.dart';
+import 'motion.dart';
 
 /// Reusable skeleton block with a soft shimmer-like pulse.
 class SkeletonBox extends StatefulWidget {
@@ -128,43 +129,58 @@ class AppStateMessage extends StatelessWidget {
   Widget build(BuildContext context) => Center(
     child: Padding(
       padding: const EdgeInsets.all(AppSpacing.l),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 76,
-            height: 76,
-            decoration: BoxDecoration(
-              color: AppColors.surfaceSoft,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, size: 34, color: _color),
-          ),
-          const SizedBox(height: AppSpacing.m),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: AppSpacing.s),
-          Text(
-            message,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyMedium
-                ?.copyWith(color: AppColors.secondaryText),
-          ),
-          if (actionLabel != null && onAction != null) ...[
-            const SizedBox(height: AppSpacing.l),
-            SizedBox(
-              width: 220,
-              child: ElevatedButton(
-                onPressed: onAction,
-                child: Text(actionLabel!),
+      // Empty, error and offline states arrive gently instead of snapping in.
+      child: EntranceGroup(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            EntranceItem(
+              index: 0,
+              child: Container(
+                width: 76,
+                height: 76,
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceSoft,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, size: 34, color: _color),
               ),
             ),
+            const SizedBox(height: AppSpacing.m),
+            EntranceItem(
+              index: 1,
+              child: Text(
+                title,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w800),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.s),
+            EntranceItem(
+              index: 2,
+              child: Text(
+                message,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: AppColors.secondaryText),
+              ),
+            ),
+            if (actionLabel != null && onAction != null) ...[
+              const SizedBox(height: AppSpacing.l),
+              EntranceItem(
+                index: 3,
+                child: SizedBox(
+                  width: 220,
+                  child: ElevatedButton(
+                    onPressed: onAction,
+                    child: Text(actionLabel!),
+                  ),
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     ),
   );

@@ -107,6 +107,58 @@ class EntranceItem extends StatelessWidget {
   }
 }
 
+/// A small "pop" when [child] first appears. Give it a key that changes with
+/// the value (a count, a selected state) to replay it on every change.
+class PopIn extends StatelessWidget {
+  const PopIn({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(
+      begin: MediaQuery.disableAnimationsOf(context) ? 1 : 0.6,
+      end: 1,
+    ),
+    duration: AppMotion.base,
+    curve: Curves.easeOutBack,
+    builder: (context, scale, child) =>
+        Transform.scale(scale: scale, child: child),
+    child: child,
+  );
+}
+
+/// Route transition for pushed detail screens: the new page fades in while
+/// rising a few pixels (a vertical shared-axis feel), and leaves the same way.
+Widget riseTransition(Animation<double> animation, Widget child) {
+  final curved = CurvedAnimation(
+    parent: animation,
+    curve: AppMotion.enter,
+    reverseCurve: AppMotion.exit,
+  );
+  return FadeTransition(
+    opacity: curved,
+    child: SlideTransition(
+      position: Tween<Offset>(
+        begin: const Offset(0, 0.04),
+        end: Offset.zero,
+      ).animate(curved),
+      child: child,
+    ),
+  );
+}
+
+/// Route transition between tabs: a quick fade-through with a slight zoom.
+Widget fadeThroughTransition(Animation<double> animation, Widget child) {
+  final curved = CurvedAnimation(parent: animation, curve: AppMotion.enter);
+  return FadeTransition(
+    opacity: curved,
+    child: ScaleTransition(
+      scale: Tween<double>(begin: 0.98, end: 1).animate(curved),
+      child: child,
+    ),
+  );
+}
+
 /// Press feedback for tappable cards: the card eases down to 97 % while a
 /// finger is on it and springs back on release. It only listens to the
 /// pointer, so the card's own tap handling is untouched.

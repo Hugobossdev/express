@@ -1,5 +1,25 @@
 > Référence actuelle — 17 octobre 2026 : Admin officiel Flutter Web/Dart dans admin/, Core API NestJS commun. admin-web/ est retiré ; les mentions antérieures de prototype Flutter et de cible Next.js sont historiques et remplacées par ADR 0002. Voir docs/testing/ADMIN_FLUTTER_CONNECTION_2026-10-17.md pour le raccordement actuel.
 
+# Motion et micro-interactions Express — 2026-11-20
+
+- Date : 2026-11-20.
+- Périmètre : Express CLIENT, interface uniquement (aucune logique métier, route ou API touchée).
+- Objectif du lot : compléter le système d'animations existant (`lib/shared/widgets/motion.dart`) sans le dupliquer.
+- Déjà en place avant ce lot et conservé : jetons `AppMotion`, apparitions en cascade `EntranceGroup`/`EntranceItem` (11 écrans), `PressableScale` sur les cartes, squelettes pulsés `SkeletonBox`, cœur favori animé, pilule d'onglet animée, `AnimatedSwitcher` des quantités ; transitions natives (prédictif/fade-forwards Android, Cupertino iOS) pour les routes poussées.
+- Fonctionnalités réellement terminées :
+  - `PopIn` (nouveau, motion.dart) : petit rebond d'apparition, rejoué à chaque changement de clé.
+  - Barre d'onglets : l'icône sélectionnée et le compteur du panier « popent » à chaque changement.
+  - Transitions : onglets en fade-through (fondu + zoom 0,98→1) ; fiche produit et configurateur en fondu + montée légère (axe vertical), sortie accélérée.
+  - `AppStateMessage` (36 usages : vides, erreurs, hors ligne) apparaît en cascade au lieu de surgir.
+  - Toutes ces animations respectent « réduire les animations » du système.
+- Fichiers modifiés : lib/shared/widgets/motion.dart, lib/shared/widgets/app_state_views.dart, lib/features/shell/app_shell.dart, lib/nav.dart, ce journal.
+- API / tables / événements modifiés : aucun.
+- Tests effectués et résultats : `flutter analyze` 0 erreur/0 warning (84 infos de dépréciation préexistantes, identique avant/après) ; `flutter test` 295 réussis, 4 ignorés, 0 échec.
+- Tests non effectués : aucun essai visuel sur appareil ou émulateur ; fluidité (60 fps) non mesurée.
+- Décisions prises : pas de `flutter_animate` ni `lottie` (les API natives suffisent, aucune dépendance ajoutée) ; pas de Hero produit→fiche dans ce lot (cartes et fiche à aligner d'abord, non évalué) ; snackbars, bottom sheets et erreurs de champs gardent les animations Material natives. Le skill figma-use-motion ne s'applique qu'à des fichiers Figma, pas au code Flutter.
+- Incohérences / risques connus : aucun connu.
+- Prochaine tâche recommandée : vérifier sur appareil, puis si souhaité un vrai shimmer en balayage pour `SkeletonBox` et un fondu loading→contenu sur l'accueil.
+
 # Correction des 6 constats de l'audit Express — 2026-11-20
 
 - Date : 2026-11-20.

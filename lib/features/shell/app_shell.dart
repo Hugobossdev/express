@@ -113,15 +113,22 @@ class AppShell extends StatelessWidget {
                                   isLabelVisible:
                                       tab.path == AppRoutes.cart &&
                                       cartCount > 0,
-                                  label: Text('$cartCount'),
+                                  // The count pops each time an item is added.
+                                  label: PopIn(
+                                    key: ValueKey(cartCount),
+                                    child: Text('$cartCount'),
+                                  ),
                                   backgroundColor: AppColors.action,
                                   textColor: Colors.white,
-                                  child: Icon(
-                                    selected ? tab.activeIcon : tab.icon,
-                                    size: 24,
-                                    color: selected
-                                        ? AppColors.action
-                                        : AppColors.secondaryText,
+                                  child: PopIn(
+                                    key: ValueKey(selected),
+                                    child: Icon(
+                                      selected ? tab.activeIcon : tab.icon,
+                                      size: 24,
+                                      color: selected
+                                          ? AppColors.action
+                                          : AppColors.secondaryText,
+                                    ),
                                   ),
                                 ),
                               ),

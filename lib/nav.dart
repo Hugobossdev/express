@@ -35,6 +35,7 @@ import 'features/startup/onboarding_page.dart';
 import 'features/startup/splash_page.dart';
 import 'features/startup/zone_page.dart';
 import 'shared/widgets/app_back_button.dart';
+import 'shared/widgets/motion.dart';
 import 'features/upcoming/feature_pages.dart';
 
 /// Route path constants. Use these instead of hard-coding route strings.
@@ -122,7 +123,17 @@ CustomTransitionPage<void> _fadePage(Widget child, GoRouterState state) =>
       child: child,
       transitionDuration: const Duration(milliseconds: 220),
       transitionsBuilder: (context, animation, _, child) =>
-          FadeTransition(opacity: animation, child: child),
+          fadeThroughTransition(animation, child),
+    );
+
+CustomTransitionPage<void> _risePage(Widget child, GoRouterState state) =>
+    CustomTransitionPage<void>(
+      key: state.pageKey,
+      child: child,
+      transitionDuration: const Duration(milliseconds: 300),
+      reverseTransitionDuration: const Duration(milliseconds: 220),
+      transitionsBuilder: (context, animation, _, child) =>
+          riseTransition(animation, child),
     );
 
 class AppRouter {
@@ -265,7 +276,7 @@ class AppRouter {
         GoRoute(
           path: '${AppRoutes.product}/:id',
           name: 'product',
-          pageBuilder: (c, s) => _fadePage(
+          pageBuilder: (c, s) => _risePage(
             ProductDetailPage(productId: s.pathParameters['id'] ?? ''),
             s,
           ),
@@ -273,7 +284,7 @@ class AppRouter {
         GoRoute(
           path: '${AppRoutes.builder}/:id',
           name: 'builder',
-          pageBuilder: (c, s) => _fadePage(
+          pageBuilder: (c, s) => _risePage(
             FoodBuilderPage(
               productId: s.pathParameters['id'] ?? '',
               variantId: s.uri.queryParameters['variantId'],
