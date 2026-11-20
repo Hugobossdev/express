@@ -84,3 +84,18 @@ bool expressOrderLate(
     ((tracking?.late ?? false) ||
         (order.slot == null &&
             now.difference(order.createdAt) > const Duration(hours: 2)));
+
+/// Customer message for a failed delivery: the reason, then what happens next.
+/// An absent or unknown reason reads as "other".
+String deliveryFailureMessage(String? reason, {required bool cash}) {
+  final why = switch (reason) {
+    'CUSTOMER_UNREACHABLE' => 'Le livreur n’a pas pu te joindre.',
+    'ADDRESS_ISSUE' => 'Le livreur n’a pas trouvé l’adresse.',
+    'DAMAGED_ORDER' => 'La commande a été abîmée pendant la livraison.',
+    _ => 'La livraison n’a pas pu aboutir.',
+  };
+  final next = cash
+      ? 'Ta commande est annulée, rien ne t’a été encaissé.'
+      : 'Notre équipe va te contacter pour la suite.';
+  return '$why $next';
+}

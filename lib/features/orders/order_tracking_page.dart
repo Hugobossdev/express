@@ -14,6 +14,7 @@ import 'package:provider/provider.dart';
 
 import 'package:miadounou/core/config/app_environment.dart';
 import 'package:miadounou/core/models/order_models.dart';
+import 'package:miadounou/core/models/payment_models.dart';
 import 'package:miadounou/core/state/order_controller.dart';
 import 'package:miadounou/core/utils/formatters.dart';
 import 'package:miadounou/features/orders/orders_page.dart';
@@ -335,8 +336,7 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
               const SizedBox(height: AppSpacing.s),
               const AppNotice(
                 icon: Icons.info_outline,
-                message:
-                    'Position récente du livreur, visible seulement pendant la livraison.',
+                message: 'Position récente du livreur, visible seulement pendant la livraison.',
               ),
             ],
             const SizedBox(height: AppSpacing.l),
@@ -351,6 +351,10 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
               currentStep: step,
               cancelled: status == 'cancelled',
               failed: status == 'delivery_failed',
+              failureMessage: deliveryFailureMessage(
+                liveTracking?.failureReason,
+                cash: order.paymentMethodLabel == kCashOnDeliveryLabel,
+              ),
             ),
             const SizedBox(height: AppSpacing.l),
             if (courierAssigned)
@@ -594,10 +598,12 @@ class OrderTimeline extends StatelessWidget {
     required this.currentStep,
     this.cancelled = false,
     this.failed = false,
+    this.failureMessage = '',
   });
   final int currentStep;
   final bool cancelled;
   final bool failed;
+  final String failureMessage;
 
   /// One pictogram per entry of [kExpressSteps], in the same order.
   static const List<IconData> _icons = [
@@ -614,11 +620,11 @@ class OrderTimeline extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     if (failed) {
-      return const AppNotice(
+      return AppNotice(
         tone: AppNoticeTone.danger,
         icon: Icons.report_problem_outlined,
         title: 'Échec de livraison',
-        message: 'La livraison n’a pas pu aboutir. Notre équipe va te contacter ; tu peux aussi signaler un problème.',
+        message: failureMessage,
       );
     }
     if (cancelled) {

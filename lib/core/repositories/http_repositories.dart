@@ -750,7 +750,10 @@ class HttpPricingRepository implements PricingRepository {
     final normalized = code.trim().toUpperCase();
     if (normalized.isEmpty) return null;
     // Coupon validity is intentionally checked by the authoritative quote.
-    return Coupon(code: normalized, label: 'Coupon à confirmer au calcul du devis');
+    return Coupon(
+      code: normalized,
+      label: 'Coupon à confirmer au calcul du devis',
+    );
   }
 
   @override
@@ -1508,6 +1511,7 @@ class HttpOrderRepository implements OrderRepository {
       courierLongitude: (position['longitude'] as num?)?.toDouble(),
       recordedAt: DateTime.tryParse('${position['recordedAt'] ?? ''}'),
       customerStatus: payload['customerStatus'] as String?,
+      failureReason: payload['failureReason'] as String?,
       courierFirstName: courier?['firstName'] as String?,
       courierVehicleType: courier?['vehicleType'] as String?,
       timeline: timeline,

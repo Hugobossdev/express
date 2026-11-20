@@ -583,6 +583,10 @@ class TrackingSnapshot {
   /// The server logged a delay alert (acceptance, preparation or delivery).
   final bool late;
 
+  /// Why the delivery failed (CUSTOMER_UNREACHABLE, ADDRESS_ISSUE, DAMAGED_ORDER,
+  /// OTHER); null when the delivery did not fail or the server did not send it.
+  final String? failureReason;
+
   const TrackingSnapshot({
     required this.orderId,
     required this.deliveryStatus,
@@ -594,6 +598,7 @@ class TrackingSnapshot {
     this.courierVehicleType,
     this.timeline = const [],
     this.late = false,
+    this.failureReason,
   });
 
   bool get hasCourierPosition =>

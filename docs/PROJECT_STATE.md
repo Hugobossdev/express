@@ -2111,3 +2111,11 @@ Validation complémentaire : compilation Web réussie dans express/build/web-tra
 - Fait : jargon retiré (« serveur », « sandbox », « consentement actif », « Périmètres GPS non configurés », « OTP » dans les erreurs) ; tutoiement partout (« vous contacte », « Votre livreur », « Demandez », « Réessayez ») ; « e-mail » et « livreur » partout (plus de « email » ni de « coursier ») ; tirets cadratins retirés des libellés ; horaires du support écrits « 9 h à 22 h » ; l'accueil ne promet plus un support « joignable à tout moment » ; prix de la proposition de gâteau au format FCFA (`Formatters.price`) au lieu de « 4700 XOF ».
 - Tests : `flutter test` 289 réussis, 4 ignorés (assertions mises à jour pour les nouveaux libellés) ; `flutter analyze` sans erreur ni avertissement.
 - Non vérifié : rendu à l'écran de chaque texte modifié.
+
+## 2026-11-20 — Motif de l'échec de livraison expliqué au client (Express)
+
+- Périmètre : CLIENT (suivi de commande), dépend du champ `failureReason` de `GET /orders/:id/tracking` (backend, tâche 4).
+- Fait : `failureReason` lu dans le suivi (facultatif) ; l'encadré « Échec de livraison » dit le motif (client injoignable, adresse introuvable, commande abîmée, autre/absent/inconnu) puis l'étape suivante : commande en espèces (moyen « Espèces à la livraison », comme ailleurs dans l'app) « annulée, rien encaissé », sinon « Notre équipe va te contacter ». Bouton « Signaler un problème » conservé.
+- Fichiers : lib/core/models/order_models.dart, lib/core/repositories/http_repositories.dart, lib/features/orders/express_tracking.dart, lib/features/orders/order_tracking_page.dart, test/delivery_failure_message_test.dart.
+- Tests : `flutter test` 292 réussis, 4 ignorés (3 nouveaux : chaque motif en espèces et en ligne, motif absent ou inconnu, rendu de l'encadré) ; `flutter analyze` sans erreur ni avertissement.
+- Non vérifié : rendu sur un appareil ; lecture du champ contre un backend réel (contrat suivi d'après le rapport de la tâche 4).
