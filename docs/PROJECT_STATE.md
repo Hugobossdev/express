@@ -2119,3 +2119,11 @@ Validation complémentaire : compilation Web réussie dans express/build/web-tra
 - Fichiers : lib/core/models/order_models.dart, lib/core/repositories/http_repositories.dart, lib/features/orders/express_tracking.dart, lib/features/orders/order_tracking_page.dart, test/delivery_failure_message_test.dart.
 - Tests : `flutter test` 292 réussis, 4 ignorés (3 nouveaux : chaque motif en espèces et en ligne, motif absent ou inconnu, rendu de l'encadré) ; `flutter analyze` sans erreur ni avertissement.
 - Non vérifié : rendu sur un appareil ; lecture du champ contre un backend réel (contrat suivi d'après le rapport de la tâche 4).
+
+## 2026-11-20 — Échec d'une commande en espèces : motif affiché
+
+- Périmètre : CLIENT (suivi de commande).
+- Fait : une commande en espèces dont la livraison échoue est annulée par le serveur dans la même étape (statut client `cancelled`). L'encadré « Échec de livraison » (motif + « Ta commande est annulée, rien ne t’a été encaissé. ») s'affiche désormais dès que le suivi contient `failureReason`, à la place de « Commande annulée ».
+- Fichiers : lib/features/orders/order_tracking_page.dart, test/delivery_failure_message_test.dart.
+- Tests : lecture du suivi `customerStatus: cancelled` + `failureReason` par le vrai parseur HTTP, et page de suivi affichant le motif et la phrase espèces ; `flutter test` 294 réussis, 4 ignorés ; `flutter analyze` sans erreur ni avertissement.
+- Non vérifié : rendu sur appareil, contre un backend réel.

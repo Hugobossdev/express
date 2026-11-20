@@ -1,7 +1,38 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:provider/provider.dart';
+import 'package:miadounou/core/models/order_models.dart';
+import 'package:miadounou/core/models/payment_models.dart';
+import 'package:miadounou/core/repositories/http_api_client.dart';
+import 'package:miadounou/core/repositories/http_repositories.dart';
+import 'package:miadounou/core/state/catalog_controller.dart';
+import 'package:miadounou/core/state/order_controller.dart';
 import 'package:miadounou/features/orders/express_tracking.dart';
 import 'package:miadounou/features/orders/order_tracking_page.dart';
+
+import 'fixtures/mock_repositories.dart';
+
+// A failed cash order, cancelled by the server in the same step, while the
+// parcel is still on its way back to the kitchen.
+const _cancelledCashFailure = {
+  'deliveryStatus': 'RETURN_REQUIRED',
+  'customerStatus': 'cancelled',
+  'failureReason': 'CUSTOMER_UNREACHABLE',
+};
+
+class _TrackingOrders extends MockOrderRepository {
+  _TrackingOrders(this.order, this.snapshot);
+  final DemoOrder order;
+  final TrackingSnapshot snapshot;
+  @override
+  Future<DemoOrder?> fetchOrder(String id) async => order;
+  @override
+  Future<TrackingSnapshot> fetchTracking(String id) async => snapshot;
+}
 
 void main() {
   const online = 'Notre équipe va te contacter pour la suite.';
@@ -45,4 +76,81 @@ void main() {
       findsOneWidget,
     );
   });
+
+  test(
+    'a cancelled cash order keeps its failure reason from the server',
+    () async {
+      final api = HttpApiClient(
+        baseUrl: 'https://api.example.test/api/v1',
+        client: MockClient(
+          (_) async => http.Response(
+            jsonEncode({'data': _cancelledCashFailure}),
+            200,
+            headers: const {'content-type': 'application/json'},
+          ),
+        ),
+      )..accessToken = 'access-1';
+      final tracking = await HttpOrderRepository(api).fetchTracking('order-1');
+      expect(tracking.customerStatus, 'cancelled');
+      expect(tracking.failureReason, 'CUSTOMER_UNREACHABLE');
+    },
+  );
+
+  testWidgets(
+    'a cancelled cash order shows the failure reason, not a bare cancellation',
+    (tester) async {
+      final now = DateTime.utc(2026, 11, 20, 12);
+      final order = DemoOrder(
+        id: 'synthetic-order',
+        userId: 'synthetic',
+        items: [],
+        address: Address(
+          id: 'address',
+          userId: 'synthetic',
+          label: 'Maison',
+          line1: 'Fixture',
+          district: 'Centre',
+          city: 'Ville',
+          zoneId: 'z',
+          createdAt: now,
+          updatedAt: now,
+        ),
+        subtotal: 1000,
+        deliveryFee: 500,
+        serviceFee: 0,
+        paymentMethodLabel: kCashOnDeliveryLabel,
+        paymentStatus: PaymentStatus.pending,
+        orderStatus: OrderStatus.cancelled,
+        productionStatus: ProductionStatus.handedOff,
+        deliveryStatus: DeliveryStatus.returnRequired,
+        createdAt: now,
+        updatedAt: now,
+        serverTotal: 1500,
+      );
+      final snapshot = TrackingSnapshot(
+        orderId: order.id,
+        deliveryStatus: 'RETURN_REQUIRED',
+        customerStatus: 'cancelled',
+        failureReason: 'CUSTOMER_UNREACHABLE',
+      );
+      final orders = OrderController(_TrackingOrders(order, snapshot))
+        ..orders = [order]
+        ..state = LoadState.ready
+        ..tracking[order.id] = snapshot;
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: orders,
+          child: MaterialApp(home: OrderTrackingPage(orderId: order.id)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Échec de livraison'), findsOneWidget);
+      expect(
+        find.text('Le livreur n’a pas pu te joindre. $cash'),
+        findsOneWidget,
+      );
+      expect(find.text('Cette commande a été annulée.'), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 }

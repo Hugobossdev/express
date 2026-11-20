@@ -350,7 +350,11 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
             OrderTimeline(
               currentStep: step,
               cancelled: status == 'cancelled',
-              failed: status == 'delivery_failed',
+              // A failed cash order is cancelled at once: show why, not the
+              // generic cancellation.
+              failed:
+                  status == 'delivery_failed' ||
+                  liveTracking?.failureReason != null,
               failureMessage: deliveryFailureMessage(
                 liveTracking?.failureReason,
                 cash: order.paymentMethodLabel == kCashOnDeliveryLabel,
