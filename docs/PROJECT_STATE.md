@@ -1,5 +1,20 @@
 > Référence actuelle — 17 octobre 2026 : Admin officiel Flutter Web/Dart dans admin/, Core API NestJS commun. admin-web/ est retiré ; les mentions antérieures de prototype Flutter et de cible Next.js sont historiques et remplacées par ADR 0002. Voir docs/testing/ADMIN_FLUTTER_CONNECTION_2026-10-17.md pour le raccordement actuel.
 
+# Audit du code Express (analyse seule) — 2026-11-20
+
+- Date : 2026-11-20.
+- Périmètre : Express CLIENT, lecture du code uniquement (anciens rapports ignorés à la demande du propriétaire).
+- Objectif du lot : repérer bugs, écrans incomplets ou non reliés, fonctions inachevées.
+- Fonctionnalités réellement terminées : aucune (analyse, aucun code modifié).
+- Fichiers modifiés : ce journal uniquement.
+- API / tables / événements modifiés : aucun.
+- Tests effectués et résultats : flutter analyze 0 erreur/0 warning (84 infos de dépréciation `package:flutter/material.dart` → `material_ui`) ; flutter test 294 réussis, 4 ignorés (captures opt-in, tests live), 0 échec. Comparaison des 61+ appels HTTP d'Express avec les routes NestJS : tous existent côté backend.
+- Tests non effectués : aucun lancement sur appareil, aucun appel réel à l'API, iOS non construit.
+- Constats principaux : (1) « Idées selon mon budget » (`_addProduct`, lib/features/upcoming/feature_pages.dart) ajoute un produit sans taille, sans vérifier disponibilité, gâteau ni choix obligatoire — contrairement à `QuickAddSheet.show` ; (2) `DietPreferencesPage` (route /preferences-alimentaires) n'est reliée à aucun écran et ses choix restent en mémoire, jamais envoyés ni utilisés ; (3) commande de groupe, commande vocale et parrainage redirigés vers le compte : ~400 lignes et méthodes de dépôt mortes ; (4) iOS sans GoogleService-Info.plist : pas de notifications push sur iPhone ; (5) `DemoOrder` nomme les vraies commandes et `DemoOrder.fromJson` (servi seulement par un test) plante sur un statut inconnu ; (6) nav.dart cite docs/audits/EXPRESS_UI_TEST_20261117.md, absent du dépôt.
+- Décisions prises : aucune.
+- Incohérences / risques connus : voir constats.
+- Prochaine tâche recommandée : corriger le constat (1), puis trancher le sort des préférences alimentaires et du code mort.
+
 # Personnalisation des plats — mise en production et données — 2026-11-17
 
 - Date : 2026-11-17.

@@ -108,7 +108,6 @@ class AppRoutes {
   static const String coupons = '/coupons'; // EX-18
   static const String reorder = '/recommander'; // EX-30
   static const String rewards = '/recompenses'; // EX-34
-  static const String dietPrefs = '/preferences-alimentaires'; // EX-36
   static const String reviews = '/avis'; // EX-39
   static const String groupOrder = '/commande-groupe'; // EX-40
   static const String scheduled = '/repas-programmes'; // EX-41
@@ -426,11 +425,6 @@ class AppRouter {
           name: 'reviews',
           builder: (c, s) =>
               ReviewsPage(orderId: s.uri.queryParameters['commande']),
-        ),
-        GoRoute(
-          path: AppRoutes.dietPrefs,
-          name: 'dietPrefs',
-          builder: (c, s) => const DietPreferencesPage(),
         ),
         GoRoute(
           path: AppRoutes.cakeBuilder,

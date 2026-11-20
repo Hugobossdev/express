@@ -107,12 +107,6 @@ class SessionController extends ChangeNotifier {
   String? addressesError;
 
   String referralCode = '';
-  final Set<String> dietPreferences = <String>{};
-
-  void toggleDietPreference(String tag) {
-    if (!dietPreferences.remove(tag)) dietPreferences.add(tag);
-    notifyListeners();
-  }
 
   bool notifPush = false;
   bool pushBusy = false;
@@ -367,7 +361,6 @@ class SessionController extends ChangeNotifier {
     preferencesLoading = false;
     addressesLoading = false;
     addressesError = null;
-    dietPreferences.clear();
     shareUsageData = false;
     returnLocation = null;
     _boundary(false);
