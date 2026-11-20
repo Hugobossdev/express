@@ -288,9 +288,9 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
                 connection: order.isTerminated
                     ? 'Commande terminée'
                     : controller.stale(widget.orderId)
-                    ? 'Derniers états reçus · actualisation en échec'
+                    ? 'Dernières informations reçues · actualisation impossible'
                     : _live
-                    ? 'Suivi en direct connecté'
+                    ? 'Suivi en direct'
                     : 'Actualisation automatique toutes les 10 secondes',
                 lastRead: lastRead == null
                     ? null
@@ -336,7 +336,7 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
               const AppNotice(
                 icon: Icons.info_outline,
                 message:
-                    'Position récente du coursier. Elle est disponible uniquement pendant la livraison autorisée.',
+                    'Position récente du livreur, visible seulement pendant la livraison.',
               ),
             ],
             const SizedBox(height: AppSpacing.l),
@@ -618,7 +618,7 @@ class OrderTimeline extends StatelessWidget {
         tone: AppNoticeTone.danger,
         icon: Icons.report_problem_outlined,
         title: 'Échec de livraison',
-        message: 'La livraison n’a pas pu aboutir. Notre équipe vous contacte ; vous pouvez aussi signaler un problème.',
+        message: 'La livraison n’a pas pu aboutir. Notre équipe va te contacter ; tu peux aussi signaler un problème.',
       );
     }
     if (cancelled) {
@@ -752,7 +752,7 @@ class CourierCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final name = (firstName?.isNotEmpty == true ? firstName! : 'Votre livreur');
+    final name = (firstName?.isNotEmpty == true ? firstName! : 'Ton livreur');
     return AppCard(
       child: Row(
         children: [
@@ -773,7 +773,7 @@ class CourierCard extends StatelessWidget {
                 Text(name, style: t.titleSmall?.copyWith(fontSize: 15)),
                 const SizedBox(height: 2),
                 Text(
-                  '${vehicleLabel(vehicleType)} · mission en cours',
+                  '${vehicleLabel(vehicleType)} · livraison en cours',
                   style: t.bodySmall?.copyWith(color: AppColors.secondaryText),
                 ),
               ],
@@ -964,7 +964,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
-                          'Paiement simulé — aucun débit',
+                          'Paiement simulé, aucun débit',
                           style: t.bodySmall?.copyWith(color: AppColors.text),
                         ),
                       ),

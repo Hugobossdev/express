@@ -391,7 +391,7 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
           ),
           const SizedBox(height: AppSpacing.s),
           Text(
-            'Pour toi, je choisirais',
+            'Suggestions pour ton budget',
             style: Theme.of(context).textTheme.titleLarge,
           ),
           const SizedBox(height: AppSpacing.s),

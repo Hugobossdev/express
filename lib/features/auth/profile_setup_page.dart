@@ -117,7 +117,7 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                           readOnly: true,
                           keyboardType: TextInputType.emailAddress,
                           decoration: const InputDecoration(
-                            labelText: 'Email vérifié',
+                            labelText: 'E-mail vérifié',
                           ),
                           validator: (v) {
                             final value = (v ?? '').trim();

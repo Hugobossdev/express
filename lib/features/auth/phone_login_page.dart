@@ -108,8 +108,8 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
                     keyboardType: TextInputType.emailAddress,
                     autofillHints: const [AutofillHints.email],
                     decoration: const InputDecoration(
-                      labelText: 'Adresse email',
-                      hintText: 'vous@exemple.com',
+                      labelText: 'Adresse e-mail',
+                      hintText: 'prenom@exemple.com',
                     ),
                     maxLength: 254,
                     buildCounter: (
@@ -235,7 +235,7 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
                 const SizedBox(height: AppSpacing.l),
                 Center(
                   child: Text(
-                    'En continuant, tu acceptes les conditions d\'utilisation de MIADOUNOU.',
+                    'En continuant, tu acceptes les conditions d\'utilisation de Miadounou.',
                     textAlign: TextAlign.center,
                     style: t.bodySmall?.copyWith(
                       color: AppColors.secondaryText,
@@ -286,7 +286,7 @@ class _ChannelSwitch extends StatelessWidget {
       children: [
         Expanded(child: _segment(context, 'sms', 'SMS', Icons.sms_outlined)),
         Expanded(
-          child: _segment(context, 'email', 'Email', Icons.email_outlined),
+          child: _segment(context, 'email', 'E-mail', Icons.email_outlined),
         ),
       ],
     ),

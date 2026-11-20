@@ -26,7 +26,7 @@ class OrderActions extends StatelessWidget {
       builder: (context) => AlertDialog(
         title: const Text('Annuler cette commande ?'),
         content: const Text(
-          'Le serveur vérifiera que la préparation et la livraison n’ont pas commencé. Un remboursement éventuel sera traité séparément.',
+          'L’annulation n’est possible que si la préparation n’a pas commencé. Si tu as déjà payé, le remboursement est traité ensuite.',
         ),
         actions: [
           TextButton(

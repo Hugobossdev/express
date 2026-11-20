@@ -312,7 +312,7 @@ class OrderCard extends StatelessWidget {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    'Paiement simulé — aucun débit',
+                    'Paiement simulé, aucun débit',
                     style: t.bodySmall?.copyWith(color: AppColors.text),
                   ),
                 ),
@@ -456,7 +456,7 @@ class OrderStatusPill extends StatelessWidget {
             DeliveryStatus.delivered => ('Livrée', AppColors.success),
             DeliveryStatus.cancelled => ('Annulée', AppColors.danger),
             DeliveryStatus.onTheWay => ('En route', AppColors.action),
-            DeliveryStatus.assigned => ('Coursier assigné', AppColors.action),
+            DeliveryStatus.assigned => ('Livreur assigné', AppColors.action),
             DeliveryStatus.waiting => (
               order.productionStatus.label,
               AppColors.warning,

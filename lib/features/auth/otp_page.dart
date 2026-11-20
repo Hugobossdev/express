@@ -114,7 +114,7 @@ class _OtpPageState extends State<OtpPage> {
               Text('Entre le code reçu', style: t.headlineSmall),
               const SizedBox(height: AppSpacing.s),
               Text(
-                'Code envoyé ${email ? 'par email à' : 'par SMS au'} ${widget.phone}',
+                'Code envoyé ${email ? 'par e-mail à' : 'par SMS au'} ${widget.phone}',
                 style: t.bodyMedium?.copyWith(color: AppColors.secondaryText),
               ),
               const SizedBox(height: AppSpacing.l),
@@ -174,7 +174,7 @@ class _OtpPageState extends State<OtpPage> {
                   const SizedBox(width: AppSpacing.s),
                   Expanded(
                     child: Text(
-                      'Code à usage unique : saisis le code reçu ${email ? 'par email' : 'par SMS'}. Il expire après quelques minutes.',
+                      'Code à usage unique : saisis le code reçu ${email ? 'par e-mail' : 'par SMS'}. Il expire après quelques minutes.',
                       style: t.bodySmall?.copyWith(
                         color: AppColors.secondaryText,
                         height: 1.4,
@@ -218,7 +218,7 @@ class _OtpPageState extends State<OtpPage> {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
-                                  'Nouveau code envoyé ${email ? 'par email' : 'par SMS'}.',
+                                  'Nouveau code envoyé ${email ? 'par e-mail' : 'par SMS'}.',
                                 ),
                               ),
                             );
@@ -248,7 +248,7 @@ class _OtpPageState extends State<OtpPage> {
                 onPressed: _loading ? null : () => context.go(AppRoutes.login),
                 child: Text(
                   hasChallenge
-                      ? 'Changer de numéro ou d’email'
+                      ? 'Changer de numéro ou d’e-mail'
                       : 'Demander un nouveau code pour continuer',
                 ),
               ),

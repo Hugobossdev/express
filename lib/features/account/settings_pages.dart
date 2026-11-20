@@ -355,7 +355,7 @@ class PrivacyPage extends StatelessWidget {
           AppNotice(
             icon: Icons.shield_outlined,
             title: 'Tes données',
-            message: 'Ton profil, tes adresses et tes commandes sont transmis à Miadounou pour assurer le service. La préférence de partage ci-dessus est locale à cette session.',
+            message: 'Ton profil, tes adresses et tes commandes sont transmis à Miadounou pour assurer le service. Le réglage de partage ci-dessus ne s’applique qu’à cet appareil, pour cette session.',
           ),
           const SizedBox(height: AppSpacing.m),
           const PrivacyTools(),
@@ -616,9 +616,9 @@ class _SettingsPageState extends State<SettingsPage> {
   static const _commitments = <(IconData, String, String)>[
     (
       Icons.verified_outlined,
-      'Prix confirmés par le serveur',
-      'Le total affiché avant validation est recalculé par Miadounou. '
-          'Le montant payé est celui confirmé par le serveur.',
+      'Prix confirmés par Miadounou',
+      'Le total affiché est recalculé par Miadounou avant le paiement : '
+          'tu paies le montant confirmé.',
     ),
     (
       Icons.lock_clock_outlined,
@@ -635,8 +635,8 @@ class _SettingsPageState extends State<SettingsPage> {
     (
       Icons.location_on_outlined,
       'Position du livreur',
-      'Visible uniquement pendant ta livraison, si la mission et le '
-          'consentement du livreur l’autorisent.',
+      'Visible seulement pendant ta livraison, et seulement si le livreur '
+          'a accepté de partager sa position.',
     ),
     (
       Icons.pin_outlined,

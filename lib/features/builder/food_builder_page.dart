@@ -906,7 +906,7 @@ class _PreferencesStepState extends State<_PreferencesStep> {
           Text('Préférences', style: t.titleMedium),
           const SizedBox(height: AppSpacing.s),
           Text(
-            'Ces consignes sont transmises à la cuisine. Pour un retrait d’ingrédient calculé, utilise les options proposées.',
+            'Ces consignes sont transmises à la cuisine. Pour retirer un ingrédient, utilise plutôt les options ci-dessus.',
             style: t.bodySmall,
           ),
           const SizedBox(height: AppSpacing.s),

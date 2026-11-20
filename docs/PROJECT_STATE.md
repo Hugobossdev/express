@@ -2104,3 +2104,10 @@ Validation complémentaire : compilation Web réussie dans express/build/web-tra
 - Tests : `test/cake_reference_photo_test.dart` (3) ; suite complète relancée.
 - Non testé : sélection réelle d'une photo sur téléphone ; stockage en production (non configuré sur Render).
 - Correctif : le formulaire de devis gâteau était dans un `ListView` qui détruit les champs hors écran ; `Form.validate()` les ignorait alors (message sans option non signalé avant l'envoi). Passage à `SingleChildScrollView` + `Column`. Suite complète : 289 réussis, 4 ignorés.
+
+## 2026-11-20 — Relecture des textes d'Express
+
+- Périmètre : CLIENT (textes affichés).
+- Fait : jargon retiré (« serveur », « sandbox », « consentement actif », « Périmètres GPS non configurés », « OTP » dans les erreurs) ; tutoiement partout (« vous contacte », « Votre livreur », « Demandez », « Réessayez ») ; « e-mail » et « livreur » partout (plus de « email » ni de « coursier ») ; tirets cadratins retirés des libellés ; horaires du support écrits « 9 h à 22 h » ; l'accueil ne promet plus un support « joignable à tout moment » ; prix de la proposition de gâteau au format FCFA (`Formatters.price`) au lieu de « 4700 XOF ».
+- Tests : `flutter test` 289 réussis, 4 ignorés (assertions mises à jour pour les nouveaux libellés) ; `flutter analyze` sans erreur ni avertissement.
+- Non vérifié : rendu à l'écran de chaque texte modifié.

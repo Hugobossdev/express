@@ -108,7 +108,7 @@ void main() {
       apiErrorMessage(
         const ApiException('boom', statusCode: 500, code: 'INTERNAL_ERROR'),
       ),
-      'Une erreur est survenue côté serveur. Réessaie.',
+      'Une erreur est survenue. Réessaie dans un instant.',
     );
     expect(
       apiErrorMessage(

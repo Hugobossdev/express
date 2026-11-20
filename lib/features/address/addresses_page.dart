@@ -353,7 +353,7 @@ class _AddressEditPageState extends State<AddressEditPage> {
             ),
             if (!MapsConfig.enabled)
               const Text(
-                'Google Maps indisponible ou non configuré. Tu peux renseigner ton adresse manuellement.',
+                'Carte indisponible. Tu peux saisir ton adresse à la main.',
               ),
             if (_point != null)
               Text(

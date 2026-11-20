@@ -21,7 +21,7 @@ String apiErrorMessage(ApiException error) => switch (error.code) {
   'RATE_LIMITED' => 'Trop de tentatives. Patiente un instant puis réessaie.',
   'PROVIDER_UNAVAILABLE' =>
     'Service momentanément indisponible. Réessaie dans quelques minutes.',
-  'INTERNAL_ERROR' => 'Une erreur est survenue côté serveur. Réessaie.',
+  'INTERNAL_ERROR' => 'Une erreur est survenue. Réessaie dans un instant.',
   _ when (error.statusCode ?? 0) >= 500 =>
     'Service momentanément indisponible. Réessaie dans quelques minutes.',
   _ => error.message,

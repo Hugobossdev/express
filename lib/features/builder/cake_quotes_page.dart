@@ -15,6 +15,7 @@ import '../../nav.dart';
 import '../../theme.dart';
 import '../../core/models/catalog_models.dart';
 import '../../core/models/modifier_choices.dart';
+import '../../core/utils/formatters.dart';
 
 // Dark coral keeps small action labels legible on the existing light surfaces.
 class _CakeSurface extends StatelessWidget {
@@ -61,11 +62,15 @@ String cakeQuoteStatus(dynamic status) =>
     const {
       'REQUESTED': 'En attente de la cuisine',
       'OFFERED': 'Proposition à consulter',
-      'ACCEPTED': 'Accepté — paiement à vérifier',
+      'ACCEPTED': 'Accepté, paiement à vérifier',
       'WITHDRAWN': 'Retiré par la cuisine',
       'CANCELED': 'Annulé',
     }[status] ??
     '$status';
+/// Server amounts are whole XOF; shown like every other price ("12 000 FCFA").
+String _xof(Object? amount) =>
+    amount is num ? Formatters.price(amount.toInt()) : 'à confirmer';
+
 String cakeQuoteDate(dynamic raw) {
   final date = DateTime.tryParse('$raw')?.toLocal();
   return date == null
@@ -595,7 +600,7 @@ class _CakeRequestPageState extends State<CakeRequestPage> {
                   ),
                 if (!busy && products.isEmpty)
                   const Text(
-                    'Aucun gâteau personnalisable publié. La cuisine doit en proposer un avant de recevoir une demande.',
+                    'Aucun gâteau sur mesure n’est proposé pour le moment.',
                   ),
                 DropdownButtonFormField<String>(
                   initialValue: productId,
@@ -764,7 +769,7 @@ class _CakeRequestPageState extends State<CakeRequestPage> {
                   ),
                 const SizedBox(height: 16),
                 const Text(
-                  'Cette demande ne réserve pas la capacité et ne déclenche aucun paiement. La cuisine proposera un prix final, livraison comprise.',
+                  'Cette demande ne réserve pas de créneau et ne déclenche aucun paiement. La cuisine te proposera un prix final, livraison comprise.',
                 ),
                 const SizedBox(height: 16),
                 FilledButton(
@@ -942,17 +947,17 @@ class _CakeQuotePageState extends State<CakeQuotePage> {
               const SizedBox(height: 16),
               if (d['description'] != null) Text('${d['description']}'),
               if (d['quote'] != null) ...[
-                Text('Gâteau : ${d['unitPriceMinor']} XOF'),
-                Text('Livraison : ${d['quote']['totals']['deliveryFee']} XOF'),
+                Text('Gâteau : ${_xof(d['unitPriceMinor'])}'),
+                Text('Livraison : ${_xof(d['quote']['totals']['deliveryFee'])}'),
                 Text(
-                  'Total : ${d['quote']['totals']['total']} XOF',
+                  'Total : ${_xof(d['quote']['totals']['total'])}',
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
                 Text('Valable jusqu’au ${cakeQuoteDate(d['expiresAt'])}'),
               ],
               const SizedBox(height: 16),
               const Text(
-                'Paiement intégral avant production. Le stock, les délais et la capacité seront revérifiés lors de l’acceptation. Les règles d’annulation et de remboursement de la commande s’appliquent ensuite.',
+                'Le gâteau est payé en entier avant sa réalisation. La disponibilité et la date sont revérifiées quand tu acceptes. Les règles d’annulation et de remboursement des commandes s’appliquent ensuite.',
               ),
               if (expired && offered)
                 const Text(

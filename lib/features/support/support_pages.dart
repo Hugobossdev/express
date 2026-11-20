@@ -22,7 +22,7 @@ List<({String question, String answer})> get kFaq => [
   ),
   (
     question: 'Quels sont les délais de livraison ?',
-    answer: 'Les estimations dépendent du plat, de la zone et du créneau choisis. Elles sont vérifiées lors du calcul du devis et ne constituent pas une mesure du trajet en cours.',
+    answer: 'Le délai dépend du plat, de la zone et du créneau choisis. Il est confirmé au calcul du devis, puis le suivi de commande montre l’avancement réel.',
   ),
   (
     question: 'Comment utiliser un code promotionnel ?',
@@ -30,11 +30,11 @@ List<({String question, String answer})> get kFaq => [
   ),
   (
     question: 'Les paiements sont-ils réels ?',
-    answer: 'Le mode est indiqué avant le paiement. Un paiement simulé ne débite rien. En mode réel, la page sécurisée du prestataire recueille le paiement ; la confirmation vient du serveur.',
+    answer: 'Le mode est indiqué avant le paiement. Un paiement simulé ne débite rien. En mode réel, tu paies sur la page sécurisée du service de paiement, et la commande est validée dès qu’il confirme.',
   ),
   (
     question: 'Comment signaler un problème sur une commande ?',
-    answer: 'Depuis le détail ou le suivi de la commande, touche « Signaler un problème » pour créer une réclamation suivie par un ticket.',
+    answer: 'Depuis le détail ou le suivi de la commande, touche « Signaler un problème » pour ouvrir une réclamation. L’équipe te répond dans le ticket.',
   ),
 ];
 
@@ -201,7 +201,7 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
                     children: [
                       Text('Besoin d\'aide immédiate ?', style: t.titleSmall),
                       Text(
-                        'Support client · 9h – 22h',
+                        'Support client · 9 h à 22 h',
                         style: t.bodySmall?.copyWith(
                           color: AppColors.secondaryText,
                         ),
@@ -361,7 +361,7 @@ class _ClaimPageState extends State<ClaimPage> {
             const SizedBox(height: AppSpacing.s),
             AppNotice(
               icon: Icons.info_outline,
-              message: 'Après l’envoi, l’équipe support suit ta demande (9 h – 22 h).',
+              message: 'Après l’envoi, l’équipe support suit ta demande (9 h à 22 h).',
             ),
           ],
         ),

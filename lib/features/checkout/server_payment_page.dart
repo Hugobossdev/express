@@ -828,7 +828,7 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
                   child: Text(switch (status) {
                     PaymentStatus.paid =>
                       _sandbox
-                          ? 'Paiement de test confirmé — aucun débit réel.'
+                          ? 'Paiement de test confirmé, aucun débit réel.'
                           : 'Paiement confirmé.',
                     PaymentStatus.failed => 'Le paiement a échoué.',
                     PaymentStatus.cancelled => 'Le paiement est annulé.',
@@ -934,9 +934,9 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
       tone: warning ? AppNoticeTone.warning : AppNoticeTone.info,
       icon: warning ? Icons.science_outlined : Icons.shield_outlined,
       title: _simulation
-          ? 'Paiement simulé — aucun débit'
+          ? 'Paiement simulé, aucun débit'
           : _sandbox
-          ? 'PayDunya — mode test'
+          ? 'PayDunya (mode test)'
           : _uncertain
           ? 'Création à vérifier'
           : 'Paiement sécurisé avec PayDunya',
@@ -944,13 +944,13 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
           ? 'Aucun compte n’est débité. Orange : code 1234 ; MTN/Moov : validé après quelques secondes (numéro finissant par 99 = délai dépassé, 98 = refus) ; Wave : page de simulation.'
           : _sandbox
           ? (_terminal
-                ? 'Ce paiement utilise le sandbox PayDunya : aucun débit réel.'
-                : 'Aucun débit réel. Effectue le paiement sur le sandbox, puis reviens ici pour vérifier le résultat.')
+                ? 'Paiement de test PayDunya : aucun débit réel.'
+                : 'Aucun débit réel. Paie sur la page de test, puis reviens ici pour vérifier le résultat.')
           : _uncertain
-          ? 'La tentative est conservée pendant cette session. La vérification reprend exactement la même demande.'
+          ? 'Ta tentative de paiement est gardée : la vérification reprend la même demande, sans la refaire.'
           : _options == null && _order == null
-          ? 'Les moyens de paiement doivent être chargés avant de créer la commande.'
-          : 'Seule la confirmation du serveur valide la commande.',
+          ? 'Attends le chargement des moyens de paiement pour commander.'
+          : 'La commande est validée une fois le paiement confirmé.',
     );
   }
 

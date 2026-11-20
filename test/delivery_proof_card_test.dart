@@ -66,6 +66,6 @@ void main() {
     await pump(tester, client);
     await tester.tap(find.byKey(const Key('delivery-proof-request')));
     await tester.pumpAndSettle();
-    expect(find.text('Code de remise invalide reçu du serveur.'), findsOneWidget);
+    expect(find.text('Code de remise indisponible. Réessaie.'), findsOneWidget);
   });
 }

@@ -28,7 +28,7 @@ abstract final class FormValidators {
         !RegExp(
           r'^[^@\s\x00-\x1f\x7f]+@[^@\s\x00-\x1f\x7f]+\.[^@\s\x00-\x1f\x7f]+$',
         ).hasMatch(value)) {
-      return 'Indique une adresse email valide (254 caractères maximum).';
+      return 'Indique une adresse e-mail valide (254 caractères maximum).';
     }
     return null;
   }

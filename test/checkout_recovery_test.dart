@@ -389,7 +389,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(find.text('Paiement simulé — aucun débit'), findsOneWidget);
+        expect(find.text('Paiement simulé, aucun débit'), findsOneWidget);
         await capture(tester, key, 'simulation-checkout-${width.toInt()}');
         await tester.tap(find.text('Carte bancaire'));
         await tester.pumpAndSettle();
@@ -793,7 +793,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Paiement simulé — aucun débit'), findsOneWidget);
+      expect(find.text('Paiement simulé, aucun débit'), findsOneWidget);
       await capture(tester, key, 'simulated-order-${width.toInt()}');
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());

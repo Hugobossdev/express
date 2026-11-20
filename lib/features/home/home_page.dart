@@ -340,7 +340,7 @@ class ZoneSwitchSheet extends StatelessWidget {
             Text('Zone de livraison', style: t.titleLarge),
             const SizedBox(height: 4),
             Text(
-              'Les frais et délais s\'adaptent automatiquement.',
+              'Les frais et délais dépendent de ta zone.',
               style: t.bodySmall?.copyWith(color: AppColors.secondaryText),
             ),
             const SizedBox(height: AppSpacing.m),

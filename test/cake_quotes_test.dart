@@ -68,7 +68,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Total : 4700 XOF'), findsOneWidget);
+    expect(find.text('Total : 4 700 FCFA'), findsOneWidget);
     expect(
       tester
           .widget<FilledButton>(
@@ -139,7 +139,7 @@ void main() {
     await tester.ensureVisible(find.text('Actualiser'));
     await tester.tap(find.text('Actualiser'));
     await tester.pumpAndSettle();
-    expect(find.text('Total : 9700 XOF'), findsOneWidget);
+    expect(find.text('Total : 9 700 FCFA'), findsOneWidget);
     expect(
       tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value,
       false,
@@ -193,10 +193,10 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Total : 4700 XOF'), findsOneWidget);
+      expect(find.text('Total : 4 700 FCFA'), findsOneWidget);
       client.clearTokens();
       await tester.pumpAndSettle();
-      expect(find.text('Total : 4700 XOF'), findsNothing);
+      expect(find.text('Total : 4 700 FCFA'), findsNothing);
       expect(find.text('Accepter et payer'), findsNothing);
       expect(find.text('Session modifiée. Ferme ce devis.'), findsOneWidget);
     },

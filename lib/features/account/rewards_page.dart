@@ -106,7 +106,7 @@ class RewardsPage extends StatelessWidget {
                         Padding(
                           padding: const EdgeInsets.only(right: AppSpacing.xl),
                           child: Text(
-                            'Les points sont calculés par le serveur sur les commandes éligibles.',
+                            'Les points sont attribués sur les commandes éligibles.',
                             style: t.bodySmall?.copyWith(
                               color: AppColors.white,
                               height: 1.4,
@@ -338,7 +338,7 @@ class CouponsPage extends StatelessWidget {
                                     context
                                             .read<CartController>()
                                             .couponValidated
-                                        ? 'Remise ${c.code} validée par le serveur'
+                                        ? 'Remise ${c.code} validée'
                                         : 'Code ${c.code} saisi ; validation au devis',
                                   ),
                                 ),
@@ -355,7 +355,7 @@ class CouponsPage extends StatelessWidget {
           const SizedBox(height: AppSpacing.s),
           AppNotice(
             icon: Icons.info_outline,
-            message: 'Les coupons personnels sont validés par le serveur au moment du devis.',
+            message: 'Un coupon est vérifié au calcul du devis de ta commande.',
           ),
           const SizedBox(height: AppSpacing.m),
         ],

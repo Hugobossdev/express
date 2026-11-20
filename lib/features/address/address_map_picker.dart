@@ -265,7 +265,7 @@ class _AddressMapPickerState extends State<AddressMapPicker> {
               label: const Text('Utiliser ma position actuelle'),
             ),
             const Text(
-              'Touche la carte ou déplace le repère. Le GPS est utilisé uniquement à ta demande.',
+              'Touche la carte ou déplace le repère. Ta position n’est utilisée que si tu la demandes.',
             ),
             if (!_areas.isEmpty)
               Text(
@@ -275,7 +275,7 @@ class _AddressMapPickerState extends State<AddressMapPicker> {
               ),
             if (_coverage?.configured == false)
               const Text(
-                'Périmètres GPS non configurés : confirme ta zone dans le formulaire.',
+                'Les zones ne sont pas tracées sur la carte : choisis ta zone dans le formulaire.',
               ),
             const SizedBox(height: 8),
             SizedBox(

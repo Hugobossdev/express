@@ -449,7 +449,7 @@ class HttpAuthRepository implements AuthRepository {
     _challengeId = null;
     _destination = null;
     if (!['sms', 'email'].contains(channel)) {
-      throw const ApiException('Choisis SMS ou email.');
+      throw const ApiException('Choisis SMS ou e-mail.');
     }
     final normalized = channel == 'email'
         ? destination.trim().toLowerCase()
@@ -463,7 +463,7 @@ class HttpAuthRepository implements AuthRepository {
     if (payload is! Map<String, dynamic> ||
         payload['challengeId'] is! String ||
         (payload['challengeId'] as String).trim().isEmpty) {
-      throw const ApiException('Le serveur n’a pas fourni de challenge OTP.');
+      throw const ApiException('Le code n’a pas pu être envoyé. Réessaie.');
     }
     if (payload.containsKey('devOtp')) {
       throw const ApiException(
@@ -483,7 +483,7 @@ class HttpAuthRepository implements AuthRepository {
     final attempt = _authenticationAttempt;
     final challengeId = _challengeId;
     if (challengeId == null || phone != _destination) {
-      throw const ApiException('Demande un nouveau code OTP.');
+      throw const ApiException('Demande un nouveau code.');
     }
     try {
       final payload = await _api.post(
@@ -750,7 +750,7 @@ class HttpPricingRepository implements PricingRepository {
     final normalized = code.trim().toUpperCase();
     if (normalized.isEmpty) return null;
     // Coupon validity is intentionally checked by the authoritative quote.
-    return Coupon(code: normalized, label: 'Coupon à confirmer par le serveur');
+    return Coupon(code: normalized, label: 'Coupon à confirmer au calcul du devis');
   }
 
   @override
@@ -1381,7 +1381,7 @@ class HttpOrderRepository implements OrderRepository {
     }
     if (quoteId == null || quoteId.isEmpty) {
       throw const ApiException(
-        'Le devis serveur a expiré. Recalcule le panier avant de payer.',
+        'Le devis a expiré. Recalcule le panier avant de payer.',
       );
     }
     _creating = true;
@@ -1612,7 +1612,7 @@ class HttpOrderRepository implements OrderRepository {
       simulatedPayment: json['paymentMethod'] == 'mock',
       paymentEnvironment: _paymentEnvironment(json['paymentEnvironment']),
       paymentMethodLabel: switch (json['paymentMethod']) {
-        'mock' => 'Paiement simulé — aucun débit',
+        'mock' => 'Paiement simulé, aucun débit',
         'paydunya' => _payDunyaLabel(json),
         'cash' => kCashOnDeliveryLabel,
         _ => _string(json['paymentMethod'], fallback: 'Paiement'),

@@ -69,7 +69,7 @@ class _DeliveryProofCardState extends State<DeliveryProofCard> {
       if (code is! String ||
           !RegExp(r'^\d{6}$').hasMatch(code) ||
           expires == null) {
-        throw const ApiException('Code de remise invalide reçu du serveur.');
+        throw const ApiException('Code de remise indisponible. Réessaie.');
       }
       if (!mounted) return;
       _ticker?.cancel();

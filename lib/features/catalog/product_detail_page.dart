@@ -436,7 +436,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       tone: AppNoticeTone.warning,
                       icon: Icons.warning_amber_rounded,
                       message: product.allergens.isEmpty
-                          ? 'Informations sur les allergènes non renseignées. Demandez confirmation à la cuisine avant de commander. La présence de traces ne peut pas être exclue.'
+                          ? 'Informations sur les allergènes non renseignées. Demande confirmation à la cuisine avant de commander. La présence de traces ne peut pas être exclue.'
                           : 'Informations déclarées : ${product.allergens.join(', ')}. À confirmer auprès de la cuisine avant commande. Préparé dans une cuisine partagée : la présence de traces ne peut pas être exclue.',
                     ),
                     if (!product.configurable) ...[

@@ -363,7 +363,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(find.text('PayDunya — mode test'), findsOneWidget);
+        expect(find.text('PayDunya (mode test)'), findsOneWidget);
         expect(find.textContaining('Aucun débit réel.'), findsOneWidget);
         expect(checks, 0);
         await tester.tap(find.text('Vérifier le paiement'));
@@ -382,7 +382,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(checks, 2);
         expect(
-          find.text('Paiement de test confirmé — aucun débit réel.'),
+          find.text('Paiement de test confirmé, aucun débit réel.'),
           findsOneWidget,
         );
         expect(find.text('Vérifier le paiement'), findsNothing);
@@ -390,7 +390,7 @@ void main() {
           find.textContaining('ne peut plus être modifié'),
           findsOneWidget,
         );
-        expect(find.text('PayDunya — mode test'), findsOneWidget);
+        expect(find.text('PayDunya (mode test)'), findsOneWidget);
         expect(tester.takeException(), isNull);
         await capture(tester, key, 'sandbox-confirmed-${width.toInt()}');
         await tester.pumpWidget(const SizedBox());

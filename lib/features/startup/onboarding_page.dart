@@ -34,7 +34,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
     _Slide(
       image: AppImages.skewers,
       title: 'Suivi de A à Z',
-      body: 'Paiement, préparation et livraison suivis séparément, avec un support joignable à tout moment.',
+      body: 'Paiement, préparation et livraison suivis étape par étape, avec un support joignable de 9 h à 22 h.',
     ),
   ];
 

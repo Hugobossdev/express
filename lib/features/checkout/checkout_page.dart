@@ -401,7 +401,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
               ),
               const SizedBox(height: AppSpacing.m),
               const AppNotice(
-                message: 'La disponibilité et le total sont confirmés par la cuisine. Le paiement est validé après confirmation du prestataire.',
+                message: 'La disponibilité et le total sont confirmés par la cuisine. Le paiement est validé après confirmation du service de paiement.',
                 icon: Icons.info_outline,
                 tone: AppNoticeTone.warning,
               ),

@@ -94,7 +94,7 @@ void main() {
           child: MaterialApp.router(theme: lightTheme, routerConfig: router),
         ),
       );
-      await tester.tap(find.text(channel == 'email' ? 'Email' : 'SMS'));
+      await tester.tap(find.text(channel == 'email' ? 'E-mail' : 'SMS'));
       await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(

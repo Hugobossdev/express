@@ -157,7 +157,7 @@ class _DeliveryMapState extends State<DeliveryMap> with WidgetsBindingObserver {
       if (mounted && generation == _generation) {
         setState(() {
           _route = null;
-          _routeError = 'Itinéraire indisponible. Réessayez.';
+          _routeError = 'Itinéraire indisponible. Réessaie.';
         });
       }
     } finally {
@@ -220,7 +220,7 @@ class _DeliveryMapState extends State<DeliveryMap> with WidgetsBindingObserver {
         ),
         Row(
           children: [
-            Expanded(child: Text('Position GPS récente · consentement actif')),
+            Expanded(child: Text('Position récente du livreur')),
             IconButton(
               tooltip: 'Recentrer',
               onPressed: () => _mapReady ? _map.move(center, 14) : null,
