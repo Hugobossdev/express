@@ -233,14 +233,11 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
               if (p.portion?.isNotEmpty == true) Text('Portion : ${p.portion}'),
               if (p.provenance.isTest)
                 ProvenanceNotice(provenance: p.provenance),
-              ...[
+              if (p.allergens.isNotEmpty) ...[
                 const SizedBox(height: AppSpacing.m),
                 AppNotice(
-                  title: p.provenance.allergensVerified
-                      ? 'Allergènes déclarés'
-                      : 'Allergènes à confirmer',
-                  message:
-                      '${p.allergens.isEmpty ? 'Informations non renseignées' : p.allergens.join(', ')}. Préparé dans une cuisine partagée : la présence de traces ne peut pas être exclue.',
+                  title: 'Allergènes',
+                  message: p.allergens.join(', '),
                   tone: AppNoticeTone.warning,
                   icon: Icons.warning_amber,
                 ),

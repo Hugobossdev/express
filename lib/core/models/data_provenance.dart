@@ -21,8 +21,6 @@ class DataProvenance {
   /// workflow: the server quote is the price the customer pays.
   List<String> get notices => [
     if (isTest) 'Stock TEST : essais locaux uniquement.',
-    if (!allergensVerified)
-      'Allergènes non vérifiés : demander confirmation à la cuisine.',
   ];
   Map<String, dynamic> toJson() => {
     'stockStatus': stockStatus,

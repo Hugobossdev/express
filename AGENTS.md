@@ -148,7 +148,7 @@ Les libellés exacts et transitions sont définis par les contrats API réelleme
 - **Événements fiables** : si émission après commit, préférer transaction outbox ou un mécanisme garantissant la reprise ; ne pas envoyer un statut fantôme.
 - **Audit obligatoire** des interventions sensibles : remboursement, changement de prix, annulation administrative, validation livreur, rôle, ajustement financier.
 - **Prix en XOF entiers**, calculs cohérents et explicites pour remises, frais, taxes éventuelles et totaux.
-- **Allergènes :** afficher les informations vérifiées et ne jamais garantir l'absence absolue de contamination croisée.
+- **Allergènes :** information facultative (décision du propriétaire du 24/11/2026). Afficher les allergènes déclarés ; n'afficher aucune mention quand rien n'est déclaré ; ne jamais écrire « sans allergène » ni garantir l'absence de contamination croisée.
 - **GPS :** visible uniquement aux personnes autorisées, limité à la finalité opérationnelle et soumis à une politique de rétention.
 - **Chaque transaction financière suit un registre d'écritures** ; ne pas confondre chiffre d'affaires, encaissé, remboursé, gains coursier et marge.
 

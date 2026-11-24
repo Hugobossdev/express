@@ -21,9 +21,10 @@ void main() {
     final all = [...draft.notices, ...ProvenanceNotice.compactLines(draft)];
     expect(all.where((l) => l.contains('Prix')), isEmpty);
     expect(all.where((l) => l.contains('Relecture')), isEmpty);
-    expect(draft.notices, [
-      'Allergènes non vérifiés : demander confirmation à la cuisine.',
-    ]);
-    expect(ProvenanceNotice.compactLines(draft), ['Allergènes à confirmer']);
+    // Allergènes facultatifs : aucune alerte quand rien n'est vérifié.
+    expect(draft.notices, isEmpty);
+    expect(ProvenanceNotice.compactLines(draft), isEmpty);
+    const test = DataProvenance(stockStatus: 'TEST_DATA');
+    expect(ProvenanceNotice.compactLines(test), ['Stock TEST · essais locaux']);
   });
 }

@@ -729,7 +729,7 @@ void main() {
           'cards',
         );
         await show(Scaffold(body: QuickAddSheet(product: p)), 'quick-add');
-        expect(find.textContaining('Allergènes à confirmer'), findsWidgets);
+        expect(find.textContaining('llergène'), findsNothing);
         expect(
           tester
               .widget<ElevatedButton>(

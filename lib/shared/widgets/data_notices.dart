@@ -19,7 +19,6 @@ class ProvenanceNotice extends StatelessWidget {
   /// The short warnings shown on a product card, one per line.
   static List<String> compactLines(DataProvenance provenance) => [
     if (provenance.isTest) 'Stock TEST · essais locaux',
-    if (!provenance.allergensVerified) 'Allergènes à confirmer',
   ];
 
   @override

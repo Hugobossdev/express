@@ -9,7 +9,9 @@ import 'package:provider/provider.dart';
 import 'package:miadounou/core/models/catalog_models.dart';
 import 'package:miadounou/core/models/order_models.dart';
 import 'package:miadounou/core/repositories/http_api_client.dart';
+
 import 'fixtures/mock_repositories.dart';
+
 import 'package:miadounou/core/state/cart_controller.dart';
 import 'package:miadounou/core/state/catalog_controller.dart';
 import 'package:miadounou/core/state/order_controller.dart';
@@ -149,7 +151,7 @@ void main() {
           FoodBuilderPage(productId: configurable.id),
           'preferences',
         );
-        expect(find.textContaining('Allergènes non vérifiés'), findsWidgets);
+        expect(find.textContaining('Allergènes non vérifiés'), findsNothing);
         await render(OrderTrackingPage(orderId: order.id), 'tracking-error');
         expect(find.text('Suivi à actualiser'), findsOneWidget);
         expect(find.textContaining('Dernière lecture réussie'), findsOneWidget);
