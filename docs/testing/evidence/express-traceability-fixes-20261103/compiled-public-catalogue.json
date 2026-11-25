@@ -1,0 +1,1021 @@
+{
+  "data": [
+    {
+      "id": "7149ee41-5ce9-8e64-8cb6-1b9773953ff2",
+      "name": "Placali et sauce kôpê",
+      "slug": "afrique-placali-kope",
+      "description": "Pâte de manioc accompagnée d’une sauce au gombo. Composition et protéines à confirmer.\n\nPrix proposé ; recette, portion et allergènes à confirmer.\n\nPhoto d’illustration : Placali - Sauce Côpê.jpg — Marckandy, CC BY-SA 4.0. Source : https://commons.wikimedia.org/wiki/File:Placali_-_Sauce_C%C3%B4p%C3%AA.jpg ; licence : https://creativecommons.org/licenses/by-sa/4.0. Image non retouchée, présentation indicative.",
+      "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/f/f2/Placali_-_Sauce_C%C3%B4p%C3%AA.jpg",
+      "currency": "XOF",
+      "basePriceMinor": 3500,
+      "version": 1,
+      "kitchenId": "bdadc246-03ff-808b-a144-374d614c631c",
+      "available": false,
+      "prepMinutes": 30,
+      "modifierGroups": [],
+      "allergens": [],
+      "tags": [
+        "carte-africaine",
+        "prix-propose",
+        "photo-illustration"
+      ],
+      "configurable": false,
+      "metadata": {
+        "photo": {
+          "url": "https://upload.wikimedia.org/wikipedia/commons/f/f2/Placali_-_Sauce_C%C3%B4p%C3%AA.jpg",
+          "title": "File:Placali - Sauce Côpê.jpg",
+          "width": 960,
+          "author": "Marckandy",
+          "height": 720,
+          "license": "CC BY-SA 4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Placali_-_Sauce_C%C3%B4p%C3%AA.jpg",
+          "httpStatus": 200,
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "description": "This is an image of food from",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/f/f2/Placali_-_Sauce_C%C3%B4p%C3%AA.jpg"
+        },
+        "source": "Nouvelle carte ivoirienne et africaine demandée par le propriétaire le 30 octobre 2026",
+        "priceStatus": "PROPOSED",
+        "stockStatus": "NOT_PROVIDED",
+        "reviewRequired": true,
+        "allergensStatus": "UNVERIFIED",
+        "catalogueNamespace": "miadounou:carte-africaine:2026-10-30"
+      },
+      "createdAt": "2026-10-30T17:27:07.634Z",
+      "updatedAt": "2026-10-30T17:27:07.634Z",
+      "category": {
+        "id": "f08026f4-a65b-8b7f-9d9c-cb13db238265",
+        "name": "Saveurs ivoiriennes",
+        "slug": "saveurs-ivoiriennes"
+      },
+      "brand": {
+        "id": "335f1e46-98c8-88e1-adce-cd70de694083",
+        "name": "Miadounou Express",
+        "slug": "miadounou-express"
+      },
+      "variants": []
+    },
+    {
+      "id": "61b288d5-a7f1-8a3b-b35d-8d0ec98a9b66",
+      "name": "Mafé et riz blanc",
+      "slug": "afrique-mafe-riz",
+      "description": "Sauce à l’arachide et légumes, accompagnée de riz blanc. Protéine et portion à confirmer.\n\nPrix proposé ; recette, portion et allergènes à confirmer.\n\nPhoto d’illustration : Mafé sénégalais.jpg — Ob picture, CC BY-SA 4.0. Source : https://commons.wikimedia.org/wiki/File:Maf%C3%A9_s%C3%A9n%C3%A9galais.jpg ; licence : https://creativecommons.org/licenses/by-sa/4.0. Image non retouchée, présentation indicative.",
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/Maf%C3%A9_s%C3%A9n%C3%A9galais.jpg/960px-Maf%C3%A9_s%C3%A9n%C3%A9galais.jpg",
+      "currency": "XOF",
+      "basePriceMinor": 4000,
+      "version": 1,
+      "kitchenId": "bdadc246-03ff-808b-a144-374d614c631c",
+      "available": false,
+      "prepMinutes": 35,
+      "modifierGroups": [],
+      "allergens": [
+        "Arachides"
+      ],
+      "tags": [
+        "carte-africaine",
+        "prix-propose",
+        "photo-illustration"
+      ],
+      "configurable": false,
+      "metadata": {
+        "photo": {
+          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/Maf%C3%A9_s%C3%A9n%C3%A9galais.jpg/960px-Maf%C3%A9_s%C3%A9n%C3%A9galais.jpg",
+          "title": "File:Mafé sénégalais.jpg",
+          "width": 960,
+          "author": "Ob picture",
+          "height": 1280,
+          "license": "CC BY-SA 4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Maf%C3%A9_s%C3%A9n%C3%A9galais.jpg",
+          "httpStatus": 200,
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "description": "Il est composé de légumes citron et riz blanc",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/1/18/Maf%C3%A9_s%C3%A9n%C3%A9galais.jpg"
+        },
+        "source": "Nouvelle carte ivoirienne et africaine demandée par le propriétaire le 30 octobre 2026",
+        "priceStatus": "PROPOSED",
+        "stockStatus": "NOT_PROVIDED",
+        "reviewRequired": true,
+        "allergensStatus": "UNVERIFIED",
+        "catalogueNamespace": "miadounou:carte-africaine:2026-10-30"
+      },
+      "createdAt": "2026-10-30T17:27:07.596Z",
+      "updatedAt": "2026-10-30T17:27:07.596Z",
+      "category": {
+        "id": "75dddeb2-d631-8114-b623-56a251ed1e1d",
+        "name": "Afrique de l’Ouest",
+        "slug": "afrique-ouest"
+      },
+      "brand": {
+        "id": "335f1e46-98c8-88e1-adce-cd70de694083",
+        "name": "Miadounou Express",
+        "slug": "miadounou-express"
+      },
+      "variants": []
+    },
+    {
+      "id": "c966ef4c-2e72-8e6a-ae53-58e71e984965",
+      "name": "Kédjénou de poisson",
+      "slug": "afrique-kedjenou-poisson",
+      "description": "Poisson mijoté avec légumes et épices. Accompagnement à choisir après validation de la recette.\n\nPrix proposé ; recette, portion et allergènes à confirmer.\n\nPhoto d’illustration : Kedjenou de Poisson.JPG — Liliane.logbo, CC BY-SA 4.0. Source : https://commons.wikimedia.org/wiki/File:Kedjenou_de_Poisson.JPG ; licence : https://creativecommons.org/licenses/by-sa/4.0. Image non retouchée, présentation indicative.",
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Kedjenou_de_Poisson.JPG/960px-Kedjenou_de_Poisson.JPG",
+      "currency": "XOF",
+      "basePriceMinor": 5500,
+      "version": 1,
+      "kitchenId": "bdadc246-03ff-808b-a144-374d614c631c",
+      "available": false,
+      "prepMinutes": 35,
+      "modifierGroups": [],
+      "allergens": [
+        "Poisson"
+      ],
+      "tags": [
+        "carte-africaine",
+        "prix-propose",
+        "photo-illustration"
+      ],
+      "configurable": false,
+      "metadata": {
+        "photo": {
+          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Kedjenou_de_Poisson.JPG/960px-Kedjenou_de_Poisson.JPG",
+          "title": "File:Kedjenou de Poisson.JPG",
+          "width": 960,
+          "author": "Liliane.logbo",
+          "height": 621,
+          "license": "CC BY-SA 4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kedjenou_de_Poisson.JPG",
+          "httpStatus": 200,
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "description": "This is an image of food from",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c0/Kedjenou_de_Poisson.JPG"
+        },
+        "source": "Nouvelle carte ivoirienne et africaine demandée par le propriétaire le 30 octobre 2026",
+        "priceStatus": "PROPOSED",
+        "stockStatus": "NOT_PROVIDED",
+        "reviewRequired": true,
+        "allergensStatus": "UNVERIFIED",
+        "catalogueNamespace": "miadounou:carte-africaine:2026-10-30"
+      },
+      "createdAt": "2026-10-30T17:27:07.557Z",
+      "updatedAt": "2026-10-30T17:27:07.557Z",
+      "category": {
+        "id": "f08026f4-a65b-8b7f-9d9c-cb13db238265",
+        "name": "Saveurs ivoiriennes",
+        "slug": "saveurs-ivoiriennes"
+      },
+      "brand": {
+        "id": "335f1e46-98c8-88e1-adce-cd70de694083",
+        "name": "Miadounou Express",
+        "slug": "miadounou-express"
+      },
+      "variants": []
+    },
+    {
+      "id": "a98ead5f-52c1-8cef-9825-dadde00df47b",
+      "name": "Foutou et sauce aubergine",
+      "slug": "afrique-foutou-aubergine",
+      "description": "Foutou accompagné d’une sauce aubergine. Nature de la viande et composition à confirmer.\n\nPrix proposé ; recette, portion et allergènes à confirmer.\n\nPhoto d’illustration : Foutou sauce aubergine.jpg — African Hope, CC BY-SA 4.0. Source : https://commons.wikimedia.org/wiki/File:Foutou_sauce_aubergine.jpg ; licence : https://creativecommons.org/licenses/by-sa/4.0. Image non retouchée, présentation indicative.",
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fd/Foutou_sauce_aubergine.jpg/960px-Foutou_sauce_aubergine.jpg",
+      "currency": "XOF",
+      "basePriceMinor": 4000,
+      "version": 1,
+      "kitchenId": "bdadc246-03ff-808b-a144-374d614c631c",
+      "available": false,
+      "prepMinutes": 35,
+      "modifierGroups": [],
+      "allergens": [],
+      "tags": [
+        "carte-africaine",
+        "prix-propose",
+        "photo-illustration"
+      ],
+      "configurable": false,
+      "metadata": {
+        "photo": {
+          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fd/Foutou_sauce_aubergine.jpg/960px-Foutou_sauce_aubergine.jpg",
+          "title": "File:Foutou sauce aubergine.jpg",
+          "width": 960,
+          "author": "African Hope",
+          "height": 720,
+          "license": "CC BY-SA 4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Foutou_sauce_aubergine.jpg",
+          "httpStatus": 200,
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "description": "This is an image of food from",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/f/fd/Foutou_sauce_aubergine.jpg"
+        },
+        "source": "Nouvelle carte ivoirienne et africaine demandée par le propriétaire le 30 octobre 2026",
+        "priceStatus": "PROPOSED",
+        "stockStatus": "NOT_PROVIDED",
+        "reviewRequired": true,
+        "allergensStatus": "UNVERIFIED",
+        "catalogueNamespace": "miadounou:carte-africaine:2026-10-30"
+      },
+      "createdAt": "2026-10-30T17:27:07.489Z",
+      "updatedAt": "2026-10-30T17:27:07.489Z",
+      "category": {
+        "id": "f08026f4-a65b-8b7f-9d9c-cb13db238265",
+        "name": "Saveurs ivoiriennes",
+        "slug": "saveurs-ivoiriennes"
+      },
+      "brand": {
+        "id": "335f1e46-98c8-88e1-adce-cd70de694083",
+        "name": "Miadounou Express",
+        "slug": "miadounou-express"
+      },
+      "variants": []
+    },
+    {
+      "id": "7bf04918-3aa9-8a1c-82a0-f9f66c9dde9c",
+      "name": "Choukouya de poulet",
+      "slug": "afrique-choukouya-poulet",
+      "description": "Poulet grillé aux épices et oignons. Accompagnement non inclus.\n\nPrix proposé ; recette, portion et allergènes à confirmer.\n\nPhoto d’illustration : Choukouya de poulet.JPG — Cyriac Gbogou, CC BY-SA 4.0. Source : https://commons.wikimedia.org/wiki/File:Choukouya_de_poulet.JPG ; licence : https://creativecommons.org/licenses/by-sa/4.0. Image non retouchée, présentation indicative.",
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/95/Choukouya_de_poulet.JPG/960px-Choukouya_de_poulet.JPG",
+      "currency": "XOF",
+      "basePriceMinor": 4500,
+      "version": 1,
+      "kitchenId": "bdadc246-03ff-808b-a144-374d614c631c",
+      "available": false,
+      "prepMinutes": 30,
+      "modifierGroups": [],
+      "allergens": [],
+      "tags": [
+        "carte-africaine",
+        "prix-propose",
+        "photo-illustration"
+      ],
+      "configurable": false,
+      "metadata": {
+        "photo": {
+          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/95/Choukouya_de_poulet.JPG/960px-Choukouya_de_poulet.JPG",
+          "title": "File:Choukouya de poulet.JPG",
+          "width": 960,
+          "author": "Cyriac Gbogou",
+          "height": 720,
+          "license": "CC BY-SA 4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Choukouya_de_poulet.JPG",
+          "httpStatus": 200,
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "description": "This is an image of food from",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/9/95/Choukouya_de_poulet.JPG"
+        },
+        "source": "Nouvelle carte ivoirienne et africaine demandée par le propriétaire le 30 octobre 2026",
+        "priceStatus": "PROPOSED",
+        "stockStatus": "NOT_PROVIDED",
+        "reviewRequired": true,
+        "allergensStatus": "UNVERIFIED",
+        "catalogueNamespace": "miadounou:carte-africaine:2026-10-30"
+      },
+      "createdAt": "2026-10-30T17:27:07.436Z",
+      "updatedAt": "2026-10-30T17:27:07.436Z",
+      "category": {
+        "id": "57d43f6c-3b44-8312-b825-1a46141abf15",
+        "name": "Braisés et alloco",
+        "slug": "braises-et-alloco"
+      },
+      "brand": {
+        "id": "335f1e46-98c8-88e1-adce-cd70de694083",
+        "name": "Miadounou Express",
+        "slug": "miadounou-express"
+      },
+      "variants": []
+    },
+    {
+      "id": "7137b243-6140-8f91-9f44-05bfd12ba544",
+      "name": "Alloco — portion",
+      "slug": "afrique-alloco-portion",
+      "description": "Bananes plantains mûres frites, servies seules. Portion à confirmer.\n\nPrix proposé ; recette, portion et allergènes à confirmer.\n\nPhoto d’illustration : Assiette d'alloco chaud.JPG — Jacquitoz, CC BY-SA 4.0. Source : https://commons.wikimedia.org/wiki/File:Assiette_d%27alloco_chaud.JPG ; licence : https://creativecommons.org/licenses/by-sa/4.0. Image non retouchée, présentation indicative.",
+      "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c7/Assiette_d%27alloco_chaud.JPG",
+      "currency": "XOF",
+      "basePriceMinor": 1500,
+      "version": 1,
+      "kitchenId": "bdadc246-03ff-808b-a144-374d614c631c",
+      "available": false,
+      "prepMinutes": 15,
+      "modifierGroups": [],
+      "allergens": [],
+      "tags": [
+        "carte-africaine",
+        "prix-propose",
+        "photo-illustration"
+      ],
+      "configurable": false,
+      "metadata": {
+        "photo": {
+          "url": "https://upload.wikimedia.org/wikipedia/commons/c/c7/Assiette_d%27alloco_chaud.JPG",
+          "title": "File:Assiette d'alloco chaud.JPG",
+          "width": 640,
+          "author": "Jacquitoz",
+          "height": 427,
+          "license": "CC BY-SA 4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Assiette_d%27alloco_chaud.JPG",
+          "httpStatus": 200,
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "description": "banane plantain mure grillée",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c7/Assiette_d%27alloco_chaud.JPG"
+        },
+        "source": "Nouvelle carte ivoirienne et africaine demandée par le propriétaire le 30 octobre 2026",
+        "priceStatus": "PROPOSED",
+        "stockStatus": "NOT_PROVIDED",
+        "reviewRequired": true,
+        "allergensStatus": "UNVERIFIED",
+        "catalogueNamespace": "miadounou:carte-africaine:2026-10-30"
+      },
+      "createdAt": "2026-10-30T17:27:07.377Z",
+      "updatedAt": "2026-10-30T17:27:07.377Z",
+      "category": {
+        "id": "b31d07a0-9fd5-82e1-8364-3892738c2fe2",
+        "name": "Accompagnements",
+        "slug": "accompagnements-africains"
+      },
+      "brand": {
+        "id": "335f1e46-98c8-88e1-adce-cd70de694083",
+        "name": "Miadounou Express",
+        "slug": "miadounou-express"
+      },
+      "variants": []
+    },
+    {
+      "id": "c1de8883-89e9-87ee-9395-573330183a5d",
+      "name": "Riz jollof",
+      "slug": "afrique-riz-jollof",
+      "description": "[TEST] Stock fictif : essais locaux uniquement.\nRiz mijoté à la tomate et aux épices, servi seul. Protéine non incluse.\n\nPrix confirmé ; recette, portion et allergènes à confirmer.\n\nPhoto d’illustration : Cooked Jollof rice.jpg — Tesleemah, CC BY-SA 4.0. Source : https://commons.wikimedia.org/wiki/File:Cooked_Jollof_rice.jpg ; licence : https://creativecommons.org/licenses/by-sa/4.0. Image non retouchée, présentation indicative.",
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Cooked_Jollof_rice.jpg/960px-Cooked_Jollof_rice.jpg",
+      "currency": "XOF",
+      "basePriceMinor": 2500,
+      "version": 3,
+      "kitchenId": "bdadc246-03ff-808b-a144-374d614c631c",
+      "available": true,
+      "prepMinutes": 25,
+      "modifierGroups": [],
+      "allergens": [],
+      "tags": [
+        "carte-africaine",
+        "photo-illustration",
+        "stock-test",
+        "prix-confirme"
+      ],
+      "configurable": false,
+      "metadata": {
+        "photo": {
+          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Cooked_Jollof_rice.jpg/960px-Cooked_Jollof_rice.jpg",
+          "title": "File:Cooked Jollof rice.jpg",
+          "width": 960,
+          "author": "Tesleemah",
+          "height": 720,
+          "license": "CC BY-SA 4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cooked_Jollof_rice.jpg",
+          "httpStatus": 200,
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "description": "Jollof rice is a common food eaten at parties in Nigeria",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/6/6b/Cooked_Jollof_rice.jpg"
+        },
+        "source": "Nouvelle carte ivoirienne et africaine demandée par le propriétaire le 30 octobre 2026",
+        "priceStatus": "CONFIRMED",
+        "stockStatus": "TEST_DATA",
+        "reviewRequired": true,
+        "testStockSetup": {
+          "date": "2026-10-30T17:15:01.901Z",
+          "reason": "20 portions fictives par plat demandées explicitement par le propriétaire pour essais locaux",
+          "quantity": 20,
+          "correlationId": "c2eb6cd4-b146-4b6b-978d-63677ea54306"
+        },
+        "allergensStatus": "UNVERIFIED",
+        "priceConfirmation": {
+          "date": "2026-10-30T17:20:46.986Z",
+          "source": "Confirmation du propriétaire dans le chat",
+          "correlationId": "350ad101-3749-4736-8889-6354240f5c2b"
+        },
+        "catalogueNamespace": "miadounou:carte-africaine:2026-10-30"
+      },
+      "createdAt": "2026-10-30T17:09:37.064Z",
+      "updatedAt": "2026-10-30T17:20:46.993Z",
+      "category": {
+        "id": "75dddeb2-d631-8114-b623-56a251ed1e1d",
+        "name": "Afrique de l’Ouest",
+        "slug": "afrique-ouest"
+      },
+      "brand": {
+        "id": "335f1e46-98c8-88e1-adce-cd70de694083",
+        "name": "Miadounou Express",
+        "slug": "miadounou-express"
+      },
+      "variants": []
+    },
+    {
+      "id": "ef976366-9a09-8944-b17f-ec32454c87b2",
+      "name": "Thiéboudiène au poisson",
+      "slug": "afrique-thieboudiene",
+      "description": "[TEST] Stock fictif : essais locaux uniquement.\nRiz cuisiné avec du poisson et des légumes, dans l’esprit du thiéboudiène sénégalais.\n\nPrix confirmé ; recette, portion et allergènes à confirmer.\n\nPhoto d’illustration : Assiette de Thiéboudiène.jpg — Ellen.Jedida, CC BY-SA 4.0. Source : https://commons.wikimedia.org/wiki/File:Assiette_de_Thi%C3%A9boudi%C3%A8ne.jpg ; licence : https://creativecommons.org/licenses/by-sa/4.0. Image non retouchée, présentation indicative.",
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/Assiette_de_Thi%C3%A9boudi%C3%A8ne.jpg/960px-Assiette_de_Thi%C3%A9boudi%C3%A8ne.jpg",
+      "currency": "XOF",
+      "basePriceMinor": 5000,
+      "version": 3,
+      "kitchenId": "bdadc246-03ff-808b-a144-374d614c631c",
+      "available": true,
+      "prepMinutes": 40,
+      "modifierGroups": [],
+      "allergens": [
+        "Poisson"
+      ],
+      "tags": [
+        "carte-africaine",
+        "photo-illustration",
+        "stock-test",
+        "prix-confirme"
+      ],
+      "configurable": false,
+      "metadata": {
+        "photo": {
+          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/Assiette_de_Thi%C3%A9boudi%C3%A8ne.jpg/960px-Assiette_de_Thi%C3%A9boudi%C3%A8ne.jpg",
+          "title": "File:Assiette de Thiéboudiène.jpg",
+          "width": 960,
+          "author": "Ellen.Jedida",
+          "height": 720,
+          "license": "CC BY-SA 4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Assiette_de_Thi%C3%A9boudi%C3%A8ne.jpg",
+          "httpStatus": 200,
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "description": "This is an image of food from",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/a/a3/Assiette_de_Thi%C3%A9boudi%C3%A8ne.jpg"
+        },
+        "source": "Nouvelle carte ivoirienne et africaine demandée par le propriétaire le 30 octobre 2026",
+        "priceStatus": "CONFIRMED",
+        "stockStatus": "TEST_DATA",
+        "reviewRequired": true,
+        "testStockSetup": {
+          "date": "2026-10-30T17:15:01.849Z",
+          "reason": "20 portions fictives par plat demandées explicitement par le propriétaire pour essais locaux",
+          "quantity": 20,
+          "correlationId": "c2eb6cd4-b146-4b6b-978d-63677ea54306"
+        },
+        "allergensStatus": "UNVERIFIED",
+        "priceConfirmation": {
+          "date": "2026-10-30T17:20:46.948Z",
+          "source": "Confirmation du propriétaire dans le chat",
+          "correlationId": "350ad101-3749-4736-8889-6354240f5c2b"
+        },
+        "catalogueNamespace": "miadounou:carte-africaine:2026-10-30"
+      },
+      "createdAt": "2026-10-30T17:09:37.025Z",
+      "updatedAt": "2026-10-30T17:20:46.952Z",
+      "category": {
+        "id": "75dddeb2-d631-8114-b623-56a251ed1e1d",
+        "name": "Afrique de l’Ouest",
+        "slug": "afrique-ouest"
+      },
+      "brand": {
+        "id": "335f1e46-98c8-88e1-adce-cd70de694083",
+        "name": "Miadounou Express",
+        "slug": "miadounou-express"
+      },
+      "variants": []
+    },
+    {
+      "id": "f384e500-232b-8ca2-a0ec-30a26e141c9b",
+      "name": "Poulet yassa et riz",
+      "slug": "afrique-yassa-poulet",
+      "description": "[TEST] Stock fictif : essais locaux uniquement.\nPoulet aux oignons et au citron, servi avec du riz blanc.\n\nPrix confirmé ; recette, portion et allergènes à confirmer.\n\nPhoto d’illustration : Poulet Yassa.JPG — Kinesira, CC BY-SA 4.0. Source : https://commons.wikimedia.org/wiki/File:Poulet_Yassa.JPG ; licence : https://creativecommons.org/licenses/by-sa/4.0. Image non retouchée, présentation indicative.",
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/Poulet_Yassa.JPG/960px-Poulet_Yassa.JPG",
+      "currency": "XOF",
+      "basePriceMinor": 4500,
+      "version": 3,
+      "kitchenId": "bdadc246-03ff-808b-a144-374d614c631c",
+      "available": true,
+      "prepMinutes": 35,
+      "modifierGroups": [],
+      "allergens": [
+        "Moutarde"
+      ],
+      "tags": [
+        "carte-africaine",
+        "photo-illustration",
+        "stock-test",
+        "prix-confirme"
+      ],
+      "configurable": false,
+      "metadata": {
+        "photo": {
+          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/Poulet_Yassa.JPG/960px-Poulet_Yassa.JPG",
+          "title": "File:Poulet Yassa.JPG",
+          "width": 960,
+          "author": "Kinesira",
+          "height": 560,
+          "license": "CC BY-SA 4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Poulet_Yassa.JPG",
+          "httpStatus": 200,
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "description": "This is an image of food from",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/c/cb/Poulet_Yassa.JPG"
+        },
+        "source": "Nouvelle carte ivoirienne et africaine demandée par le propriétaire le 30 octobre 2026",
+        "priceStatus": "CONFIRMED",
+        "stockStatus": "TEST_DATA",
+        "reviewRequired": true,
+        "testStockSetup": {
+          "date": "2026-10-30T17:15:01.788Z",
+          "reason": "20 portions fictives par plat demandées explicitement par le propriétaire pour essais locaux",
+          "quantity": 20,
+          "correlationId": "c2eb6cd4-b146-4b6b-978d-63677ea54306"
+        },
+        "allergensStatus": "UNVERIFIED",
+        "priceConfirmation": {
+          "date": "2026-10-30T17:20:46.913Z",
+          "source": "Confirmation du propriétaire dans le chat",
+          "correlationId": "350ad101-3749-4736-8889-6354240f5c2b"
+        },
+        "catalogueNamespace": "miadounou:carte-africaine:2026-10-30"
+      },
+      "createdAt": "2026-10-30T17:09:36.972Z",
+      "updatedAt": "2026-10-30T17:20:46.915Z",
+      "category": {
+        "id": "75dddeb2-d631-8114-b623-56a251ed1e1d",
+        "name": "Afrique de l’Ouest",
+        "slug": "afrique-ouest"
+      },
+      "brand": {
+        "id": "335f1e46-98c8-88e1-adce-cd70de694083",
+        "name": "Miadounou Express",
+        "slug": "miadounou-express"
+      },
+      "variants": []
+    },
+    {
+      "id": "248e2065-2fe3-83d2-84f1-fd0e73b40385",
+      "name": "Tilapia braisé et alloco",
+      "slug": "afrique-tilapia-alloco",
+      "description": "[TEST] Stock fictif : essais locaux uniquement.\nTilapia braisé, alloco et garniture d’oignons. Taille du poisson à confirmer.\n\nPrix confirmé ; recette, portion et allergènes à confirmer.\n\nPhoto d’illustration : Plateau d'alloco - Tilapia braisé.jpg — GNINAHOPHIN, CC BY-SA 4.0. Source : https://commons.wikimedia.org/wiki/File:Plateau_d%27alloco_-_Tilapia_brais%C3%A9.jpg ; licence : https://creativecommons.org/licenses/by-sa/4.0. Image non retouchée, présentation indicative.",
+      "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/c/cf/Plateau_d%27alloco_-_Tilapia_brais%C3%A9.jpg",
+      "currency": "XOF",
+      "basePriceMinor": 6500,
+      "version": 3,
+      "kitchenId": "bdadc246-03ff-808b-a144-374d614c631c",
+      "available": true,
+      "prepMinutes": 35,
+      "modifierGroups": [],
+      "allergens": [
+        "Poisson"
+      ],
+      "tags": [
+        "carte-africaine",
+        "photo-illustration",
+        "stock-test",
+        "prix-confirme"
+      ],
+      "configurable": false,
+      "metadata": {
+        "photo": {
+          "url": "https://upload.wikimedia.org/wikipedia/commons/c/cf/Plateau_d%27alloco_-_Tilapia_brais%C3%A9.jpg",
+          "title": "File:Plateau d'alloco - Tilapia braisé.jpg",
+          "width": 933,
+          "author": "GNINAHOPHIN",
+          "height": 560,
+          "license": "CC BY-SA 4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Plateau_d%27alloco_-_Tilapia_brais%C3%A9.jpg",
+          "httpStatus": 200,
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "description": "This is an image of food from",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/c/cf/Plateau_d%27alloco_-_Tilapia_brais%C3%A9.jpg"
+        },
+        "source": "Nouvelle carte ivoirienne et africaine demandée par le propriétaire le 30 octobre 2026",
+        "priceStatus": "CONFIRMED",
+        "stockStatus": "TEST_DATA",
+        "reviewRequired": true,
+        "testStockSetup": {
+          "date": "2026-10-30T17:15:01.735Z",
+          "reason": "20 portions fictives par plat demandées explicitement par le propriétaire pour essais locaux",
+          "quantity": 20,
+          "correlationId": "c2eb6cd4-b146-4b6b-978d-63677ea54306"
+        },
+        "allergensStatus": "UNVERIFIED",
+        "priceConfirmation": {
+          "date": "2026-10-30T17:20:46.869Z",
+          "source": "Confirmation du propriétaire dans le chat",
+          "correlationId": "350ad101-3749-4736-8889-6354240f5c2b"
+        },
+        "catalogueNamespace": "miadounou:carte-africaine:2026-10-30"
+      },
+      "createdAt": "2026-10-30T17:09:36.901Z",
+      "updatedAt": "2026-10-30T17:20:46.890Z",
+      "category": {
+        "id": "57d43f6c-3b44-8312-b825-1a46141abf15",
+        "name": "Braisés et alloco",
+        "slug": "braises-et-alloco"
+      },
+      "brand": {
+        "id": "335f1e46-98c8-88e1-adce-cd70de694083",
+        "name": "Miadounou Express",
+        "slug": "miadounou-express"
+      },
+      "variants": []
+    },
+    {
+      "id": "6c0a2559-cadd-8760-82d4-3b8a120f75d9",
+      "name": "Alloco, poisson et œuf",
+      "slug": "afrique-alloco-poisson-oeuf",
+      "description": "[TEST] Stock fictif : essais locaux uniquement.\nAlloco accompagné de poisson frit et d’un œuf dur.\n\nPrix confirmé ; recette, portion et allergènes à confirmer.\n\nPhoto d’illustration : Alloco et oeuf.jpg — Zak Le Messager, CC BY-SA 4.0. Source : https://commons.wikimedia.org/wiki/File:Alloco_et_oeuf.jpg ; licence : https://creativecommons.org/licenses/by-sa/4.0. Image non retouchée, présentation indicative.",
+      "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/6/64/Alloco_et_oeuf.jpg",
+      "currency": "XOF",
+      "basePriceMinor": 3000,
+      "version": 3,
+      "kitchenId": "bdadc246-03ff-808b-a144-374d614c631c",
+      "available": true,
+      "prepMinutes": 25,
+      "modifierGroups": [],
+      "allergens": [
+        "Poisson",
+        "Œufs"
+      ],
+      "tags": [
+        "carte-africaine",
+        "photo-illustration",
+        "stock-test",
+        "prix-confirme"
+      ],
+      "configurable": false,
+      "metadata": {
+        "photo": {
+          "url": "https://upload.wikimedia.org/wikipedia/commons/6/64/Alloco_et_oeuf.jpg",
+          "title": "File:Alloco et oeuf.jpg",
+          "width": 720,
+          "author": "Zak Le Messager",
+          "height": 540,
+          "license": "CC BY-SA 4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Alloco_et_oeuf.jpg",
+          "httpStatus": 200,
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "description": "This is an image of food from",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/6/64/Alloco_et_oeuf.jpg"
+        },
+        "source": "Nouvelle carte ivoirienne et africaine demandée par le propriétaire le 30 octobre 2026",
+        "priceStatus": "CONFIRMED",
+        "stockStatus": "TEST_DATA",
+        "reviewRequired": true,
+        "testStockSetup": {
+          "date": "2026-10-30T17:15:01.693Z",
+          "reason": "20 portions fictives par plat demandées explicitement par le propriétaire pour essais locaux",
+          "quantity": 20,
+          "correlationId": "c2eb6cd4-b146-4b6b-978d-63677ea54306"
+        },
+        "allergensStatus": "UNVERIFIED",
+        "priceConfirmation": {
+          "date": "2026-10-30T17:20:46.813Z",
+          "source": "Confirmation du propriétaire dans le chat",
+          "correlationId": "350ad101-3749-4736-8889-6354240f5c2b"
+        },
+        "catalogueNamespace": "miadounou:carte-africaine:2026-10-30"
+      },
+      "createdAt": "2026-10-30T17:09:36.853Z",
+      "updatedAt": "2026-10-30T17:20:46.818Z",
+      "category": {
+        "id": "57d43f6c-3b44-8312-b825-1a46141abf15",
+        "name": "Braisés et alloco",
+        "slug": "braises-et-alloco"
+      },
+      "brand": {
+        "id": "335f1e46-98c8-88e1-adce-cd70de694083",
+        "name": "Miadounou Express",
+        "slug": "miadounou-express"
+      },
+      "variants": []
+    },
+    {
+      "id": "b8a958ee-7680-8b87-bd97-8c4f1c7a573b",
+      "name": "Alloco au poulet braisé",
+      "slug": "afrique-alloco-poulet",
+      "description": "[TEST] Stock fictif : essais locaux uniquement.\nBananes plantains frites et poulet braisé, accompagnés d’oignons.\n\nPrix confirmé ; recette, portion et allergènes à confirmer.\n\nPhoto d’illustration : Alloco au poulet braisé.JPG — Papischou, CC BY-SA 4.0. Source : https://commons.wikimedia.org/wiki/File:Alloco_au_poulet_brais%C3%A9.JPG ; licence : https://creativecommons.org/licenses/by-sa/4.0. Image non retouchée, présentation indicative.",
+      "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/7/7d/Alloco_au_poulet_brais%C3%A9.JPG",
+      "currency": "XOF",
+      "basePriceMinor": 4000,
+      "version": 3,
+      "kitchenId": "bdadc246-03ff-808b-a144-374d614c631c",
+      "available": true,
+      "prepMinutes": 30,
+      "modifierGroups": [],
+      "allergens": [],
+      "tags": [
+        "carte-africaine",
+        "photo-illustration",
+        "stock-test",
+        "prix-confirme"
+      ],
+      "configurable": false,
+      "metadata": {
+        "photo": {
+          "url": "https://upload.wikimedia.org/wikipedia/commons/7/7d/Alloco_au_poulet_brais%C3%A9.JPG",
+          "title": "File:Alloco au poulet braisé.JPG",
+          "width": 768,
+          "author": "Papischou",
+          "height": 512,
+          "license": "CC BY-SA 4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Alloco_au_poulet_brais%C3%A9.JPG",
+          "httpStatus": 200,
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "description": "Plat de fête.",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/7/7d/Alloco_au_poulet_brais%C3%A9.JPG"
+        },
+        "source": "Nouvelle carte ivoirienne et africaine demandée par le propriétaire le 30 octobre 2026",
+        "priceStatus": "CONFIRMED",
+        "stockStatus": "TEST_DATA",
+        "reviewRequired": true,
+        "testStockSetup": {
+          "date": "2026-10-30T17:15:01.603Z",
+          "reason": "20 portions fictives par plat demandées explicitement par le propriétaire pour essais locaux",
+          "quantity": 20,
+          "correlationId": "c2eb6cd4-b146-4b6b-978d-63677ea54306"
+        },
+        "allergensStatus": "UNVERIFIED",
+        "priceConfirmation": {
+          "date": "2026-10-30T17:20:46.741Z",
+          "source": "Confirmation du propriétaire dans le chat",
+          "correlationId": "350ad101-3749-4736-8889-6354240f5c2b"
+        },
+        "catalogueNamespace": "miadounou:carte-africaine:2026-10-30"
+      },
+      "createdAt": "2026-10-30T17:09:36.783Z",
+      "updatedAt": "2026-10-30T17:20:46.751Z",
+      "category": {
+        "id": "57d43f6c-3b44-8312-b825-1a46141abf15",
+        "name": "Braisés et alloco",
+        "slug": "braises-et-alloco"
+      },
+      "brand": {
+        "id": "335f1e46-98c8-88e1-adce-cd70de694083",
+        "name": "Miadounou Express",
+        "slug": "miadounou-express"
+      },
+      "variants": []
+    },
+    {
+      "id": "db414584-bf62-8e26-b4b3-a19d5a945045",
+      "name": "Foutou igname et sauce arachide",
+      "slug": "afrique-foutou-arachide",
+      "description": "[TEST] Stock fictif : essais locaux uniquement.\nFoutou d’igname et sauce onctueuse à l’arachide. Composition de la sauce à confirmer.\n\nPrix confirmé ; recette, portion et allergènes à confirmer.\n\nPhoto d’illustration : Foutou igname accompagné de sauce arachide.JPG — Aboukam, CC BY-SA 4.0. Source : https://commons.wikimedia.org/wiki/File:Foutou_igname_accompagn%C3%A9_de_sauce_arachide.JPG ; licence : https://creativecommons.org/licenses/by-sa/4.0. Image non retouchée, présentation indicative.",
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/Foutou_igname_accompagn%C3%A9_de_sauce_arachide.JPG/960px-Foutou_igname_accompagn%C3%A9_de_sauce_arachide.JPG",
+      "currency": "XOF",
+      "basePriceMinor": 3500,
+      "version": 3,
+      "kitchenId": "bdadc246-03ff-808b-a144-374d614c631c",
+      "available": true,
+      "prepMinutes": 30,
+      "modifierGroups": [],
+      "allergens": [
+        "Arachides"
+      ],
+      "tags": [
+        "carte-africaine",
+        "photo-illustration",
+        "stock-test",
+        "prix-confirme"
+      ],
+      "configurable": false,
+      "metadata": {
+        "photo": {
+          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/Foutou_igname_accompagn%C3%A9_de_sauce_arachide.JPG/960px-Foutou_igname_accompagn%C3%A9_de_sauce_arachide.JPG",
+          "title": "File:Foutou igname accompagné de sauce arachide.JPG",
+          "width": 960,
+          "author": "Aboukam",
+          "height": 720,
+          "license": "CC BY-SA 4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Foutou_igname_accompagn%C3%A9_de_sauce_arachide.JPG",
+          "httpStatus": 200,
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "description": "This is an image of food from",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/1/18/Foutou_igname_accompagn%C3%A9_de_sauce_arachide.JPG"
+        },
+        "source": "Nouvelle carte ivoirienne et africaine demandée par le propriétaire le 30 octobre 2026",
+        "priceStatus": "CONFIRMED",
+        "stockStatus": "TEST_DATA",
+        "reviewRequired": true,
+        "testStockSetup": {
+          "date": "2026-10-30T17:15:02.100Z",
+          "reason": "20 portions fictives par plat demandées explicitement par le propriétaire pour essais locaux",
+          "quantity": 20,
+          "correlationId": "c2eb6cd4-b146-4b6b-978d-63677ea54306"
+        },
+        "allergensStatus": "UNVERIFIED",
+        "priceConfirmation": {
+          "date": "2026-10-30T17:20:47.132Z",
+          "source": "Confirmation du propriétaire dans le chat",
+          "correlationId": "350ad101-3749-4736-8889-6354240f5c2b"
+        },
+        "catalogueNamespace": "miadounou:carte-africaine:2026-10-30"
+      },
+      "createdAt": "2026-10-30T17:09:36.739Z",
+      "updatedAt": "2026-10-30T17:20:47.138Z",
+      "category": {
+        "id": "f08026f4-a65b-8b7f-9d9c-cb13db238265",
+        "name": "Saveurs ivoiriennes",
+        "slug": "saveurs-ivoiriennes"
+      },
+      "brand": {
+        "id": "335f1e46-98c8-88e1-adce-cd70de694083",
+        "name": "Miadounou Express",
+        "slug": "miadounou-express"
+      },
+      "variants": []
+    },
+    {
+      "id": "032c5a67-faed-8128-8f10-4bf9c6f125f1",
+      "name": "Foutou banane, sauce graine et bœuf",
+      "slug": "afrique-foutou-sauce-graine",
+      "description": "[TEST] Stock fictif : essais locaux uniquement.\nFoutou de banane servi avec une sauce graine et du bœuf.\n\nPrix confirmé ; recette, portion et allergènes à confirmer.\n\nPhoto d’illustration : Foutou sauce graine et queue de boeuf.jpg — Cyriac Gbogou, CC BY-SA 4.0. Source : https://commons.wikimedia.org/wiki/File:Foutou_sauce_graine_et_queue_de_boeuf.jpg ; licence : https://creativecommons.org/licenses/by-sa/4.0. Image non retouchée, présentation indicative.",
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3b/Foutou_sauce_graine_et_queue_de_boeuf.jpg/960px-Foutou_sauce_graine_et_queue_de_boeuf.jpg",
+      "currency": "XOF",
+      "basePriceMinor": 4500,
+      "version": 3,
+      "kitchenId": "bdadc246-03ff-808b-a144-374d614c631c",
+      "available": true,
+      "prepMinutes": 35,
+      "modifierGroups": [],
+      "allergens": [],
+      "tags": [
+        "carte-africaine",
+        "photo-illustration",
+        "stock-test",
+        "prix-confirme"
+      ],
+      "configurable": false,
+      "metadata": {
+        "photo": {
+          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3b/Foutou_sauce_graine_et_queue_de_boeuf.jpg/960px-Foutou_sauce_graine_et_queue_de_boeuf.jpg",
+          "title": "File:Foutou sauce graine et queue de boeuf.jpg",
+          "width": 960,
+          "author": "Cyriac Gbogou",
+          "height": 720,
+          "license": "CC BY-SA 4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Foutou_sauce_graine_et_queue_de_boeuf.jpg",
+          "httpStatus": 200,
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "description": "Plat de foutou banane",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/3/3b/Foutou_sauce_graine_et_queue_de_boeuf.jpg"
+        },
+        "source": "Nouvelle carte ivoirienne et africaine demandée par le propriétaire le 30 octobre 2026",
+        "priceStatus": "CONFIRMED",
+        "stockStatus": "TEST_DATA",
+        "reviewRequired": true,
+        "testStockSetup": {
+          "date": "2026-10-30T17:15:02.052Z",
+          "reason": "20 portions fictives par plat demandées explicitement par le propriétaire pour essais locaux",
+          "quantity": 20,
+          "correlationId": "c2eb6cd4-b146-4b6b-978d-63677ea54306"
+        },
+        "allergensStatus": "UNVERIFIED",
+        "priceConfirmation": {
+          "date": "2026-10-30T17:20:47.101Z",
+          "source": "Confirmation du propriétaire dans le chat",
+          "correlationId": "350ad101-3749-4736-8889-6354240f5c2b"
+        },
+        "catalogueNamespace": "miadounou:carte-africaine:2026-10-30"
+      },
+      "createdAt": "2026-10-30T17:09:36.686Z",
+      "updatedAt": "2026-10-30T17:20:47.108Z",
+      "category": {
+        "id": "f08026f4-a65b-8b7f-9d9c-cb13db238265",
+        "name": "Saveurs ivoiriennes",
+        "slug": "saveurs-ivoiriennes"
+      },
+      "brand": {
+        "id": "335f1e46-98c8-88e1-adce-cd70de694083",
+        "name": "Miadounou Express",
+        "slug": "miadounou-express"
+      },
+      "variants": []
+    },
+    {
+      "id": "ac274ae3-dd5d-835f-a1b8-428f04355a2d",
+      "name": "Kédjénou de poulet et attiéké",
+      "slug": "afrique-kedjenou-poulet",
+      "description": "[TEST] Stock fictif : essais locaux uniquement.\nPoulet mijoté aux légumes et épices, accompagné d’attiéké.\n\nPrix confirmé ; recette, portion et allergènes à confirmer.\n\nPhoto d’illustration : Kedjenou de Poulet.jpg — Liliane.logbo, CC BY-SA 4.0. Source : https://commons.wikimedia.org/wiki/File:Kedjenou_de_Poulet.jpg ; licence : https://creativecommons.org/licenses/by-sa/4.0. Image non retouchée, présentation indicative.",
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f1/Kedjenou_de_Poulet.jpg/960px-Kedjenou_de_Poulet.jpg",
+      "currency": "XOF",
+      "basePriceMinor": 5000,
+      "version": 3,
+      "kitchenId": "bdadc246-03ff-808b-a144-374d614c631c",
+      "available": true,
+      "prepMinutes": 40,
+      "modifierGroups": [],
+      "allergens": [],
+      "tags": [
+        "carte-africaine",
+        "photo-illustration",
+        "stock-test",
+        "prix-confirme"
+      ],
+      "configurable": false,
+      "metadata": {
+        "photo": {
+          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f1/Kedjenou_de_Poulet.jpg/960px-Kedjenou_de_Poulet.jpg",
+          "title": "File:Kedjenou de Poulet.jpg",
+          "width": 960,
+          "author": "Liliane.logbo",
+          "height": 720,
+          "license": "CC BY-SA 4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kedjenou_de_Poulet.jpg",
+          "httpStatus": 200,
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+          "description": "This is an image of food from",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/f/f1/Kedjenou_de_Poulet.jpg"
+        },
+        "source": "Nouvelle carte ivoirienne et africaine demandée par le propriétaire le 30 octobre 2026",
+        "priceStatus": "CONFIRMED",
+        "stockStatus": "TEST_DATA",
+        "reviewRequired": true,
+        "testStockSetup": {
+          "date": "2026-10-30T17:15:02.013Z",
+          "reason": "20 portions fictives par plat demandées explicitement par le propriétaire pour essais locaux",
+          "quantity": 20,
+          "correlationId": "c2eb6cd4-b146-4b6b-978d-63677ea54306"
+        },
+        "allergensStatus": "UNVERIFIED",
+        "priceConfirmation": {
+          "date": "2026-10-30T17:20:47.079Z",
+          "source": "Confirmation du propriétaire dans le chat",
+          "correlationId": "350ad101-3749-4736-8889-6354240f5c2b"
+        },
+        "catalogueNamespace": "miadounou:carte-africaine:2026-10-30"
+      },
+      "createdAt": "2026-10-30T17:09:36.631Z",
+      "updatedAt": "2026-10-30T17:20:47.081Z",
+      "category": {
+        "id": "f08026f4-a65b-8b7f-9d9c-cb13db238265",
+        "name": "Saveurs ivoiriennes",
+        "slug": "saveurs-ivoiriennes"
+      },
+      "brand": {
+        "id": "335f1e46-98c8-88e1-adce-cd70de694083",
+        "name": "Miadounou Express",
+        "slug": "miadounou-express"
+      },
+      "variants": []
+    },
+    {
+      "id": "66a8fe4b-e31b-87dc-a504-0cf57abd86ef",
+      "name": "Garba au thon frit",
+      "slug": "afrique-garba-thon",
+      "description": "[TEST] Stock fictif : essais locaux uniquement.\nAttiéké, thon frit, oignon, tomate et piment servi à part.\n\nPrix confirmé ; recette, portion et allergènes à confirmer.\n\nPhoto d’illustration : Le garba.jpg — Cyriac Gbogou, CC BY-SA 3.0. Source : https://commons.wikimedia.org/wiki/File:Le_garba.jpg ; licence : https://creativecommons.org/licenses/by-sa/3.0. Image non retouchée, présentation indicative.",
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/75/Le_garba.jpg/960px-Le_garba.jpg",
+      "currency": "XOF",
+      "basePriceMinor": 2500,
+      "version": 3,
+      "kitchenId": "bdadc246-03ff-808b-a144-374d614c631c",
+      "available": true,
+      "prepMinutes": 20,
+      "modifierGroups": [],
+      "allergens": [
+        "Poisson"
+      ],
+      "tags": [
+        "carte-africaine",
+        "photo-illustration",
+        "stock-test",
+        "prix-confirme"
+      ],
+      "configurable": false,
+      "metadata": {
+        "photo": {
+          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/75/Le_garba.jpg/960px-Le_garba.jpg",
+          "title": "File:Le garba.jpg",
+          "width": 960,
+          "author": "Cyriac Gbogou",
+          "height": 720,
+          "license": "CC BY-SA 3.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Le_garba.jpg",
+          "httpStatus": 200,
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+          "description": "",
+          "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/7/75/Le_garba.jpg"
+        },
+        "source": "Nouvelle carte ivoirienne et africaine demandée par le propriétaire le 30 octobre 2026",
+        "priceStatus": "CONFIRMED",
+        "stockStatus": "TEST_DATA",
+        "reviewRequired": true,
+        "testStockSetup": {
+          "date": "2026-10-30T17:15:01.956Z",
+          "reason": "20 portions fictives par plat demandées explicitement par le propriétaire pour essais locaux",
+          "quantity": 20,
+          "correlationId": "c2eb6cd4-b146-4b6b-978d-63677ea54306"
+        },
+        "allergensStatus": "UNVERIFIED",
+        "priceConfirmation": {
+          "date": "2026-10-30T17:20:47.032Z",
+          "source": "Confirmation du propriétaire dans le chat",
+          "correlationId": "350ad101-3749-4736-8889-6354240f5c2b"
+        },
+        "catalogueNamespace": "miadounou:carte-africaine:2026-10-30"
+      },
+      "createdAt": "2026-10-30T17:09:36.487Z",
+      "updatedAt": "2026-10-30T17:20:47.035Z",
+      "category": {
+        "id": "f08026f4-a65b-8b7f-9d9c-cb13db238265",
+        "name": "Saveurs ivoiriennes",
+        "slug": "saveurs-ivoiriennes"
+      },
+      "brand": {
+        "id": "335f1e46-98c8-88e1-adce-cd70de694083",
+        "name": "Miadounou Express",
+        "slug": "miadounou-express"
+      },
+      "variants": []
+    }
+  ]
+}

@@ -138,9 +138,11 @@ void main() {
                         as RenderRepaintBoundary)
                     .toImage();
             final data = await img.toByteData(format: ui.ImageByteFormat.png);
-            await File(
-              '../docs/testing/evidence/express-traceability-fixes-20261103/$name-${width.toInt()}.png',
-            ).writeAsBytes(data!.buffer.asUint8List());
+            final capture = File(
+              'docs/testing/evidence/express-traceability-fixes-20261103/$name-${width.toInt()}.png',
+            );
+            await capture.parent.create(recursive: true);
+            await capture.writeAsBytes(data!.buffer.asUint8List());
             img.dispose();
           });
         }

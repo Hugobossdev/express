@@ -132,7 +132,7 @@ void main() {
         final image = await boundary.toImage(pixelRatio: 1);
         final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
         final file = File(
-          '../docs/testing/evidence/express-polish-20261108/$_phase/${entry.key}.png',
+          'docs/testing/evidence/express-polish-20261108/$_phase/${entry.key}.png',
         );
         await file.parent.create(recursive: true);
         await file.writeAsBytes(bytes!.buffer.asUint8List());

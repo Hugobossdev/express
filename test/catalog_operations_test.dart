@@ -53,8 +53,9 @@ Future<void> capture(GlobalKey key, String name) async {
           .toImage(pixelRatio: 1);
   final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
   final file = File(
-    '../docs/testing/evidence/catalog-operations-20261103/$name.png',
+    'docs/testing/evidence/catalog-operations-20261103/$name.png',
   );
+  await file.parent.create(recursive: true);
   await file.writeAsBytes(bytes!.buffer.asUint8List());
   img.dispose();
 }
@@ -73,26 +74,57 @@ void main() {
   });
   test('portion and explicit option defaults decode from API and survive the product cache', () {
     final product = decodeCatalogProduct({
-      'id': 'p', 'name': 'Isolated API fixture', 'currency': 'XOF', 'basePriceMinor': 2000,
-      'available': true, 'configurable': true, 'prepMinutes': 20,
-      'createdAt': '2026-11-03T00:00:00Z', 'updatedAt': '2026-11-03T00:00:00Z',
+      'id': 'p',
+      'name': 'Isolated API fixture',
+      'currency': 'XOF',
+      'basePriceMinor': 2000,
+      'available': true,
+      'configurable': true,
+      'prepMinutes': 20,
+      'createdAt': '2026-11-03T00:00:00Z',
+      'updatedAt': '2026-11-03T00:00:00Z',
       'metadata': {'portion': 'Portion saisie en cuisine'},
-      'modifierGroups': [{'id': 'drink', 'title': 'Boisson', 'selection': 'single', 'min': 1, 'max': 1,
-        'options': [{'id': 'water', 'label': 'Eau', 'available': true, 'isDefault': true, 'priceDelta': 0}]}],
+      'modifierGroups': [
+        {
+          'id': 'drink',
+          'title': 'Boisson',
+          'selection': 'single',
+          'min': 1,
+          'max': 1,
+          'options': [
+            {
+              'id': 'water',
+              'label': 'Eau',
+              'available': true,
+              'isDefault': true,
+              'priceDelta': 0,
+            },
+          ],
+        },
+      ],
     });
     final cached = Product.fromJson(product.toJson());
     expect(cached.portion, 'Portion saisie en cuisine');
     expect(cached.modifierGroups.single.options.single.isDefault, isTrue);
   });
-  testWidgets('builder network failure has a retry and does not pretend the product disappeared', (tester) async {
-    final catalog = CatalogController(MockCatalogRepository())..state = LoadState.error;
-    await tester.pumpWidget(ChangeNotifierProvider.value(value: catalog, child: const MaterialApp(home: FoodBuilderPage(productId: 'p'))));
-    expect(find.text('Catalogue indisponible'), findsOneWidget);
-    expect(find.text('Réessayer'), findsOneWidget);
-    expect(find.text('Composition indisponible'), findsNothing);
-    await tester.pumpWidget(const SizedBox());
-    catalog.dispose();
-  });
+  testWidgets(
+    'builder network failure has a retry and does not pretend the product disappeared',
+    (tester) async {
+      final catalog = CatalogController(MockCatalogRepository())
+        ..state = LoadState.error;
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: catalog,
+          child: const MaterialApp(home: FoodBuilderPage(productId: 'p')),
+        ),
+      );
+      expect(find.text('Catalogue indisponible'), findsOneWidget);
+      expect(find.text('Réessayer'), findsOneWidget);
+      expect(find.text('Composition indisponible'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+      catalog.dispose();
+    },
+  );
   test('explicit defaults precede the first option and survive cache serialization', () {
     const group = ModifierGroup(
       id: 'drink',

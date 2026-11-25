@@ -1,4 +1,5 @@
 import 'fixtures/api_fixtures.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -15,7 +16,9 @@ import 'package:miadounou/core/models/order_models.dart';
 import 'package:miadounou/core/models/modifier_choices.dart';
 import 'package:miadounou/core/repositories/http_repositories.dart';
 import 'package:miadounou/core/repositories/http_api_client.dart';
+
 import 'fixtures/mock_repositories.dart';
+
 import 'package:miadounou/core/repositories/repositories.dart';
 import 'package:miadounou/core/state/catalog_controller.dart';
 import 'package:miadounou/core/state/cart_controller.dart';
@@ -245,7 +248,7 @@ void main() {
     () async {
       final raw = jsonDecode(
         File(
-          '../docs/testing/evidence/functional-catalog-20261103/public-catalog-fixture.json',
+          'docs/testing/evidence/functional-catalog-20261103/public-catalog-fixture.json',
         ).readAsStringSync(),
       ) as Map;
       final products = raw['data'] as List;
@@ -277,7 +280,10 @@ void main() {
             .toSet(),
       );
       expect(catalog.populatedCategories, hasLength(orderable.length));
-      expect(catalog.populatedCategories.any((c) => c.slug == 'empty'), isFalse);
+      expect(
+        catalog.populatedCategories.any((c) => c.slug == 'empty'),
+        isFalse,
+      );
       catalog.dispose();
     },
   );

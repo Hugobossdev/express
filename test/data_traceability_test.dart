@@ -151,7 +151,7 @@ void main() {
   test('captured read-only DB/API projection reaches Flutter without replacing business values', () async {
     final payload = jsonDecode(
       await File(
-        '../docs/testing/evidence/express-traceability-fixes-20261103/compiled-public-catalogue.json',
+        'docs/testing/evidence/express-traceability-fixes-20261103/compiled-public-catalogue.json',
       ).readAsString(),
     );
     final rows = payload is List ? payload : payload['data'] as List;
@@ -686,9 +686,11 @@ void main() {
                         as RenderRepaintBoundary)
                     .toImage();
             final data = await img.toByteData(format: ui.ImageByteFormat.png);
-            await File(
-              '../docs/testing/evidence/express-traceability-fixes-20261103/$name-${width.toInt()}.png',
-            ).writeAsBytes(data!.buffer.asUint8List());
+            final capture = File(
+              'docs/testing/evidence/express-traceability-fixes-20261103/$name-${width.toInt()}.png',
+            );
+            await capture.parent.create(recursive: true);
+            await capture.writeAsBytes(data!.buffer.asUint8List());
             img.dispose();
           });
         }
@@ -795,7 +797,7 @@ void main() {
           final image = await render.toImage();
           final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
           final f = File(
-            '../docs/testing/evidence/express-traceability-fixes-20261103/detail-${width.toInt()}.png',
+            'docs/testing/evidence/express-traceability-fixes-20261103/detail-${width.toInt()}.png',
           );
           await f.parent.create(recursive: true);
           await f.writeAsBytes(bytes!.buffer.asUint8List());

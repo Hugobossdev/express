@@ -49,7 +49,7 @@ Future<void> capture(WidgetTester tester, GlobalKey key, String name) async {
     final folder = devCapture
         ? 'paydunya-dev-final-20261103'
         : 'paydunya-20261103';
-    final file = File('../docs/testing/evidence/$folder/$name.png');
+    final file = File('docs/testing/evidence/$folder/$name.png');
     await file.parent.create(recursive: true);
     await file.writeAsBytes(bytes!.buffer.asUint8List());
     image.dispose();

@@ -1,0 +1,543 @@
+{
+  "data": [
+    {
+      "id": "7149ee41-5ce9-8e64-8cb6-1b9773953ff2",
+      "name": "Placali et sauce kôpê",
+      "description": "Pâte de manioc accompagnée d’une sauce au gombo. Composition et protéines à confirmer.\n\nPrix proposé ; recette, portion et allergènes à confirmer.\n\nPhoto d’illustration : Placali - Sauce Côpê.jpg — Marckandy, CC BY-SA 4.0. Source : https://commons.wikimedia.org/wiki/File:Placali_-_Sauce_C%C3%B4p%C3%AA.jpg ; licence : https://creativecommons.org/licenses/by-sa/4.0. Image non retouchée, présentation indicative.",
+      "category": {
+        "id": "f08026f4-a65b-8b7f-9d9c-cb13db238265",
+        "name": "Saveurs ivoiriennes",
+        "slug": "saveurs-ivoiriennes"
+      },
+      "kitchenId": "bdadc246-03ff-808b-a144-374d614c631c",
+      "basePriceMinor": 3500,
+      "available": false,
+      "configurable": false,
+      "prepMinutes": 30,
+      "allergens": [],
+      "modifierGroups": [],
+      "variants": [],
+      "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/f/f2/Placali_-_Sauce_C%C3%B4p%C3%AA.jpg",
+      "createdAt": "2026-10-30T17:27:07.634Z",
+      "updatedAt": "2026-10-30T17:27:07.634Z",
+      "tags": [
+        "carte-africaine",
+        "prix-propose",
+        "photo-illustration"
+      ],
+      "metadata": {
+        "allergensStatus": "UNVERIFIED",
+        "priceStatus": "PROPOSED",
+        "reviewRequired": true,
+        "stockStatus": "NOT_PROVIDED"
+      }
+    },
+    {
+      "id": "61b288d5-a7f1-8a3b-b35d-8d0ec98a9b66",
+      "name": "Mafé et riz blanc",
+      "description": "Sauce à l’arachide et légumes, accompagnée de riz blanc. Protéine et portion à confirmer.\n\nPrix proposé ; recette, portion et allergènes à confirmer.\n\nPhoto d’illustration : Mafé sénégalais.jpg — Ob picture, CC BY-SA 4.0. Source : https://commons.wikimedia.org/wiki/File:Maf%C3%A9_s%C3%A9n%C3%A9galais.jpg ; licence : https://creativecommons.org/licenses/by-sa/4.0. Image non retouchée, présentation indicative.",
+      "category": {
+        "id": "75dddeb2-d631-8114-b623-56a251ed1e1d",
+        "name": "Afrique de l’Ouest",
+        "slug": "afrique-ouest"
+      },
+      "kitchenId": "bdadc246-03ff-808b-a144-374d614c631c",
+      "basePriceMinor": 4000,
+      "available": false,
+      "configurable": false,
+      "prepMinutes": 35,
+      "allergens": [
+        "Arachides"
+      ],
+      "modifierGroups": [],
+      "variants": [],
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/Maf%C3%A9_s%C3%A9n%C3%A9galais.jpg/960px-Maf%C3%A9_s%C3%A9n%C3%A9galais.jpg",
+      "createdAt": "2026-10-30T17:27:07.596Z",
+      "updatedAt": "2026-10-30T17:27:07.596Z",
+      "tags": [
+        "carte-africaine",
+        "prix-propose",
+        "photo-illustration"
+      ],
+      "metadata": {
+        "allergensStatus": "UNVERIFIED",
+        "priceStatus": "PROPOSED",
+        "reviewRequired": true,
+        "stockStatus": "NOT_PROVIDED"
+      }
+    },
+    {
+      "id": "c966ef4c-2e72-8e6a-ae53-58e71e984965",
+      "name": "Kédjénou de poisson",
+      "description": "Poisson mijoté avec légumes et épices. Accompagnement à choisir après validation de la recette.\n\nPrix proposé ; recette, portion et allergènes à confirmer.\n\nPhoto d’illustration : Kedjenou de Poisson.JPG — Liliane.logbo, CC BY-SA 4.0. Source : https://commons.wikimedia.org/wiki/File:Kedjenou_de_Poisson.JPG ; licence : https://creativecommons.org/licenses/by-sa/4.0. Image non retouchée, présentation indicative.",
+      "category": {
+        "id": "f08026f4-a65b-8b7f-9d9c-cb13db238265",
+        "name": "Saveurs ivoiriennes",
+        "slug": "saveurs-ivoiriennes"
+      },
+      "kitchenId": "bdadc246-03ff-808b-a144-374d614c631c",
+      "basePriceMinor": 5500,
+      "available": false,
+      "configurable": false,
+      "prepMinutes": 35,
+      "allergens": [
+        "Poisson"
+      ],
+      "modifierGroups": [],
+      "variants": [],
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Kedjenou_de_Poisson.JPG/960px-Kedjenou_de_Poisson.JPG",
+      "createdAt": "2026-10-30T17:27:07.557Z",
+      "updatedAt": "2026-10-30T17:27:07.557Z",
+      "tags": [
+        "carte-africaine",
+        "prix-propose",
+        "photo-illustration"
+      ],
+      "metadata": {
+        "allergensStatus": "UNVERIFIED",
+        "priceStatus": "PROPOSED",
+        "reviewRequired": true,
+        "stockStatus": "NOT_PROVIDED"
+      }
+    },
+    {
+      "id": "a98ead5f-52c1-8cef-9825-dadde00df47b",
+      "name": "Foutou et sauce aubergine",
+      "description": "Foutou accompagné d’une sauce aubergine. Nature de la viande et composition à confirmer.\n\nPrix proposé ; recette, portion et allergènes à confirmer.\n\nPhoto d’illustration : Foutou sauce aubergine.jpg — African Hope, CC BY-SA 4.0. Source : https://commons.wikimedia.org/wiki/File:Foutou_sauce_aubergine.jpg ; licence : https://creativecommons.org/licenses/by-sa/4.0. Image non retouchée, présentation indicative.",
+      "category": {
+        "id": "f08026f4-a65b-8b7f-9d9c-cb13db238265",
+        "name": "Saveurs ivoiriennes",
+        "slug": "saveurs-ivoiriennes"
+      },
+      "kitchenId": "bdadc246-03ff-808b-a144-374d614c631c",
+      "basePriceMinor": 4000,
+      "available": false,
+      "configurable": false,
+      "prepMinutes": 35,
+      "allergens": [],
+      "modifierGroups": [],
+      "variants": [],
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fd/Foutou_sauce_aubergine.jpg/960px-Foutou_sauce_aubergine.jpg",
+      "createdAt": "2026-10-30T17:27:07.489Z",
+      "updatedAt": "2026-10-30T17:27:07.489Z",
+      "tags": [
+        "carte-africaine",
+        "prix-propose",
+        "photo-illustration"
+      ],
+      "metadata": {
+        "allergensStatus": "UNVERIFIED",
+        "priceStatus": "PROPOSED",
+        "reviewRequired": true,
+        "stockStatus": "NOT_PROVIDED"
+      }
+    },
+    {
+      "id": "7bf04918-3aa9-8a1c-82a0-f9f66c9dde9c",
+      "name": "Choukouya de poulet",
+      "description": "Poulet grillé aux épices et oignons. Accompagnement non inclus.\n\nPrix proposé ; recette, portion et allergènes à confirmer.\n\nPhoto d’illustration : Choukouya de poulet.JPG — Cyriac Gbogou, CC BY-SA 4.0. Source : https://commons.wikimedia.org/wiki/File:Choukouya_de_poulet.JPG ; licence : https://creativecommons.org/licenses/by-sa/4.0. Image non retouchée, présentation indicative.",
+      "category": {
+        "id": "57d43f6c-3b44-8312-b825-1a46141abf15",
+        "name": "Braisés et alloco",
+        "slug": "braises-et-alloco"
+      },
+      "kitchenId": "bdadc246-03ff-808b-a144-374d614c631c",
+      "basePriceMinor": 4500,
+      "available": false,
+      "configurable": false,
+      "prepMinutes": 30,
+      "allergens": [],
+      "modifierGroups": [],
+      "variants": [],
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/95/Choukouya_de_poulet.JPG/960px-Choukouya_de_poulet.JPG",
+      "createdAt": "2026-10-30T17:27:07.436Z",
+      "updatedAt": "2026-10-30T17:27:07.436Z",
+      "tags": [
+        "carte-africaine",
+        "prix-propose",
+        "photo-illustration"
+      ],
+      "metadata": {
+        "allergensStatus": "UNVERIFIED",
+        "priceStatus": "PROPOSED",
+        "reviewRequired": true,
+        "stockStatus": "NOT_PROVIDED"
+      }
+    },
+    {
+      "id": "7137b243-6140-8f91-9f44-05bfd12ba544",
+      "name": "Alloco — portion",
+      "description": "Bananes plantains mûres frites, servies seules. Portion à confirmer.\n\nPrix proposé ; recette, portion et allergènes à confirmer.\n\nPhoto d’illustration : Assiette d'alloco chaud.JPG — Jacquitoz, CC BY-SA 4.0. Source : https://commons.wikimedia.org/wiki/File:Assiette_d%27alloco_chaud.JPG ; licence : https://creativecommons.org/licenses/by-sa/4.0. Image non retouchée, présentation indicative.",
+      "category": {
+        "id": "b31d07a0-9fd5-82e1-8364-3892738c2fe2",
+        "name": "Accompagnements",
+        "slug": "accompagnements-africains"
+      },
+      "kitchenId": "bdadc246-03ff-808b-a144-374d614c631c",
+      "basePriceMinor": 1500,
+      "available": false,
+      "configurable": false,
+      "prepMinutes": 15,
+      "allergens": [],
+      "modifierGroups": [],
+      "variants": [],
+      "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c7/Assiette_d%27alloco_chaud.JPG",
+      "createdAt": "2026-10-30T17:27:07.377Z",
+      "updatedAt": "2026-10-30T17:27:07.377Z",
+      "tags": [
+        "carte-africaine",
+        "prix-propose",
+        "photo-illustration"
+      ],
+      "metadata": {
+        "allergensStatus": "UNVERIFIED",
+        "priceStatus": "PROPOSED",
+        "reviewRequired": true,
+        "stockStatus": "NOT_PROVIDED"
+      }
+    },
+    {
+      "id": "c1de8883-89e9-87ee-9395-573330183a5d",
+      "name": "Riz jollof",
+      "description": "[TEST] Stock fictif : essais locaux uniquement.\nRiz mijoté à la tomate et aux épices, servi seul. Protéine non incluse.\n\nPrix confirmé ; recette, portion et allergènes à confirmer.\n\nPhoto d’illustration : Cooked Jollof rice.jpg — Tesleemah, CC BY-SA 4.0. Source : https://commons.wikimedia.org/wiki/File:Cooked_Jollof_rice.jpg ; licence : https://creativecommons.org/licenses/by-sa/4.0. Image non retouchée, présentation indicative.",
+      "category": {
+        "id": "75dddeb2-d631-8114-b623-56a251ed1e1d",
+        "name": "Afrique de l’Ouest",
+        "slug": "afrique-ouest"
+      },
+      "kitchenId": "bdadc246-03ff-808b-a144-374d614c631c",
+      "basePriceMinor": 2500,
+      "available": true,
+      "configurable": false,
+      "prepMinutes": 25,
+      "allergens": [],
+      "modifierGroups": [],
+      "variants": [],
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Cooked_Jollof_rice.jpg/960px-Cooked_Jollof_rice.jpg",
+      "createdAt": "2026-10-30T17:09:37.064Z",
+      "updatedAt": "2026-10-30T17:20:46.993Z",
+      "tags": [
+        "carte-africaine",
+        "photo-illustration",
+        "stock-test",
+        "prix-confirme"
+      ],
+      "metadata": {
+        "allergensStatus": "UNVERIFIED",
+        "priceStatus": "CONFIRMED",
+        "reviewRequired": true,
+        "stockStatus": "TEST_DATA"
+      }
+    },
+    {
+      "id": "ef976366-9a09-8944-b17f-ec32454c87b2",
+      "name": "Thiéboudiène au poisson",
+      "description": "[TEST] Stock fictif : essais locaux uniquement.\nRiz cuisiné avec du poisson et des légumes, dans l’esprit du thiéboudiène sénégalais.\n\nPrix confirmé ; recette, portion et allergènes à confirmer.\n\nPhoto d’illustration : Assiette de Thiéboudiène.jpg — Ellen.Jedida, CC BY-SA 4.0. Source : https://commons.wikimedia.org/wiki/File:Assiette_de_Thi%C3%A9boudi%C3%A8ne.jpg ; licence : https://creativecommons.org/licenses/by-sa/4.0. Image non retouchée, présentation indicative.",
+      "category": {
+        "id": "75dddeb2-d631-8114-b623-56a251ed1e1d",
+        "name": "Afrique de l’Ouest",
+        "slug": "afrique-ouest"
+      },
+      "kitchenId": "bdadc246-03ff-808b-a144-374d614c631c",
+      "basePriceMinor": 5000,
+      "available": true,
+      "configurable": false,
+      "prepMinutes": 40,
+      "allergens": [
+        "Poisson"
+      ],
+      "modifierGroups": [],
+      "variants": [],
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/Assiette_de_Thi%C3%A9boudi%C3%A8ne.jpg/960px-Assiette_de_Thi%C3%A9boudi%C3%A8ne.jpg",
+      "createdAt": "2026-10-30T17:09:37.025Z",
+      "updatedAt": "2026-10-30T17:20:46.952Z",
+      "tags": [
+        "carte-africaine",
+        "photo-illustration",
+        "stock-test",
+        "prix-confirme"
+      ],
+      "metadata": {
+        "allergensStatus": "UNVERIFIED",
+        "priceStatus": "CONFIRMED",
+        "reviewRequired": true,
+        "stockStatus": "TEST_DATA"
+      }
+    },
+    {
+      "id": "f384e500-232b-8ca2-a0ec-30a26e141c9b",
+      "name": "Poulet yassa et riz",
+      "description": "[TEST] Stock fictif : essais locaux uniquement.\nPoulet aux oignons et au citron, servi avec du riz blanc.\n\nPrix confirmé ; recette, portion et allergènes à confirmer.\n\nPhoto d’illustration : Poulet Yassa.JPG — Kinesira, CC BY-SA 4.0. Source : https://commons.wikimedia.org/wiki/File:Poulet_Yassa.JPG ; licence : https://creativecommons.org/licenses/by-sa/4.0. Image non retouchée, présentation indicative.",
+      "category": {
+        "id": "75dddeb2-d631-8114-b623-56a251ed1e1d",
+        "name": "Afrique de l’Ouest",
+        "slug": "afrique-ouest"
+      },
+      "kitchenId": "bdadc246-03ff-808b-a144-374d614c631c",
+      "basePriceMinor": 4500,
+      "available": true,
+      "configurable": false,
+      "prepMinutes": 35,
+      "allergens": [
+        "Moutarde"
+      ],
+      "modifierGroups": [],
+      "variants": [],
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/Poulet_Yassa.JPG/960px-Poulet_Yassa.JPG",
+      "createdAt": "2026-10-30T17:09:36.972Z",
+      "updatedAt": "2026-10-30T17:20:46.915Z",
+      "tags": [
+        "carte-africaine",
+        "photo-illustration",
+        "stock-test",
+        "prix-confirme"
+      ],
+      "metadata": {
+        "allergensStatus": "UNVERIFIED",
+        "priceStatus": "CONFIRMED",
+        "reviewRequired": true,
+        "stockStatus": "TEST_DATA"
+      }
+    },
+    {
+      "id": "248e2065-2fe3-83d2-84f1-fd0e73b40385",
+      "name": "Tilapia braisé et alloco",
+      "description": "[TEST] Stock fictif : essais locaux uniquement.\nTilapia braisé, alloco et garniture d’oignons. Taille du poisson à confirmer.\n\nPrix confirmé ; recette, portion et allergènes à confirmer.\n\nPhoto d’illustration : Plateau d'alloco - Tilapia braisé.jpg — GNINAHOPHIN, CC BY-SA 4.0. Source : https://commons.wikimedia.org/wiki/File:Plateau_d%27alloco_-_Tilapia_brais%C3%A9.jpg ; licence : https://creativecommons.org/licenses/by-sa/4.0. Image non retouchée, présentation indicative.",
+      "category": {
+        "id": "57d43f6c-3b44-8312-b825-1a46141abf15",
+        "name": "Braisés et alloco",
+        "slug": "braises-et-alloco"
+      },
+      "kitchenId": "bdadc246-03ff-808b-a144-374d614c631c",
+      "basePriceMinor": 6500,
+      "available": true,
+      "configurable": false,
+      "prepMinutes": 35,
+      "allergens": [
+        "Poisson"
+      ],
+      "modifierGroups": [],
+      "variants": [],
+      "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/c/cf/Plateau_d%27alloco_-_Tilapia_brais%C3%A9.jpg",
+      "createdAt": "2026-10-30T17:09:36.901Z",
+      "updatedAt": "2026-10-30T17:20:46.890Z",
+      "tags": [
+        "carte-africaine",
+        "photo-illustration",
+        "stock-test",
+        "prix-confirme"
+      ],
+      "metadata": {
+        "allergensStatus": "UNVERIFIED",
+        "priceStatus": "CONFIRMED",
+        "reviewRequired": true,
+        "stockStatus": "TEST_DATA"
+      }
+    },
+    {
+      "id": "6c0a2559-cadd-8760-82d4-3b8a120f75d9",
+      "name": "Alloco, poisson et œuf",
+      "description": "[TEST] Stock fictif : essais locaux uniquement.\nAlloco accompagné de poisson frit et d’un œuf dur.\n\nPrix confirmé ; recette, portion et allergènes à confirmer.\n\nPhoto d’illustration : Alloco et oeuf.jpg — Zak Le Messager, CC BY-SA 4.0. Source : https://commons.wikimedia.org/wiki/File:Alloco_et_oeuf.jpg ; licence : https://creativecommons.org/licenses/by-sa/4.0. Image non retouchée, présentation indicative.",
+      "category": {
+        "id": "57d43f6c-3b44-8312-b825-1a46141abf15",
+        "name": "Braisés et alloco",
+        "slug": "braises-et-alloco"
+      },
+      "kitchenId": "bdadc246-03ff-808b-a144-374d614c631c",
+      "basePriceMinor": 3000,
+      "available": true,
+      "configurable": false,
+      "prepMinutes": 25,
+      "allergens": [
+        "Poisson",
+        "Œufs"
+      ],
+      "modifierGroups": [],
+      "variants": [],
+      "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/6/64/Alloco_et_oeuf.jpg",
+      "createdAt": "2026-10-30T17:09:36.853Z",
+      "updatedAt": "2026-10-30T17:20:46.818Z",
+      "tags": [
+        "carte-africaine",
+        "photo-illustration",
+        "stock-test",
+        "prix-confirme"
+      ],
+      "metadata": {
+        "allergensStatus": "UNVERIFIED",
+        "priceStatus": "CONFIRMED",
+        "reviewRequired": true,
+        "stockStatus": "TEST_DATA"
+      }
+    },
+    {
+      "id": "b8a958ee-7680-8b87-bd97-8c4f1c7a573b",
+      "name": "Alloco au poulet braisé",
+      "description": "[TEST] Stock fictif : essais locaux uniquement.\nBananes plantains frites et poulet braisé, accompagnés d’oignons.\n\nPrix confirmé ; recette, portion et allergènes à confirmer.\n\nPhoto d’illustration : Alloco au poulet braisé.JPG — Papischou, CC BY-SA 4.0. Source : https://commons.wikimedia.org/wiki/File:Alloco_au_poulet_brais%C3%A9.JPG ; licence : https://creativecommons.org/licenses/by-sa/4.0. Image non retouchée, présentation indicative.",
+      "category": {
+        "id": "57d43f6c-3b44-8312-b825-1a46141abf15",
+        "name": "Braisés et alloco",
+        "slug": "braises-et-alloco"
+      },
+      "kitchenId": "bdadc246-03ff-808b-a144-374d614c631c",
+      "basePriceMinor": 4000,
+      "available": true,
+      "configurable": false,
+      "prepMinutes": 30,
+      "allergens": [],
+      "modifierGroups": [],
+      "variants": [],
+      "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/7/7d/Alloco_au_poulet_brais%C3%A9.JPG",
+      "createdAt": "2026-10-30T17:09:36.783Z",
+      "updatedAt": "2026-10-30T17:20:46.751Z",
+      "tags": [
+        "carte-africaine",
+        "photo-illustration",
+        "stock-test",
+        "prix-confirme"
+      ],
+      "metadata": {
+        "allergensStatus": "UNVERIFIED",
+        "priceStatus": "CONFIRMED",
+        "reviewRequired": true,
+        "stockStatus": "TEST_DATA"
+      }
+    },
+    {
+      "id": "db414584-bf62-8e26-b4b3-a19d5a945045",
+      "name": "Foutou igname et sauce arachide",
+      "description": "[TEST] Stock fictif : essais locaux uniquement.\nFoutou d’igname et sauce onctueuse à l’arachide. Composition de la sauce à confirmer.\n\nPrix confirmé ; recette, portion et allergènes à confirmer.\n\nPhoto d’illustration : Foutou igname accompagné de sauce arachide.JPG — Aboukam, CC BY-SA 4.0. Source : https://commons.wikimedia.org/wiki/File:Foutou_igname_accompagn%C3%A9_de_sauce_arachide.JPG ; licence : https://creativecommons.org/licenses/by-sa/4.0. Image non retouchée, présentation indicative.",
+      "category": {
+        "id": "f08026f4-a65b-8b7f-9d9c-cb13db238265",
+        "name": "Saveurs ivoiriennes",
+        "slug": "saveurs-ivoiriennes"
+      },
+      "kitchenId": "bdadc246-03ff-808b-a144-374d614c631c",
+      "basePriceMinor": 3500,
+      "available": true,
+      "configurable": false,
+      "prepMinutes": 30,
+      "allergens": [
+        "Arachides"
+      ],
+      "modifierGroups": [],
+      "variants": [],
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/Foutou_igname_accompagn%C3%A9_de_sauce_arachide.JPG/960px-Foutou_igname_accompagn%C3%A9_de_sauce_arachide.JPG",
+      "createdAt": "2026-10-30T17:09:36.739Z",
+      "updatedAt": "2026-10-30T17:20:47.138Z",
+      "tags": [
+        "carte-africaine",
+        "photo-illustration",
+        "stock-test",
+        "prix-confirme"
+      ],
+      "metadata": {
+        "allergensStatus": "UNVERIFIED",
+        "priceStatus": "CONFIRMED",
+        "reviewRequired": true,
+        "stockStatus": "TEST_DATA"
+      }
+    },
+    {
+      "id": "032c5a67-faed-8128-8f10-4bf9c6f125f1",
+      "name": "Foutou banane, sauce graine et bœuf",
+      "description": "[TEST] Stock fictif : essais locaux uniquement.\nFoutou de banane servi avec une sauce graine et du bœuf.\n\nPrix confirmé ; recette, portion et allergènes à confirmer.\n\nPhoto d’illustration : Foutou sauce graine et queue de boeuf.jpg — Cyriac Gbogou, CC BY-SA 4.0. Source : https://commons.wikimedia.org/wiki/File:Foutou_sauce_graine_et_queue_de_boeuf.jpg ; licence : https://creativecommons.org/licenses/by-sa/4.0. Image non retouchée, présentation indicative.",
+      "category": {
+        "id": "f08026f4-a65b-8b7f-9d9c-cb13db238265",
+        "name": "Saveurs ivoiriennes",
+        "slug": "saveurs-ivoiriennes"
+      },
+      "kitchenId": "bdadc246-03ff-808b-a144-374d614c631c",
+      "basePriceMinor": 4500,
+      "available": true,
+      "configurable": false,
+      "prepMinutes": 35,
+      "allergens": [],
+      "modifierGroups": [],
+      "variants": [],
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3b/Foutou_sauce_graine_et_queue_de_boeuf.jpg/960px-Foutou_sauce_graine_et_queue_de_boeuf.jpg",
+      "createdAt": "2026-10-30T17:09:36.686Z",
+      "updatedAt": "2026-10-30T17:20:47.108Z",
+      "tags": [
+        "carte-africaine",
+        "photo-illustration",
+        "stock-test",
+        "prix-confirme"
+      ],
+      "metadata": {
+        "allergensStatus": "UNVERIFIED",
+        "priceStatus": "CONFIRMED",
+        "reviewRequired": true,
+        "stockStatus": "TEST_DATA"
+      }
+    },
+    {
+      "id": "ac274ae3-dd5d-835f-a1b8-428f04355a2d",
+      "name": "Kédjénou de poulet et attiéké",
+      "description": "[TEST] Stock fictif : essais locaux uniquement.\nPoulet mijoté aux légumes et épices, accompagné d’attiéké.\n\nPrix confirmé ; recette, portion et allergènes à confirmer.\n\nPhoto d’illustration : Kedjenou de Poulet.jpg — Liliane.logbo, CC BY-SA 4.0. Source : https://commons.wikimedia.org/wiki/File:Kedjenou_de_Poulet.jpg ; licence : https://creativecommons.org/licenses/by-sa/4.0. Image non retouchée, présentation indicative.",
+      "category": {
+        "id": "f08026f4-a65b-8b7f-9d9c-cb13db238265",
+        "name": "Saveurs ivoiriennes",
+        "slug": "saveurs-ivoiriennes"
+      },
+      "kitchenId": "bdadc246-03ff-808b-a144-374d614c631c",
+      "basePriceMinor": 5000,
+      "available": true,
+      "configurable": false,
+      "prepMinutes": 40,
+      "allergens": [],
+      "modifierGroups": [],
+      "variants": [],
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f1/Kedjenou_de_Poulet.jpg/960px-Kedjenou_de_Poulet.jpg",
+      "createdAt": "2026-10-30T17:09:36.631Z",
+      "updatedAt": "2026-10-30T17:20:47.081Z",
+      "tags": [
+        "carte-africaine",
+        "photo-illustration",
+        "stock-test",
+        "prix-confirme"
+      ],
+      "metadata": {
+        "allergensStatus": "UNVERIFIED",
+        "priceStatus": "CONFIRMED",
+        "reviewRequired": true,
+        "stockStatus": "TEST_DATA"
+      }
+    },
+    {
+      "id": "66a8fe4b-e31b-87dc-a504-0cf57abd86ef",
+      "name": "Garba au thon frit",
+      "description": "[TEST] Stock fictif : essais locaux uniquement.\nAttiéké, thon frit, oignon, tomate et piment servi à part.\n\nPrix confirmé ; recette, portion et allergènes à confirmer.\n\nPhoto d’illustration : Le garba.jpg — Cyriac Gbogou, CC BY-SA 3.0. Source : https://commons.wikimedia.org/wiki/File:Le_garba.jpg ; licence : https://creativecommons.org/licenses/by-sa/3.0. Image non retouchée, présentation indicative.",
+      "category": {
+        "id": "f08026f4-a65b-8b7f-9d9c-cb13db238265",
+        "name": "Saveurs ivoiriennes",
+        "slug": "saveurs-ivoiriennes"
+      },
+      "kitchenId": "bdadc246-03ff-808b-a144-374d614c631c",
+      "basePriceMinor": 2500,
+      "available": true,
+      "configurable": false,
+      "prepMinutes": 20,
+      "allergens": [
+        "Poisson"
+      ],
+      "modifierGroups": [],
+      "variants": [],
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/75/Le_garba.jpg/960px-Le_garba.jpg",
+      "createdAt": "2026-10-30T17:09:36.487Z",
+      "updatedAt": "2026-10-30T17:20:47.035Z",
+      "tags": [
+        "carte-africaine",
+        "photo-illustration",
+        "stock-test",
+        "prix-confirme"
+      ],
+      "metadata": {
+        "allergensStatus": "UNVERIFIED",
+        "priceStatus": "CONFIRMED",
+        "reviewRequired": true,
+        "stockStatus": "TEST_DATA"
+      }
+    }
+  ]
+}
