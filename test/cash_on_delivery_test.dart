@@ -72,19 +72,19 @@ HttpOrderRepository repository(Map<String, dynamic> options, List<Map<String, dy
 
 void main() {
   test('cash on delivery is read from the server options, even when online payment is down', () async {
-    final both = await repository({'provider': 'paydunya', 'mode': 'redirect', 'cashOnDelivery': true}, []).fetchPaymentOptions();
+    final both = await repository({'provider': 'saspay', 'mode': 'redirect', 'cashOnDelivery': true}, []).fetchPaymentOptions();
     expect(both.cashOnDelivery, isTrue);
     expect(both.online, isTrue);
     final cashOnly = await repository({'provider': 'unavailable', 'mode': 'unavailable', 'cashOnDelivery': true}, []).fetchPaymentOptions();
     expect(cashOnly.cashOnDelivery, isTrue);
     expect(cashOnly.online, isFalse);
-    final onlineOnly = await repository({'provider': 'paydunya', 'mode': 'redirect'}, []).fetchPaymentOptions();
+    final onlineOnly = await repository({'provider': 'saspay', 'mode': 'redirect'}, []).fetchPaymentOptions();
     expect(onlineOnly.cashOnDelivery, isFalse);
   });
 
   test('choosing cash sends the cash method and yields a confirmed cash order', () async {
     final bodies = <Map<String, dynamic>>[];
-    final repo = repository({'provider': 'paydunya', 'mode': 'redirect', 'cashOnDelivery': true}, bodies);
+    final repo = repository({'provider': 'saspay', 'mode': 'redirect', 'cashOnDelivery': true}, bodies);
     final created = await repo.createOrder(draft(kCashOnDelivery), quoteId: 'quote');
     expect(bodies.single['paymentMethod'], 'cash');
     expect(created.paymentMethodLabel, kCashOnDeliveryLabel);
@@ -92,7 +92,7 @@ void main() {
   });
 
   test('cash is refused locally when the server does not allow it; online refused when down', () async {
-    final noCash = repository({'provider': 'paydunya', 'mode': 'redirect'}, []);
+    final noCash = repository({'provider': 'saspay', 'mode': 'redirect'}, []);
     await expectLater(noCash.createOrder(draft(kCashOnDelivery), quoteId: 'quote'), throwsA(isA<ApiException>()));
   });
 }

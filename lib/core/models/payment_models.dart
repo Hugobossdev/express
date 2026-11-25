@@ -23,7 +23,7 @@ class PaymentOptions {
 }
 
 /// How the customer completes a channel: code typed in the app, validation on
-/// the phone, or an external page (Wave, PayDunya card page).
+/// the phone, or an external page (Wave, SasPay card page).
 enum PaymentFlow { otp, push, redirect }
 
 /// A payment channel announced by `GET /checkout/payment-options`.
@@ -98,7 +98,7 @@ sealed class PaymentNextAction {
   const PaymentNextAction();
 }
 
-/// Open an external page (Wave link, PayDunya card page, local Wave simulator).
+/// Open an external page (Wave link, SasPay card page, local Wave simulator).
 class OpenPaymentPage extends PaymentNextAction {
   const OpenPaymentPage(this.url);
   final Uri url;

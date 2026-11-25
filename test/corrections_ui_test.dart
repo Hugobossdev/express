@@ -236,7 +236,7 @@ void main() {
           client: MockClient((r) async {
             expect(r.method, 'GET');
             if (r.url.path.endsWith('/checkout/payment-options')) {
-              return f.ok({'provider': 'paydunya', 'mode': 'redirect'});
+              return f.ok({'provider': 'saspay', 'mode': 'redirect'});
             }
             return f.ok({
               'id': 'order-1',

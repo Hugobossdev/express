@@ -100,7 +100,7 @@ void main() {
   test('technical server failures read in French, refusals keep their text', () {
     expect(
       apiErrorMessage(
-        const ApiException('PayDunya unavailable', statusCode: 503),
+        const ApiException('SasPay unavailable', statusCode: 503),
       ),
       startsWith('Service momentanément indisponible'),
     );

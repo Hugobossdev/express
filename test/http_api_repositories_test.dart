@@ -137,7 +137,7 @@ void main() {
     () async {
       dynamic response = {
         'checkoutUrl': 'https://checkout.example.test/pay',
-        'provider': 'paydunya',
+        'provider': 'saspay',
         'mock': false,
       };
       final keys = <String?>[];
@@ -161,12 +161,12 @@ void main() {
       );
       for (final value in [
         {
-          'provider': 'paydunya',
+          'provider': 'saspay',
           'checkoutUrl': 'http://checkout.example.test/pay',
         },
-        {'provider': 'paydunya', 'checkoutUrl': 'javascript:alert(1)'},
+        {'provider': 'saspay', 'checkoutUrl': 'javascript:alert(1)'},
         {
-          'provider': 'paydunya',
+          'provider': 'saspay',
           'checkoutUrl': 'https://user:password@checkout.example.test/pay',
         },
         {
@@ -245,7 +245,7 @@ void main() {
         baseUrl: 'https://api.example.test/api/v1',
         client: MockClient((request) async {
           if (request.url.path.endsWith('/checkout/payment-options')) {
-            return _ok({'provider': 'paydunya', 'mode': 'redirect'});
+            return _ok({'provider': 'saspay', 'mode': 'redirect'});
           }
           if (request.method == 'GET') {
             return _ok({'id': 'draft', 'status': 'CREATED', 'items': []});
@@ -260,7 +260,7 @@ void main() {
             return http.Response('{}', 503, headers: _headers());
           }
           return _ok({
-            'provider': 'paydunya',
+            'provider': 'saspay',
             'checkoutUrl': 'https://checkout.example.test/pay',
           });
         }),

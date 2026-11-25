@@ -131,7 +131,7 @@ class PaymentMethodPicker extends StatelessWidget {
     PaymentFlow.redirect =>
       channel.id == 'wave-ci'
           ? 'Paiement dans l’application Wave'
-          : 'Page sécurisée PayDunya',
+          : 'Page sécurisée SasPay',
   };
 }
 

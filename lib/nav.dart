@@ -88,7 +88,7 @@ class AppRoutes {
   static const String payment = '/paiement'; // EX-23
 
   /// Former payment path (until 9 November 2026), kept as a redirect for
-  /// PayDunya return links and notifications already issued.
+  /// SasPay return links and notifications already issued.
   static const String legacyPayment = '/paiement-demo';
   static const String orderConfirmed = '/commande-confirmee'; // EX-25
 

@@ -936,15 +936,15 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
       title: _simulation
           ? 'Paiement simulé, aucun débit'
           : _sandbox
-          ? 'PayDunya (mode test)'
+          ? 'SasPay (mode test)'
           : _uncertain
           ? 'Création à vérifier'
-          : 'Paiement sécurisé avec PayDunya',
+          : 'Paiement sécurisé avec SasPay',
       message: _simulation
           ? 'Aucun compte n’est débité. Orange : code 1234 ; MTN/Moov : validé après quelques secondes (numéro finissant par 99 = délai dépassé, 98 = refus) ; Wave : page de simulation.'
           : _sandbox
           ? (_terminal
-                ? 'Paiement de test PayDunya : aucun débit réel.'
+                ? 'Paiement de test SasPay : aucun débit réel.'
                 : 'Aucun débit réel. Paie sur la page de test, puis reviens ici pour vérifier le résultat.')
           : _uncertain
           ? 'Ta tentative de paiement est gardée : la vérification reprend la même demande, sans la refaire.'
