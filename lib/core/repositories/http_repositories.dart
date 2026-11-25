@@ -1069,7 +1069,7 @@ class HttpOrderRepository implements OrderRepository {
           channels: _channels(value['channels']),
         );
       }
-      if (value['provider'] == 'paydunya' && value['mode'] == 'redirect') {
+      if (value['provider'] == 'saspay' && value['mode'] == 'redirect') {
         return PaymentOptions(
           provider: value['provider'] as String,
           mode: PaymentMode.redirect,
@@ -1244,7 +1244,7 @@ class HttpOrderRepository implements OrderRepository {
     );
     if (intent is! Map<String, dynamic> ||
         intent['mock'] == true ||
-        intent['provider'] != 'paydunya' ||
+        intent['provider'] != 'saspay' ||
         uri == null ||
         uri.scheme != 'https' ||
         uri.host.isEmpty ||
@@ -1617,7 +1617,7 @@ class HttpOrderRepository implements OrderRepository {
       paymentEnvironment: _paymentEnvironment(json['paymentEnvironment']),
       paymentMethodLabel: switch (json['paymentMethod']) {
         'mock' => 'Paiement simulé, aucun débit',
-        'paydunya' => _payDunyaLabel(json),
+        'saspay' => _sasPayLabel(json),
         'cash' => kCashOnDeliveryLabel,
         _ => _string(json['paymentMethod'], fallback: 'Paiement'),
       },
@@ -1639,11 +1639,11 @@ class HttpOrderRepository implements OrderRepository {
     'card': 'Carte bancaire',
   };
 
-  /// « Orange Money · PayDunya » once a channel was chosen; the label keeps
-  /// its « PayDunya » marker and the explicit test mode.
-  String _payDunyaLabel(Map<String, dynamic> json) {
+  /// « Orange Money · SasPay » once a channel was chosen; the label keeps
+  /// its « SasPay » marker and the explicit test mode.
+  String _sasPayLabel(Map<String, dynamic> json) {
     final channel = _channelLabels[json['paymentChannel']];
-    final base = channel == null ? 'PayDunya' : '$channel · PayDunya';
+    final base = channel == null ? 'SasPay' : '$channel · SasPay';
     return json['paymentEnvironment'] == 'test' ? '$base (test)' : base;
   }
 

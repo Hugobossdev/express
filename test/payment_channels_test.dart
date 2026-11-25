@@ -32,7 +32,7 @@ Map<String, dynamic> orderJson({
 }) => {
   'id': 'order-1',
   'status': status,
-  'paymentMethod': 'paydunya',
+  'paymentMethod': 'saspay',
   'paymentStatus': paymentStatus,
   'subtotal': 2300,
   'deliveryFee': 300,
@@ -73,7 +73,7 @@ Map<String, dynamic> intent(
 }) => {
   'id': 'intent-${++_intentSeq}',
   'orderId': 'order-1',
-  'provider': 'paydunya',
+  'provider': 'saspay',
   'mock': false,
   'channel': channel,
   'status': status,
@@ -84,8 +84,8 @@ Map<String, dynamic> intent(
   if (failure != null) 'failureMessage': failure,
 };
 
-Map<String, dynamic> paydunyaOptions() => {
-  'provider': 'paydunya',
+Map<String, dynamic> saspayOptions() => {
+  'provider': 'saspay',
   'mode': 'redirect',
   'environment': 'live',
   'channels': channels,
@@ -111,7 +111,7 @@ void main() {
 
   test('options keep server channels in order, drop unknown ones, and fall back to the card page', () async {
     var body = <String, dynamic>{
-      ...paydunyaOptions(),
+      ...saspayOptions(),
       'channels': [
         ...channels,
         {'id': 'djamo', 'label': 'Djamo', 'flow': 'push'},
@@ -135,11 +135,11 @@ void main() {
     expect(options.channels.first.flow, PaymentFlow.otp);
     expect(options.channels.first.ussd, '#144*82#');
     expect(options.online, isTrue);
-    body = {'provider': 'paydunya', 'mode': 'redirect'};
+    body = {'provider': 'saspay', 'mode': 'redirect'};
     expect((await repository.fetchPaymentOptions()).channels.map((c) => c.id), [
       'card',
     ]);
-    body = {'provider': 'paydunya', 'mode': 'redirect', 'channels': []};
+    body = {'provider': 'saspay', 'mode': 'redirect', 'channels': []};
     expect((await repository.fetchPaymentOptions()).online, isFalse);
   });
 
@@ -234,6 +234,27 @@ void main() {
     expect(await action({'type': 'simulation'}), isA<SimulateCardPayment>());
   });
 
+  test('a SasPay MTN attempt answered with a page opens it instead of waiting', () async {
+    final repository = HttpOrderRepository(
+      HttpApiClient(
+        baseUrl: 'https://api.example.test/api/v1',
+        client: MockClient(
+          (_) async => ok(intent('mtn-ci', 'PROCESSING', nextAction: {
+            'type': 'redirect',
+            'url': 'https://pay.saspay.me/checkout/x',
+          })),
+        ),
+      )..accessToken = 'token',
+    );
+    final attempt = await repository.startChannelPayment(
+      'order-1',
+      channel: 'mtn-ci',
+      phone: '0555555550',
+    );
+    expect(attempt.nextAction, isA<OpenPaymentPage>());
+    expect((attempt.nextAction! as OpenPaymentPage).url.host, 'pay.saspay.me');
+  });
+
   test('status checks expose the attempt and the order outcome', () async {
     final repository = HttpOrderRepository(
       HttpApiClient(
@@ -278,7 +299,7 @@ void main() {
         client: MockClient((request) async {
           final path = request.url.path;
           if (path.endsWith('/checkout/payment-options')) {
-            return ok(paydunyaOptions());
+            return ok(saspayOptions());
           }
           if (path.endsWith('/payment-intents')) {
             final body = jsonDecode(request.body) as Map<String, dynamic>;
@@ -435,7 +456,7 @@ void main() {
       baseUrl: 'https://api.example.test/api/v1',
       client: MockClient((request) async {
         if (request.url.path.endsWith('/checkout/payment-options')) {
-          return ok(paydunyaOptions());
+          return ok(saspayOptions());
         }
         if (request.url.path.endsWith('/payment-intents')) intents++;
         return ok(orderJson());
@@ -490,7 +511,7 @@ void main() {
         client: MockClient(
           (request) async =>
               request.url.path.endsWith('/checkout/payment-options')
-              ? ok(paydunyaOptions())
+              ? ok(saspayOptions())
               : ok(orderJson()),
         ),
       )..accessToken = 'token';
@@ -519,7 +540,7 @@ void main() {
     });
   }
 
-  test('orders name the chosen operator next to PayDunya', () async {
+  test('orders name the chosen operator next to SasPay', () async {
     var json = {...orderJson(), 'paymentChannel': 'orange-money-ci'};
     final repository = HttpOrderRepository(
       HttpApiClient(
@@ -529,17 +550,17 @@ void main() {
     );
     expect(
       (await repository.fetchOrder('order-1'))!.paymentMethodLabel,
-      'Orange Money · PayDunya',
+      'Orange Money · SasPay',
     );
     json = {...json, 'paymentChannel': 'wave-ci', 'paymentEnvironment': 'test'};
     expect(
       (await repository.fetchOrder('order-1'))!.paymentMethodLabel,
-      'Wave · PayDunya (test)',
+      'Wave · SasPay (test)',
     );
     json = {...orderJson(), 'paymentChannel': 'djamo'};
     expect(
       (await repository.fetchOrder('order-1'))!.paymentMethodLabel,
-      'PayDunya',
+      'SasPay',
     );
   });
 }

@@ -30,7 +30,7 @@ http.Response ok(Object data) => http.Response(
 Map<String, dynamic> order({String status = 'PROCESSING'}) => {
   'id': 'isolated-order',
   'status': 'CREATED',
-  'paymentMethod': 'paydunya',
+  'paymentMethod': 'saspay',
   'paymentStatus': status,
   'subtotal': 2300,
   'deliveryFee': 300,
@@ -39,7 +39,7 @@ Map<String, dynamic> order({String status = 'PROCESSING'}) => {
 };
 
 Future<void> capture(WidgetTester tester, GlobalKey key, String name) async {
-  const devCapture = bool.fromEnvironment('CAPTURE_PAYDUNYA_DEV');
+  const devCapture = bool.fromEnvironment('CAPTURE_SASPAY_DEV');
   if (!visual.captureEnabled && !devCapture) return;
   await tester.runAsync(() async {
     final image =
@@ -47,8 +47,8 @@ Future<void> capture(WidgetTester tester, GlobalKey key, String name) async {
             .toImage(pixelRatio: 1);
     final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
     final folder = devCapture
-        ? 'paydunya-dev-final-20261103'
-        : 'paydunya-20261103';
+        ? 'saspay-dev-20261125'
+        : 'saspay-20261125';
     final file = File('docs/testing/evidence/$folder/$name.png');
     await file.parent.create(recursive: true);
     await file.writeAsBytes(bytes!.buffer.asUint8List());
@@ -60,7 +60,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => visual.fonts(force: true));
   setUp(() {
-    final cache = Directory('/tmp/express-paydunya-fonts')
+    final cache = Directory('/tmp/express-saspay-fonts')
       ..createSync(recursive: true);
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
@@ -68,25 +68,25 @@ void main() {
           (_) async => cache.path,
         );
   });
-  test('PayDunya capabilities, order method and secure redirect use the server contract', () async {
+  test('SasPay capabilities, order method and secure redirect use the server contract', () async {
     final paths = <String>[];
     final api = HttpApiClient(
       baseUrl: 'https://api.example.test/api/v1',
       client: MockClient((request) async {
         paths.add(request.url.path);
         if (request.url.path.endsWith('/payment-options')) {
-          return ok({'provider': 'paydunya', 'mode': 'redirect'});
+          return ok({'provider': 'saspay', 'mode': 'redirect'});
         }
         if (request.url.path.endsWith('/payment-intents')) {
           return ok({
-            'provider': 'paydunya',
+            'provider': 'saspay',
             'mock': false,
             'checkoutUrl':
-                'https://app.paydunya.com/checkout/invoice/unit_invoice',
+                'https://pay.saspay.me/unit',
           });
         }
         if (request.method == 'POST') {
-          expect(request.body, contains('"paymentMethod":"paydunya"'));
+          expect(request.body, contains('"paymentMethod":"saspay"'));
         }
         return ok(order());
       }),
@@ -94,14 +94,14 @@ void main() {
     final repository = HttpOrderRepository(api);
     expect((await repository.fetchPaymentOptions()).mode, PaymentMode.redirect);
     final draft = (await repository.fetchOrder('isolated-order'))!;
-    expect(draft.paymentMethodLabel, 'PayDunya');
+    expect(draft.paymentMethodLabel, 'SasPay');
     final created = await repository.createOrder(
       draft,
       quoteId: 'isolated-quote',
     );
     final launch =
         await repository.resumePayment(created.id) as RedirectPayment;
-    expect(launch.url.host, 'app.paydunya.com');
+    expect(launch.url.host, 'pay.saspay.me');
     expect(paths.where((path) => path.endsWith('/orders')), hasLength(1));
   });
 
@@ -119,7 +119,7 @@ void main() {
             writes++;
           }
           if (request.url.path.endsWith('/checkout/payment-options')) {
-            return ok({'provider': 'paydunya', 'mode': 'redirect'});
+            return ok({'provider': 'saspay', 'mode': 'redirect'});
           }
           return ok(order());
         }),
@@ -148,7 +148,7 @@ void main() {
         '/api/v1/checkout/payment-options',
       ]);
       expect(writes, 0);
-      expect(find.text('Paiement sécurisé avec PayDunya'), findsOneWidget);
+      expect(find.text('Paiement sécurisé avec SasPay'), findsOneWidget);
       expect(find.textContaining('Payer · '), findsOneWidget);
       expect(find.text('Carte bancaire'), findsOneWidget);
       expect(find.textContaining('ne peut plus être modifié'), findsNothing);
@@ -161,7 +161,7 @@ void main() {
 
   for (final width in [390.0, 1280.0]) {
     testWidgets(
-      'PayDunya processing remains payable, loading/error states at $width',
+      'SasPay processing remains payable, loading/error states at $width',
       (tester) async {
         visual.viewport(tester, width);
         final response = Completer<http.Response>();
@@ -172,7 +172,7 @@ void main() {
             (request) async => fail
                 ? http.Response('{}', 503)
                 : request.url.path.endsWith('/checkout/payment-options')
-                ? ok({'provider': 'paydunya', 'mode': 'redirect'})
+                ? ok({'provider': 'saspay', 'mode': 'redirect'})
                 : response.future,
           ),
         )..accessToken = 'unit-token';
@@ -204,7 +204,7 @@ void main() {
         await capture(tester, key, 'loading-${width.toInt()}');
         response.complete(ok(order()));
         await tester.pumpAndSettle();
-        expect(find.text('Paiement sécurisé avec PayDunya'), findsOneWidget);
+        expect(find.text('Paiement sécurisé avec SasPay'), findsOneWidget);
         final payButtons = find.byWidgetPredicate(
           (widget) =>
               widget is ElevatedButton &&
@@ -260,7 +260,7 @@ void main() {
       client: MockClient((request) async {
         if (request.url.path.endsWith('/payment-options')) {
           return ok({
-            'provider': 'paydunya',
+            'provider': 'saspay',
             'mode': 'redirect',
             'environment': 'test',
           });
@@ -286,7 +286,7 @@ void main() {
       PaymentEnvironment.test,
     );
     final recorded = (await repository.fetchOrder('isolated-order'))!;
-    expect(recorded.paymentMethodLabel, 'PayDunya (test)');
+    expect(recorded.paymentMethodLabel, 'SasPay (test)');
     expect(recorded.paymentEnvironment, PaymentEnvironment.test);
     expect(
       CustomerOrder.fromJson(recorded.toJson()).paymentEnvironment,
@@ -372,7 +372,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(find.text('PayDunya (mode test)'), findsOneWidget);
+        expect(find.text('SasPay (mode test)'), findsOneWidget);
         expect(find.textContaining('Aucun débit réel.'), findsOneWidget);
         expect(checks, 0);
         await tester.tap(find.text('Vérifier le paiement'));
@@ -399,7 +399,7 @@ void main() {
           find.textContaining('ne peut plus être modifié'),
           findsOneWidget,
         );
-        expect(find.text('PayDunya (mode test)'), findsOneWidget);
+        expect(find.text('SasPay (mode test)'), findsOneWidget);
         expect(tester.takeException(), isNull);
         await capture(tester, key, 'sandbox-confirmed-${width.toInt()}');
         await tester.pumpWidget(const SizedBox());

@@ -26,7 +26,7 @@ CustomerOrder order({
   subtotal: 1000,
   deliveryFee: 0,
   serviceFee: 0,
-  paymentMethodLabel: 'PayDunya',
+  paymentMethodLabel: 'SasPay',
   orderStatus: orderStatus,
   paymentStatus: payment,
   productionStatus: production,
