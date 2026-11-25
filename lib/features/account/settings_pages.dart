@@ -537,8 +537,7 @@ class _SettingsPageState extends State<SettingsPage> {
     (
       Icons.warning_amber,
       'Allergènes',
-      'Les allergènes indiqués sont ceux vérifiés par la cuisine. La cuisine '
-          'est partagée : la présence de traces ne peut pas être exclue.',
+      'Les allergènes déclarés par la cuisine sont indiqués sur chaque plat.',
     ),
     (
       Icons.location_on_outlined,

@@ -955,8 +955,7 @@ class _PreferencesStepState extends State<_PreferencesStep> {
             title: 'Allergènes de ta composition',
             tone: AppNoticeTone.warning,
             icon: Icons.warning_amber,
-            message:
-                '${b.allergens.join(', ')}. Cuisine partagée : la présence de traces ne peut pas être exclue.',
+            message: b.allergens.join(', '),
           ),
         ],
         if (!b.isComplete) ...[
