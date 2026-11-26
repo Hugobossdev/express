@@ -1,5 +1,17 @@
 > Référence actuelle — 17 octobre 2026 : Admin officiel Flutter Web/Dart dans admin/, Core API NestJS commun. admin-web/ est retiré ; les mentions antérieures de prototype Flutter et de cible Next.js sont historiques et remplacées par ADR 0002. Voir docs/testing/ADMIN_FLUTTER_CONNECTION_2026-10-17.md pour le raccordement actuel.
 
+# Release Android signée, accessibilité du parcours d'achat, recette de lancement — 2026-11-26
+
+- Périmètre : Express CLIENT (Android, widgets partagés, connexion). Audit : `../docs/audit-complet/` (T06, T12, T05/T11).
+- Fait :
+  - Release Android refusée sans `android/key.properties` (plus de repli silencieux sur la clé de debug) ; builds debug inchangés. Procédure : `docs/RELEASE_ANDROID.md`.
+  - `test/a11y_purchase_flow_test.dart` : accueil, explorer, catalogue, recherche, fiche produit, panier, connexion et zone passent les règles Flutter de cible tactile (48 dp), de libellé et de contraste.
+  - Corrections trouvées par ce test : bouton « Ajouter » des cartes produit et sélecteur SMS/e-mail de la connexion passés de 44 à 48 dp (zone tactile seulement, dessin inchangé) ; mot « EXPRESS » du logo en corail sombre `AppColors.action` (3,1:1 → 6,1:1 sur le fond crème).
+  - Liste de recette à cocher : `docs/testing/RECETTE_LANCEMENT.md`.
+- Limite du test : sur l'écran de connexion, l'échantillonneur de contraste de Flutter mesure ~1,3:1 sur le mot « EXPRESS » quelle que soit sa couleur ; ce contrôle y est remplacé par un calcul exact des couleurs du logo.
+- Tests : `flutter test` 314 réussis, 4 ignorés ; `flutter analyze` sans erreur ni avertissement ; `./gradlew :app:assembleRelease --dry-run` échoue avec le message attendu sans `key.properties`, `assembleDebug --dry-run` réussit.
+- Non fait : clé de publication (à créer par le propriétaire) ; écrans checkout, paiement et suivi non couverts par le test d'accessibilité (dépendances HTTP) ; TalkBack et texte à 200 % sur appareil (liste de recette).
+
 # Rappels et abonnements retirés, délai de suppression — 2026-11-26
 
 - Périmètre : Express CLIENT (compte, navigation, confidentialité). Audit : `../docs/audit-complet/` (T07, T08, T09). Décisions du propriétaire du 26/11.

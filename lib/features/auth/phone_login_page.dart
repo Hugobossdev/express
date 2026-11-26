@@ -321,7 +321,7 @@ class _ChannelSwitch extends StatelessWidget {
               borderRadius: BorderRadius.circular(AppRadius.pill),
               onTap: enabled && !current ? () => onSelected!(value) : null,
               child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 44),
+                constraints: const BoxConstraints(minHeight: 48),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [

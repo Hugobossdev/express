@@ -547,7 +547,7 @@ class ProductTile extends StatelessWidget {
 }
 
 /// Round "add" control. The disc is [size] wide; the touch target is always
-/// at least 44 px.
+/// at least 48 dp (Android minimum, above iOS's 44 pt).
 class AddButton extends StatelessWidget {
   const AddButton({
     super.key,
@@ -562,7 +562,7 @@ class AddButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null;
-    final target = size < 44 ? 44.0 : size;
+    final target = size < 48 ? 48.0 : size;
     return Semantics(
       button: true,
       enabled: enabled,

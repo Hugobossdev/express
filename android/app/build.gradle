@@ -49,9 +49,17 @@ android {
 
     buildTypes {
         release {
-            // Use release signing if key.properties exists, otherwise fall back to debug
-            signingConfig = keystorePropertiesFile.exists() ? signingConfigs.release : signingConfigs.debug
+            signingConfig = signingConfigs.release
         }
+    }
+}
+
+// A release signed with the debug key can never be updated by a properly signed one:
+// refuse it instead of falling back silently. Debug builds are unaffected.
+gradle.taskGraph.whenReady { graph ->
+    def release = graph.allTasks.any { it.project == project && it.name.toLowerCase().contains('release') }
+    if (release && !keystorePropertiesFile.exists()) {
+        throw new GradleException("android/key.properties manquant : la release doit être signée avec la clé de publication (voir docs/RELEASE_ANDROID.md).")
     }
 }
 
