@@ -1,5 +1,13 @@
 > Référence actuelle — 17 octobre 2026 : Admin officiel Flutter Web/Dart dans admin/, Core API NestJS commun. admin-web/ est retiré ; les mentions antérieures de prototype Flutter et de cible Next.js sont historiques et remplacées par ADR 0002. Voir docs/testing/ADMIN_FLUTTER_CONNECTION_2026-10-17.md pour le raccordement actuel.
 
+# Rappels et abonnements retirés, délai de suppression — 2026-11-26
+
+- Périmètre : Express CLIENT (compte, navigation, confidentialité). Audit : `../docs/audit-complet/` (T07, T08, T09). Décisions du propriétaire du 26/11.
+- Fait : entrées « Abonnements repas » et « Rappels repas » retirées du compte, routes `/repas-programmes` et `/abonnements` supprimées (page introuvable), pages et widgets privés associés supprimés de `feature_pages.dart`. Le dialogue de suppression du compte annonce « traitée sous 30 jours ».
+- Conservé : contrôleur, dépôt, modèles et doublures de test des repas programmés et abonnements (code mort côté écran, à retirer dans un lot dédié) ; endpoints et données backend.
+- Tests : `navigation_test` (entrées absentes ; retour d'une page de fonction testé sur l'assistant budget), `privacy_test` (délai affiché) ; `flutter analyze` sans erreur ni avertissement ; suite complète (voir PR).
+- Non vérifié : rendu à l'écran.
+
 # Passe « unslop » : graisses, accent et libellés — 2026-11-25
 
 - Date : 2026-11-25.
