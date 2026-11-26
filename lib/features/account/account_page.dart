@@ -51,7 +51,6 @@ class AccountPage extends StatelessWidget {
                 children: [
                   Expanded(
                     child: _StatTile(
-                      icon: Icons.receipt_long_outlined,
                       value: '${orders.orders.length}',
                       label: 'Commandes',
                       onTap: () => context.go(AppRoutes.orders),
@@ -60,7 +59,6 @@ class AccountPage extends StatelessWidget {
                   const SizedBox(width: AppSpacing.s + 4),
                   Expanded(
                     child: _StatTile(
-                      icon: Icons.favorite_border,
                       value: '$favorites',
                       label: 'Favoris',
                       onTap: () => context.push(AppRoutes.favorites),
@@ -69,7 +67,6 @@ class AccountPage extends StatelessWidget {
                   const SizedBox(width: AppSpacing.s + 4),
                   Expanded(
                     child: _StatTile(
-                      icon: Icons.emoji_events_outlined,
                       value: '${loyalty?.points ?? 0}',
                       label: 'Points',
                       onTap: () => context.push(AppRoutes.rewards),
@@ -307,7 +304,7 @@ class _ProfileHeader extends StatelessWidget {
                           initials,
                           style: t.titleLarge?.copyWith(
                             fontSize: 20,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w600,
                             color: AppColors.action,
                           ),
                         ),
@@ -365,12 +362,10 @@ class _ProfileHeader extends StatelessWidget {
 
 class _StatTile extends StatelessWidget {
   const _StatTile({
-    required this.icon,
     required this.value,
     required this.label,
     required this.onTap,
   });
-  final IconData icon;
   final String value;
   final String label;
   final VoidCallback onTap;
@@ -384,8 +379,6 @@ class _StatTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 20, color: AppColors.action),
-          const SizedBox(height: AppSpacing.s),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
@@ -394,7 +387,7 @@ class _StatTile extends StatelessWidget {
               maxLines: 1,
               style: t.titleLarge?.copyWith(
                 fontSize: 20,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
@@ -430,7 +423,7 @@ class _Section extends StatelessWidget {
           title,
           style: Theme.of(context).textTheme.labelMedium?.copyWith(
             color: AppColors.secondaryText,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ),

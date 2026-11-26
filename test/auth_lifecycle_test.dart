@@ -1,4 +1,5 @@
 import 'fixtures/api_fixtures.dart';
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -7,7 +8,9 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:miadounou/core/repositories/http_api_client.dart';
 import 'package:miadounou/core/repositories/http_repositories.dart';
+
 import 'fixtures/mock_repositories.dart';
+
 import 'package:miadounou/core/state/session_controller.dart';
 
 http.Response response(Object data, [int status = 200]) => http.Response(
@@ -186,13 +189,19 @@ void main() {
   );
   test('logout cancels a delayed OTP verification before credentials are installed', () async {
     final gate = Completer<void>(), started = Completer<void>();
-    final api = HttpApiClient(baseUrl: 'https://example.test/api/v1', client: MockClient((req) async {
-      if (req.url.path.endsWith('/request')) return response({'challengeId': 'challenge'});
-      if (req.url.path.endsWith('/verify')) {
-        started.complete(); await gate.future; return response(credentials);
-      }
-      return response({});
-    }));
+    final api = HttpApiClient(
+      baseUrl: 'https://example.test/api/v1',
+      client: MockClient((req) async {
+        if (req.url.path.endsWith('/request'))
+          return response({'challengeId': 'challenge'});
+        if (req.url.path.endsWith('/verify')) {
+          started.complete();
+          await gate.future;
+          return response(credentials);
+        }
+        return response({});
+      }),
+    );
     final auth = HttpAuthRepository(api);
     await auth.requestOtp('awa@example.test', channel: 'email');
     final verification = auth.verifyOtp('awa@example.test', '123456');
@@ -203,5 +212,4 @@ void main() {
     await assertion;
     expect(api.accessToken, isNull);
   });
-
 }

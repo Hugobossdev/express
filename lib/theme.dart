@@ -97,19 +97,19 @@ TextTheme _buildTextTheme() {
   );
   return base
       .copyWith(
-        displayLarge: s(base.displayLarge, 48, 1.1, FontWeight.w800, -1.2),
-        displayMedium: s(base.displayMedium, 40, 1.1, FontWeight.w800, -1),
-        displaySmall: s(base.displaySmall, 34, 1.15, FontWeight.w800, -0.8),
-        headlineLarge: s(base.headlineLarge, 30, 1.2, FontWeight.w800, -0.6),
-        headlineMedium: s(base.headlineMedium, 28, 1.2, FontWeight.w800, -0.6),
-        headlineSmall: s(base.headlineSmall, 26, 1.2, FontWeight.w800, -0.5),
-        titleLarge: s(base.titleLarge, 20, 1.25, FontWeight.w800, -0.3),
-        titleMedium: s(base.titleMedium, 17, 1.3, FontWeight.w700, -0.1),
-        titleSmall: s(base.titleSmall, 15, 1.3, FontWeight.w700),
+        displayLarge: s(base.displayLarge, 48, 1.1, FontWeight.w600, -1.2),
+        displayMedium: s(base.displayMedium, 40, 1.1, FontWeight.w600, -1),
+        displaySmall: s(base.displaySmall, 34, 1.15, FontWeight.w600, -0.8),
+        headlineLarge: s(base.headlineLarge, 30, 1.2, FontWeight.w600, -0.6),
+        headlineMedium: s(base.headlineMedium, 28, 1.2, FontWeight.w600, -0.6),
+        headlineSmall: s(base.headlineSmall, 26, 1.2, FontWeight.w600, -0.5),
+        titleLarge: s(base.titleLarge, 20, 1.25, FontWeight.w600, -0.3),
+        titleMedium: s(base.titleMedium, 17, 1.3, FontWeight.w600),
+        titleSmall: s(base.titleSmall, 15, 1.3, FontWeight.w600),
         bodyLarge: s(base.bodyLarge, 16, 1.5, FontWeight.w500),
         bodyMedium: s(base.bodyMedium, 15, 1.45, FontWeight.w500),
         bodySmall: s(base.bodySmall, 13, 1.4, FontWeight.w500),
-        labelLarge: s(base.labelLarge, 16, 1.2, FontWeight.w700),
+        labelLarge: s(base.labelLarge, 16, 1.2, FontWeight.w600),
         labelMedium: s(base.labelMedium, 13, 1.25, FontWeight.w600),
         labelSmall: s(base.labelSmall, 12, 1.25, FontWeight.w600, 0.1),
       )
@@ -153,7 +153,7 @@ final ThemeData lightTheme = ThemeData(
     centerTitle: false,
     titleTextStyle: GoogleFonts.manrope(
       fontSize: 18,
-      fontWeight: FontWeight.w800,
+      fontWeight: FontWeight.w600,
       color: AppColors.text,
       letterSpacing: -0.3,
     ),
@@ -177,11 +177,11 @@ final ThemeData lightTheme = ThemeData(
     selectedColor: AppColors.action,
     side: const BorderSide(color: AppColors.border),
     labelStyle: GoogleFonts.manrope(
-      fontWeight: FontWeight.w700,
+      fontWeight: FontWeight.w600,
       color: AppColors.text,
     ),
     secondaryLabelStyle: GoogleFonts.manrope(
-      fontWeight: FontWeight.w700,
+      fontWeight: FontWeight.w600,
       color: Colors.white,
     ),
     shape: RoundedRectangleBorder(
@@ -198,7 +198,7 @@ final ThemeData lightTheme = ThemeData(
       minimumSize: const Size.fromHeight(54),
       elevation: 0,
       shadowColor: Colors.transparent,
-      textStyle: GoogleFonts.manrope(fontSize: 16, fontWeight: FontWeight.w800),
+      textStyle: GoogleFonts.manrope(fontSize: 16, fontWeight: FontWeight.w600),
       shape: _controlShape,
     ),
   ),
@@ -207,7 +207,7 @@ final ThemeData lightTheme = ThemeData(
       foregroundColor: AppColors.text,
       minimumSize: const Size.fromHeight(54),
       side: const BorderSide(color: AppColors.border, width: 1.2),
-      textStyle: GoogleFonts.manrope(fontSize: 16, fontWeight: FontWeight.w700),
+      textStyle: GoogleFonts.manrope(fontSize: 16, fontWeight: FontWeight.w600),
       shape: _controlShape,
     ),
   ),
@@ -218,7 +218,7 @@ final ThemeData lightTheme = ThemeData(
       disabledBackgroundColor: AppColors.disabledFill,
       disabledForegroundColor: AppColors.disabledLabel,
       minimumSize: const Size.fromHeight(54),
-      textStyle: GoogleFonts.manrope(fontSize: 16, fontWeight: FontWeight.w800),
+      textStyle: GoogleFonts.manrope(fontSize: 16, fontWeight: FontWeight.w600),
       shape: _controlShape,
     ),
   ),
@@ -227,7 +227,7 @@ final ThemeData lightTheme = ThemeData(
       foregroundColor: AppColors.action,
       // A text-only action still gets a 44 pt touch target.
       minimumSize: const Size(44, 44),
-      textStyle: GoogleFonts.manrope(fontSize: 15, fontWeight: FontWeight.w800),
+      textStyle: GoogleFonts.manrope(fontSize: 15, fontWeight: FontWeight.w600),
     ),
   ),
   iconButtonTheme: IconButtonThemeData(
@@ -303,9 +303,17 @@ final ThemeData lightTheme = ThemeData(
       color: AppColors.secondaryText,
       fontWeight: FontWeight.w600,
     ),
-    floatingLabelStyle: GoogleFonts.manrope(
-      color: AppColors.action,
-      fontWeight: FontWeight.w700,
+    // Coral only while the field is being edited; at rest the label stays
+    // secondary, and an invalid field says so in red.
+    floatingLabelStyle: WidgetStateTextStyle.resolveWith(
+      (states) => GoogleFonts.manrope(
+        color: states.contains(WidgetState.error)
+            ? AppColors.danger
+            : states.contains(WidgetState.focused)
+            ? AppColors.action
+            : AppColors.secondaryText,
+        fontWeight: FontWeight.w600,
+      ),
     ),
     helperStyle: GoogleFonts.manrope(
       fontSize: 13,
@@ -354,7 +362,7 @@ final ThemeData lightTheme = ThemeData(
     surfaceTintColor: Colors.transparent,
     titleTextStyle: GoogleFonts.manrope(
       fontSize: 20,
-      fontWeight: FontWeight.w800,
+      fontWeight: FontWeight.w600,
       color: AppColors.text,
       letterSpacing: -0.3,
     ),

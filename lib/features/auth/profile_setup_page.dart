@@ -19,14 +19,20 @@ class ProfileSetupPage extends StatefulWidget {
 
 class _ProfileSetupPageState extends State<ProfileSetupPage> {
   final _formKey = GlobalKey<FormState>();
-  late final TextEditingController _name = TextEditingController(
-    text: context.read<SessionController>().user?.fullName ?? '',
-  );
-  late final TextEditingController _email = TextEditingController(
-    text: context.read<SessionController>().user?.email ?? '',
-  );
+  // Created in initState: a lazy field first touched in dispose() would look
+  // up a context that is already gone.
+  late final TextEditingController _name;
+  late final TextEditingController _email;
   bool _saving = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final user = context.read<SessionController>().user;
+    _name = TextEditingController(text: user?.fullName ?? '');
+    _email = TextEditingController(text: user?.email ?? '');
+  }
 
   @override
   void dispose() {
@@ -62,11 +68,12 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
       appBar: AppBar(title: const Text('Ton profil')),
       body: SafeArea(
         child: !session.isAuthenticated
-            ? Center(
-                child: ElevatedButton(
-                  onPressed: () => context.go(AppRoutes.login),
-                  child: const Text('Vérifier mon compte'),
-                ),
+            ? AppStateMessage(
+                icon: Icons.person_outline,
+                title: 'Vérifie d’abord ton compte',
+                message: 'Ton profil se complète après la vérification de ton numéro ou de ton e-mail.',
+                actionLabel: 'Vérifier mon compte',
+                onAction: () => context.go(AppRoutes.login),
               )
             : SingleChildScrollView(
                 padding: const EdgeInsets.all(AppSpacing.l),

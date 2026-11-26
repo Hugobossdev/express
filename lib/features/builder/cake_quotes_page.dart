@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:miadounou/shared/widgets/app_state_views.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
@@ -67,6 +68,7 @@ String cakeQuoteStatus(dynamic status) =>
       'CANCELED': 'Annulé',
     }[status] ??
     '$status';
+
 /// Server amounts are whole XOF; shown like every other price ("12 000 FCFA").
 String _xof(Object? amount) =>
     amount is num ? Formatters.price(amount.toInt()) : 'à confirmer';
@@ -166,16 +168,20 @@ class _CakeQuotesPageState extends State<CakeQuotesPage> {
     child: _CakeScaffold(
       appBar: AppBar(title: const Text('Mes devis gâteau')),
       body: !current
-          ? const Center(
-              child: Text('Reconnecte-toi pour consulter tes devis.'),
+          ? const AppStateMessage(
+              icon: Icons.cake_outlined,
+              title: 'Connexion nécessaire',
+              message: 'Reconnecte-toi pour consulter tes devis.',
             )
           : ListView(
               padding: const EdgeInsets.all(20),
               children: [
-                const Text(
+                Text(
                   'Un gâteau sur mesure, chiffré par la cuisine. Tu consultes le prix et la réalisation avant d’accepter. Le paiement intégral précède la production.',
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: AppColors.secondaryText),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.l),
                 FilledButton.icon(
                   onPressed: busy
                       ? null
@@ -196,12 +202,22 @@ class _CakeQuotesPageState extends State<CakeQuotesPage> {
                   label: const Text('Actualiser'),
                 ),
                 if (busy) const LinearProgressIndicator(),
-                if (error != null)
-                  Semantics(liveRegion: true, child: Text(error!)),
+                if (error != null) ...[
+                  const SizedBox(height: AppSpacing.s),
+                  Semantics(
+                    liveRegion: true,
+                    child: AppNotice(
+                      tone: AppNoticeTone.danger,
+                      icon: Icons.error_outline,
+                      message: error!,
+                    ),
+                  ),
+                ],
                 if (!busy && error == null && rows.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 24),
-                    child: Text('Tu n’as pas encore de demande de devis.'),
+                  const AppStateMessage(
+                    icon: Icons.cake_outlined,
+                    title: 'Aucune demande',
+                    message: 'Tu n’as pas encore de demande de devis.',
                   ),
                 for (final row in rows)
                   ListTile(
@@ -216,31 +232,32 @@ class _CakeQuotesPageState extends State<CakeQuotesPage> {
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => open('${row['id']}'),
                   ),
-                Wrap(
-                  spacing: 12,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text('Page $page'),
-                    TextButton(
-                      onPressed: busy || page == 1
-                          ? null
-                          : () {
-                              page--;
-                              load();
-                            },
-                      child: const Text('Précédente'),
-                    ),
-                    TextButton(
-                      onPressed: busy || page * 20 >= total
-                          ? null
-                          : () {
-                              page++;
-                              load();
-                            },
-                      child: const Text('Suivante'),
-                    ),
-                  ],
-                ),
+                if (total > 20)
+                  Wrap(
+                    spacing: 12,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text('Page $page'),
+                      TextButton(
+                        onPressed: busy || page == 1
+                            ? null
+                            : () {
+                                page--;
+                                load();
+                              },
+                        child: const Text('Précédente'),
+                      ),
+                      TextButton(
+                        onPressed: busy || page * 20 >= total
+                            ? null
+                            : () {
+                                page++;
+                                load();
+                              },
+                        child: const Text('Suivante'),
+                      ),
+                    ],
+                  ),
               ],
             ),
     ),
@@ -948,7 +965,9 @@ class _CakeQuotePageState extends State<CakeQuotePage> {
               if (d['description'] != null) Text('${d['description']}'),
               if (d['quote'] != null) ...[
                 Text('Gâteau : ${_xof(d['unitPriceMinor'])}'),
-                Text('Livraison : ${_xof(d['quote']['totals']['deliveryFee'])}'),
+                Text(
+                  'Livraison : ${_xof(d['quote']['totals']['deliveryFee'])}',
+                ),
                 Text(
                   'Total : ${_xof(d['quote']['totals']['total'])}',
                   style: Theme.of(context).textTheme.titleLarge,

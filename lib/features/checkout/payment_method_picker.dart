@@ -184,7 +184,7 @@ class _ChannelBadge extends StatelessWidget {
           style: (Theme.of(context).textTheme.labelSmall ?? const TextStyle())
               .copyWith(
                 color: foreground,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 fontSize: 12,
               ),
           child: IconTheme(

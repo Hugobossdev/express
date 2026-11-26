@@ -239,7 +239,7 @@ class TicketStatusPill extends StatelessWidget {
       child: Text(
         status.label,
         style: Theme.of(context).textTheme.labelSmall
-            ?.copyWith(color: color, fontWeight: FontWeight.w800),
+            ?.copyWith(color: color, fontWeight: FontWeight.w600),
       ),
     );
   }

@@ -273,7 +273,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                                   fontSize: 14,
                                   fontWeight: n.isRead
                                       ? FontWeight.w600
-                                      : FontWeight.w800,
+                                      : FontWeight.w600,
                                 ),
                               ),
                               const SizedBox(height: 2),

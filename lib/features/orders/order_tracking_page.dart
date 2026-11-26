@@ -337,12 +337,8 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
               ),
             ],
             const SizedBox(height: AppSpacing.l),
-            Row(
-              children: [
-                Expanded(child: Text('Progression', style: t.titleMedium)),
-                OrderStatusPill(order: order),
-              ],
-            ),
+            // The headline above already names the status.
+            Text('Progression', style: t.titleMedium),
             const SizedBox(height: AppSpacing.s + 2),
             OrderTimeline(
               currentStep: step,
@@ -522,7 +518,7 @@ class _StatusHero extends StatelessWidget {
             style: t.titleLarge?.copyWith(
               fontSize: 24,
               height: 1.15,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               color: problem ? AppColors.danger : AppColors.action,
             ),
           ),
@@ -707,8 +703,8 @@ class OrderTimeline extends StatelessWidget {
                           style: t.titleSmall?.copyWith(
                             fontSize: 14,
                             fontWeight: active
-                                ? FontWeight.w800
-                                : FontWeight.w700,
+                                ? FontWeight.w600
+                                : FontWeight.w600,
                             color: done || active
                                 ? AppColors.text
                                 : AppColors.secondaryText,
@@ -716,13 +712,13 @@ class OrderTimeline extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          active ? 'En cours…' : (done ? 'Terminé' : 'À venir'),
+                          active ? 'En cours' : (done ? 'Terminé' : 'À venir'),
                           style: t.labelSmall?.copyWith(
                             color: active
                                 ? AppColors.action
                                 : AppColors.secondaryText,
                             fontWeight: active
-                                ? FontWeight.w800
+                                ? FontWeight.w600
                                 : FontWeight.w600,
                           ),
                         ),
@@ -1180,7 +1176,7 @@ class _PaidBanner extends StatelessWidget {
                         : sandbox
                         ? 'Paiement de test confirmé'
                         : 'Paiement confirmé',
-                    style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                    style: t.titleMedium?.copyWith(fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 2),
                   Text(

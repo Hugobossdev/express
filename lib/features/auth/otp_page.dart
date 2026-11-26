@@ -131,7 +131,7 @@ class _OtpPageState extends State<OtpPage> {
                 maxLength: 6,
                 style: t.headlineMedium?.copyWith(
                   letterSpacing: 12,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                 ),
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 decoration: const InputDecoration(

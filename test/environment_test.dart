@@ -6,16 +6,34 @@ import 'package:miadounou/main.dart' as app;
 void main() {
   test('release requires TLS and debug restricts cleartext hosts', () {
     expect(AppEnvironment.isHttpUrl('http://api.example.test/api/v1'), isFalse);
-    expect(AppEnvironment.isHttpUrl('http://127.0.0.1:3000', release: true), isFalse);
-    expect(AppEnvironment.isHttpUrl('http://10.0.2.2:3000', release: false), isTrue);
-    expect(AppEnvironment.isHttpUrl('https://api.example.test', release: true), isTrue);
+    expect(
+      AppEnvironment.isHttpUrl('http://127.0.0.1:3000', release: true),
+      isFalse,
+    );
+    expect(
+      AppEnvironment.isHttpUrl('http://10.0.2.2:3000', release: false),
+      isTrue,
+    );
+    expect(
+      AppEnvironment.isHttpUrl('https://api.example.test', release: true),
+      isTrue,
+    );
   });
   test('explicit development host remains forbidden in release', () {
     const host = AppEnvironment.devApiHost;
     if (host.isEmpty) return;
-    expect(AppEnvironment.isHttpUrl('http://$host:3000', release: false), isTrue);
-    expect(AppEnvironment.isHttpUrl('http://$host:3000', release: true), isFalse);
-    expect(AppEnvironment.isHttpUrl('http://$host.evil.test:3000', release: false), isFalse);
+    expect(
+      AppEnvironment.isHttpUrl('http://$host:3000', release: false),
+      isTrue,
+    );
+    expect(
+      AppEnvironment.isHttpUrl('http://$host:3000', release: true),
+      isFalse,
+    );
+    expect(
+      AppEnvironment.isHttpUrl('http://$host.evil.test:3000', release: false),
+      isFalse,
+    );
   });
   test('API and Firebase configuration have no embedded fallback', () {
     expect(

@@ -70,7 +70,8 @@ void main() {
         if (request.url.path.endsWith('/payment-options')) {
           return f.ok({'provider': 'mock', 'mode': 'simulation'});
         }
-        if (request.method == 'GET') return f.ok({'id': 'draft', 'status': 'CREATED', 'items': []});
+        if (request.method == 'GET')
+          return f.ok({'id': 'draft', 'status': 'CREATED', 'items': []});
         final reply = Completer<http.Response>();
         replies.add(reply);
         return reply.future;
@@ -90,11 +91,15 @@ void main() {
     while (replies.length < 2) {
       await Future<void>.delayed(Duration.zero);
     }
-    replies.first.complete(f.ok({'id': 'order-a', 'status': 'CREATED', 'items': []}));
+    replies.first.complete(
+      f.ok({'id': 'order-a', 'status': 'CREATED', 'items': []}),
+    );
     await firstResult;
     expect(repo.creationAttempt!.body['quoteId'], 'quote-b');
     await expectLater(repo.retryOrderCreation(), throwsA(isA<ApiException>()));
-    replies.last.complete(f.ok({'id': 'order-b', 'status': 'CREATED', 'items': []}));
+    replies.last.complete(
+      f.ok({'id': 'order-b', 'status': 'CREATED', 'items': []}),
+    );
     expect((await second).id, 'order-b');
     expect(repo.creationAttempt!.order!.id, 'order-b');
   });

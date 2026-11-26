@@ -8,13 +8,16 @@ import 'package:miadounou/core/repositories/http_repositories.dart';
 
 void main() {
   test('loads a 40-dish menu beyond the server default page of 20', () async {
-    final menu = List.generate(40, (index) => {
-          'id': 'product-$index',
-          'name': 'Plat $index',
-          'basePriceMinor': 3500,
-          'available': false,
-          'category': {'id': 'cat-1', 'name': 'Plats', 'slug': 'cat_bowls'},
-        });
+    final menu = List.generate(
+      40,
+      (index) => {
+        'id': 'product-$index',
+        'name': 'Plat $index',
+        'basePriceMinor': 3500,
+        'available': false,
+        'category': {'id': 'cat-1', 'name': 'Plats', 'slug': 'cat_bowls'},
+      },
+    );
     final repository = HttpCatalogRepository(
       baseUrl: 'https://api.example.test/api/v1',
       client: MockClient((request) async {
@@ -33,18 +36,38 @@ void main() {
     expect(products.every((product) => !product.available), isTrue);
   });
 
-  test('uses the exact product photo and no unrelated category photo', () async {
-    final repository = HttpCatalogRepository(
-      baseUrl: 'https://api.example.test/api/v1',
-      client: MockClient((request) async => http.Response(encodeApiFixture({'data': [
-        {'id':'photo','name':'Plat','basePriceMinor':3500,'imageUrl':'https://images.example.test/plat.jpg'},
-        {'id':'missing','name':'Sans photo','basePriceMinor':3500,'imageUrl':null},
-      ]}),200)),
-    );
-    final products = await repository.fetchProducts();
-    expect(products[0].imageAsset, 'https://images.example.test/plat.jpg');
-    expect(products[1].imageAsset, isEmpty);
-  });
+  test(
+    'uses the exact product photo and no unrelated category photo',
+    () async {
+      final repository = HttpCatalogRepository(
+        baseUrl: 'https://api.example.test/api/v1',
+        client: MockClient(
+          (request) async => http.Response(
+            encodeApiFixture({
+              'data': [
+                {
+                  'id': 'photo',
+                  'name': 'Plat',
+                  'basePriceMinor': 3500,
+                  'imageUrl': 'https://images.example.test/plat.jpg',
+                },
+                {
+                  'id': 'missing',
+                  'name': 'Sans photo',
+                  'basePriceMinor': 3500,
+                  'imageUrl': null,
+                },
+              ],
+            }),
+            200,
+          ),
+        ),
+      );
+      final products = await repository.fetchProducts();
+      expect(products[0].imageAsset, 'https://images.example.test/plat.jpg');
+      expect(products[1].imageAsset, isEmpty);
+    },
+  );
 
   test('maps the backend catalog envelope to app models', () async {
     final client = MockClient((request) async {
@@ -73,7 +96,7 @@ void main() {
                 {
                   'id': 'variant-1',
                   'name': 'Portion standard',
-                  'priceMinor': 4500
+                  'priceMinor': 4500,
                 },
               ],
               'modifierGroups': [
@@ -118,32 +141,40 @@ void main() {
     expect(products.single.available, isTrue);
     expect(products.single.variants.single.label, 'Portion standard');
     expect(products.single.modifierGroups.single.title, 'Protéine');
-    expect(products.single.modifierGroups.single.options.single.priceDelta, 500);
-    expect(products.single.modifierGroups.single.options.single.allergens,
-        ['soja']);
+    expect(
+      products.single.modifierGroups.single.options.single.priceDelta,
+      500,
+    );
+    expect(products.single.modifierGroups.single.options.single.allergens, [
+      'soja',
+    ]);
   });
 
-  test('surfaces a clear error when the backend reports a missing product',
-      () async {
-    final repository = HttpCatalogRepository(
-      baseUrl: 'https://api.example.test/api/v1',
-      client: MockClient((_) async => http.Response(
+  test(
+    'surfaces a clear error when the backend reports a missing product',
+    () async {
+      final repository = HttpCatalogRepository(
+        baseUrl: 'https://api.example.test/api/v1',
+        client: MockClient(
+          (_) async => http.Response(
             encodeApiFixture({
               'error': {'code': 'NOT_FOUND', 'message': 'Produit introuvable'},
             }),
             404,
-          )),
-    );
-
-    await expectLater(
-      repository.fetchProduct('missing'),
-      throwsA(
-        isA<CatalogApiException>().having(
-          (error) => error.message,
-          'message',
-          'Produit introuvable.',
+          ),
         ),
-      ),
-    );
-  });
+      );
+
+      await expectLater(
+        repository.fetchProduct('missing'),
+        throwsA(
+          isA<CatalogApiException>().having(
+            (error) => error.message,
+            'message',
+            'Produit introuvable.',
+          ),
+        ),
+      );
+    },
+  );
 }

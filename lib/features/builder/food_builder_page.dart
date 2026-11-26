@@ -230,7 +230,7 @@ class _BuilderView extends StatelessWidget {
                     'Étape ${b.stepIndex + 1} sur ${b.totalSteps}',
                     style: t.labelMedium?.copyWith(
                       color: AppColors.secondaryText,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
@@ -258,7 +258,7 @@ class _BuilderView extends StatelessWidget {
                           style: t.titleLarge?.copyWith(
                             fontSize: 22,
                             height: 1.2,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
@@ -515,7 +515,7 @@ class _GroupSection extends StatelessWidget {
                 ? '$count/${group.max}'
                 : '$count/${group.max} max',
             style: t.labelSmall?.copyWith(
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               color: AppColors.text,
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
@@ -664,7 +664,7 @@ class _OptionTile extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: t.labelSmall?.copyWith(
                                 color: AppColors.danger,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),
@@ -689,7 +689,7 @@ class _OptionTile extends StatelessWidget {
                     style: t.labelLarge?.copyWith(
                       color: option.priceDelta == 0
                           ? AppColors.secondaryText
-                          : AppColors.action,
+                          : AppColors.text,
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),

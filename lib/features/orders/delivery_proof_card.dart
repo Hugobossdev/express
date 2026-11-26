@@ -125,7 +125,7 @@ class _DeliveryProofCardState extends State<DeliveryProofCard> {
                 '${_code!.substring(0, 3)} ${_code!.substring(3)}',
                 key: const Key('delivery-proof-code'),
                 style: t.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                   letterSpacing: 4,
                 ),
               ),

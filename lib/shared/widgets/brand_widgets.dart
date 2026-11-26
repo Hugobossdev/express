@@ -143,7 +143,7 @@ class StepProgressBar extends StatelessWidget {
             'Étape ${current + 1}/$total · ${labels![current]}',
             style: Theme.of(context).textTheme.labelMedium?.copyWith(
               color: AppColors.secondaryText,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ),
@@ -176,7 +176,7 @@ class SummaryRow extends StatelessWidget {
             child: Text(
               label,
               style: emphasize
-                  ? t.titleMedium?.copyWith(fontWeight: FontWeight.w800)
+                  ? t.titleMedium?.copyWith(fontWeight: FontWeight.w600)
                   : t.bodyMedium?.copyWith(color: AppColors.secondaryText),
             ),
           ),
@@ -188,7 +188,7 @@ class SummaryRow extends StatelessWidget {
                     color: valueColor,
                   )
                 : t.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: valueColor ?? AppColors.text,
                   ),
           ),
@@ -234,17 +234,15 @@ class AppMenuTile extends StatelessWidget {
               Container(
                 width: 38,
                 height: 38,
-                // Brand tint by default; a caller's colour keeps its own.
+                // Quiet by default; a caller's colour (e.g. danger) keeps its tint.
                 decoration: BoxDecoration(
-                  color:
-                      iconColor?.withValues(alpha: 0.10) ??
-                      AppColors.surfaceSoft,
+                  color: iconColor?.withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
                 child: Icon(
                   icon,
                   size: 19,
-                  color: iconColor ?? AppColors.action,
+                  color: iconColor ?? AppColors.secondaryText,
                 ),
               ),
               const SizedBox(width: AppSpacing.m - 2),
@@ -279,7 +277,7 @@ class AppMenuTile extends StatelessWidget {
                               badge!,
                               style: t.labelSmall?.copyWith(
                                 fontSize: 12,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w600,
                                 color: AppColors.primaryDark,
                               ),
                             ),

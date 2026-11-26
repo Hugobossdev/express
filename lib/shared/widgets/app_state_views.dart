@@ -159,7 +159,7 @@ class AppStateMessage extends StatelessWidget {
                 title,
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w800),
+                    ?.copyWith(fontWeight: FontWeight.w600),
               ),
             ),
             const SizedBox(height: AppSpacing.s),
@@ -176,12 +176,17 @@ class AppStateMessage extends StatelessWidget {
               const SizedBox(height: AppSpacing.l),
               EntranceItem(
                 index: 3,
-                child: SizedBox(
-                  width: 220,
-                  child: ElevatedButton(
-                    onPressed: onAction,
-                    child: Text(actionLabel!),
+                // At least 220 wide, wider for a long label rather than
+                // wrapping it onto two lines.
+                child: ElevatedButton(
+                  onPressed: onAction,
+                  style: ElevatedButton.styleFrom(
+                    minimumSize: const Size(220, 54),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.l,
+                    ),
                   ),
+                  child: Text(actionLabel!, textAlign: TextAlign.center),
                 ),
               ),
             ],
@@ -219,12 +224,19 @@ class AppNotice extends StatelessWidget {
       AppNoticeTone.danger => AppColors.danger,
       AppNoticeTone.success => AppColors.success,
     };
+    // Information sits on the warm cream surface; warnings and errors keep
+    // a tint of their own colour.
+    final info = tone == AppNoticeTone.info;
     return Container(
       padding: const EdgeInsets.all(AppSpacing.m),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.07),
+        color: info ? AppColors.surfaceSoft : color.withValues(alpha: 0.07),
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: color.withValues(alpha: 0.25)),
+        border: Border.all(
+          color: info
+              ? AppColors.primary.withValues(alpha: 0.14)
+              : color.withValues(alpha: 0.25),
+        ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -240,7 +252,7 @@ class AppNotice extends StatelessWidget {
                     title!,
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
                       color: foregroundColor ?? color,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 if (title != null) const SizedBox(height: 2),

@@ -1,6 +1,7 @@
 import '../../shared/widgets/accessible_actions.dart';
 
 import 'package:flutter/material.dart';
+import 'package:miadounou/shared/widgets/app_state_views.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/state/cart_controller.dart';
@@ -16,11 +17,14 @@ class CartSyncPanel extends StatelessWidget {
       } catch (_) {}
     }
 
-    if (cart.busy) {
-      return const Padding(
-        padding: EdgeInsets.all(16),
-        child: LinearProgressIndicator(
-          semanticsLabel: 'Synchronisation du panier',
+    // Before the first answer the page shows placeholders, never a blank.
+    if (cart.busy ||
+        (!cart.initialized && cart.syncError == null && !cart.needsChoice)) {
+      return Semantics(
+        label: 'Synchronisation du panier',
+        child: const Padding(
+          padding: EdgeInsets.all(16),
+          child: CatalogSkeleton(itemCount: 2),
         ),
       );
     }
@@ -31,9 +35,10 @@ class CartSyncPanel extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (cart.syncError != null) ...[
-              Text(
-                cart.syncError!,
-                style: TextStyle(color: AccessibleActions.error),
+              AppNotice(
+                tone: AppNoticeTone.danger,
+                icon: Icons.error_outline,
+                message: cart.syncError!,
               ),
               TextButton(
                 onPressed: cart.hasPendingMutation

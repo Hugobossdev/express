@@ -93,7 +93,7 @@ class _ScheduledMealsPageState extends State<ScheduledMealsPage> {
                 ),
                 title: Text(
                   schedule.name,
-                  style: const TextStyle(fontWeight: FontWeight.w800),
+                  style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
                 subtitle: Text('${schedule.dayLabel} · ${schedule.time}'),
                 trailing: Row(
@@ -317,7 +317,7 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
                 ),
                 title: Text(
                   plan.name,
-                  style: const TextStyle(fontWeight: FontWeight.w800),
+                  style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
                 subtitle: Text(switch (plan.billingPeriod) {
                   'WEEK' =>
@@ -331,7 +331,7 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
                   Formatters.price(plan.price),
                   textAlign: TextAlign.end,
                   style: const TextStyle(
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.action,
                   ),
                 ),
@@ -520,7 +520,7 @@ class _ProductActionTile extends StatelessWidget {
       ),
       title: Text(
         product.name,
-        style: const TextStyle(fontWeight: FontWeight.w800),
+        style: const TextStyle(fontWeight: FontWeight.w600),
       ),
       subtitle: Text(
         '${Formatters.price(product.basePrice)} · ${product.prepMinutes} min',

@@ -10,12 +10,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:miadounou/core/models/cart_models.dart';
 import 'package:miadounou/core/models/order_models.dart';
+import 'package:miadounou/core/repositories/http_api_client.dart';
 import 'package:miadounou/core/repositories/repositories.dart';
 import 'package:miadounou/core/state/cart_controller.dart';
 import 'package:miadounou/core/state/catalog_controller.dart';
 import 'package:miadounou/core/state/engagement_controller.dart';
 import 'package:miadounou/core/state/order_controller.dart';
 import 'package:miadounou/core/state/session_controller.dart';
+import 'package:miadounou/core/state/support_controller.dart';
 import 'package:miadounou/nav.dart';
 import 'package:miadounou/theme.dart';
 
@@ -283,6 +285,23 @@ const _shots = <_Shot>[
   _Shot(AppRoutes.favorites, [('favorites', 1500)]),
   _Shot(AppRoutes.rewards, [('rewards', 1500)]),
   _Shot(AppRoutes.search, [('search-results', 1500)], taps: ['Burger Express']),
+  // States and screens added on 21 November 2026.
+  _Shot(AppRoutes.cart, [('cart-empty', 1500)]),
+  _Shot(AppRoutes.orders, [('orders-empty', 1500)]),
+  _Shot(AppRoutes.cakeBuilder, [('cake', 1500)]),
+  _Shot(AppRoutes.cakeBuilder, [('cake-320', 1500)], size: Size(320, 640)),
+  _Shot(AppRoutes.helpCenter, [('help', 1500)], account: true),
+  _Shot(AppRoutes.claim, [('claim', 1500)], account: true),
+  _Shot(AppRoutes.reviews, [('reviews', 1500)], account: true),
+  _Shot(AppRoutes.notifications, [('notifications', 1500)]),
+  _Shot(AppRoutes.privacy, [('privacy', 1500)]),
+  _Shot(AppRoutes.profile, [('profile', 1500)], signedIn: true),
+  _Shot(AppRoutes.coupons, [('coupons', 1500)]),
+  _Shot(AppRoutes.zone, [('zone', 1500)], account: true),
+  _Shot(AppRoutes.zoneUnavailable, [('zone-unavailable', 1500)]),
+  _Shot(AppRoutes.addressEdit, [('address-edit', 1500)], account: true),
+  _Shot(AppRoutes.signup, [('signup', 1500)]),
+  _Shot(AppRoutes.language, [('language', 1500)]),
 ];
 
 void main() {
@@ -366,6 +385,13 @@ void main() {
               ChangeNotifierProvider.value(value: orders),
               ChangeNotifierProvider(
                 create: (_) => EngagementController(MockEngagementRepository()),
+              ),
+              ChangeNotifierProvider(
+                create: (_) => SupportController(MockSupportRepository()),
+              ),
+              // No server in captures: API calls fail and show their error state.
+              Provider<HttpApiClient>.value(
+                value: HttpApiClient(baseUrl: 'http://127.0.0.1:9'),
               ),
             ],
             child: MaterialApp.router(

@@ -8,6 +8,7 @@ import 'motion.dart';
 
 import 'package:flutter/material.dart';
 
+import '../../core/config/app_environment.dart';
 import '../../core/models/catalog_models.dart';
 import '../../core/utils/formatters.dart';
 import '../../theme.dart';
@@ -44,8 +45,23 @@ class FoodImage extends StatelessWidget {
     return (w * MediaQuery.devicePixelRatioOf(context)).round();
   }
 
+  /// Dev seeds store photos on the backend's loopback origin, which on a
+  /// phone or emulator is the device itself: serve them from the API host.
+  @visibleForTesting
+  static String resolveUrl(String url, String apiBaseUrl) {
+    final uri = Uri.tryParse(url);
+    final api = Uri.tryParse(apiBaseUrl);
+    const loopback = ['localhost', '127.0.0.1', '::1'];
+    if (uri == null || api == null || api.host.isEmpty) return url;
+    if (!loopback.contains(uri.host) || loopback.contains(api.host)) return url;
+    return uri
+        .replace(scheme: api.scheme, host: api.host, port: api.port)
+        .toString();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final asset = resolveUrl(this.asset, AppEnvironment.apiBaseUrl);
     final uri = Uri.tryParse(asset);
     final remote =
         uri != null &&
@@ -117,11 +133,12 @@ class ProductBadgeChip extends StatelessWidget {
   Widget build(BuildContext context) {
     if (badge == ProductBadge.none) return const SizedBox.shrink();
     final (label, color) = switch (badge) {
-      ProductBadge.populaire => ('Populaire', AppColors.action),
-      ProductBadge.nouveau => ('Nouveau', AppColors.success),
+      // One quiet style: the photo carries the colour, not the badge.
+      ProductBadge.populaire => ('Populaire', AppColors.ink),
+      ProductBadge.nouveau => ('Nouveau', AppColors.ink),
       ProductBadge.bestSeller => ('Best-seller', AppColors.ink),
-      ProductBadge.promo => ('Offre', AppColors.warning),
-      ProductBadge.none => ('', AppColors.primary),
+      ProductBadge.promo => ('Offre', AppColors.ink),
+      ProductBadge.none => ('', AppColors.ink),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -135,7 +152,7 @@ class ProductBadgeChip extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
         style: Theme.of(context).textTheme.labelSmall?.copyWith(
           color: Colors.white,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w600,
           fontSize: 12,
         ),
       ),
@@ -216,7 +233,7 @@ class _ProductPhoto extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
                 color: Colors.white,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 fontSize: 12,
               ),
             ),
@@ -228,22 +245,15 @@ class _ProductPhoto extends StatelessWidget {
 
 /// Icon + short fact (preparation time, "Composable").
 class _MetaLabel extends StatelessWidget {
-  const _MetaLabel({
-    required this.icon,
-    required this.label,
-    this.color = AppColors.secondaryText,
-    this.strong = false,
-  });
+  const _MetaLabel({required this.icon, required this.label});
   final IconData icon;
   final String label;
-  final Color color;
-  final bool strong;
 
   @override
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Icon(icon, size: 14, color: color),
+      Icon(icon, size: 14, color: AppColors.secondaryText),
       const SizedBox(width: 4),
       Flexible(
         child: Text(
@@ -251,8 +261,8 @@ class _MetaLabel extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: Theme.of(context).textTheme.labelMedium?.copyWith(
-            color: color,
-            fontWeight: strong ? FontWeight.w800 : FontWeight.w600,
+            color: AppColors.secondaryText,
+            fontWeight: FontWeight.w500,
           ),
         ),
       ),
@@ -279,7 +289,7 @@ class _Price extends StatelessWidget {
             : Formatters.price(product.basePrice),
         maxLines: 1,
         style: style?.copyWith(
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w600,
           fontFeatures: const [FontFeature.tabularFigures()],
         ),
       ),
@@ -349,7 +359,7 @@ class ProductListCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: t.titleSmall?.copyWith(
                             fontSize: 16,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w600,
                             height: 1.25,
                           ),
                         ),
@@ -381,8 +391,6 @@ class ProductListCard extends StatelessWidget {
                               const _MetaLabel(
                                 icon: Icons.tune,
                                 label: 'Composable',
-                                color: AppColors.action,
-                                strong: true,
                               ),
                           ],
                         ),
@@ -490,7 +498,7 @@ class ProductTile extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: t.titleSmall?.copyWith(
                               fontSize: 15,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                           Text(
@@ -712,7 +720,7 @@ class CategoryBubble extends StatelessWidget {
                 textAlign: TextAlign.center,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: selected ? AppColors.action : AppColors.text,
                   height: 1.2,
                 ),
@@ -763,7 +771,7 @@ class QuantityStepper extends StatelessWidget {
             semanticsLabel: 'Quantité : $value',
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.titleSmall
-                ?.copyWith(fontWeight: FontWeight.w800),
+                ?.copyWith(fontWeight: FontWeight.w600),
           ),
         ),
         _StepIcon(

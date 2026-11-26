@@ -97,8 +97,7 @@ void main() {
     expect(i.modifiers.single.quantity, 2);
     expect(i.removals.single.id, 'tomate');
     final legacy = CartItem.fromJson(
-      (_item(modifiers: [_fromage(1)]).toJson()
-        ..remove('removals'))
+      (_item(modifiers: [_fromage(1)]).toJson()..remove('removals'))
         ..['modifiers'] = [
           {
             'groupId': 'g1',

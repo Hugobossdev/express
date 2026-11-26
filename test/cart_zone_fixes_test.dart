@@ -34,50 +34,56 @@ CartItem lineFor(Product p, {int quantity = 2, String? note}) =>
 
 void main() {
   group('cart revalidation after a zone change', () {
-    test('plain dishes are replaced by the same dish of the new kitchen', () async {
-      final cart = CartController(
-        cart: MockCartRepository(),
-        pricing: MockPricingRepository(),
-      );
-      await cart.init();
-      cart.setDeliveryContext('kitchen-a', available: true, zoneId: 'za');
-      final old = dish('a1', 'Placali', 'kitchen-a');
-      await cart.addItem(lineFor(old, quantity: 2, note: 'sans piment'));
+    test(
+      'plain dishes are replaced by the same dish of the new kitchen',
+      () async {
+        final cart = CartController(
+          cart: MockCartRepository(),
+          pricing: MockPricingRepository(),
+        );
+        await cart.init();
+        cart.setDeliveryContext('kitchen-a', available: true, zoneId: 'za');
+        final old = dish('a1', 'Placali', 'kitchen-a');
+        await cart.addItem(lineFor(old, quantity: 2, note: 'sans piment'));
 
-      cart.setDeliveryContext('kitchen-b', available: true, zoneId: 'zb');
-      expect(cart.hasIncompatibleItems, isTrue);
+        cart.setDeliveryContext('kitchen-b', available: true, zoneId: 'zb');
+        expect(cart.hasIncompatibleItems, isTrue);
 
-      final left = await cart.revalidateContext(
-        catalog: [dish('b1', 'Placali', 'kitchen-b')],
-      );
+        final left = await cart.revalidateContext(
+          catalog: [dish('b1', 'Placali', 'kitchen-b')],
+        );
 
-      expect(left, 0);
-      expect(cart.hasIncompatibleItems, isFalse);
-      expect(cart.items.single.productId, 'b1');
-      expect(cart.items.single.quantity, 2);
-      expect(cart.items.single.note, 'sans piment');
-      cart.dispose();
-    });
+        expect(left, 0);
+        expect(cart.hasIncompatibleItems, isFalse);
+        expect(cart.items.single.productId, 'b1');
+        expect(cart.items.single.quantity, 2);
+        expect(cart.items.single.note, 'sans piment');
+        cart.dispose();
+      },
+    );
 
-    test('dishes missing from the new kitchen stay flagged and are counted', () async {
-      final cart = CartController(
-        cart: MockCartRepository(),
-        pricing: MockPricingRepository(),
-      );
-      await cart.init();
-      cart.setDeliveryContext('kitchen-a', available: true, zoneId: 'za');
-      await cart.addItem(lineFor(dish('a1', 'Placali', 'kitchen-a')));
-      cart.setDeliveryContext('kitchen-b', available: true, zoneId: 'zb');
+    test(
+      'dishes missing from the new kitchen stay flagged and are counted',
+      () async {
+        final cart = CartController(
+          cart: MockCartRepository(),
+          pricing: MockPricingRepository(),
+        );
+        await cart.init();
+        cart.setDeliveryContext('kitchen-a', available: true, zoneId: 'za');
+        await cart.addItem(lineFor(dish('a1', 'Placali', 'kitchen-a')));
+        cart.setDeliveryContext('kitchen-b', available: true, zoneId: 'zb');
 
-      final left = await cart.revalidateContext(
-        catalog: [dish('b2', 'Autre plat', 'kitchen-b')],
-      );
+        final left = await cart.revalidateContext(
+          catalog: [dish('b2', 'Autre plat', 'kitchen-b')],
+        );
 
-      expect(left, 1);
-      expect(cart.items.single.productId, 'a1');
-      expect(cart.hasIncompatibleItems, isTrue);
-      cart.dispose();
-    });
+        expect(left, 1);
+        expect(cart.items.single.productId, 'a1');
+        expect(cart.hasIncompatibleItems, isTrue);
+        cart.dispose();
+      },
+    );
   });
 
   test('a line with removals is never swapped for a plain twin', () async {
@@ -111,7 +117,9 @@ void main() {
 
   test('changing zone selects a saved address of the new zone', () async {
     final session = SessionController(
-      auth: HttpAuthRepository(HttpApiClient(baseUrl: 'https://fixture.test/api/v1')),
+      auth: HttpAuthRepository(
+        HttpApiClient(baseUrl: 'https://fixture.test/api/v1'),
+      ),
       delivery: MockDeliveryRepository(),
     );
     final now = DateTime(2026);
@@ -136,7 +144,10 @@ void main() {
           createdAt: now,
           updatedAt: now,
         );
-    session.addresses = [address('in-a', 'za'), address('in-b', 'zb', isDefault: true)];
+    session.addresses = [
+      address('in-a', 'za'),
+      address('in-b', 'zb', isDefault: true),
+    ];
     session.selectAddress(session.addresses.first);
     expect(session.selectedAddress?.id, 'in-a');
 

@@ -152,7 +152,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     final isFavorite = catalog.isFavorite(product.id);
     final sectionTitle = t.titleMedium?.copyWith(
       fontSize: 17,
-      fontWeight: FontWeight.w800,
+      fontWeight: FontWeight.w600,
     );
     final ingredients = _ingredientsFor(product);
     final canProceed =
@@ -643,7 +643,7 @@ class _MetaPill extends StatelessWidget {
             label,
             style: Theme.of(context).textTheme.labelMedium?.copyWith(
               color: AppColors.primaryDark,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ),
