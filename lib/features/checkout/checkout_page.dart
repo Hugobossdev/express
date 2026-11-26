@@ -145,7 +145,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                                     'Aucune adresse sélectionnée',
                                     style: t.bodyMedium?.copyWith(
                                       color: AppColors.danger,
-                                      fontWeight: FontWeight.w700,
+                                      fontWeight: FontWeight.w600,
                                     ),
                                   )
                                 : Column(

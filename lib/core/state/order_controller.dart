@@ -64,7 +64,8 @@ class OrderController extends ChangeNotifier {
     tracking.remove(id);
   });
 
-  List<CustomerOrder> get active => orders.where((o) => !o.isTerminated).toList();
+  List<CustomerOrder> get active =>
+      orders.where((o) => !o.isTerminated).toList();
   List<CustomerOrder> get past => orders.where((o) => o.isTerminated).toList();
 
   CustomerOrder? byId(String id) {

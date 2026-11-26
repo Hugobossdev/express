@@ -51,7 +51,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    for (var i = 0; i < 8 && find.text('Continuer').evaluate().isNotEmpty; i++) {
+    for (
+      var i = 0;
+      i < 8 && find.text('Continuer').evaluate().isNotEmpty;
+      i++
+    ) {
       await tester.tap(find.text('Continuer'));
       await tester.pumpAndSettle();
     }

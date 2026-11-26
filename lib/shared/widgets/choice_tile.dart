@@ -115,10 +115,7 @@ class ChoiceTile extends StatelessWidget {
                         const SizedBox(width: 12),
                         trailing!,
                       ],
-                      if (leading != null) ...[
-                        const SizedBox(width: 12),
-                        mark,
-                      ],
+                      if (leading != null) ...[const SizedBox(width: 12), mark],
                     ],
                   ),
                 ),

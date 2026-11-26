@@ -145,7 +145,7 @@ class AppShell extends StatelessWidget {
                                         ?.copyWith(
                                           fontSize: 11,
                                           fontWeight: selected
-                                              ? FontWeight.w800
+                                              ? FontWeight.w600
                                               : FontWeight.w600,
                                           color: selected
                                               ? AppColors.action

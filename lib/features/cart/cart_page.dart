@@ -35,6 +35,9 @@ class CartPage extends StatelessWidget {
         actions: [
           if (!cart.isEmpty)
             TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.secondaryText,
+              ),
               onPressed: () => _confirmClear(context),
               child: const Text('Vider'),
             ),
@@ -144,7 +147,7 @@ class CartPage extends StatelessWidget {
                               Text(
                                 'Récapitulatif',
                                 style: Theme.of(context).textTheme.titleMedium
-                                    ?.copyWith(fontWeight: FontWeight.w800),
+                                    ?.copyWith(fontWeight: FontWeight.w600),
                               ),
                               const SizedBox(height: AppSpacing.s),
                               SummaryRow(
@@ -384,7 +387,7 @@ class CartItemCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: t.titleSmall?.copyWith(
                           fontSize: 16,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                           height: 1.25,
                         ),
                       ),
@@ -405,7 +408,7 @@ class CartItemCard extends StatelessWidget {
                               const Icon(
                                 Icons.edit_note,
                                 size: 14,
-                                color: AppColors.primaryDark,
+                                color: AppColors.secondaryText,
                               ),
                               const SizedBox(width: 4),
                               Flexible(
@@ -414,7 +417,7 @@ class CartItemCard extends StatelessWidget {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: t.labelMedium?.copyWith(
-                                    color: AppColors.primaryDark,
+                                    color: AppColors.secondaryText,
                                   ),
                                 ),
                               ),
@@ -425,7 +428,7 @@ class CartItemCard extends StatelessWidget {
                       Text(
                         Formatters.price(item.lineTotal),
                         style: t.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
@@ -475,6 +478,9 @@ class CartItemCard extends StatelessWidget {
                                     quantity: item.quantity,
                                   ),
                                 ),
+                          style: TextButton.styleFrom(
+                            foregroundColor: AppColors.text,
+                          ),
                           icon: const Icon(Icons.tune, size: 16),
                           label: const Text('Modifier'),
                         ),

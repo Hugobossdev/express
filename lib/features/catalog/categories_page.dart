@@ -177,7 +177,7 @@ class _CategoryTile extends StatelessWidget {
                         style: t.titleSmall?.copyWith(
                           color: Colors.white,
                           fontSize: 16,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       Text(

@@ -1,5 +1,61 @@
 > Référence actuelle — 17 octobre 2026 : Admin officiel Flutter Web/Dart dans admin/, Core API NestJS commun. admin-web/ est retiré ; les mentions antérieures de prototype Flutter et de cible Next.js sont historiques et remplacées par ADR 0002. Voir docs/testing/ADMIN_FLUTTER_CONNECTION_2026-10-17.md pour le raccordement actuel.
 
+# Passe « unslop » : graisses, accent et libellés — 2026-11-25
+
+- Date : 2026-11-25.
+- Périmètre : Express CLIENT, interface. Aucun backend, contrat API, route ni dépendance modifié.
+- Objectif du lot : finition ciblée après audit des captures (palette, police et mise en page conservées).
+- Fonctionnalités réellement terminées :
+  - Graisses : 700/800 ramenées à 600 dans `theme.dart` et les écrans (titres, boutons, puces, onglets) ; `titleMedium` sans espacement négatif.
+  - Badges produit (Populaire, Nouveau, Best-seller, Offre) dans un seul style encre ; le vert « succès » n'est plus détourné.
+  - Corail réservé à l'action principale et à l'état en cours : « Composable » des cartes, icônes des lignes du compte (`AppMenuTile`, sans carré pêche par défaut), suppléments du Food Builder, « Modifier » et « Vider » du panier passent en texte ou gris secondaire.
+  - Compte : cartes de stats sans icône décorative (libellé + chiffre).
+  - Libellés : « Voir tout » partout, recherche « Rechercher un plat », statut « En cours » sans points de suspension.
+  - Suivi : pastille de statut en double retirée de l'en-tête « Progression ».
+- Fichiers modifiés : lib/theme.dart, lib/shared/widgets/{product_widgets,brand_widgets,app_state_views}.dart, lib/features/account/account_page.dart, lib/features/cart/cart_page.dart, lib/features/builder/food_builder_page.dart, lib/features/home/home_page.dart, lib/features/orders/order_tracking_page.dart, et les écrans dont seule la graisse a changé ; `dart format` a aussi reformaté sans changement de code lib/core/maps/maps_repository.dart, lib/core/repositories/http_api_client.dart, lib/core/state/{order,session}_controller.dart, lib/shared/widgets/choice_tile.dart.
+- API / tables / événements modifiés : aucun.
+- Tests effectués et résultats : `flutter test --no-pub` +305 ~4, tous réussis ; `flutter analyze` sans erreur ni warning ; 63 captures sans exception ni débordement, comparées avant/après (accueil, catalogue, compte, suivi, panier, builder).
+- Tests non effectués : appareil réel, texte agrandi, lecteur d'écran.
+- Décisions prises : couleurs AGENTS.md et Manrope conservées ; corail = action principale ou étape en cours.
+- Incohérences / risques connus : les puces de filtre sélectionnées restent en corail plein.
+- Correctif (25/11) : la note client du panier passe en gris secondaire.
+- Prochaine tâche recommandée : relecture sur appareil.
+
+# Allergènes facultatifs — 2026-11-24
+
+- Date : 2026-11-24.
+- Périmètre : Express CLIENT (fiche produit, ajout rapide, cartes, notes de provenance) ; règle commune AGENTS.md.
+- Objectif du lot : décision du propriétaire du 24/11 — information facultative, aucune mention quand rien n'est déclaré.
+- Fonctionnalités réellement terminées : fiche produit et ajout rapide n'affichent un encadré « Allergènes » (liste seule) que si des allergènes sont déclarés ; plus de « Allergènes à confirmer », « non vérifiés », « non renseignées » ni phrase sur les traces ; ligne allergènes retirée des cartes et des notes de provenance (la ligne « Stock TEST » reste).
+- Fichiers modifiés : lib/features/catalog/product_detail_page.dart, lib/features/cart/quick_add_sheet.dart, lib/shared/widgets/data_notices.dart, lib/core/models/data_provenance.dart, test/allergen_display_test.dart (nouveau), test/customer_wording_test.dart, test/traceability_states_ui_test.dart, test/data_traceability_test.dart, AGENTS.md, ce journal.
+- API / tables / événements modifiés : aucun.
+- Tests effectués et résultats : nouveaux et anciens tests vus en échec puis verts (4 fichiers, 29 tests) ; suite complète `flutter test --no-pub` : +301 ~4, tous réussis ; `flutter analyze` sans erreur ni avertissement.
+- Tests non effectués : appareil réel ; vérification visuelle.
+- Décisions prises : cette entrée n'est pas commitée (le fichier porte l'entrée non enregistrée du lot « Premium Cream » du 21/11).
+- Incohérences / risques connus : obligation légale éventuelle non vérifiée pour la Côte d'Ivoire, risque accepté par le propriétaire.
+- Correctif de relecture (24/11) : la phrase sur les traces retirée du récapitulatif du Food Builder et de la fiche « Allergènes » des réglages (« Les allergènes déclarés par la cuisine sont indiqués sur chaque plat. ») ; test `test/allergen_wording_test.dart` qui interdit ces phrases dans `lib/` ; `flutter test` +302 ~4 tous réussis, analyze propre.
+- Prochaine tâche recommandée : enregistrer le lot « Premium Cream » en attente.
+
+# Finition des états et des écrans non capturés (Premium Cream, lot 2) — 2026-11-21
+
+- Date : 2026-11-21.
+- Périmètre : Express CLIENT, interface. Aucun backend, contrat API ni dépendance modifié.
+- Objectif du lot : passe de finition (impeccable polish) sur les états vide, chargement, erreur, et sur 16 écrans jamais capturés.
+- Fonctionnalités réellement terminées :
+  - Panier : avant la première réponse, la page était vide ; elle montre maintenant des cartes de chargement. Erreur de synchronisation en encadré.
+  - Devis gâteau : erreur en encadré, état vide et invité en message d'état, pagination masquée quand il n'y a qu'une page, texte d'introduction en gris secondaire.
+  - Avis : erreur de chargement en encadré.
+  - Profil à compléter (invité) : message d'explication + bouton, au lieu d'un bouton seul collé aux bords.
+  - `AppStateMessage` : bouton d'action au moins 220 px de large, s'élargit au lieu de couper son libellé sur deux lignes (« Choisir une autre zone »).
+  - `AppNotice` (ton info) : fond crème au lieu d'un voile gris.
+  - Champs : le libellé flottant n'est en corail que pendant la saisie, en rouge en cas d'erreur (régression du lot du 20/11 corrigée).
+  - Nouvelle adresse : espace entre le bouton de carte désactivé et sa phrase d'aide.
+  - Bug : `ProfileSetupPage` créait ses contrôleurs dans `dispose()` si la page était fermée avant son premier affichage (lecture d'un contexte détruit) ; création déplacée dans `initState`.
+- Fichiers modifiés : lib/theme.dart, lib/shared/widgets/app_state_views.dart, lib/features/cart/cart_sync_panel.dart, lib/features/builder/cake_quotes_page.dart, lib/features/support/reviews_page.dart, lib/features/auth/profile_setup_page.dart, lib/features/address/addresses_page.dart, test/redesign_capture_test.dart (16 captures ajoutées, fournisseurs `SupportController` et `HttpApiClient` hors ligne).
+- Tests effectués et résultats : `flutter test` 297 réussis, 4 ignorés, 0 échec ; `flutter analyze` sans erreur ni warning ; 63 captures sans exception ni débordement.
+- Tests non effectués : appareil réel, texte agrandi, lecteur d'écran ; liste de devis gâteau remplie et formulaire de devis non capturés (pas de serveur dans les captures).
+- Prochaine tâche recommandée : relecture sur appareil ; écrans du parcours de devis gâteau avec des données.
+
 # Montée en gamme visuelle « Premium Cream » (système de design) — 2026-11-20
 
 - Date : 2026-11-20.

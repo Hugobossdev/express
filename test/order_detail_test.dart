@@ -57,10 +57,7 @@ void main() {
       fail = false;
       await tester.tap(find.text('Réessayer'));
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        find.text('Reprendre le paiement'),
-        250,
-      );
+      await tester.scrollUntilVisible(find.text('Reprendre le paiement'), 250);
       expect(find.text('Reprendre le paiement'), findsOneWidget);
       final cancel = find.text('Annuler la commande');
       await tester.ensureVisible(cancel);

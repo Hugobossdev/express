@@ -1,6 +1,8 @@
 import '../../shared/widgets/accessible_actions.dart';
 
 import 'package:flutter/material.dart';
+import 'package:miadounou/theme.dart';
+import 'package:miadounou/shared/widgets/app_state_views.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 
@@ -294,7 +296,12 @@ class _ReviewsPageState extends State<ReviewsPage> {
             ),
             if (busy) const LinearProgressIndicator(),
             if (error != null) ...[
-              Text(error!, style: TextStyle(color: AccessibleActions.error)),
+              const SizedBox(height: AppSpacing.s),
+              AppNotice(
+                tone: AppNoticeTone.danger,
+                icon: Icons.error_outline,
+                message: error!,
+              ),
               TextButton(
                 onPressed: busy ? null : () => load(),
                 child: const Text('Réessayer'),

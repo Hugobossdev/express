@@ -790,7 +790,7 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
                     maxLines: 1,
                     style: t.titleLarge?.copyWith(
                       fontSize: 26,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),

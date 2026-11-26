@@ -6,7 +6,9 @@ import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
 import 'package:miadounou/core/repositories/http_api_client.dart';
 import 'package:miadounou/core/repositories/http_repositories.dart';
+
 import 'fixtures/mock_repositories.dart';
+
 import 'package:miadounou/core/state/session_controller.dart';
 import 'package:miadounou/features/auth/phone_login_page.dart';
 import 'package:miadounou/features/auth/otp_page.dart';
@@ -16,30 +18,42 @@ import 'dart:convert';
 
 void main() {
   for (final viewport in [(360.0, 1.0), (320.0, 1.0), (360.0, 1.3)]) {
-    testWidgets('login error fits ${viewport.$1}px at scale ${viewport.$2}', (tester) async {
+    testWidgets('login error fits ${viewport.$1}px at scale ${viewport.$2}', (
+      tester,
+    ) async {
       tester.view.physicalSize = Size(viewport.$1, 760);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       final api = HttpApiClient(
         baseUrl: 'https://example.test/api/v1',
-        client: MockClient((_) async => http.Response(
-          '{"challengeId":"test","devOtp":"123456"}', 200,
-        )),
-      );
-      final session = SessionController(auth: HttpAuthRepository(api), delivery: MockDeliveryRepository());
-      await tester.pumpWidget(ChangeNotifierProvider.value(
-        value: session,
-        child: MaterialApp(
-          theme: lightTheme,
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(viewport.$2)),
-            child: child!,
-          ),
-          home: const PhoneLoginPage(),
+        client: MockClient(
+          (_) async =>
+              http.Response('{"challengeId":"test","devOtp":"123456"}', 200),
         ),
-      ));
-      await tester.enterText(find.byKey(const ValueKey('email-login')), 'alice@example.test');
+      );
+      final session = SessionController(
+        auth: HttpAuthRepository(api),
+        delivery: MockDeliveryRepository(),
+      );
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: session,
+          child: MaterialApp(
+            theme: lightTheme,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(viewport.$2)),
+              child: child!,
+            ),
+            home: const PhoneLoginPage(),
+          ),
+        ),
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('email-login')),
+        'alice@example.test',
+      );
       await tester.ensureVisible(find.text('Recevoir le code'));
       await tester.tap(find.text('Recevoir le code'));
       await tester.pumpAndSettle();
@@ -49,7 +63,10 @@ void main() {
       expect(find.textContaining('AUTH_DEV_OTP'), findsNothing);
       expect(session.pendingPhone, isNull);
       expect(session.isAuthenticated, isFalse);
-      expect(tester.widget<ElevatedButton>(find.byType(ElevatedButton)).onPressed, isNotNull);
+      expect(
+        tester.widget<ElevatedButton>(find.byType(ElevatedButton)).onPressed,
+        isNotNull,
+      );
       await tester.pumpWidget(const SizedBox());
       session.dispose();
     });
@@ -160,4 +177,3 @@ void main() {
     },
   );
 }
-

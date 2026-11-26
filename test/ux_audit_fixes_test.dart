@@ -95,10 +95,7 @@ void main() {
           return http.Response('{}', 200);
         }),
       );
-      await expectLater(
-        api.get('/public/zones'),
-        throwsA(isA<ApiException>()),
-      );
+      await expectLater(api.get('/public/zones'), throwsA(isA<ApiException>()));
       expect(NetworkStatus.instance.unreachable, isTrue);
       fail = false;
       await api.get('/public/zones');

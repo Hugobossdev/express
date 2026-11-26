@@ -161,7 +161,7 @@ class _OrderTabs extends StatelessWidget implements PreferredSizeWidget {
           splashBorderRadius: BorderRadius.circular(AppRadius.pill),
           labelColor: AppColors.action,
           unselectedLabelColor: AppColors.ink,
-          labelStyle: label?.copyWith(fontWeight: FontWeight.w800),
+          labelStyle: label?.copyWith(fontWeight: FontWeight.w600),
           unselectedLabelStyle: label?.copyWith(fontWeight: FontWeight.w600),
           tabs: const [
             Tab(height: 44, text: 'En cours'),
@@ -349,7 +349,7 @@ class OrderCard extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     shape: const StadiumBorder(),
                     textStyle: t.labelLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   icon: const Icon(Icons.delivery_dining_outlined, size: 18),
@@ -426,7 +426,7 @@ class _ItemThumbs extends StatelessWidget {
                         style: Theme.of(context).textTheme.labelMedium
                             ?.copyWith(
                               color: AppColors.action,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w600,
                             ),
                       ),
                     ),
@@ -485,7 +485,7 @@ class OrderStatusPill extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
                 color: AppColors.text,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),

@@ -331,7 +331,7 @@ class _ChannelSwitch extends StatelessWidget {
                       label,
                       style: Theme.of(context).textTheme.labelLarge?.copyWith(
                         color: color,
-                        fontWeight: current ? FontWeight.w800 : FontWeight.w600,
+                        fontWeight: current ? FontWeight.w600 : FontWeight.w500,
                       ),
                     ),
                   ],

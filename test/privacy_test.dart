@@ -8,7 +8,9 @@ import 'package:provider/provider.dart';
 import 'package:miadounou/core/repositories/repositories.dart';
 import 'package:miadounou/core/repositories/http_api_client.dart';
 import 'package:miadounou/core/repositories/http_repositories.dart';
+
 import 'fixtures/mock_repositories.dart';
+
 import 'package:miadounou/core/state/privacy_controller.dart';
 import 'package:miadounou/core/state/session_controller.dart';
 import 'package:miadounou/features/account/privacy_tools.dart';

@@ -275,7 +275,7 @@ class HomeTopBar extends StatelessWidget {
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: t.titleMedium?.copyWith(
-                                          fontWeight: FontWeight.w800,
+                                          fontWeight: FontWeight.w600,
                                         ),
                                       ),
                                     ),
@@ -440,7 +440,7 @@ class HomeSearchField extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
-    label: 'Rechercher un plat, une base, une sauce',
+    label: 'Rechercher un plat',
     excludeSemantics: true,
     child: Material(
       color: AppColors.white,
@@ -461,7 +461,7 @@ class HomeSearchField extends StatelessWidget {
                 const SizedBox(width: AppSpacing.s + 2),
                 Expanded(
                   child: Text(
-                    'Rechercher un plat, une base, une sauce…',
+                    'Rechercher un plat',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.bodyMedium
@@ -489,7 +489,7 @@ class _CategoryStrip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.m),
         child: SectionHeader(
           title: 'Catégories',
-          actionLabel: 'Tout voir',
+          actionLabel: 'Voir tout',
           onAction: () => context.go(AppRoutes.explore),
         ),
       ),
@@ -718,7 +718,7 @@ class CakeBuilderCallout extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: t.labelLarge?.copyWith(
                                   color: AppColors.action,
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
                             ),

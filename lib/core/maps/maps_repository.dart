@@ -75,7 +75,10 @@ class DeliveryAreas {
           return null;
         }
         final lng = (p[0] as num).toDouble(), lat = (p[1] as num).toDouble();
-        if (!lat.isFinite || !lng.isFinite || lat.abs() > 90 || lng.abs() > 180) {
+        if (!lat.isFinite ||
+            !lng.isFinite ||
+            lat.abs() > 90 ||
+            lng.abs() > 180) {
           return null;
         }
         points.add(LatLng(lat, lng));
@@ -121,7 +124,11 @@ class DeliveryAreas {
       }
     }
     final without = data['zonesWithoutArea'];
-    return DeliveryAreas(polygons, circles, without is int && without > 0 ? without : 0);
+    return DeliveryAreas(
+      polygons,
+      circles,
+      without is int && without > 0 ? without : 0,
+    );
   }
 }
 

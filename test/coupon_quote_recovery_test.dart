@@ -75,52 +75,61 @@ Future<CartController> _cartWith(_RefusingPricing pricing) async {
 }
 
 void main() {
-  test('a refused coupon is dropped and the cart is priced without it', () async {
-    final cart = await _cartWith(_RefusingPricing());
-    await cart.applyCoupon('test123');
+  test(
+    'a refused coupon is dropped and the cart is priced without it',
+    () async {
+      final cart = await _cartWith(_RefusingPricing());
+      await cart.applyCoupon('test123');
 
-    expect(cart.coupon, isNull);
-    expect(cart.couponError, contains('TEST123'));
-    expect(cart.quoteError, isNull);
-    expect(cart.quote.quoteId, 'q1');
-    expect(cart.quote.deliveryFee, 500);
-    cart.dispose();
-  });
+      expect(cart.coupon, isNull);
+      expect(cart.couponError, contains('TEST123'));
+      expect(cart.quoteError, isNull);
+      expect(cart.quote.quoteId, 'q1');
+      expect(cart.quote.deliveryFee, 500);
+      cart.dispose();
+    },
+  );
 
-  test('a failure unrelated to the coupon keeps the code and the error', () async {
-    final cart = await _cartWith(_RefusingPricing(refuseAll: true));
-    await cart.applyCoupon('test123');
+  test(
+    'a failure unrelated to the coupon keeps the code and the error',
+    () async {
+      final cart = await _cartWith(_RefusingPricing(refuseAll: true));
+      await cart.applyCoupon('test123');
 
-    expect(cart.coupon?.code, 'TEST123');
-    expect(cart.couponError, isNull);
-    expect(cart.quoteError, 'La cuisine est complète pour le moment.');
-    cart.dispose();
-  });
+      expect(cart.coupon?.code, 'TEST123');
+      expect(cart.couponError, isNull);
+      expect(cart.quoteError, 'La cuisine est complète pour le moment.');
+      cart.dispose();
+    },
+  );
 
-  test('technical server failures read in French, refusals keep their text', () {
-    expect(
-      apiErrorMessage(
-        const ApiException('SasPay unavailable', statusCode: 503),
-      ),
-      startsWith('Service momentanément indisponible'),
-    );
-    expect(
-      apiErrorMessage(
-        const ApiException('boom', statusCode: 500, code: 'INTERNAL_ERROR'),
-      ),
-      'Une erreur est survenue. Réessaie dans un instant.',
-    );
-    expect(
-      apiErrorMessage(
-        const ApiException('Too many', statusCode: 429, code: 'RATE_LIMITED'),
-      ),
-      startsWith('Trop de tentatives'),
-    );
-    expect(
-      apiErrorMessage(
-        const ApiException('Stock insuffisant.', statusCode: 409),
-      ),
-      'Stock insuffisant.',
-    );
-  });
+  test(
+    'technical server failures read in French, refusals keep their text',
+    () {
+      expect(
+        apiErrorMessage(
+          const ApiException('SasPay unavailable', statusCode: 503),
+        ),
+        startsWith('Service momentanément indisponible'),
+      );
+      expect(
+        apiErrorMessage(
+          const ApiException('boom', statusCode: 500, code: 'INTERNAL_ERROR'),
+        ),
+        'Une erreur est survenue. Réessaie dans un instant.',
+      );
+      expect(
+        apiErrorMessage(
+          const ApiException('Too many', statusCode: 429, code: 'RATE_LIMITED'),
+        ),
+        startsWith('Trop de tentatives'),
+      );
+      expect(
+        apiErrorMessage(
+          const ApiException('Stock insuffisant.', statusCode: 409),
+        ),
+        'Stock insuffisant.',
+      );
+    },
+  );
 }

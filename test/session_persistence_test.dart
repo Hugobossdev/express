@@ -69,12 +69,17 @@ void main() {
 
   test('being offline at startup keeps the stored session for later', () async {
     FlutterSecureStorage.setMockInitialValues({_key: 'r1'});
-    final api = _client((_) async => throw http.ClientException('offline'));
+    var calls = 0;
+    final api = _client((_) async {
+      calls++;
+      throw http.ClientException('offline');
+    });
 
     expect(await StoredSession(api).restoreTokens(), isFalse);
     await _flush();
     expect(api.refreshToken, isNull);
     expect(await _stored(), 'r1');
+    expect(calls, 1); // resending a maybe-rotated token is a replay
   });
 
   test('signing out erases the stored session', () async {

@@ -9,7 +9,9 @@ import 'package:go_router/go_router.dart';
 import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
 import 'package:miadounou/core/repositories/http_api_client.dart';
+
 import 'fixtures/mock_repositories.dart';
+
 import 'package:miadounou/core/state/cart_controller.dart';
 import 'package:miadounou/core/state/catalog_controller.dart';
 import 'package:miadounou/core/state/session_controller.dart';

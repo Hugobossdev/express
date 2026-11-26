@@ -109,7 +109,7 @@ class AddressesPage extends StatelessWidget {
                                           'Par défaut',
                                           style: t.labelSmall?.copyWith(
                                             color: AppColors.primaryDark,
-                                            fontWeight: FontWeight.w800,
+                                            fontWeight: FontWeight.w600,
                                           ),
                                         ),
                                       ),
@@ -134,7 +134,7 @@ class AddressesPage extends StatelessWidget {
                                         color: zone.served
                                             ? AppColors.success
                                             : AppColors.danger,
-                                        fontWeight: FontWeight.w800,
+                                        fontWeight: FontWeight.w600,
                                       ),
                                     ),
                                   ),
@@ -351,6 +351,7 @@ class _AddressEditPageState extends State<AddressEditPage> {
                     : 'Modifier le repère sur la carte',
               ),
             ),
+            if (!MapsConfig.enabled) const SizedBox(height: AppSpacing.s),
             if (!MapsConfig.enabled)
               const Text(
                 'Carte indisponible. Tu peux saisir ton adresse à la main.',

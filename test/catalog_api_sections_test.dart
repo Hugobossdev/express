@@ -13,19 +13,31 @@ void main() {
       {'id': 'uuid-burger', 'name': 'Burgers', 'slug': 'cat_burger'},
       {'id': 'uuid-drink', 'name': 'Boissons', 'slug': 'cat_drinks'},
     ];
-    final client = MockClient((request) async => http.Response(encodeApiFixture({
-      'data': request.url.path.endsWith('/categories')
-          ? categories
-          : categories.map((category) => {
-              'id': 'product-${category['id']}',
-              'name': category['name'],
-              'category': category,
-              'basePriceMinor': 1500,
-            }).toList(),
-    }), 200));
-    final controller = CatalogController(HttpCatalogRepository(
-      baseUrl: 'http://localhost:3000/api/v1', client: client,
-    ));
+    final client = MockClient(
+      (request) async => http.Response(
+        encodeApiFixture({
+          'data': request.url.path.endsWith('/categories')
+              ? categories
+              : categories
+                    .map(
+                      (category) => {
+                        'id': 'product-${category['id']}',
+                        'name': category['name'],
+                        'category': category,
+                        'basePriceMinor': 1500,
+                      },
+                    )
+                    .toList(),
+        }),
+        200,
+      ),
+    );
+    final controller = CatalogController(
+      HttpCatalogRepository(
+        baseUrl: 'http://localhost:3000/api/v1',
+        client: client,
+      ),
+    );
     await controller.load();
     expect(controller.state, LoadState.ready);
     expect(controller.traditional.single.categoryId, 'uuid-bowl');
