@@ -2290,3 +2290,11 @@ Validation complémentaire : compilation Web réussie dans express/build/web-tra
 - Fichiers : lib/features/orders/order_tracking_page.dart, test/delivery_failure_message_test.dart.
 - Tests : lecture du suivi `customerStatus: cancelled` + `failureReason` par le vrai parseur HTTP, et page de suivi affichant le motif et la phrase espèces ; `flutter test` 294 réussis, 4 ignorés ; `flutter analyze` sans erreur ni avertissement.
 - Non vérifié : rendu sur appareil, contre un backend réel.
+
+## 2026-11-26 — Zones tactiles à 48 px (audit UX Express, UX-14 et UX-15)
+- Périmètre : CLIENT (accessibilité).
+- Fait : les boutons + et − du `QuantityStepper` passent de 44 à 48 px (builder, fiche produit, panier, ajout rapide) ; les onglets « En cours » / « Historique » de Mes commandes passent de 44 à 48 px (conteneur de 56 px). Le disque visuel des boutons reste à 32 px.
+- Fichiers : lib/shared/widgets/product_widgets.dart, lib/features/orders/orders_page.dart, test/quantity_stepper_a11y_test.dart (seuil 48), test/a11y_purchase_flow_test.dart (+8 écrans : builder, commandes, compte, adresses, checkout, présentation, favoris, récompenses).
+- Tests : `flutter test` 322 réussis, 4 ignorés ; `flutter analyze` sans erreur ni avertissement.
+- Non vérifié : rendu sur appareil, TalkBack ; devis gâteau et centre d'aide toujours absents du test d'accessibilité (fournisseurs manquants dans le harnais).
+- Rapport : docs/audits/EXPRESS_UX_AUDIT_20261126.md.

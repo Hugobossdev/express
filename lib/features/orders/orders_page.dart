@@ -144,7 +144,7 @@ class _OrderTabs extends StatelessWidget implements PreferredSizeWidget {
         AppSpacing.s + 4,
       ),
       child: Container(
-        height: 52,
+        height: 56, // 48 px d'onglet + 2 × 4 px de marge
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
           color: AppColors.surfaceSoft,
@@ -164,8 +164,8 @@ class _OrderTabs extends StatelessWidget implements PreferredSizeWidget {
           labelStyle: label?.copyWith(fontWeight: FontWeight.w600),
           unselectedLabelStyle: label?.copyWith(fontWeight: FontWeight.w600),
           tabs: const [
-            Tab(height: 44, text: 'En cours'),
-            Tab(height: 44, text: 'Historique'),
+            Tab(height: 48, text: 'En cours'),
+            Tab(height: 48, text: 'Historique'),
           ],
         ),
       ),

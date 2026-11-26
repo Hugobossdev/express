@@ -70,6 +70,14 @@ void main() {
     'panier': AppRoutes.cart,
     'connexion': AppRoutes.login,
     'zone': AppRoutes.zone,
+    'builder': '${AppRoutes.builder}/${product.id}',
+    'commandes': AppRoutes.orders,
+    'compte': AppRoutes.account,
+    'adresses': AppRoutes.addresses,
+    'checkout': AppRoutes.checkout,
+    'présentation': AppRoutes.onboarding,
+    'favoris': AppRoutes.favorites,
+    'récompenses': AppRoutes.rewards,
   };
   // The pixel sampler reports ~1.3:1 on the widely tracked 12 px "EXPRESS"
   // wordmark whatever its colour (3.1 and 6.1 by calculation): it is checked

@@ -806,11 +806,11 @@ class _StepIcon extends StatelessWidget {
       child: InkResponse(
         onTap: onTap,
         customBorder: const CircleBorder(),
-        radius: 22,
-        // Cible tactile de 44 px ; seul le disque visuel reste à 32 px.
+        radius: 24,
+        // Cible tactile de 48 px (minimum Android) ; seul le disque visuel reste à 32 px.
         child: SizedBox(
-          width: 44,
-          height: 44,
+          width: 48,
+          height: 48,
           child: Center(
             child: Container(
               width: 32,
