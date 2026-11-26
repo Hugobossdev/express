@@ -353,32 +353,32 @@ class ZoneSwitchSheet extends StatelessWidget {
                   return ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: Icon(
-                      selected ? Icons.check_circle : Icons.circle_outlined,
+                      !z.orderable
+                          ? Icons.schedule
+                          : selected
+                          ? Icons.check_circle
+                          : Icons.circle_outlined,
                       color: selected
                           ? AppColors.primary
                           : AppColors.secondaryText,
                     ),
                     title: Text(z.name, style: t.titleSmall),
                     subtitle: Text(
-                      z.served
+                      z.orderable
                           ? '${Formatters.price(z.deliveryFee)} · ~${z.etaMinutes} min'
-                          : 'Non desservie',
+                          : 'Bientôt disponible',
                       style: t.bodySmall?.copyWith(
-                        color: z.served
-                            ? AppColors.secondaryText
-                            : AppColors.danger,
+                        color: AppColors.secondaryText,
                       ),
                     ),
-                    onTap: () {
-                      context.read<SessionController>().setZone(z);
-                      context.read<CartController>().setZone(z);
-                      Navigator.of(context).pop();
-                      if (!z.served) {
-                        context.push(
-                          '${AppRoutes.zoneUnavailable}?zone=${Uri.encodeComponent(z.name)}',
-                        );
-                      }
-                    },
+                    enabled: z.orderable,
+                    onTap: z.orderable
+                        ? () {
+                            context.read<SessionController>().setZone(z);
+                            context.read<CartController>().setZone(z);
+                            Navigator.of(context).pop();
+                          }
+                        : null,
                   );
                 }).toList(),
               ),

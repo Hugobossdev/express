@@ -260,7 +260,7 @@ class _DeliveryContextState extends State<_DeliveryContext>
     if (!mounted) return;
     final session = _session!;
     if (session.zonesLoading && session.zonesLastSuccessfulRead == null) return;
-    final available = (session.zone.served && session.zone.kitchenId != null);
+    final available = session.zone.orderable;
     final verified = session.zonesError == null;
     final catalog = context.read<CatalogController>();
     catalog.setContextVerified(verified);

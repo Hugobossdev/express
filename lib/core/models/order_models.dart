@@ -68,6 +68,9 @@ class DeliveryZone {
     required this.deliveryFee,
     required this.etaMinutes,
   });
+
+  /// Customers can only pick a zone whose kitchen has something to order.
+  bool get orderable => served && kitchenId != null;
 }
 
 @immutable

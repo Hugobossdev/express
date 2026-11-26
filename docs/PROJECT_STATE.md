@@ -2298,3 +2298,11 @@ Validation complémentaire : compilation Web réussie dans express/build/web-tra
 - Tests : `flutter test` 322 réussis, 4 ignorés ; `flutter analyze` sans erreur ni avertissement.
 - Non vérifié : rendu sur appareil, TalkBack ; devis gâteau et centre d'aide toujours absents du test d'accessibilité (fournisseurs manquants dans le harnais).
 - Rapport : docs/audits/EXPRESS_UX_AUDIT_20261126.md.
+
+## 2026-11-26 — Zones sans plat : « Bientôt disponible » (audit UX Express, UX-01)
+- Périmètre : CLIENT (choix de zone).
+- Fait : une zone sans plat commandable (`served` faux ou sans cuisine, nouveau getter `DeliveryZone.orderable`) s'affiche « Bientôt disponible » et ne peut plus être choisie, sur la page Zone de livraison et dans la feuille de zone de l'accueil. Si aucune zone n'est commandable, la page affiche « Aucune zone n'est encore desservie. Reviens bientôt. » et désactive « Valider ma zone ». Sans zone retenue, la zone par défaut est la première commandable. Le formulaire d'adresse n'est pas modifié (une adresse en zone non desservie reste enregistrable et mène à la page « zone non desservie »).
+- Fichiers : lib/core/models/order_models.dart, lib/core/state/session_controller.dart, lib/features/startup/zone_page.dart, lib/features/home/home_page.dart, lib/main.dart, test/zone_orderable_test.dart.
+- Tests : `test/zone_orderable_test.dart` (5 cas) ; `flutter test` 327 réussis, 4 ignorés ; `flutter analyze` sans erreur ni avertissement.
+- Non vérifié : rendu sur appareil, contre un backend réel.
+- Rapport : docs/audits/EXPRESS_UX_AUDIT_20261126.md.
