@@ -217,6 +217,9 @@ class HttpApiClient {
       '/auth/refresh',
       body: {'refreshToken': current},
       authenticated: false,
+      // The server rotates the token even if we stop waiting: give a
+      // waking server time to answer instead of losing the new token.
+      timeout: const Duration(seconds: 60),
     );
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw _apiException(response);
@@ -237,6 +240,7 @@ class HttpApiClient {
     Map<String, dynamic>? body,
     required bool authenticated,
     String? idempotencyKey,
+    Duration? timeout,
   }) async {
     final headers = <String, String>{
       'Accept': 'application/json',
@@ -266,9 +270,9 @@ class HttpApiClient {
                 ..headers.addAll(headers)
                 ..body = body == null ? '' : jsonEncode(body),
             )
-            .timeout(requestTimeout);
+            .timeout(timeout ?? requestTimeout);
         final response = await http.Response.fromStream(streamed)
-            .timeout(requestTimeout);
+            .timeout(timeout ?? requestTimeout);
         NetworkStatus.instance.markReachable();
         return response;
       } on TimeoutException {
@@ -340,7 +344,8 @@ class HttpApiClient {
       throw const ApiException('Réponse d’envoi invalide.');
     }
     final uploadUrl = Uri.tryParse(slot['uploadUrl'] as String);
-    if (uploadUrl == null || !const ['https', 'http'].contains(uploadUrl.scheme)) {
+    if (uploadUrl == null ||
+        !const ['https', 'http'].contains(uploadUrl.scheme)) {
       throw const ApiException('Adresse d’envoi invalide.');
     }
     try {

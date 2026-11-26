@@ -75,25 +75,21 @@ class StoredSession implements SessionPersistence {
       return false;
     }
     if (token == null || token.isEmpty) return false;
-    // One more try when the server did not answer (slow wake-up): the next
-    // launch would resend the same token anyway, so this only spares the
-    // customer a needless trip to the sign-in screen.
-    for (var attempt = 1; ; attempt++) {
-      try {
-        await _api.restoreSession(token);
-        return true;
-      } on ApiException catch (error) {
-        if (error.statusCode == null && attempt == 1) continue;
-        final rejected =
-            error.statusCode == 401 ||
-            error.statusCode == 403 ||
-            error.statusCode == 400;
-        _api.clearTokens(forgetStored: rejected);
-        return false;
-      } catch (_) {
-        _api.clearTokens(forgetStored: false);
-        return false;
-      }
+    // No retry: a request that timed out may still have rotated the token,
+    // and resending it is a replay that revokes the whole session.
+    try {
+      await _api.restoreSession(token);
+      return true;
+    } on ApiException catch (error) {
+      final rejected =
+          error.statusCode == 401 ||
+          error.statusCode == 403 ||
+          error.statusCode == 400;
+      _api.clearTokens(forgetStored: rejected);
+      return false;
+    } catch (_) {
+      _api.clearTokens(forgetStored: false);
+      return false;
     }
   }
 }
