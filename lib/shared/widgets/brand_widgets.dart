@@ -55,7 +55,8 @@ class BrandLogo extends StatelessWidget {
                     fontSize: compact ? 11 : 12,
                     fontWeight: FontWeight.w900,
                     letterSpacing: 3,
-                    color: AppColors.primary,
+                    // Small text: the dark coral passes WCAG 4.5:1 on cream.
+                    color: AppColors.action,
                     height: 1.1,
                   ),
                 ),
