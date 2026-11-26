@@ -107,7 +107,7 @@ void main() {
   testWidgets('feature page return icon is an actionable button', (
     tester,
   ) async {
-    final router = await mountApp(tester, AppRoutes.scheduled);
+    final router = await mountApp(tester, AppRoutes.aiAssistant);
     await tester.tap(find.byTooltip('Retour'));
     await tester.pumpAndSettle();
     expect(visibleUri(router).path, AppRoutes.account);
@@ -144,6 +144,9 @@ void main() {
       'Commande par texte',
       'Préférences alimentaires',
       'Langue',
+      // Removed on 26/11: no reminder is ever sent, no subscription is ever paid.
+      'Rappels repas',
+      'Abonnements repas',
     ];
     // Lists build lazily: check the top, then again once scrolled down.
     void expectHidden() {
@@ -160,7 +163,7 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expectHidden();
-    expect(find.text('Rappels repas'), findsOneWidget);
+    expect(find.text('Idées selon mon budget'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });

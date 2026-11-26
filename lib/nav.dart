@@ -110,11 +110,7 @@ class AppRoutes {
   static const String reorder = '/recommander'; // EX-30
   static const String rewards = '/recompenses'; // EX-34
   static const String reviews = '/avis'; // EX-39
-  static const String scheduled = '/repas-programmes'; // EX-41
   static const String aiAssistant = '/assistant-ia'; // EX-43
-
-  // P3
-  static const String subscriptions = '/abonnements'; // EX-42
 }
 
 CustomTransitionPage<void> _fadePage(Widget child, GoRouterState state) =>
@@ -174,8 +170,6 @@ class AppRouter {
           AppRoutes.coupons,
           AppRoutes.reorder,
           AppRoutes.cakeBuilder,
-          AppRoutes.scheduled,
-          AppRoutes.subscriptions,
         ];
         final protected = private.any(
           (p) => state.uri.path == p || state.uri.path.startsWith('$p/'),
@@ -435,19 +429,9 @@ class AppRouter {
         ),
 
         GoRoute(
-          path: AppRoutes.scheduled,
-          name: 'scheduled',
-          builder: (c, s) => const ScheduledMealsPage(),
-        ),
-        GoRoute(
           path: AppRoutes.aiAssistant,
           name: 'aiAssistant',
           builder: (c, s) => const AiAssistantPage(),
-        ),
-        GoRoute(
-          path: AppRoutes.subscriptions,
-          name: 'subscriptions',
-          builder: (c, s) => const SubscriptionsPage(),
         ),
       ],
       errorBuilder: (context, state) => Scaffold(

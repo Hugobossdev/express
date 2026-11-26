@@ -40,7 +40,7 @@ class _PrivacyActions extends StatelessWidget {
       builder: (dialog) => AlertDialog(
         title: const Text('Demander la suppression du compte ?'),
         content: const Text(
-          'Une demande sera transmise à l’assistance. Ton compte restera actif pendant son traitement. L’équipe confirmera les données supprimées et celles conservées pour les opérations en cours et les obligations applicables.',
+          'Une demande sera transmise à l’assistance et traitée sous 30 jours. Ton compte restera actif pendant son traitement. L’équipe confirmera les données supprimées et celles conservées pour les opérations en cours et les obligations applicables.',
         ),
         actions: [
           TextButton(

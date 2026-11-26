@@ -119,23 +119,12 @@ class AccountPage extends StatelessWidget {
                   title: 'Coupons et offres',
                   onTap: () => context.push(AppRoutes.coupons),
                 ),
-                AppMenuTile(
-                  icon: Icons.card_membership_outlined,
-                  title: 'Abonnements repas',
-                  onTap: () => context.push(AppRoutes.subscriptions),
-                ),
               ],
             ),
             const SizedBox(height: AppSpacing.m),
             _Section(
               title: 'Organiser mes repas',
               children: [
-                AppMenuTile(
-                  icon: Icons.event_available_outlined,
-                  title: 'Rappels repas',
-                  subtitle: 'Noter tes prochains repas',
-                  onTap: () => context.push(AppRoutes.scheduled),
-                ),
                 AppMenuTile(
                   icon: Icons.savings_outlined,
                   title: 'Idées selon mon budget',

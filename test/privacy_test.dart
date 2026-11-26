@@ -126,6 +126,7 @@ void main() {
       );
       await tester.tap(find.text('Demander la suppression de mon compte'));
       await tester.pumpAndSettle();
+      expect(find.textContaining('sous 30 jours'), findsOneWidget);
       await tester.tap(find.text('Annuler'));
       await tester.pumpAndSettle();
       expect(calls, 0);
