@@ -8,6 +8,7 @@ import '../../nav.dart';
 import '../../shared/widgets/app_state_views.dart';
 import '../../shared/widgets/motion.dart';
 import '../../shared/widgets/product_widgets.dart';
+import '../../shared/widgets/brand_widgets.dart';
 import '../../theme.dart';
 import '../cart/quick_add_sheet.dart';
 
@@ -54,7 +55,8 @@ class CategoriesPage extends StatelessWidget {
                 AppSpacing.xl,
               ),
               children: [
-                HomeSearchFieldPlaceholder(
+                HomeSearchField(
+                  hint: 'Rechercher dans la carte',
                   onTap: () => context.push(AppRoutes.search),
                 ),
                 const SizedBox(height: AppSpacing.l),
@@ -198,49 +200,4 @@ class _CategoryTile extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Tappable search bar reused outside the home page.
-class HomeSearchFieldPlaceholder extends StatelessWidget {
-  const HomeSearchFieldPlaceholder({super.key, required this.onTap});
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: 'Rechercher dans la carte',
-    excludeSemantics: true,
-    child: Material(
-      color: AppColors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        side: const BorderSide(color: AppColors.border),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 52),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Row(
-              children: [
-                const Icon(Icons.search, color: AppColors.secondaryText),
-                const SizedBox(width: AppSpacing.s + 2),
-                Expanded(
-                  child: Text(
-                    'Rechercher dans la carte',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodyMedium
-                        ?.copyWith(color: AppColors.secondaryText),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
 }

@@ -49,12 +49,18 @@ class RewardsPage extends StatelessWidget {
               actionLabel: 'Réessayer',
               onAction: engagement.loadLoyalty,
             ),
-          // White text needs the dark coral: the bright one stays a
-          // decoration behind it.
+          // Same warm gradient as the home banner, kept on its two darkest
+          // oranges so the white text reads at 4.5:1 or more everywhere.
           ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadius.lg),
+            borderRadius: BorderRadius.circular(AppRadius.lg + 4),
             child: Container(
-              color: AppColors.action,
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [AppColors.action, AppColors.primaryDeep],
+                ),
+              ),
               child: Stack(
                 children: [
                   const Positioned(

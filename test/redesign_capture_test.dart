@@ -279,7 +279,7 @@ const _shots = <_Shot>[
     ('builder-step1-320', 1500),
   ], size: Size(320, 640)),
   _Shot(AppRoutes.login, [('login', 1500)]),
-  _Shot('${AppRoutes.otp}?phone=demo%40exemple.com', [('otp', 1500)]),
+  _Shot(AppRoutes.otp, [('otp', 1500)]),
   _Shot(AppRoutes.search, [('search', 1500)]),
   _Shot(AppRoutes.addresses, [('addresses', 1500)], account: true),
   _Shot(AppRoutes.favorites, [('favorites', 1500)]),

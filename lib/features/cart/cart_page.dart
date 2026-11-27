@@ -1,3 +1,5 @@
+import 'package:miadounou/shared/widgets/confirm_dialog.dart';
+
 import '../checkout/order_creation_notice.dart';
 import 'cart_sync_panel.dart';
 
@@ -256,15 +258,10 @@ class CartPage extends StatelessWidget {
                               style: Theme.of(context).textTheme.labelMedium
                                   ?.copyWith(color: AppColors.secondaryText),
                             ),
-                            // The amount crossfades when the cart changes.
-                            AnimatedSwitcher(
-                              duration: AppMotion.base,
-                              layoutBuilder: (current, previous) => Stack(
-                                alignment: Alignment.centerLeft,
-                                children: [...previous, ?current],
-                              ),
+                            // The total rolls up or down with the change.
+                            RollingAmount(
+                              value: cart.quote.total,
                               child: FittedBox(
-                                key: ValueKey(cart.quote.total),
                                 fit: BoxFit.scaleDown,
                                 alignment: Alignment.centerLeft,
                                 child: Text(
@@ -307,29 +304,14 @@ class CartPage extends StatelessWidget {
   }
 
   Future<void> _confirmClear(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Vider le panier ?'),
-        content: const Text(
-          'Tous les articles et personnalisations seront supprimés.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Annuler'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text(
-              'Vider',
-              style: TextStyle(color: AppColors.danger),
-            ),
-          ),
-        ],
-      ),
+    final confirmed = await confirmDialog(
+      context,
+      title: 'Vider le panier ?',
+      message: 'Tous les articles et personnalisations seront supprimés.',
+      confirmLabel: 'Vider',
+      destructive: true,
     );
-    if (confirmed == true && context.mounted) {
+    if (confirmed && context.mounted) {
       await runCartAction(
         context,
         () => context.read<CartController>().clear(),

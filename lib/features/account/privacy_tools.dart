@@ -1,3 +1,4 @@
+import 'package:miadounou/shared/widgets/confirm_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -35,26 +36,14 @@ class _PrivacyActions extends StatelessWidget {
     BuildContext context,
     PrivacyController controller,
   ) async {
-    final accepted = await showDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: const Text('Demander la suppression du compte ?'),
-        content: const Text(
-          'Une demande sera transmise à l’assistance et traitée sous 30 jours. Ton compte restera actif pendant son traitement. L’équipe confirmera les données supprimées et celles conservées pour les opérations en cours et les obligations applicables.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialog, false),
-            child: const Text('Annuler'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialog, true),
-            child: const Text('Envoyer la demande'),
-          ),
-        ],
-      ),
+    final accepted = await confirmDialog(
+      context,
+      title: 'Demander la suppression du compte ?',
+      message: 'Une demande sera transmise à l’assistance et traitée sous 30 jours. Ton compte restera actif pendant son traitement. L’équipe confirmera les données supprimées et celles conservées pour les opérations en cours et les obligations applicables.',
+      confirmLabel: 'Envoyer la demande',
+      destructive: true,
     );
-    if (accepted == true && context.mounted) await controller.requestDeletion();
+    if (accepted && context.mounted) await controller.requestDeletion();
   }
 
   @override

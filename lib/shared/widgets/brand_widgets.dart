@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme.dart';
 
-/// MIADOUNOU EXPRESS wordmark with the coral spark glyph.
+/// Miadounou wordmark with the orange delivery glyph (Design 02).
 class BrandLogo extends StatelessWidget {
   const BrandLogo({
     super.key,
@@ -28,9 +28,9 @@ class BrandLogo extends StatelessWidget {
             borderRadius: BorderRadius.circular(size * 0.32),
           ),
           child: Icon(
-            Icons.local_fire_department,
+            Icons.delivery_dining,
             color: Colors.white,
-            size: size * 0.56,
+            size: size * 0.6,
           ),
         ),
         SizedBox(width: compact ? 8 : 12),
@@ -39,10 +39,10 @@ class BrandLogo extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'MIADOUNOU',
+              'Miadounou',
               style: t.titleMedium?.copyWith(
-                fontSize: compact ? 14 : 17,
-                fontWeight: FontWeight.w900,
+                fontSize: compact ? 16 : 20,
+                fontWeight: FontWeight.w800,
                 letterSpacing: -0.4,
                 height: 1.05,
               ),
@@ -66,7 +66,7 @@ class BrandLogo extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: 2),
                 child: Text(
-                  'Plats cuisinés et livrés',
+                  'Bon goût, partout avec vous !',
                   style: t.bodySmall?.copyWith(
                     fontSize: 12,
                     color: AppColors.secondaryText,
@@ -377,4 +377,51 @@ class ReadableWidth extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Pill search entry (Design 02): orange magnifier, opens the search page.
+class HomeSearchField extends StatelessWidget {
+  const HomeSearchField({
+    super.key,
+    required this.onTap,
+    this.hint = 'Rechercher un plat, une base, une sauce…',
+  });
+  final VoidCallback onTap;
+  final String hint;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: hint,
+    excludeSemantics: true,
+    child: Material(
+      color: AppColors.white,
+      shape: const StadiumBorder(side: BorderSide(color: AppColors.border)),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 52),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            child: Row(
+              children: [
+                const Icon(Icons.search, color: AppColors.primary),
+                const SizedBox(width: AppSpacing.s + 2),
+                Expanded(
+                  child: Text(
+                    hint,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(color: AppColors.secondaryText),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }

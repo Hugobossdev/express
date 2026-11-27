@@ -10,7 +10,12 @@ import 'package:flutter/material.dart';
 
 import '../../core/config/app_environment.dart';
 import '../../core/models/catalog_models.dart';
+import '../../core/state/session_controller.dart';
 import '../../core/utils/formatters.dart';
+import '../../nav.dart';
+
+import 'package:go_router/go_router.dart';
+
 import '../../theme.dart';
 
 /// Rounded image with graceful fallback when the asset is missing.
@@ -168,9 +173,13 @@ class _ProductPhoto extends StatelessWidget {
     required this.height,
     required this.radius,
     this.decodeWidth,
+    this.badgeRightInset = 8,
   });
   final Product product;
   final double width;
+
+  /// Room kept free on the right of the badge (for an overlaid control).
+  final double badgeRightInset;
 
   /// Null: the photo fills the height its parent gives it.
   final double? height;
@@ -206,7 +215,7 @@ class _ProductPhoto extends StatelessWidget {
       Positioned(
         top: 8,
         left: 8,
-        right: 8,
+        right: badgeRightInset,
         // On a narrow photo the badge shrinks rather than losing letters.
         child: FittedBox(
           fit: BoxFit.scaleDown,
@@ -433,10 +442,14 @@ class ProductTile extends StatelessWidget {
     required this.product,
     required this.onTap,
     required this.onAdd,
+    this.onFavorite,
   });
   final Product product;
   final VoidCallback onTap;
   final VoidCallback onAdd;
+
+  /// Shows a heart on the photo when set.
+  final VoidCallback? onFavorite;
 
   static const double width = 196;
   static const double _photoHeight = 128;
@@ -479,12 +492,26 @@ class ProductTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _ProductPhoto(
-                      product: product,
-                      width: double.infinity,
-                      decodeWidth: width,
-                      height: _photoHeight,
-                      radius: 0,
+                    Stack(
+                      children: [
+                        _ProductPhoto(
+                          product: product,
+                          width: double.infinity,
+                          decodeWidth: width,
+                          height: _photoHeight,
+                          radius: 0,
+                          badgeRightInset: onFavorite == null ? 8 : 52,
+                        ),
+                        if (onFavorite != null)
+                          Positioned(
+                            top: 0,
+                            right: 0,
+                            child: FavoriteButton(
+                              product: product,
+                              onPressed: onFavorite!,
+                            ),
+                          ),
+                      ],
                     ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
@@ -544,6 +571,81 @@ class ProductTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Heart on a product photo; filled when the dish is a favourite.
+class FavoriteButton extends StatelessWidget {
+  const FavoriteButton({
+    super.key,
+    required this.product,
+    required this.onPressed,
+  });
+  final Product product;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final on =
+        context.watch<CatalogController?>()?.isFavorite(product.id) ?? false;
+    final label = on
+        ? 'Retirer ${product.name} des favoris'
+        : 'Ajouter ${product.name} aux favoris';
+    return Semantics(
+      button: true,
+      selected: on,
+      label: label,
+      excludeSemantics: true,
+      onTap: onPressed,
+      child: Tooltip(
+        message: label,
+        child: InkResponse(
+          onTap: onPressed,
+          radius: 24,
+          child: SizedBox(
+            width: 48,
+            height: 48,
+            child: Center(
+              child: Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: AppColors.white,
+                  shape: BoxShape.circle,
+                  boxShadow: AppShadows.soft,
+                ),
+                child: PopIn(
+                  key: ValueKey(on),
+                  child: Icon(
+                    on ? Icons.favorite : Icons.favorite_border,
+                    size: 18,
+                    color: on ? AppColors.primary : AppColors.text,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Toggles [product] in the favourites, or sends a guest to sign in first.
+void toggleFavoriteOrSignIn(BuildContext context, Product product) {
+  final session = context.read<SessionController>();
+  if (!session.isAuthenticated) {
+    session.returnLocation = '${AppRoutes.product}/${product.id}';
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Connecte-toi pour retrouver tes favoris. Ton panier est conservé.',
+        ),
+      ),
+    );
+    context.push(AppRoutes.login);
+    return;
+  }
+  context.read<CatalogController>().toggleFavorite(product.id);
 }
 
 /// Round "add" control. The disc is [size] wide; the touch target is always
@@ -697,19 +799,19 @@ class CategoryBubble extends StatelessWidget {
                 duration: AppMotion.base,
                 width: _plate,
                 height: _plate,
-                padding: const EdgeInsets.all(4),
+                padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: AppColors.white,
+                  color: AppColors.surfaceSoft,
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: selected ? AppColors.primary : AppColors.border,
+                    color: selected ? AppColors.primary : AppColors.surfaceSoft,
                     width: selected ? 2 : 1,
                   ),
                 ),
                 child: FoodImage(
                   asset: category.imageAsset,
-                  width: _plate - 8,
-                  height: _plate - 8,
+                  width: _plate - 12,
+                  height: _plate - 12,
                   radius: _plate,
                 ),
               ),

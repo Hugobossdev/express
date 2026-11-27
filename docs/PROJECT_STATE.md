@@ -1,5 +1,17 @@
 > Référence actuelle — 17 octobre 2026 : Admin officiel Flutter Web/Dart dans admin/, Core API NestJS commun. admin-web/ est retiré ; les mentions antérieures de prototype Flutter et de cible Next.js sont historiques et remplacées par ADR 0002. Voir docs/testing/ADMIN_FLUTTER_CONNECTION_2026-10-17.md pour le raccordement actuel.
 
+# Revue HIG : onglets, démarrage, contraste de la bannière — 2026-11-27
+
+- Périmètre : Express CLIENT (navigation, démarrage, accueil). Aucun backend, contrat API ni dépendance modifié ; chemins de routes inchangés.
+- Fait :
+  - Onglets en `StatefulShellRoute.indexedStack` : chaque onglet garde sa pile et son défilement ; `/catalogue` et `/recherche` appartiennent à Explorer, la barre d'onglets reste visible en parcourant la carte ; toucher l'onglet actif ramène à sa racine.
+  - Démarrage : un client qui revient entre dès la session lue (plus de 1,6 s imposées) ; l'animation complète reste au premier lancement. Délai max 6 s par minuteur annulable.
+  - Bannière « Compose ton repas » : orange profond `#D93D12` sous toute la colonne de texte (blanc 4,54:1 au lieu de 3,48:1 sur `#F45116`).
+  - Onglets : ternaire de graisse mort retiré.
+- Tests : `flutter test` 335 réussis, 4 ignorés (nouveau test dans `navigation_test.dart` : pile conservée par onglet, retour à la racine) ; `flutter analyze` sans erreur ni avertissement.
+- Non fait : mode sombre (décision « interface toujours claire » maintenue) ; disque du Panier et libellés d'onglets à 11 pt (points moyens de la revue) ; fiche produit et tunnel de commande restent plein écran sans barre d'onglets (choix volontaire).
+- Non vérifié : rendu sur appareil, retour par balayage iOS dans les piles d'onglets.
+
 # Release Android signée, accessibilité du parcours d'achat, recette de lancement — 2026-11-26
 
 - Périmètre : Express CLIENT (Android, widgets partagés, connexion). Audit : `../docs/audit-complet/` (T06, T12, T05/T11).

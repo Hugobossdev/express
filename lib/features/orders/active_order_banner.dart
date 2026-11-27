@@ -38,50 +38,69 @@ class ActiveOrderBanner extends StatelessWidget {
         0,
       ),
       child: AppCard(
-        padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
-        child: Row(
+        padding: const EdgeInsets.fromLTRB(12, 10, 6, 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: const BoxDecoration(
-                color: AppColors.surfaceSoft,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.delivery_dining_outlined,
-                size: 22,
-                color: AppColors.action,
-              ),
-            ),
-            const SizedBox(width: 12),
-            // The status is the news; "Commande en cours" only frames it.
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Commande en cours',
-                    style: t.labelMedium?.copyWith(
-                      color: AppColors.secondaryText,
-                    ),
+            Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: const BoxDecoration(
+                    color: AppColors.surfaceSoft,
+                    shape: BoxShape.circle,
                   ),
-                  Text(
-                    status,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: t.titleSmall?.copyWith(fontSize: 15),
+                  child: const Icon(
+                    Icons.delivery_dining_outlined,
+                    size: 22,
+                    color: AppColors.action,
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(width: 12),
+                // The status is the news; "Commande en cours" only frames it.
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Commande en cours',
+                        style: t.labelMedium?.copyWith(
+                          color: AppColors.secondaryText,
+                        ),
+                      ),
+                      Text(
+                        status,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.titleSmall?.copyWith(fontSize: 15),
+                      ),
+                    ],
+                  ),
+                ),
+                TextButton.icon(
+                  key: const ValueKey('home-track-active-order'),
+                  onPressed: () =>
+                      context.push('${AppRoutes.tracking}/${order.id}'),
+                  iconAlignment: IconAlignment.end,
+                  icon: const Icon(Icons.chevron_right, size: 20),
+                  label: const Text('Suivre'),
+                ),
+              ],
             ),
-            TextButton.icon(
-              key: const ValueKey('home-track-active-order'),
-              onPressed: () =>
-                  context.push('${AppRoutes.tracking}/${order.id}'),
-              iconAlignment: IconAlignment.end,
-              icon: const Icon(Icons.chevron_right, size: 20),
-              label: const Text('Suivre'),
+            // Help where a problem with the order shows up, not only in
+            // the account.
+            Padding(
+              padding: const EdgeInsets.only(left: 52),
+              child: TextButton.icon(
+                onPressed: () => context.push(AppRoutes.helpCenter),
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  textStyle: t.labelMedium,
+                ),
+                icon: const Icon(Icons.support_agent_outlined, size: 18),
+                label: const Text('Besoin d\'aide ?'),
+              ),
             ),
           ],
         ),

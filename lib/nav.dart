@@ -1,3 +1,6 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/cupertino.dart';
+
 import 'features/support/reviews_page.dart';
 
 import 'package:flutter/material.dart';
@@ -119,18 +122,22 @@ CustomTransitionPage<void> _fadePage(Widget child, GoRouterState state) =>
       child: child,
       transitionDuration: const Duration(milliseconds: 220),
       transitionsBuilder: (context, animation, _, child) =>
-          fadeThroughTransition(animation, child),
+          fadeThroughTransition(context, animation, child),
     );
 
-CustomTransitionPage<void> _risePage(Widget child, GoRouterState state) =>
-    CustomTransitionPage<void>(
-      key: state.pageKey,
-      child: child,
-      transitionDuration: const Duration(milliseconds: 300),
-      reverseTransitionDuration: const Duration(milliseconds: 220),
-      transitionsBuilder: (context, animation, _, child) =>
-          riseTransition(animation, child),
-    );
+/// Pushed detail screens. On iOS they keep the system push and its
+/// edge-swipe back; elsewhere they rise into place.
+Page<void> _risePage(Widget child, GoRouterState state) =>
+    defaultTargetPlatform == TargetPlatform.iOS
+    ? CupertinoPage<void>(key: state.pageKey, child: child)
+    : CustomTransitionPage<void>(
+        key: state.pageKey,
+        child: child,
+        transitionDuration: const Duration(milliseconds: 300),
+        reverseTransitionDuration: const Duration(milliseconds: 220),
+        transitionsBuilder: (context, animation, _, child) =>
+            riseTransition(context, animation, child),
+      );
 
 class AppRouter {
   static GoRouter router = createRouter();
@@ -218,55 +225,76 @@ class AppRouter {
         GoRoute(
           path: AppRoutes.otp,
           name: 'otp',
-          builder: (c, s) =>
-              OtpPage(phone: s.uri.queryParameters['phone'] ?? ''),
+          builder: (c, s) => const OtpPage(),
         ),
 
-        ShellRoute(
-          navigatorKey: GlobalKey<NavigatorState>(),
-          builder: (context, state, child) => AppShell(child: child),
-          routes: [
-            GoRoute(
-              path: AppRoutes.home,
-              name: 'home',
-              pageBuilder: (c, s) => _fadePage(const HomePage(), s),
+        // One navigator per tab: switching tabs keeps each tab's scroll
+        // position and pushed pages (HIG tab bars). Catalogue and search
+        // belong to Explorer, so the tab bar stays visible while browsing.
+        StatefulShellRoute.indexedStack(
+          builder: (context, state, shell) => AppShell(shell: shell),
+          branches: [
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: AppRoutes.home,
+                  name: 'home',
+                  pageBuilder: (c, s) => _fadePage(const HomePage(), s),
+                ),
+              ],
             ),
-            GoRoute(
-              path: AppRoutes.explore,
-              name: 'explore',
-              pageBuilder: (c, s) => _fadePage(const CategoriesPage(), s),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: AppRoutes.explore,
+                  name: 'explore',
+                  pageBuilder: (c, s) => _fadePage(const CategoriesPage(), s),
+                ),
+                GoRoute(
+                  path: AppRoutes.catalog,
+                  name: 'catalog',
+                  builder: (c, s) => CatalogPage(
+                    categoryId: s.uri.queryParameters['categorie'],
+                    title: s.uri.queryParameters['titre'],
+                  ),
+                ),
+                GoRoute(
+                  path: AppRoutes.search,
+                  name: 'search',
+                  builder: (c, s) => const SearchPage(),
+                ),
+              ],
             ),
-            GoRoute(
-              path: AppRoutes.cart,
-              name: 'cart',
-              pageBuilder: (c, s) => _fadePage(const CartPage(), s),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: AppRoutes.cart,
+                  name: 'cart',
+                  pageBuilder: (c, s) => _fadePage(const CartPage(), s),
+                ),
+              ],
             ),
-            GoRoute(
-              path: AppRoutes.orders,
-              name: 'orders',
-              pageBuilder: (c, s) => _fadePage(const OrdersPage(), s),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: AppRoutes.orders,
+                  name: 'orders',
+                  pageBuilder: (c, s) => _fadePage(const OrdersPage(), s),
+                ),
+              ],
             ),
-            GoRoute(
-              path: AppRoutes.account,
-              name: 'account',
-              pageBuilder: (c, s) => _fadePage(const AccountPage(), s),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: AppRoutes.account,
+                  name: 'account',
+                  pageBuilder: (c, s) => _fadePage(const AccountPage(), s),
+                ),
+              ],
             ),
           ],
         ),
 
-        GoRoute(
-          path: AppRoutes.catalog,
-          name: 'catalog',
-          builder: (c, s) => CatalogPage(
-            categoryId: s.uri.queryParameters['categorie'],
-            title: s.uri.queryParameters['titre'],
-          ),
-        ),
-        GoRoute(
-          path: AppRoutes.search,
-          name: 'search',
-          builder: (c, s) => const SearchPage(),
-        ),
         GoRoute(
           path: '${AppRoutes.product}/:id',
           name: 'product',
@@ -283,8 +311,10 @@ class AppRouter {
               productId: s.pathParameters['id'] ?? '',
               variantId: s.uri.queryParameters['variantId'],
               cartItemId: s.uri.queryParameters['cartItemId'],
+              // A hand-edited link cannot ask for more than the stepper allows.
               quantity:
-                  int.tryParse(s.uri.queryParameters['quantity'] ?? '') ?? 1,
+                  (int.tryParse(s.uri.queryParameters['quantity'] ?? '') ?? 1)
+                      .clamp(1, 20),
             ),
             s,
           ),

@@ -13,14 +13,20 @@ import '../../theme.dart';
 
 /// EX-07 Vérification OTP.
 class OtpPage extends StatefulWidget {
-  const OtpPage({super.key, required this.phone});
-  final String phone;
+  const OtpPage({super.key, this.phone});
+
+  /// The number or e-mail the code went to. When omitted, the one held by
+  /// the session is used, so it never has to travel in the route URL.
+  final String? phone;
 
   @override
   State<OtpPage> createState() => _OtpPageState();
 }
 
 class _OtpPageState extends State<OtpPage> {
+  String get _phone =>
+      widget.phone ?? context.read<SessionController>().pendingPhone ?? '';
+
   final _controller = TextEditingController();
   bool _loading = false;
   String? _error;
@@ -87,8 +93,7 @@ class _OtpPageState extends State<OtpPage> {
     final t = Theme.of(context).textTheme;
     final session = context.watch<SessionController>();
     final email = session.pendingChannel == 'email';
-    final hasChallenge =
-        session.pendingPhone == widget.phone && widget.phone.isNotEmpty;
+    final hasChallenge = session.pendingPhone == _phone && _phone.isNotEmpty;
     return Scaffold(
       appBar: AppBar(title: const Text('Vérification')),
       body: SafeArea(
@@ -114,7 +119,7 @@ class _OtpPageState extends State<OtpPage> {
               Text('Entre le code reçu', style: t.headlineSmall),
               const SizedBox(height: AppSpacing.s),
               Text(
-                'Code envoyé ${email ? 'par e-mail à' : 'par SMS au'} ${widget.phone}',
+                'Code envoyé ${email ? 'par e-mail à' : 'par SMS au'} $_phone',
                 style: t.bodyMedium?.copyWith(color: AppColors.secondaryText),
               ),
               const SizedBox(height: AppSpacing.l),
@@ -211,7 +216,7 @@ class _OtpPageState extends State<OtpPage> {
                           });
                           try {
                             await session.requestOtp(
-                              widget.phone,
+                              _phone,
                               channel: session.pendingChannel,
                             );
                             if (!context.mounted) return;

@@ -16,7 +16,8 @@ import '../../theme.dart';
 ///
 /// One brand moment, played once: the plate arrives, its rim is drawn in
 /// coral, three sides land on the rim (a meal being composed), then the name
-/// and the promise settle underneath. About 1.3 s, then the app opens.
+/// and the promise settle underneath. About 1.3 s on a first launch; a
+/// returning customer goes straight in once the session is read.
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key});
 
@@ -31,6 +32,10 @@ class _SplashPageState extends State<SplashPage>
     duration: const Duration(milliseconds: 1300),
   );
   Timer? _timer;
+  Timer? _slowStart;
+
+  /// How long the brand moment plays on a first launch.
+  static const _brandMoment = Duration(milliseconds: 1600);
 
   /// True only while the stored session is still being read after the
   /// brand moment: the progress bar never shows on a normal start.
@@ -39,7 +44,10 @@ class _SplashPageState extends State<SplashPage>
   @override
   void initState() {
     super.initState();
-    _timer = Timer(const Duration(milliseconds: 1600), _leave);
+    _slowStart = Timer(_brandMoment, () {
+      if (mounted) setState(() => _waiting = true);
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _leave());
   }
 
   @override
@@ -53,19 +61,38 @@ class _SplashPageState extends State<SplashPage>
     }
   }
 
-  /// Leaves once the brand moment played and the stored session was read
-  /// back (bounded, so a slow network never traps the customer here).
+  /// Leaves as soon as the stored session is read (bounded, so a slow
+  /// network never traps the customer here). Only a first launch waits for
+  /// the brand moment to finish; a returning customer goes straight in (HIG:
+  /// a launch screen is not a branding opportunity).
   Future<void> _leave() async {
     final session = context.read<SessionController>();
-    setState(() => _waiting = true);
-    await session.startup.timeout(const Duration(seconds: 6), onTimeout: () {});
+    final clock = Stopwatch()..start();
+    // A cancellable bound (not Future.timeout) so leaving early leaves no
+    // timer running.
+    final read = Completer<void>();
+    void done() => read.isCompleted ? null : read.complete();
+    _timer = Timer(const Duration(seconds: 6), done);
+    session.startup.then((_) => done(), onError: (_) => done());
+    await read.future;
+    _timer?.cancel();
     if (!mounted) return;
+    if (!session.onboardingDone) {
+      final rest = _brandMoment - clock.elapsed;
+      if (rest > Duration.zero) {
+        final played = Completer<void>();
+        _timer = Timer(rest, played.complete);
+        await played.future;
+        if (!mounted) return;
+      }
+    }
     context.go(session.onboardingDone ? AppRoutes.home : AppRoutes.onboarding);
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _slowStart?.cancel();
     _c.dispose();
     super.dispose();
   }

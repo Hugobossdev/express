@@ -129,12 +129,21 @@ class PopIn extends StatelessWidget {
 
 /// Route transition for pushed detail screens: the new page fades in while
 /// rising a few pixels (a vertical shared-axis feel), and leaves the same way.
-Widget riseTransition(Animation<double> animation, Widget child) {
+/// With "reduce motion" on, only the fade remains.
+Widget riseTransition(
+  BuildContext context,
+  Animation<double> animation,
+  Widget child,
+) {
   final curved = CurvedAnimation(
     parent: animation,
     curve: AppMotion.enter,
-    reverseCurve: AppMotion.exit,
+    // Played backwards, the flipped curve accelerates the page out.
+    reverseCurve: AppMotion.exit.flipped,
   );
+  if (MediaQuery.disableAnimationsOf(context)) {
+    return FadeTransition(opacity: curved, child: child);
+  }
   return FadeTransition(
     opacity: curved,
     child: SlideTransition(
@@ -148,8 +157,15 @@ Widget riseTransition(Animation<double> animation, Widget child) {
 }
 
 /// Route transition between tabs: a quick fade-through with a slight zoom.
-Widget fadeThroughTransition(Animation<double> animation, Widget child) {
+Widget fadeThroughTransition(
+  BuildContext context,
+  Animation<double> animation,
+  Widget child,
+) {
   final curved = CurvedAnimation(parent: animation, curve: AppMotion.enter);
+  if (MediaQuery.disableAnimationsOf(context)) {
+    return FadeTransition(opacity: curved, child: child);
+  }
   return FadeTransition(
     opacity: curved,
     child: ScaleTransition(
@@ -191,6 +207,96 @@ class _PressableScaleState extends State<PressableScale> {
         duration: _down ? AppMotion.fast : AppMotion.base,
         curve: _down ? AppMotion.enter : Curves.easeOutBack,
         child: widget.child,
+      ),
+    );
+  }
+}
+
+/// An amount that rolls to its new value like an odometer: up from below
+/// when it grows, down from above when it shrinks, so the direction of a
+/// price change reads at a glance ("prix recalculé à chaque choix"). Both
+/// lines move together by one full line and stay opaque, so the amount is
+/// legible in every frame. A change during the roll continues from where the
+/// lines are. With "reduce motion" on, the new value replaces the old at once.
+class RollingAmount extends StatefulWidget {
+  const RollingAmount({super.key, required this.value, required this.child});
+
+  /// Drives the direction; [child] shows it.
+  final int value;
+  final Widget child;
+
+  @override
+  State<RollingAmount> createState() => _RollingAmountState();
+}
+
+class _RollingAmountState extends State<RollingAmount>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: AppMotion.base,
+    value: 1,
+  );
+  late final Animation<double> _t = CurvedAnimation(
+    parent: _c,
+    curve: AppMotion.enter,
+  );
+
+  Widget? _outgoing;
+
+  /// Line offsets at the start of the roll: incoming from [_inFrom] to 0,
+  /// outgoing from [_outFrom] by the same distance.
+  double _inFrom = 0;
+  double _outFrom = 0;
+
+  @override
+  void didUpdateWidget(RollingAmount old) {
+    super.didUpdateWidget(old);
+    if (old.value == widget.value) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _outgoing = null;
+      _c.value = 1;
+      return;
+    }
+    // The line on screen now leaves from where it is, in the new direction.
+    final dir = widget.value > old.value ? 1.0 : -1.0;
+    _outFrom = _inFrom * (1 - _t.value);
+    _outgoing = old.child;
+    // Locked one line away from the leaving line, so nothing vanishes and
+    // no gap opens when a change interrupts the roll.
+    _inFrom = _outFrom + dir;
+    _c.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRect(
+      child: AnimatedBuilder(
+        animation: _t,
+        child: widget.child,
+        builder: (context, child) {
+          final t = _t.value;
+          final outgoing = _outgoing;
+          if (outgoing == null || _c.isCompleted) return child!;
+          return Stack(
+            alignment: Alignment.centerLeft,
+            children: [
+              FractionalTranslation(
+                translation: Offset(0, _outFrom - _inFrom * t),
+                child: ExcludeSemantics(child: outgoing),
+              ),
+              FractionalTranslation(
+                translation: Offset(0, _inFrom * (1 - t)),
+                child: child,
+              ),
+            ],
+          );
+        },
       ),
     );
   }

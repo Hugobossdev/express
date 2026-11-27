@@ -46,9 +46,7 @@ Future<void> capture(WidgetTester tester, GlobalKey key, String name) async {
         await (key.currentContext!.findRenderObject()! as RenderRepaintBoundary)
             .toImage(pixelRatio: 1);
     final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-    final folder = devCapture
-        ? 'saspay-dev-20261125'
-        : 'saspay-20261125';
+    final folder = devCapture ? 'saspay-dev-20261125' : 'saspay-20261125';
     final file = File('docs/testing/evidence/$folder/$name.png');
     await file.parent.create(recursive: true);
     await file.writeAsBytes(bytes!.buffer.asUint8List());
@@ -81,8 +79,7 @@ void main() {
           return ok({
             'provider': 'saspay',
             'mock': false,
-            'checkoutUrl':
-                'https://pay.saspay.me/unit',
+            'checkoutUrl': 'https://pay.saspay.me/unit',
           });
         }
         if (request.method == 'POST') {
