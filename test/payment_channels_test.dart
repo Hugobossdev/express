@@ -234,26 +234,38 @@ void main() {
     expect(await action({'type': 'simulation'}), isA<SimulateCardPayment>());
   });
 
-  test('a SasPay MTN attempt answered with a page opens it instead of waiting', () async {
-    final repository = HttpOrderRepository(
-      HttpApiClient(
-        baseUrl: 'https://api.example.test/api/v1',
-        client: MockClient(
-          (_) async => ok(intent('mtn-ci', 'PROCESSING', nextAction: {
-            'type': 'redirect',
-            'url': 'https://pay.saspay.me/checkout/x',
-          })),
-        ),
-      )..accessToken = 'token',
-    );
-    final attempt = await repository.startChannelPayment(
-      'order-1',
-      channel: 'mtn-ci',
-      phone: '0555555550',
-    );
-    expect(attempt.nextAction, isA<OpenPaymentPage>());
-    expect((attempt.nextAction! as OpenPaymentPage).url.host, 'pay.saspay.me');
-  });
+  test(
+    'a SasPay MTN attempt answered with a page opens it instead of waiting',
+    () async {
+      final repository = HttpOrderRepository(
+        HttpApiClient(
+          baseUrl: 'https://api.example.test/api/v1',
+          client: MockClient(
+            (_) async => ok(
+              intent(
+                'mtn-ci',
+                'PROCESSING',
+                nextAction: {
+                  'type': 'redirect',
+                  'url': 'https://pay.saspay.me/checkout/x',
+                },
+              ),
+            ),
+          ),
+        )..accessToken = 'token',
+      );
+      final attempt = await repository.startChannelPayment(
+        'order-1',
+        channel: 'mtn-ci',
+        phone: '0555555550',
+      );
+      expect(attempt.nextAction, isA<OpenPaymentPage>());
+      expect(
+        (attempt.nextAction! as OpenPaymentPage).url.host,
+        'pay.saspay.me',
+      );
+    },
+  );
 
   test('status checks expose the attempt and the order outcome', () async {
     final repository = HttpOrderRepository(

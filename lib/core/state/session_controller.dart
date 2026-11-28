@@ -225,6 +225,7 @@ class SessionController extends ChangeNotifier {
             byId(_zone.id) ??
             byId(selectedAddress?.zoneId) ??
             byId(addresses.where((a) => a.isDefault).firstOrNull?.zoneId) ??
+            _zones.where((z) => z.orderable).firstOrNull ??
             _zones.first;
       }
     } catch (e) {

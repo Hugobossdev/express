@@ -166,10 +166,12 @@ Les libellés exacts et transitions sont définis par les contrats API réelleme
 
 **Style commun : clair, lumineux, propre, professionnel, premium**, jamais un thème sombre par défaut.
 
-- Orange corail : `#F45D3B`.
-- Fond client : `#FFF9F5` ; fond Admin : `#F7F8FA`.
-- Surface : `#FFFFFF` ; surface secondaire : `#FFF1E8`.
-- Texte principal : `#1D2430` ; secondaire : `#667085`.
+**Palette « Design 02 orange clair », décision du propriétaire du 27 novembre 2026** (remplace l'ancien corail `#F45D3B`) :
+- Orange principal : `#F45116` (remplissages, icônes, marque ; jamais sous du petit texte blanc) ; orange profond : `#D93D12` (dégradés sous texte blanc large).
+- Encre d'action : `#B8360F` (texte, liens, boutons pleins et états actifs : 5,9:1 avec le blanc, 5,5:1 sur crème).
+- Fond client : `#FFF7F2` (crème chaude) ; fond Admin : `#F7F8FA`.
+- Surface : `#FFFEFC` (blanc cassé) ; surface secondaire : `#FFE5D8` (pêche pâle).
+- Texte principal : `#24211F` ; secondaire : `#705D55`.
 - Succès : `#16865D` ; avertissement : `#EAA238` ; erreur : `#D94A55`.
 - Typographie : Inter ou Manrope ; espacement, rayons, boutons, badges et iconographie mutualisés autant que possible.
 

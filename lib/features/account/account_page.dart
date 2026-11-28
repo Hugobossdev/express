@@ -1,3 +1,4 @@
+import 'package:miadounou/shared/widgets/confirm_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -180,32 +181,14 @@ class AccountPage extends StatelessWidget {
               const SizedBox(height: AppSpacing.l),
               OutlinedButton.icon(
                 onPressed: () async {
-                  final confirmed = await showDialog<bool>(
-                    context: context,
-                    builder: (dialogContext) => AlertDialog(
-                      title: const Text('Se déconnecter ?'),
-                      content: const Text(
-                        'Tu devras saisir un nouveau code pour te reconnecter. '
-                        'Tes commandes restent associées à ton compte.',
-                      ),
-                      actions: [
-                        TextButton(
-                          onPressed: () =>
-                              Navigator.of(dialogContext).pop(false),
-                          child: const Text('Annuler'),
-                        ),
-                        TextButton(
-                          onPressed: () =>
-                              Navigator.of(dialogContext).pop(true),
-                          child: const Text(
-                            'Se déconnecter',
-                            style: TextStyle(color: AppColors.danger),
-                          ),
-                        ),
-                      ],
-                    ),
+                  final confirmed = await confirmDialog(
+                    context,
+                    title: 'Se déconnecter ?',
+                    message: 'Tu devras saisir un nouveau code pour te reconnecter. Tes commandes restent associées à ton compte.',
+                    confirmLabel: 'Se déconnecter',
+                    destructive: true,
                   );
-                  if (confirmed != true || !context.mounted) return;
+                  if (!confirmed || !context.mounted) return;
                   try {
                     await context.read<SessionController>().signOut();
                     if (!context.mounted) return;

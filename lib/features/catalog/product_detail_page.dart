@@ -181,23 +181,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 label: isFavorite
                     ? 'Retirer des favoris'
                     : 'Ajouter aux favoris',
-                onTap: () {
-                  final session = context.read<SessionController>();
-                  if (!session.isAuthenticated) {
-                    session.returnLocation =
-                        '${AppRoutes.product}/${product.id}';
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Connecte-toi pour retrouver tes favoris. Ton panier est conservé.',
-                        ),
-                      ),
-                    );
-                    context.push(AppRoutes.login);
-                    return;
-                  }
-                  context.read<CatalogController>().toggleFavorite(product.id);
-                },
+                onTap: () => toggleFavoriteOrSignIn(context, product),
               ),
               const SizedBox(width: AppSpacing.s),
             ],
@@ -657,7 +641,7 @@ class _GlassBackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _GlassIconButton(
-    icon: Icons.arrow_back,
+    icon: Icons.adaptive.arrow_back,
     color: AppColors.text,
     label: 'Retour',
     onTap: () => context.canPop() ? context.pop() : context.go(AppRoutes.home),

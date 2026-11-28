@@ -1,3 +1,4 @@
+import 'package:miadounou/shared/widgets/confirm_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
@@ -21,26 +22,15 @@ class OrderActions extends StatelessWidget {
   Future<void> _cancel(BuildContext context) async {
     final controller = context.read<OrderController>();
     final messenger = ScaffoldMessenger.of(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Annuler cette commande ?'),
-        content: const Text(
-          'L’annulation n’est possible que si la préparation n’a pas commencé. Si tu as déjà payé, le remboursement est traité ensuite.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Conserver'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Confirmer l’annulation'),
-          ),
-        ],
-      ),
+    final confirmed = await confirmDialog(
+      context,
+      title: 'Annuler cette commande ?',
+      message: 'L’annulation n’est possible que si la préparation n’a pas commencé. Si tu as déjà payé, le remboursement est traité ensuite.',
+      cancelLabel: 'Conserver',
+      confirmLabel: 'Confirmer l’annulation',
+      destructive: true,
     );
-    if (confirmed != true || !context.mounted) return;
+    if (!confirmed || !context.mounted) return;
     try {
       await controller.cancelOrder(
         order.id,

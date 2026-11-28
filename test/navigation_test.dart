@@ -66,6 +66,32 @@ Future<GoRouter> mountApp(WidgetTester tester, String location) async {
 
 void main() {
   testWidgets(
+    'each tab keeps its pages; tapping the current tab returns to its root',
+    (tester) async {
+      final router = await mountApp(tester, AppRoutes.explore);
+      await tester.tap(find.text(DemoCatalog.categories.first.name));
+      await tester.pumpAndSettle();
+      expect(find.byType(CatalogPage), findsOneWidget);
+      // The tab bar stays while browsing the catalogue.
+      expect(find.text('Accueil'), findsOneWidget);
+
+      await tester.tap(find.text('Accueil'));
+      await tester.pumpAndSettle();
+      expect(visibleUri(router).path, AppRoutes.home);
+
+      await tester.tap(find.text('Explorer'));
+      await tester.pumpAndSettle();
+      expect(visibleUri(router).path, AppRoutes.catalog);
+      expect(find.byType(CatalogPage), findsOneWidget);
+
+      await tester.tap(find.text('Explorer'));
+      await tester.pumpAndSettle();
+      expect(visibleUri(router).path, AppRoutes.explore);
+      expect(find.byType(CategoriesPage), findsOneWidget);
+    },
+  );
+
+  testWidgets(
     'category and search clicks update URL and return to their source',
     (tester) async {
       final router = await mountApp(tester, AppRoutes.explore);

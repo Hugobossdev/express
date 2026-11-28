@@ -1,5 +1,17 @@
 > Référence actuelle — 17 octobre 2026 : Admin officiel Flutter Web/Dart dans admin/, Core API NestJS commun. admin-web/ est retiré ; les mentions antérieures de prototype Flutter et de cible Next.js sont historiques et remplacées par ADR 0002. Voir docs/testing/ADMIN_FLUTTER_CONNECTION_2026-10-17.md pour le raccordement actuel.
 
+# Revue HIG : onglets, démarrage, contraste de la bannière — 2026-11-27
+
+- Périmètre : Express CLIENT (navigation, démarrage, accueil). Aucun backend, contrat API ni dépendance modifié ; chemins de routes inchangés.
+- Fait :
+  - Onglets en `StatefulShellRoute.indexedStack` : chaque onglet garde sa pile et son défilement ; `/catalogue` et `/recherche` appartiennent à Explorer, la barre d'onglets reste visible en parcourant la carte ; toucher l'onglet actif ramène à sa racine.
+  - Démarrage : un client qui revient entre dès la session lue (plus de 1,6 s imposées) ; l'animation complète reste au premier lancement. Délai max 6 s par minuteur annulable.
+  - Bannière « Compose ton repas » : orange profond `#D93D12` sous toute la colonne de texte (blanc 4,54:1 au lieu de 3,48:1 sur `#F45116`).
+  - Onglets : ternaire de graisse mort retiré.
+- Tests : `flutter test` 335 réussis, 4 ignorés (nouveau test dans `navigation_test.dart` : pile conservée par onglet, retour à la racine) ; `flutter analyze` sans erreur ni avertissement.
+- Non fait : mode sombre (décision « interface toujours claire » maintenue) ; disque du Panier et libellés d'onglets à 11 pt (points moyens de la revue) ; fiche produit et tunnel de commande restent plein écran sans barre d'onglets (choix volontaire).
+- Non vérifié : rendu sur appareil, retour par balayage iOS dans les piles d'onglets.
+
 # Release Android signée, accessibilité du parcours d'achat, recette de lancement — 2026-11-26
 
 - Périmètre : Express CLIENT (Android, widgets partagés, connexion). Audit : `../docs/audit-complet/` (T06, T12, T05/T11).
@@ -2290,3 +2302,19 @@ Validation complémentaire : compilation Web réussie dans express/build/web-tra
 - Fichiers : lib/features/orders/order_tracking_page.dart, test/delivery_failure_message_test.dart.
 - Tests : lecture du suivi `customerStatus: cancelled` + `failureReason` par le vrai parseur HTTP, et page de suivi affichant le motif et la phrase espèces ; `flutter test` 294 réussis, 4 ignorés ; `flutter analyze` sans erreur ni avertissement.
 - Non vérifié : rendu sur appareil, contre un backend réel.
+
+## 2026-11-26 — Zones tactiles à 48 px (audit UX Express, UX-14 et UX-15)
+- Périmètre : CLIENT (accessibilité).
+- Fait : les boutons + et − du `QuantityStepper` passent de 44 à 48 px (builder, fiche produit, panier, ajout rapide) ; les onglets « En cours » / « Historique » de Mes commandes passent de 44 à 48 px (conteneur de 56 px). Le disque visuel des boutons reste à 32 px.
+- Fichiers : lib/shared/widgets/product_widgets.dart, lib/features/orders/orders_page.dart, test/quantity_stepper_a11y_test.dart (seuil 48), test/a11y_purchase_flow_test.dart (+8 écrans : builder, commandes, compte, adresses, checkout, présentation, favoris, récompenses).
+- Tests : `flutter test` 322 réussis, 4 ignorés ; `flutter analyze` sans erreur ni avertissement.
+- Non vérifié : rendu sur appareil, TalkBack ; devis gâteau et centre d'aide toujours absents du test d'accessibilité (fournisseurs manquants dans le harnais).
+- Rapport : docs/audits/EXPRESS_UX_AUDIT_20261126.md.
+
+## 2026-11-26 — Zones sans plat : « Bientôt disponible » (audit UX Express, UX-01)
+- Périmètre : CLIENT (choix de zone).
+- Fait : une zone sans plat commandable (`served` faux ou sans cuisine, nouveau getter `DeliveryZone.orderable`) s'affiche « Bientôt disponible » et ne peut plus être choisie, sur la page Zone de livraison et dans la feuille de zone de l'accueil. Si aucune zone n'est commandable, la page affiche « Aucune zone n'est encore desservie. Reviens bientôt. » et désactive « Valider ma zone ». Sans zone retenue, la zone par défaut est la première commandable. Le formulaire d'adresse n'est pas modifié (une adresse en zone non desservie reste enregistrable et mène à la page « zone non desservie »).
+- Fichiers : lib/core/models/order_models.dart, lib/core/state/session_controller.dart, lib/features/startup/zone_page.dart, lib/features/home/home_page.dart, lib/main.dart, test/zone_orderable_test.dart.
+- Tests : `test/zone_orderable_test.dart` (5 cas) ; `flutter test` 327 réussis, 4 ignorés ; `flutter analyze` sans erreur ni avertissement.
+- Non vérifié : rendu sur appareil, contre un backend réel.
+- Rapport : docs/audits/EXPRESS_UX_AUDIT_20261126.md.

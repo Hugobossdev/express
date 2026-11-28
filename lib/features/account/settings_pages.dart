@@ -74,7 +74,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
               clipBehavior: Clip.antiAlias,
               child: Column(
                 children: [
-                  SwitchListTile(
+                  SwitchListTile.adaptive(
+                    // iOS switches take the brand tint, not system green.
+                    activeTrackColor: AppColors.action,
                     value: session.notifPush,
                     activeThumbColor: AppColors.primary,
                     title: Text(
@@ -94,7 +96,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
                   // Only channels the backend really operates are shown.
                   if (session.smsChannelAvailable) ...[
                     const Divider(height: 1),
-                    SwitchListTile(
+                    SwitchListTile.adaptive(
+                      activeTrackColor: AppColors.action,
                       value: session.notifSms,
                       activeThumbColor: AppColors.primary,
                       title: Text(
@@ -108,7 +111,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
                   ],
                   if (session.emailChannelAvailable) ...[
                     const Divider(height: 1),
-                    SwitchListTile(
+                    SwitchListTile.adaptive(
+                      activeTrackColor: AppColors.action,
                       key: const ValueKey('email-notifications-toggle'),
                       value: session.notificationPreferences['email'] ?? true,
                       activeThumbColor: AppColors.primary,
@@ -146,7 +150,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
                 clipBehavior: Clip.antiAlias,
                 child: Column(
                   children: [
-                    SwitchListTile(
+                    SwitchListTile.adaptive(
+                      activeTrackColor: AppColors.action,
                       title: const Text('Offres et promotions'),
                       subtitle: const Text(
                         'J’accepte de recevoir les offres Miadounou dans l’application et par notification push. Je peux retirer mon accord ici à tout moment.',
@@ -163,7 +168,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
                               value,
                             ),
                     ),
-                    SwitchListTile(
+                    SwitchListTile.adaptive(
+                      activeTrackColor: AppColors.action,
                       title: const Text('Actualités fidélité'),
                       value: session.notificationPreferences['loyalty'] ?? true,
                       onChanged:

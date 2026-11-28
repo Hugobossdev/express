@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -51,9 +52,10 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
         channel: _channel,
       );
       if (!mounted) return;
-      context.push('${AppRoutes.otp}?phone=${Uri.encodeComponent(full)}');
+      context.push(AppRoutes.otp);
     } catch (e) {
-      debugPrint('requestOtp failed: $e');
+      // The cause may carry the contact detail; keep it out of release logs.
+      if (kDebugMode) debugPrint('requestOtp failed: $e');
       if (mounted) {
         setState(
           () => _error = authErrorMessage(
@@ -257,7 +259,7 @@ class _BackButtonOrHome extends StatelessWidget {
   @override
   Widget build(BuildContext context) => IconButton(
     tooltip: 'Retour',
-    icon: const Icon(Icons.arrow_back),
+    icon: Icon(Icons.adaptive.arrow_back),
     onPressed: () =>
         context.canPop() ? context.pop() : context.go(AppRoutes.home),
   );

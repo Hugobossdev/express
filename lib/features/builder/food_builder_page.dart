@@ -388,14 +388,9 @@ class _BuilderView extends StatelessWidget {
                           color: AppColors.secondaryText,
                         ),
                       ),
-                      AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 180),
-                        layoutBuilder: (current, previous) => Stack(
-                          alignment: Alignment.centerLeft,
-                          children: [...previous, ?current],
-                        ),
+                      RollingAmount(
+                        value: b.totalPrice,
                         child: FittedBox(
-                          key: ValueKey<int>(b.totalPrice),
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
                           child: Text(

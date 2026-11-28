@@ -1,3 +1,4 @@
+import 'package:miadounou/shared/widgets/confirm_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -34,26 +35,13 @@ class _ReorderPageState extends State<ReorderPage> {
   Future<void> _reorder(CustomerOrder order) async {
     final cart = context.read<CartController>();
     if (!cart.isEmpty) {
-      final confirm = await showDialog<bool>(
-        context: context,
-        builder: (c) => AlertDialog(
-          title: const Text('Remplacer le panier ?'),
-          content: const Text(
-            'Cette commande remplacera les articles actuels. Les prix et disponibilités seront vérifiés.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(c, false),
-              child: const Text('Annuler'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(c, true),
-              child: const Text('Remplacer'),
-            ),
-          ],
-        ),
+      final confirm = await confirmDialog(
+        context,
+        title: 'Remplacer le panier ?',
+        message: 'Cette commande remplacera les articles actuels. Les prix et disponibilités seront vérifiés.',
+        confirmLabel: 'Remplacer',
       );
-      if (confirm != true || !mounted) return;
+      if (!confirm || !mounted) return;
     }
     try {
       await cart.reorder(order.id);

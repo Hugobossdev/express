@@ -10,8 +10,8 @@ import '../../theme.dart';
 /// Persistent 5-tab shell. Cart state lives above the shell so tab switches
 /// and back navigations always preserve selections.
 class AppShell extends StatelessWidget {
-  const AppShell({super.key, required this.child});
-  final Widget child;
+  const AppShell({super.key, required this.shell});
+  final StatefulNavigationShell shell;
 
   static const List<_TabSpec> _tabs = [
     _TabSpec(AppRoutes.home, Icons.home_outlined, Icons.home, 'Accueil'),
@@ -36,25 +36,21 @@ class AppShell extends StatelessWidget {
     _TabSpec(AppRoutes.account, Icons.person_outline, Icons.person, 'Compte'),
   ];
 
-  int _indexFor(BuildContext context) {
-    final location = GoRouterState.of(context).uri.path;
-    final index = _tabs.indexWhere((t) => location.startsWith(t.path));
-    return index < 0 ? 0 : index;
-  }
-
   @override
   Widget build(BuildContext context) {
-    final index = _indexFor(context);
+    final index = shell.currentIndex;
     final cartCount = context.select<CartController, int>((c) => c.count);
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: child,
+      body: shell,
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: AppColors.white,
-          border: const Border(top: BorderSide(color: AppColors.border)),
-          boxShadow: AppShadows.soft,
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(AppRadius.lg + 4),
+          ),
+          boxShadow: AppShadows.raised,
         ),
         child: SafeArea(
           top: false,
@@ -80,41 +76,81 @@ class AppShell extends StatelessWidget {
                             : tab.label,
                         excludeSemantics: true,
                         child: InkWell(
-                          onTap: () => context.go(tab.path),
+                          // Tapping the current tab returns to its root.
+                          onTap: () =>
+                              shell.goBranch(i, initialLocation: i == index),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               const SizedBox(height: 8),
-                              // The current tab sits on a soft pill; its icon
-                              // is filled, so colour is not the only cue.
-                              AnimatedContainer(
-                                duration: AppMotion.base,
-                                curve: AppMotion.enter,
-                                width: 56,
-                                height: 30,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: selected
-                                      ? AppColors.surfaceSoft
-                                      : AppColors.surfaceSoft.withValues(
-                                          alpha: 0,
-                                        ),
-                                  borderRadius: BorderRadius.circular(
-                                    AppRadius.pill,
-                                  ),
-                                ),
-                                child: Badge(
-                                  isLabelVisible:
-                                      tab.path == AppRoutes.cart &&
-                                      cartCount > 0,
-                                  // The count pops each time an item is added.
+                              if (isCart)
+                                // The cart stands out as a raised orange
+                                // button; the count sits on a red badge.
+                                Badge(
+                                  isLabelVisible: cartCount > 0,
+                                  offset: const Offset(2, -2),
                                   label: PopIn(
                                     key: ValueKey(cartCount),
                                     child: Text('$cartCount'),
                                   ),
-                                  backgroundColor: AppColors.action,
+                                  backgroundColor: AppColors.danger,
                                   textColor: Colors.white,
+                                  // Laid out at the pill's height so every
+                                  // label sits on one line; the disc
+                                  // overflows upward.
+                                  child: SizedBox(
+                                    width: 56,
+                                    height: 30,
+                                    child: OverflowBox(
+                                      maxHeight: 48,
+                                      child: Transform.translate(
+                                        offset: const Offset(0, -10),
+                                        child: Container(
+                                          width: 48,
+                                          height: 48,
+                                          decoration: BoxDecoration(
+                                            color: selected
+                                                ? AppColors.action
+                                                : AppColors.primary,
+                                            shape: BoxShape.circle,
+                                            border: Border.all(
+                                              color: AppColors.white,
+                                              width: 3,
+                                            ),
+                                            boxShadow: AppShadows.raised,
+                                          ),
+                                          child: Icon(
+                                            selected
+                                                ? tab.activeIcon
+                                                : tab.icon,
+                                            size: 22,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                )
+                              else
+                                // The current tab sits on a soft pill; its icon
+                                // is filled, so colour is not the only cue.
+                                AnimatedContainer(
+                                  duration: AppMotion.base,
+                                  curve: AppMotion.enter,
+                                  width: 56,
+                                  height: 30,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: selected
+                                        ? AppColors.surfaceSoft
+                                        : AppColors.surfaceSoft.withValues(
+                                            alpha: 0,
+                                          ),
+                                    borderRadius: BorderRadius.circular(
+                                      AppRadius.pill,
+                                    ),
+                                  ),
                                   child: PopIn(
                                     key: ValueKey(selected),
                                     child: Icon(
@@ -126,7 +162,6 @@ class AppShell extends StatelessWidget {
                                     ),
                                   ),
                                 ),
-                              ),
                               const SizedBox(height: 4),
                               // On narrow phones a long label shrinks a
                               // little instead of being cut.
@@ -144,9 +179,7 @@ class AppShell extends StatelessWidget {
                                         .labelSmall
                                         ?.copyWith(
                                           fontSize: 11,
-                                          fontWeight: selected
-                                              ? FontWeight.w600
-                                              : FontWeight.w600,
+                                          fontWeight: FontWeight.w600,
                                           color: selected
                                               ? AppColors.action
                                               : AppColors.secondaryText,

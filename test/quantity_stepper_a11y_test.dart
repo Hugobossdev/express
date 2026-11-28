@@ -20,8 +20,8 @@ void main() {
     expect(find.bySemanticsLabel('Diminuer la quantité'), findsOneWidget);
 
     final plus = tester.getSize(find.byType(InkResponse).last);
-    expect(plus.width, greaterThanOrEqualTo(44));
-    expect(plus.height, greaterThanOrEqualTo(44));
+    expect(plus.width, greaterThanOrEqualTo(48));
+    expect(plus.height, greaterThanOrEqualTo(48));
 
     await tester.tap(find.bySemanticsLabel('Augmenter la quantité'));
     expect(value, 3);

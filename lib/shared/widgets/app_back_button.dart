@@ -9,7 +9,8 @@ class AppBackButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => IconButton(
     tooltip: 'Retour',
-    icon: const Icon(Icons.arrow_back),
+    // Chevron on iOS, arrow on Android.
+    icon: Icon(Icons.adaptive.arrow_back),
     onPressed: () {
       final router = GoRouter.of(context);
       if (router.canPop()) {

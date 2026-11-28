@@ -19,16 +19,26 @@ class ZonePage extends StatefulWidget {
 }
 
 class _ZonePageState extends State<ZonePage> {
-  late DeliveryZone _zone = context.read<SessionController>().zone;
+  DeliveryZone? _zone;
+
+  /// The session zone when it can be ordered from, else the first that can.
+  DeliveryZone? _initialZone(SessionController session) =>
+      session.zone.orderable &&
+          session.allZones.any((z) => z.id == session.zone.id)
+      ? session.zone
+      : session.allZones.where((z) => z.orderable).firstOrNull;
 
   @override
   Widget build(BuildContext context) {
     final session = context.watch<SessionController>();
     final t = Theme.of(context).textTheme;
-    if (session.allZones.isNotEmpty &&
-        !session.allZones.any((z) => z.id == _zone.id)) {
-      _zone = session.zone;
+    final zone = _zone;
+    if (zone == null || !session.allZones.any((z) => z.id == zone.id)) {
+      _zone = _initialZone(session);
     }
+    final noneOrderable =
+        session.allZones.isNotEmpty &&
+        !session.allZones.any((z) => z.orderable);
     return Scaffold(
       appBar: AppBar(title: const Text('Zone de livraison')),
       body: SafeArea(
@@ -64,19 +74,27 @@ class _ZonePageState extends State<ZonePage> {
                       session.zonesError == null &&
                       session.allZones.isEmpty)
                     const Text('Aucune zone disponible pour le moment.'),
+                  if (!session.zonesLoading && noneOrderable)
+                    const Text(
+                      "Aucune zone n'est encore desservie. Reviens bientôt.",
+                    ),
                   ...session.allZones.map((z) {
-                    final selected = z.id == _zone.id;
+                    final selected = z.id == _zone?.id;
                     return Padding(
                       padding: const EdgeInsets.only(bottom: AppSpacing.s + 4),
                       child: AppCard(
-                        onTap: () => setState(() => _zone = z),
+                        onTap: z.orderable
+                            ? () => setState(() => _zone = z)
+                            : null,
                         color: selected
                             ? AppColors.surfaceSoft
                             : AppColors.white,
                         child: Row(
                           children: [
                             Icon(
-                              selected
+                              !z.orderable
+                                  ? Icons.schedule
+                                  : selected
                                   ? Icons.check_circle
                                   : Icons.circle_outlined,
                               color: selected
@@ -94,13 +112,11 @@ class _ZonePageState extends State<ZonePage> {
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    z.served
+                                    z.orderable
                                         ? 'Livraison ${Formatters.price(z.deliveryFee)} · ~${z.etaMinutes} min'
-                                        : 'Zone non desservie pour le moment',
+                                        : 'Bientôt disponible',
                                     style: t.bodySmall?.copyWith(
-                                      color: z.served
-                                          ? AppColors.secondaryText
-                                          : AppColors.danger,
+                                      color: AppColors.secondaryText,
                                     ),
                                   ),
                                 ],
@@ -119,18 +135,14 @@ class _ZonePageState extends State<ZonePage> {
                 onPressed:
                     session.zonesLoading ||
                         session.zonesError != null ||
-                        session.allZones.isEmpty
+                        session.allZones.isEmpty ||
+                        _zone == null
                     ? null
                     : () {
-                        context.read<SessionController>().setZone(_zone);
-                        context.read<CartController>().setZone(_zone);
-                        if (!_zone.served) {
-                          context.go(
-                            '${AppRoutes.zoneUnavailable}?zone=${Uri.encodeComponent(_zone.name)}',
-                          );
-                        } else {
-                          context.go(AppRoutes.home);
-                        }
+                        final chosen = _zone!;
+                        context.read<SessionController>().setZone(chosen);
+                        context.read<CartController>().setZone(chosen);
+                        context.go(AppRoutes.home);
                       },
                 child: const Text('Valider ma zone'),
               ),

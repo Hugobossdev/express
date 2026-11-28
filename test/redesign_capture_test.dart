@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:miadounou/core/maps/maps_repository.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -279,7 +280,7 @@ const _shots = <_Shot>[
     ('builder-step1-320', 1500),
   ], size: Size(320, 640)),
   _Shot(AppRoutes.login, [('login', 1500)]),
-  _Shot('${AppRoutes.otp}?phone=demo%40exemple.com', [('otp', 1500)]),
+  _Shot(AppRoutes.otp, [('otp', 1500)]),
   _Shot(AppRoutes.search, [('search', 1500)]),
   _Shot(AppRoutes.addresses, [('addresses', 1500)], account: true),
   _Shot(AppRoutes.favorites, [('favorites', 1500)]),
@@ -392,6 +393,9 @@ void main() {
               // No server in captures: API calls fail and show their error state.
               Provider<HttpApiClient>.value(
                 value: HttpApiClient(baseUrl: 'http://127.0.0.1:9'),
+              ),
+              Provider<MapsRepository>.value(
+                value: UnavailableMapsRepository(),
               ),
             ],
             child: MaterialApp.router(

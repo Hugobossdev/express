@@ -220,7 +220,7 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
         title: const Text('Suivi de commande'),
         leading: IconButton(
           tooltip: 'Retour',
-          icon: const Icon(Icons.arrow_back),
+          icon: Icon(Icons.adaptive.arrow_back),
           onPressed: () =>
               context.canPop() ? context.pop() : context.go(AppRoutes.orders),
         ),

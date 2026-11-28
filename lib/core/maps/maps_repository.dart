@@ -53,7 +53,15 @@ class DeliveryAreas {
 
   /// Served zones that have no perimeter and therefore cannot be drawn.
   final int zonesWithoutArea;
-  const DeliveryAreas(this.polygons, this.circles, this.zonesWithoutArea);
+
+  /// Zones with a perimeter: the server refuses an address there without a pin.
+  final Set<String> zoneIds;
+  const DeliveryAreas(
+    this.polygons,
+    this.circles,
+    this.zonesWithoutArea, [
+    this.zoneIds = const {},
+  ]);
   static const empty = DeliveryAreas([], [], 0);
   bool get isEmpty => polygons.isEmpty && circles.isEmpty;
   List<LatLng> get points => [
@@ -96,9 +104,12 @@ class DeliveryAreas {
       ));
     }
 
+    final zoneIds = <String>{};
     final areas = data['areas'];
     for (final area in areas is List ? areas : const []) {
       if (area is! Map) continue;
+      final ids = area['zoneIds'];
+      if (ids is List) zoneIds.addAll(ids.whereType<String>());
       final geometry = area['geometry'];
       if (geometry is Map) {
         final coordinates = geometry['coordinates'];
@@ -128,6 +139,7 @@ class DeliveryAreas {
       polygons,
       circles,
       without is int && without > 0 ? without : 0,
+      zoneIds,
     );
   }
 }

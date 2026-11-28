@@ -9,10 +9,12 @@ import '../../core/data/app_images.dart';
 import '../../core/models/catalog_models.dart';
 import '../../core/state/cart_controller.dart';
 import '../../core/state/catalog_controller.dart';
+import '../../core/state/order_controller.dart';
 import '../../core/state/session_controller.dart';
 import '../../core/utils/formatters.dart';
 import '../../nav.dart';
 import '../../shared/widgets/app_state_views.dart';
+import '../../shared/widgets/brand_widgets.dart';
 import '../../shared/widgets/motion.dart';
 import '../../shared/widgets/product_widgets.dart';
 import '../../theme.dart';
@@ -26,165 +28,147 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final catalog = context.watch<CatalogController>();
-    final cart = context.watch<CartController>();
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: SafeArea(
-        bottom: false,
-        child: Stack(
-          children: [
-            RefreshIndicator(
-              color: AppColors.primary,
-              onRefresh: () => context.read<CatalogController>().load(),
-              // The menu arrives once, section after section; a refresh
-              // replaces it in place without replaying the entrance.
-              child: EntranceGroup(
-                trigger: catalog.products.isEmpty,
-                child: CustomScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  slivers: [
-                    const SliverToBoxAdapter(child: HomeTopBar()),
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppSpacing.m,
-                          AppSpacing.m - 2,
-                          AppSpacing.m,
-                          0,
-                        ),
-                        child: HomeSearchField(
-                          onTap: () => context.push(AppRoutes.search),
+      // On a tablet the whole home keeps one phone-like column, so the
+      // banner, search and dish rows share the same edges.
+      body: ReadableWidth(
+        maxWidth: 600,
+        child: SafeArea(
+          bottom: false,
+          child: Stack(
+            children: [
+              RefreshIndicator.adaptive(
+                color: AppColors.primary,
+                onRefresh: () => context.read<CatalogController>().load(),
+                // The menu arrives once, section after section; a refresh
+                // replaces it in place without replaying the entrance.
+                child: EntranceGroup(
+                  trigger: catalog.products.isEmpty,
+                  child: CustomScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    slivers: [
+                      const SliverToBoxAdapter(child: HomeTopBar()),
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.m,
+                            AppSpacing.m - 2,
+                            AppSpacing.m,
+                            0,
+                          ),
+                          child: HomeSearchField(
+                            onTap: () => context.push(AppRoutes.search),
+                          ),
                         ),
                       ),
-                    ),
-                    const SliverToBoxAdapter(child: ActiveOrderBanner()),
-                    if (catalog.state == LoadState.loading &&
-                        catalog.products.isEmpty)
-                      const SliverToBoxAdapter(child: _HomeSkeleton())
-                    else if (catalog.state == LoadState.error &&
-                        catalog.products.isEmpty)
-                      SliverFillRemaining(
-                        hasScrollBody: false,
-                        child: AppStateMessage(
-                          icon: Icons.wifi_off,
-                          tone: AppStateTone.danger,
-                          title: 'Impossible de charger le menu',
-                          message: catalog.error ?? 'Une erreur est survenue.',
-                          actionLabel: 'Réessayer',
-                          onAction: () =>
-                              context.read<CatalogController>().load(),
-                        ),
-                      )
-                    else if (catalog.products.isEmpty)
-                      const SliverFillRemaining(
-                        hasScrollBody: false,
-                        child: AppStateMessage(
-                          icon: Icons.no_meals_outlined,
-                          title: 'Aucune offre pour cette zone',
-                          message: 'Aucun plat n\'est disponible dans ta zone pour le moment.',
-                        ),
-                      )
-                    else
-                      SliverList(
-                        delegate: SliverChildListDelegate([
-                          const CatalogFreshnessNotice(),
-                          const SizedBox(height: AppSpacing.m),
-                          if (catalog.configurables.isNotEmpty) ...[
-                            EntranceItem(
-                              index: 0,
-                              child: _BuilderCallout(
-                                products: catalog.configurables,
-                              ),
-                            ),
-                            const SizedBox(height: AppSpacing.l),
-                          ],
-                          if (catalog.populatedCategories.isNotEmpty) ...[
-                            EntranceItem(
-                              index: 1,
-                              child: _CategoryStrip(
-                                categories: catalog.populatedCategories,
-                              ),
-                            ),
-                            const SizedBox(height: AppSpacing.l),
-                          ],
-                          if (catalog.discover.isEmpty)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: AppSpacing.m,
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  const AppNotice(
-                                    icon: Icons.restaurant_menu,
-                                    title:
-                                        'Aucun plat disponible pour le moment',
-                                    foregroundColor: AccessibleActions.action,
-                                    message: 'La carte reste consultable. La disponibilité est indiquée sur chaque plat.',
-                                  ),
-                                  TextButton(
-                                    onPressed: () =>
-                                        context.push(AppRoutes.catalog),
-                                    style: TextButton.styleFrom(
-                                      foregroundColor: AccessibleActions.action,
-                                    ),
-                                    child: const Text(
-                                      'Consulter toute la carte',
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          if (catalog.discover.isNotEmpty) ...[
-                            EntranceItem(
-                              index: 2,
-                              child: _ProductCarousel(
-                                title: 'À découvrir',
-                                subtitle: 'Des plats disponibles à la carte',
-                                products: catalog.discover,
-                              ),
-                            ),
-                            const SizedBox(height: AppSpacing.l),
-                          ] else
-                            const SizedBox(height: AppSpacing.l),
-                          for (final category in catalog.populatedCategories)
-                            if (catalog.byCategory(category.id).isNotEmpty) ...[
-                              _ProductCarousel(
-                                title: category.name,
-                                subtitle: category.tagline,
-                                products: catalog.byCategory(category.id),
-                                categoryId: category.id,
+                      const SliverToBoxAdapter(child: ActiveOrderBanner()),
+                      if (catalog.state == LoadState.loading &&
+                          catalog.products.isEmpty)
+                        const SliverToBoxAdapter(child: _HomeSkeleton())
+                      else if (catalog.state == LoadState.error &&
+                          catalog.products.isEmpty)
+                        SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: AppStateMessage(
+                            icon: Icons.wifi_off,
+                            tone: AppStateTone.danger,
+                            title: 'Impossible de charger le menu',
+                            message:
+                                catalog.error ?? 'Une erreur est survenue.',
+                            actionLabel: 'Réessayer',
+                            onAction: () =>
+                                context.read<CatalogController>().load(),
+                          ),
+                        )
+                      else if (catalog.products.isEmpty)
+                        const SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: AppStateMessage(
+                            icon: Icons.no_meals_outlined,
+                            title: 'Aucune offre pour cette zone',
+                            message: 'Aucun plat n\'est disponible dans ta zone pour le moment.',
+                          ),
+                        )
+                      else
+                        SliverList(
+                          delegate: SliverChildListDelegate([
+                            const CatalogFreshnessNotice(),
+                            const SizedBox(height: AppSpacing.m),
+                            if (catalog.configurables.isNotEmpty) ...[
+                              EntranceItem(
+                                index: 0,
+                                child: _BuilderCallout(
+                                  products: catalog.configurables,
+                                ),
                               ),
                               const SizedBox(height: AppSpacing.l),
                             ],
-                          if (catalog.products.any((p) => p.isCake)) ...[
-                            const CakeBuilderCallout(),
-                            const SizedBox(height: AppSpacing.l),
-                          ],
-                          if (catalog.recommended.isNotEmpty) ...[
-                            _ProductCarousel(
-                              title: 'Prêts rapidement',
-                              subtitle: 'Classés par temps de préparation',
-                              products: catalog.recommended,
-                            ),
-                            const SizedBox(height: AppSpacing.l),
-                          ],
-                          SizedBox(height: cart.isEmpty ? AppSpacing.xl : 110),
-                        ]),
-                      ),
-                  ],
+                            if (catalog.populatedCategories.isNotEmpty) ...[
+                              EntranceItem(
+                                index: 1,
+                                child: _CategoryStrip(
+                                  categories: catalog.populatedCategories,
+                                ),
+                              ),
+                              // The strip already reserves a second label line.
+                              const SizedBox(height: AppSpacing.s),
+                            ],
+                            if (catalog.discover.isEmpty)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.m,
+                                ),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    const AppNotice(
+                                      icon: Icons.restaurant_menu,
+                                      title: 'Aucun plat disponible pour le moment',
+                                      foregroundColor: AccessibleActions.action,
+                                      message: 'La carte reste consultable. La disponibilité est indiquée sur chaque plat.',
+                                    ),
+                                    TextButton(
+                                      onPressed: () =>
+                                          context.push(AppRoutes.catalog),
+                                      style: TextButton.styleFrom(
+                                        foregroundColor:
+                                            AccessibleActions.action,
+                                      ),
+                                      child: const Text(
+                                        'Consulter toute la carte',
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            const _UsualsSection(),
+                            if (catalog.discover.isNotEmpty) ...[
+                              EntranceItem(
+                                index: 2,
+                                child: _ProductCarousel(
+                                  title: 'À découvrir',
+                                  products: catalog.discover,
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.l),
+                            ] else
+                              const SizedBox(height: AppSpacing.l),
+                            if (catalog.products.any((p) => p.isCake)) ...[
+                              const CakeBuilderCallout(),
+                              const SizedBox(height: AppSpacing.l),
+                            ],
+                            const SizedBox(height: AppSpacing.xl),
+                          ]),
+                        ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            if (!cart.isEmpty)
-              Positioned(
-                left: 16,
-                right: 16,
-                bottom: 16,
-                child: FloatingCartBar(cart: cart),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -201,13 +185,13 @@ class HomeTopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final session = context.watch<SessionController>();
     final t = Theme.of(context).textTheme;
-    final address = session.selectedAddress;
-    final place =
-        address?.shortText ??
-        [
-          session.zone.name,
-          session.zone.city,
-        ].where((part) => part.isNotEmpty).join(', ');
+    final zone = session.zone;
+    // The neighbourhood, short enough to read whole; the full address stays
+    // in the zone sheet.
+    final place = zone.orderable ? zone.name : 'À choisir';
+    final promise = zone.orderable
+        ? '${Formatters.price(zone.deliveryFee)}\u00A0·\u00A0~${zone.etaMinutes}\u00A0min'
+        : 'Frais et délai selon ta zone';
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.m,
@@ -230,82 +214,133 @@ class HomeTopBar extends StatelessWidget {
           ],
           Row(
             children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: const Icon(
+                  Icons.delivery_dining,
+                  color: Colors.white,
+                  size: 26,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.s + 2),
               Expanded(
                 child: Semantics(
-                  button: true,
-                  label: 'Livraison à $place. Changer la zone de livraison',
-                  excludeSemantics: true,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                    onTap: () => _showZoneSheet(context),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 48),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              color: AppColors.primary,
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: const Icon(
-                              Icons.local_fire_department,
-                              color: Colors.white,
-                              size: 24,
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.s + 4),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  'Livraison à',
-                                  style: t.labelMedium?.copyWith(
+                  header: true,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Miadounou',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          height: 1.1,
+                        ),
+                      ),
+                      // What the order will cost to deliver and how long it
+                      // takes: the facts a tight budget decides on.
+                      Text.rich(
+                        TextSpan(
+                          children: [
+                            if (zone.orderable)
+                              const WidgetSpan(
+                                alignment: PlaceholderAlignment.middle,
+                                child: Padding(
+                                  padding: EdgeInsets.only(right: 4),
+                                  child: Icon(
+                                    Icons.moped_outlined,
+                                    size: 15,
                                     color: AppColors.secondaryText,
                                   ),
                                 ),
-                                Row(
-                                  children: [
-                                    Flexible(
-                                      child: Text(
-                                        place,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: t.titleMedium?.copyWith(
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ),
-                                    const Icon(
-                                      Icons.keyboard_arrow_down,
-                                      size: 22,
-                                      color: AppColors.action,
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
+                              ),
+                            TextSpan(text: promise),
+                          ],
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.labelMedium?.copyWith(
+                          color: AppColors.secondaryText,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
               ),
               const SizedBox(width: AppSpacing.s),
-              _CircleIconButton(
-                icon: Icons.notifications_none,
-                label: 'Notifications',
-                onTap: () => context.push(AppRoutes.notifications),
-              ),
-              const SizedBox(width: AppSpacing.s),
-              _CircleIconButton(
-                icon: Icons.support_agent_outlined,
-                label: 'Aide et support',
-                onTap: () => context.push(AppRoutes.helpCenter),
+              // Where the order goes: it decides the menu, the fee and the
+              // delay, so it stays one tap away.
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: MediaQuery.sizeOf(context).width * 0.4,
+                ),
+                child: Semantics(
+                  button: true,
+                  label: zone.orderable
+                      ? 'Livraison à $place, frais $promise. Changer la zone de livraison'
+                      : 'Zone de livraison à choisir',
+                  excludeSemantics: true,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                    onTap: () => _showZoneSheet(context),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 44),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'Livraison à',
+                              maxLines: 1,
+                              style: t.labelSmall?.copyWith(
+                                color: AppColors.secondaryText,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.location_on,
+                                  size: 18,
+                                  color: AppColors.primary,
+                                ),
+                                const SizedBox(width: 2),
+                                Flexible(
+                                  child: Text(
+                                    place,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: t.titleSmall?.copyWith(
+                                      color: zone.orderable
+                                          ? AppColors.text
+                                          : AppColors.action,
+                                    ),
+                                  ),
+                                ),
+                                const Icon(
+                                  Icons.keyboard_arrow_down,
+                                  size: 20,
+                                  color: AppColors.text,
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ],
           ),
@@ -353,32 +388,32 @@ class ZoneSwitchSheet extends StatelessWidget {
                   return ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: Icon(
-                      selected ? Icons.check_circle : Icons.circle_outlined,
+                      !z.orderable
+                          ? Icons.schedule
+                          : selected
+                          ? Icons.check_circle
+                          : Icons.circle_outlined,
                       color: selected
                           ? AppColors.primary
                           : AppColors.secondaryText,
                     ),
                     title: Text(z.name, style: t.titleSmall),
                     subtitle: Text(
-                      z.served
+                      z.orderable
                           ? '${Formatters.price(z.deliveryFee)} · ~${z.etaMinutes} min'
-                          : 'Non desservie',
+                          : 'Bientôt disponible',
                       style: t.bodySmall?.copyWith(
-                        color: z.served
-                            ? AppColors.secondaryText
-                            : AppColors.danger,
+                        color: AppColors.secondaryText,
                       ),
                     ),
-                    onTap: () {
-                      context.read<SessionController>().setZone(z);
-                      context.read<CartController>().setZone(z);
-                      Navigator.of(context).pop();
-                      if (!z.served) {
-                        context.push(
-                          '${AppRoutes.zoneUnavailable}?zone=${Uri.encodeComponent(z.name)}',
-                        );
-                      }
-                    },
+                    enabled: z.orderable,
+                    onTap: z.orderable
+                        ? () {
+                            context.read<SessionController>().setZone(z);
+                            context.read<CartController>().setZone(z);
+                            Navigator.of(context).pop();
+                          }
+                        : null,
                   );
                 }).toList(),
               ),
@@ -399,84 +434,6 @@ class ZoneSwitchSheet extends StatelessWidget {
   }
 }
 
-class _CircleIconButton extends StatelessWidget {
-  const _CircleIconButton({
-    required this.icon,
-    required this.onTap,
-    required this.label,
-  });
-  final IconData icon;
-  final VoidCallback onTap;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Tooltip(
-    message: label,
-    child: Semantics(
-      button: true,
-      label: label,
-      excludeSemantics: true,
-      child: Material(
-        color: AppColors.white,
-        shape: CircleBorder(side: const BorderSide(color: AppColors.border)),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onTap,
-          child: SizedBox(
-            width: 44,
-            height: 44,
-            child: Icon(icon, size: 20, color: AppColors.text),
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-class HomeSearchField extends StatelessWidget {
-  const HomeSearchField({super.key, required this.onTap});
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: 'Rechercher un plat',
-    excludeSemantics: true,
-    child: Material(
-      color: AppColors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        side: const BorderSide(color: AppColors.border),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 52),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Row(
-              children: [
-                const Icon(Icons.search, color: AppColors.secondaryText),
-                const SizedBox(width: AppSpacing.s + 2),
-                Expanded(
-                  child: Text(
-                    'Rechercher un plat',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodyMedium
-                        ?.copyWith(color: AppColors.secondaryText),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
 class _CategoryStrip extends StatelessWidget {
   const _CategoryStrip({required this.categories});
   final List<Category> categories;
@@ -485,15 +442,6 @@ class _CategoryStrip extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.m),
-        child: SectionHeader(
-          title: 'Catégories',
-          actionLabel: 'Voir tout',
-          onAction: () => context.go(AppRoutes.explore),
-        ),
-      ),
-      const SizedBox(height: AppSpacing.s),
       SizedBox(
         height: CategoryBubble.heightFor(context),
         child: ListView.separated(
@@ -513,141 +461,227 @@ class _CategoryStrip extends StatelessWidget {
   );
 }
 
-/// The home's lead: composing a meal, shown with the first composable dish.
-/// The photo opens that dish; the chips underneath open the others.
-class _BuilderCallout extends StatelessWidget {
+/// The home's lead: composing a meal. One page per composable dish (three
+/// at most); the dots show which one is on screen.
+class _BuilderCallout extends StatefulWidget {
   const _BuilderCallout({required this.products});
   final List<Product> products;
 
   @override
+  State<_BuilderCallout> createState() => _BuilderCalloutState();
+}
+
+class _BuilderCalloutState extends State<_BuilderCallout> {
+  final _pages = PageController();
+  int _page = 0;
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  void _goTo(int page) => _pages.animateToPage(
+    page,
+    duration: AppMotion.base,
+    curve: AppMotion.enter,
+  );
+
+  @override
   Widget build(BuildContext context) {
+    final products = widget.products.take(3).toList();
     if (products.isEmpty) return const SizedBox.shrink();
-    final t = Theme.of(context).textTheme;
-    final lead = products.first;
+    final scale = MediaQuery.textScalerOf(context).scale(1);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.m),
-      child: Material(
-        color: AppColors.surfaceSoft,
+      child: _banner(products, scale),
+    );
+  }
+
+  Widget _banner(List<Product> products, double scale) {
+    return Container(
+      height: 150 + 40 * scale,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppRadius.lg + 4),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Semantics(
-              button: true,
-              label: 'Compose ton repas : ${lead.name}',
-              excludeSemantics: true,
-              child: InkWell(
-                onTap: () => context.push(AppRoutes.configure(lead)),
-                child: Stack(
+        boxShadow: AppShadows.soft,
+        // The deep orange holds under the whole text column (white reads at
+        // 4.5:1 there); the brighter oranges only sit behind the bowl.
+        gradient: const LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [
+            AppColors.primaryDeep,
+            AppColors.primaryDeep,
+            AppColors.primary,
+            AppColors.primaryLight,
+          ],
+          stops: [0, 0.66, 0.84, 1],
+        ),
+      ),
+      child: Stack(
+        children: [
+          // Swipe is the only visual way between pages, so the pager
+          // is also adjustable for screen readers (swipe up / down).
+          Semantics(
+            value: 'Plat ${_page + 1} sur ${products.length}',
+            increasedValue: _page + 1 < products.length
+                ? 'Plat ${_page + 2} sur ${products.length}'
+                : null,
+            decreasedValue: _page > 0
+                ? 'Plat $_page sur ${products.length}'
+                : null,
+            onIncrease: _page + 1 < products.length
+                ? () => _goTo(_page + 1)
+                : null,
+            onDecrease: _page > 0 ? () => _goTo(_page - 1) : null,
+            child: PageView.builder(
+              controller: _pages,
+              itemCount: products.length,
+              onPageChanged: (i) => setState(() => _page = i),
+              itemBuilder: (context, i) => _ComposePage(product: products[i]),
+            ),
+          ),
+          if (products.length > 1)
+            Positioned(
+              left: AppSpacing.m,
+              bottom: 10,
+              child: ExcludeSemantics(
+                child: Row(
                   children: [
-                    FoodImage(
-                      asset: lead.imageAsset,
-                      width: MediaQuery.sizeOf(context).width,
-                      height: 164,
-                      radius: 0,
-                    ),
-                    // Legibility scrim under the two lines of text.
-                    Positioned.fill(
-                      child: DecoratedBox(
+                    for (var i = 0; i < products.length; i++)
+                      AnimatedContainer(
+                        duration: AppMotion.base,
+                        margin: const EdgeInsets.only(right: 5),
+                        width: i == _page ? 18 : 6,
+                        height: 6,
                         decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            stops: const [0.2, 0.58, 1],
-                            colors: [
-                              AppColors.text.withValues(alpha: 0),
-                              AppColors.text.withValues(alpha: 0.72),
-                              AppColors.text.withValues(alpha: 0.9),
-                            ],
+                          color: Colors.white.withValues(
+                            alpha: i == _page ? 1 : 0.55,
                           ),
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
                         ),
                       ),
-                    ),
-                    Positioned(
-                      left: AppSpacing.m,
-                      right: AppSpacing.m,
-                      bottom: 14,
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  'Compose ton repas',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: t.titleLarge?.copyWith(
-                                    color: Colors.white,
-                                    fontSize: 22,
-                                  ),
-                                ),
-                                Text(
-                                  'Prix recalculé à chaque choix',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: t.bodySmall?.copyWith(
-                                    color: Colors.white,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.s),
-                          Container(
-                            width: 40,
-                            height: 40,
-                            decoration: const BoxDecoration(
-                              color: AppColors.white,
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.arrow_forward,
-                              size: 20,
-                              color: AppColors.action,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
                   ],
                 ),
               ),
             ),
-            SizedBox(
-              height: 64,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                itemCount: products.length,
-                separatorBuilder: (_, __) =>
-                    const SizedBox(width: AppSpacing.s),
-                itemBuilder: (context, i) {
-                  final p = products[i];
-                  return Center(
-                    child: ActionChip(
-                      backgroundColor: AppColors.white,
-                      side: const BorderSide(color: AppColors.border),
-                      avatar: FoodImage(
-                        asset: p.listImage,
-                        width: 24,
-                        height: 24,
-                        radius: 24,
-                      ),
-                      label: Text(p.name),
-                      onPressed: () => context.push(AppRoutes.configure(p)),
+        ],
+      ),
+    );
+  }
+}
+
+class _ComposePage extends StatelessWidget {
+  const _ComposePage({required this.product});
+  final Product product;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    void open() => context.push(AppRoutes.configure(product));
+    return LayoutBuilder(
+      builder: (context, box) {
+        // On a narrow phone the bowl gives way so the text is never cut.
+        final photo = (box.maxHeight - 20)
+            .clamp(88.0, 150.0)
+            .clamp(0.0, box.maxWidth * 0.38);
+        return Stack(
+          children: [
+            // The bowl, bleeding off the right edge, away from the text.
+            Positioned(
+              right: -photo * 0.12,
+              top: (box.maxHeight - photo) / 2,
+              child: Container(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  boxShadow: AppShadows.raised,
+                ),
+                child: FoodImage(
+                  asset: product.imageAsset,
+                  width: photo,
+                  height: photo,
+                  radius: photo,
+                ),
+              ),
+            ),
+            Positioned(
+              left: AppSpacing.m,
+              top: AppSpacing.m,
+              bottom: 26,
+              width: box.maxWidth - photo * 0.88 - AppSpacing.m - AppSpacing.s,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    'Compose ton repas',
+                    maxLines: 2,
+                    style: t.titleLarge?.copyWith(
+                      color: Colors.white,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      height: 1.15,
                     ),
-                  );
-                },
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Prix recalculé à chaque choix',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: t.bodySmall?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const Spacer(),
+                  Semantics(
+                    button: true,
+                    label: 'Composer ${product.name}',
+                    excludeSemantics: true,
+                    child: Material(
+                      color: AppColors.white,
+                      shape: const StadiumBorder(),
+                      child: InkWell(
+                        customBorder: const StadiumBorder(),
+                        onTap: open,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 44),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    'Composer',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: t.labelLarge?.copyWith(
+                                      color: AppColors.action,
+                                      fontSize: 15,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                const Icon(
+                                  Icons.arrow_forward,
+                                  size: 18,
+                                  color: AppColors.action,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -747,15 +781,15 @@ class _ProductCarousel extends StatelessWidget {
   const _ProductCarousel({
     required this.title,
     required this.products,
-    this.subtitle,
-    this.categoryId,
+    this.actionLabel = 'Tout voir',
+    this.onAction,
   });
   final String title;
-  final String? subtitle;
   final List<Product> products;
 
-  /// When set, "Voir tout" opens the catalogue filtered on this category.
-  final String? categoryId;
+  /// Replaces "Tout voir" → catalogue when set.
+  final String actionLabel;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
@@ -767,13 +801,12 @@ class _ProductCarousel extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.m),
           child: SectionHeader(
             title: title,
-            subtitle: subtitle,
-            actionLabel: 'Voir tout',
-            onAction: () => context.push(
-              categoryId == null
-                  ? '${AppRoutes.catalog}?titre=${Uri.encodeComponent(title)}'
-                  : '${AppRoutes.catalog}?categorie=$categoryId&titre=${Uri.encodeComponent(title)}',
-            ),
+            actionLabel: actionLabel,
+            onAction:
+                onAction ??
+                () => context.push(
+                  '${AppRoutes.catalog}?titre=${Uri.encodeComponent(title)}',
+                ),
           ),
         ),
         const SizedBox(height: AppSpacing.s + 4),
@@ -790,78 +823,11 @@ class _ProductCarousel extends StatelessWidget {
               onTap: () =>
                   context.push('${AppRoutes.product}/${products[i].id}'),
               onAdd: () => QuickAddSheet.show(context, products[i]),
+              onFavorite: () => toggleFavoriteOrSignIn(context, products[i]),
             ),
           ),
         ),
       ],
-    );
-  }
-}
-
-class FloatingCartBar extends StatelessWidget {
-  const FloatingCartBar({super.key, required this.cart});
-  final CartController cart;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    return Material(
-      color: AppColors.action,
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      elevation: 0,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        onTap: () => context.go(AppRoutes.cart),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 58),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            boxShadow: AppShadows.raised,
-            color: AppColors.action,
-          ),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
-                ),
-                child: Text(
-                  '${cart.count}',
-                  style: t.titleSmall?.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'Voir mon panier',
-                  style: t.titleSmall?.copyWith(
-                    color: Colors.white,
-                    fontSize: 15,
-                  ),
-                ),
-              ),
-              Text(
-                Formatters.price(cart.quote.subtotal),
-                style: t.titleSmall?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              const SizedBox(width: 6),
-              const Icon(Icons.arrow_forward, color: Colors.white, size: 19),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
@@ -903,4 +869,45 @@ class _HomeSkeleton extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// A returning customer's own dishes: favourites still on this zone's menu,
+/// and a way back to past orders. Hidden for guests and first-timers.
+class _UsualsSection extends StatelessWidget {
+  const _UsualsSection();
+
+  @override
+  Widget build(BuildContext context) {
+    final favorites = context.watch<CatalogController>().favoriteProducts;
+    final OrderController? orders;
+    try {
+      orders = Provider.of<OrderController>(context);
+    } on ProviderNotFoundException {
+      return const SizedBox.shrink();
+    }
+    final hasPast = orders.past.isNotEmpty;
+    if (favorites.isEmpty && !hasPast) return const SizedBox.shrink();
+    void reorder() => context.push(AppRoutes.reorder);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.l),
+      child: favorites.isNotEmpty
+          ? _ProductCarousel(
+              title: 'Tes plats habituels',
+              products: favorites,
+              actionLabel: hasPast ? 'Recommander' : 'Tout voir',
+              onAction: hasPast
+                  ? reorder
+                  : () => context.push(AppRoutes.favorites),
+            )
+          : Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.m),
+              child: SectionHeader(
+                title: 'Tes plats habituels',
+                subtitle: 'Tes commandes passées',
+                actionLabel: 'Recommander',
+                onAction: reorder,
+              ),
+            ),
+    );
+  }
 }

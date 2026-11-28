@@ -1,36 +1,48 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 /// Design tokens for MIADOUNOU EXPRESS.
 /// Light, warm, ivory + coral palette. The app never uses a dark surface theme.
 class AppColors {
-  /// Brand coral: fills, icons and illustrations. Not for text on light
-  /// backgrounds and not under white text (3.2:1).
-  static const Color primary = Color(0xFFF45D3B);
+  /// Orange principal (brief Design 02, #F45116): fills, icons, brand mark and
+  /// active states. Not for small text (3.3:1 on cream, 3.5:1 under white).
+  static const Color primary = Color(0xFFF45116);
 
-  /// Coral ink: text, links, filled actions and selected states on light
-  /// surfaces (6.4:1 with white, 6.0:1 on the ivory background).
-  static const Color action = Color(0xFFAD351E);
+  /// Orange profond of the brief (#D93D12): gradient start of the hero banner
+  /// and large white text on it (4.5:1 with white).
+  static const Color primaryDeep = Color(0xFFD93D12);
+
+  /// Orange ink: text, links, filled actions and selected states on light
+  /// surfaces. Darker than the brief's #D93D12, which falls to 4.3:1 on cream
+  /// (5.9:1 with white, 5.5:1 on the cream background).
+  static const Color action = Color(0xFFB8360F);
 
   /// Kept for existing references; now resolves to the accessible ink.
   static const Color primaryDark = action;
 
   /// Label of a disabled filled action, readable on its pale fill.
   static const Color disabledLabel = Color(0xFF7A4A3F);
-  static const Color disabledFill = Color(0xFFF2D5CC);
-  static const Color background = Color(0xFFFFF9F5);
-  static const Color white = Color(0xFFFFFFFF);
-  static const Color surfaceSoft = Color(0xFFFFF1E8);
-  static const Color text = Color(0xFF1D2430);
-  static const Color secondaryText = Color(0xFF667085);
-  static const Color border = Color(0xFFE8E6E1);
+  static const Color disabledFill = Color(0xFFF5D8CB);
+
+  /// Crème chaude: app background.
+  static const Color background = Color(0xFFFFF7F2);
+
+  /// Blanc cassé: search field, cards and tab bar.
+  static const Color white = Color(0xFFFFFEFC);
+
+  /// Pêche pâle: category discs and small tinted surfaces.
+  static const Color surfaceSoft = Color(0xFFFFE5D8);
+  static const Color text = Color(0xFF24211F);
+  static const Color secondaryText = Color(0xFF705D55);
+  static const Color border = Color(0xFFF0E2D9);
   static const Color success = Color(0xFF16865D);
   static const Color danger = Color(0xFFC0343F);
   static const Color warning = Color(0xFF8F5D00);
-  static const Color ink = Color(0xFF26303F);
+  static const Color ink = Color(0xFF2E2926);
 
-  /// Light end of the brand gradient (decorative fills only, never text).
-  static const Color primaryLight = Color(0xFFFF8A5B);
+  /// Coral end of the brand gradient (decorative fills only, never text).
+  static const Color primaryLight = Color(0xFFFF7A45);
 }
 
 /// 8px spacing grid
@@ -116,10 +128,9 @@ TextTheme _buildTextTheme() {
       .apply(bodyColor: AppColors.text, displayColor: AppColors.text);
 }
 
-/// Shared shape of every bordered control (buttons, fields).
-final _controlShape = RoundedRectangleBorder(
-  borderRadius: BorderRadius.circular(AppRadius.md),
-);
+/// Shared shape of every button: a pill, like the home banner's
+/// « Commander » (Design 02 keeps one curve for every action).
+const _controlShape = StadiumBorder();
 
 /// Selected controls use the coral ink; unselected outlines stay readable.
 final _selectionColor = WidgetStateProperty.resolveWith<Color>(
@@ -130,8 +141,15 @@ final _selectionColor = WidgetStateProperty.resolveWith<Color>(
       : AppColors.secondaryText,
 );
 
+/// iOS and macOS: no ink ripple on touch and system-like sheets (HIG); the
+/// brand colours, type and light appearance stay the same on both systems.
+bool get _apple =>
+    defaultTargetPlatform == TargetPlatform.iOS ||
+    defaultTargetPlatform == TargetPlatform.macOS;
+
 final ThemeData lightTheme = ThemeData(
   useMaterial3: true,
+  splashFactory: _apple ? NoSplash.splashFactory : null,
   scaffoldBackgroundColor: AppColors.background,
   colorScheme: const ColorScheme.light(
     primary: AppColors.action,
@@ -150,7 +168,9 @@ final ThemeData lightTheme = ThemeData(
     surfaceTintColor: Colors.transparent,
     foregroundColor: AppColors.text,
     elevation: 0,
-    centerTitle: false,
+    // Null: Flutter centres the title on iOS and keeps it leading on
+    // Android.
+    centerTitle: null,
     titleTextStyle: GoogleFonts.manrope(
       fontSize: 18,
       fontWeight: FontWeight.w600,
@@ -348,13 +368,17 @@ final ThemeData lightTheme = ThemeData(
       borderSide: const BorderSide(color: AppColors.danger, width: 1.6),
     ),
   ),
-  bottomSheetTheme: const BottomSheetThemeData(
+  // iOS sheets: the system grabber (36 x 5, grey) and a larger top curve.
+  bottomSheetTheme: BottomSheetThemeData(
     backgroundColor: AppColors.white,
     surfaceTintColor: Colors.transparent,
     showDragHandle: true,
-    dragHandleColor: AppColors.border,
+    dragHandleColor: _apple ? const Color(0xFFC7C7CC) : AppColors.border,
+    dragHandleSize: _apple ? const Size(36, 5) : null,
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
+      borderRadius: BorderRadius.vertical(
+        top: Radius.circular(_apple ? AppRadius.lg + 4 : AppRadius.lg),
+      ),
     ),
   ),
   dialogTheme: DialogThemeData(
