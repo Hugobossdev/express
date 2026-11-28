@@ -206,6 +206,8 @@ void main() {
       expect(areas.polygons.first.holes.length, 1);
       expect(areas.circles.single.radiusMeters, 1500);
       expect(areas.zonesWithoutArea, 13);
+      // Even a skipped malformed shape still marks its zone as needing a pin.
+      expect(areas.zoneIds, {'a', 'b', 'c', 'd'});
       await repository.areas();
       expect(calls, 1);
       expect(DeliveryAreas.fromJson('unexpected').isEmpty, isTrue);

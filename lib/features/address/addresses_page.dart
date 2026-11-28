@@ -1,6 +1,7 @@
 import 'package:miadounou/shared/widgets/app_back_button.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:miadounou/core/maps/maps_config.dart';
+import 'package:miadounou/core/maps/maps_repository.dart';
 import 'package:miadounou/features/address/address_map_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -152,9 +153,7 @@ class AddressesPage extends StatelessWidget {
                                   '${AppRoutes.addressEdit}?id=${a.id}',
                                 );
                               } else if (v == 'delete') {
-                                context.read<SessionController>().deleteAddress(
-                                  a.id,
-                                );
+                                _confirmDelete(context, a);
                               }
                             },
                             itemBuilder: (_) => const [
@@ -186,6 +185,37 @@ class AddressesPage extends StatelessWidget {
   }
 }
 
+Future<void> _confirmDelete(BuildContext context, Address address) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialog) => AlertDialog(
+      title: const Text('Supprimer cette adresse ?'),
+      content: Text('« ${address.label} » sera retirée de tes adresses.'),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialog, false),
+          child: const Text('Annuler'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(dialog, true),
+          child: const Text('Supprimer'),
+        ),
+      ],
+    ),
+  );
+  if (confirmed != true || !context.mounted) return;
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    await context.read<SessionController>().deleteAddress(address.id);
+  } catch (e) {
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text('Suppression impossible : ${userErrorMessage(e)}'),
+      ),
+    );
+  }
+}
+
 /// EX-20 — Création / modification d'adresse avec validations.
 class AddressEditPage extends StatefulWidget {
   const AddressEditPage({super.key, this.addressId});
@@ -207,10 +237,17 @@ class _AddressEditPageState extends State<AddressEditPage> {
   Address? _existing;
   LatLng? _point;
   List<String>? _coveredZoneIds;
+  Set<String> _pinZoneIds = const {};
+
+  /// The server refuses an address without GPS in a zone that has a perimeter.
+  bool get _needsPin => _point == null && _pinZoneIds.contains(_zoneId);
 
   @override
   void initState() {
     super.initState();
+    context.read<MapsRepository>().areas().then((areas) {
+      if (mounted) setState(() => _pinZoneIds = areas.zoneIds);
+    }, onError: (_) {}); // Unknown perimeters: the server still checks on save.
     final zones = context.read<SessionController>().allZones;
     if (zones.isNotEmpty) _zoneId = zones.first.id;
     final id = widget.addressId;
@@ -275,6 +312,16 @@ class _AddressEditPageState extends State<AddressEditPage> {
         (_coveredZoneIds != null && !_coveredZoneIds!.contains(_zoneId))) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Choisis une zone desservant ce repère.')),
+      );
+      return;
+    }
+    if (_needsPin) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Place le repère sur la carte : cette zone en a besoin.',
+          ),
+        ),
       );
       return;
     }
@@ -343,7 +390,8 @@ class _AddressEditPageState extends State<AddressEditPage> {
           padding: const EdgeInsets.all(AppSpacing.m),
           children: [
             OutlinedButton.icon(
-              onPressed: MapsConfig.enabled && !_saving ? _pickLocation : null,
+              // Search and GPS go through the server: usable even without map tiles.
+              onPressed: _saving ? null : _pickLocation,
               icon: const Icon(Icons.map_outlined),
               label: Text(
                 _point == null
@@ -354,7 +402,12 @@ class _AddressEditPageState extends State<AddressEditPage> {
             if (!MapsConfig.enabled) const SizedBox(height: AppSpacing.s),
             if (!MapsConfig.enabled)
               const Text(
-                'Carte indisponible. Tu peux saisir ton adresse à la main.',
+                'Carte non affichée : recherche ton adresse ou utilise ta position pour placer le repère.',
+              ),
+            if (_needsPin)
+              Text(
+                'Cette zone demande un repère sur la carte pour être livrée.',
+                style: t.bodySmall?.copyWith(color: AppColors.danger),
               ),
             if (_point != null)
               Text(

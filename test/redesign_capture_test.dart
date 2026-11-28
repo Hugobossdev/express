@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:miadounou/core/maps/maps_repository.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -392,6 +393,9 @@ void main() {
               // No server in captures: API calls fail and show their error state.
               Provider<HttpApiClient>.value(
                 value: HttpApiClient(baseUrl: 'http://127.0.0.1:9'),
+              ),
+              Provider<MapsRepository>.value(
+                value: UnavailableMapsRepository(),
               ),
             ],
             child: MaterialApp.router(
