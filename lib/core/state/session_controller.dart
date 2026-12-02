@@ -50,7 +50,7 @@ class SessionController extends ChangeNotifier {
     } catch (error) {
       // A rejected session already ended through onSessionExpired; any other
       // failure leaves the customer signed out for this launch only.
-      debugPrint('Stored session not resumed: $error');
+      if (kDebugMode) debugPrint('Stored session not resumed: $error');
       return;
     }
     await loadAddresses();
@@ -60,7 +60,7 @@ class SessionController extends ChangeNotifier {
           await _notificationTokens?.register(locale: languageCode) ?? false;
       if (generation == revision) notifyListeners();
     } catch (error) {
-      debugPrint('FCM registration failed: $error');
+      if (kDebugMode) debugPrint('FCM registration failed: $error');
     }
   }
 
@@ -109,9 +109,6 @@ class SessionController extends ChangeNotifier {
   bool notifPush = false;
   bool pushBusy = false;
   String? pushError;
-  bool notifSms = false;
-  bool notifEmail = true;
-  bool shareUsageData = false;
   Map<String, bool> notificationPreferences = {};
   Map<String, bool> notificationChannels = const {};
   bool get emailChannelAvailable => notificationChannels['email'] == true;
@@ -168,9 +165,26 @@ class SessionController extends ChangeNotifier {
   }
 
   String? pendingPhone;
+
+  /// When the last code stops being accepted, as announced by the server.
+  DateTime? otpExpiresAt;
+
+  /// The server accepts 5 tries per code (`attempts < 5`), then refuses even
+  /// the right one: mirrored here so the customer is told to resend.
+  static const otpMaxAttempts = 5;
+  int otpFailures = 0;
+  bool get otpLocked => otpFailures >= otpMaxAttempts;
   String pendingChannel = 'sms';
   String? authError;
   bool get needsProfile => user == null || user!.fullName.trim().isEmpty;
+
+  /// First screen after launch. A sign-up left before the name was saved
+  /// resumes on the profile step instead of entering the app nameless.
+  String get launchLocation => !onboardingDone
+      ? '/onboarding'
+      : isAuthenticated && needsProfile
+      ? '/inscription'
+      : '/accueil';
 
   void setLanguage(String code) {
     languageCode = 'fr';
@@ -230,7 +244,7 @@ class SessionController extends ChangeNotifier {
       }
     } catch (e) {
       zonesError = userErrorMessage(e);
-      debugPrint('loadZones failed: $e');
+      if (kDebugMode) debugPrint('loadZones failed: $e');
     }
     if (generation != _zonesGeneration) return;
     if (selectedAddress?.zoneId != _zone.id) {
@@ -241,7 +255,9 @@ class SessionController extends ChangeNotifier {
   }
 
   Future<void> requestOtp(String destination, {String channel = 'sms'}) async {
-    await _auth.requestOtp(destination, channel: channel);
+    final validity = await _auth.requestOtp(destination, channel: channel);
+    otpExpiresAt = validity == null ? null : DateTime.now().add(validity);
+    otpFailures = 0;
     pendingPhone = destination;
     pendingChannel = channel;
     authError = null;
@@ -278,10 +294,17 @@ class SessionController extends ChangeNotifier {
           notifPush = registered;
           notifyListeners();
         } catch (error) {
-          debugPrint('FCM registration failed: $error');
+          if (kDebugMode) debugPrint('FCM registration failed: $error');
         }
       }
-      if (!ok) authError = 'Code incorrect ou expiré. Demande un nouveau code.';
+      if (!ok) {
+        otpFailures++;
+        final left = otpMaxAttempts - otpFailures;
+        authError = left <= 0
+            ? 'Trop d’essais pour ce code. Demande un nouveau code.'
+            : 'Code incorrect ou expiré. Encore $left essai${left > 1 ? 's' : ''}.';
+        notifyListeners();
+      }
       return ok;
     } catch (error) {
       if (generation != revision) return false;
@@ -304,21 +327,33 @@ class SessionController extends ChangeNotifier {
     }
   }
 
-  Future<void> updateProfile({
-    String? fullName,
-    String? phone,
-    String? email,
-  }) async {
+  /// The API saves only the display name; phone and e-mail are sign-in
+  /// identifiers it does not let the customer change.
+  Future<void> updateProfile({required String fullName}) =>
+      _replaceUser(() => _auth.saveProfile(user!.copyWith(fullName: fullName)));
+
+  /// Sends a code to a new phone or e-mail; returns how long it is valid.
+  Future<Duration?> requestContactChange(String destination, String channel) {
+    if (!isAuthenticated) {
+      throw StateError('Connecte-toi avant de modifier tes coordonnées.');
+    }
+    return _auth.requestContactChange(destination, channel: channel);
+  }
+
+  /// Saves the new contact once its code is confirmed.
+  Future<void> confirmContactChange(String code) =>
+      _replaceUser(() => _auth.verifyContactChange(code));
+
+  /// Uploads a profile picture, or removes it when [bytes] is null.
+  Future<void> setAvatar(List<int>? bytes) =>
+      _replaceUser(() => _auth.updateAvatar(bytes));
+
+  Future<void> _replaceUser(Future<AppUser> Function() save) async {
     final current = user;
     if (current == null || !isAuthenticated) {
       throw StateError('Connecte-toi avant de modifier ton profil.');
     }
-    final updated = current.copyWith(
-      fullName: fullName,
-      phone: phone,
-      email: email,
-    );
-    final saved = await _auth.saveProfile(updated);
+    final saved = await save();
     if (!isAuthenticated || user?.id != current.id) {
       throw StateError('La session a changé. Reconnecte-toi.');
     }
@@ -327,19 +362,20 @@ class SessionController extends ChangeNotifier {
   }
 
   Future<void> signOut() async {
-    // Start revocations before dropping local state; no wait before hiding data.
+    // Hide data at once; the device deletion needs the access token, so the
+    // server session is revoked only after it (bounded: the stored refresh
+    // token is forgotten by logout, so it must not wait on a slow network).
     final revokePush = _notificationTokens?.unregister();
-    final revokeSession = _auth.logout();
     expireSession(message: null);
     try {
-      await revokeSession;
+      await revokePush?.timeout(const Duration(seconds: 5));
     } catch (e) {
-      debugPrint('Remote logout unavailable: $e');
+      if (kDebugMode) debugPrint('Push revocation unavailable: $e');
     }
     try {
-      await revokePush;
+      await _auth.logout();
     } catch (e) {
-      debugPrint('Push revocation unavailable: $e');
+      if (kDebugMode) debugPrint('Remote logout unavailable: $e');
     }
   }
 
@@ -350,6 +386,8 @@ class SessionController extends ChangeNotifier {
     user = null;
     notifPush = false;
     pendingPhone = null;
+    otpExpiresAt = null;
+    otpFailures = 0;
     pendingChannel = 'sms';
     addresses = [];
     selectedAddress = null;
@@ -360,7 +398,6 @@ class SessionController extends ChangeNotifier {
     preferencesLoading = false;
     addressesLoading = false;
     addressesError = null;
-    shareUsageData = false;
     returnLocation = null;
     _boundary(false);
     authError = message;
@@ -423,18 +460,6 @@ class SessionController extends ChangeNotifier {
     }
   }
 
-  void setNotificationPrefs({bool? push, bool? sms, bool? email}) {
-    notifPush = push ?? notifPush;
-    notifSms = sms ?? notifSms;
-    notifEmail = email ?? notifEmail;
-    notifyListeners();
-  }
-
-  void setShareUsageData(bool value) {
-    shareUsageData = value;
-    notifyListeners();
-  }
-
   Future<void> loadAddresses() async {
     final generation = revision;
     addressesLoading = true;
@@ -454,7 +479,7 @@ class SessionController extends ChangeNotifier {
     } catch (e) {
       if (generation != revision) return;
       addressesError = userErrorMessage(e);
-      debugPrint('loadAddresses failed: $e');
+      if (kDebugMode) debugPrint('loadAddresses failed: $e');
     } finally {
       if (generation == revision) {
         addressesLoading = false;
@@ -487,12 +512,5 @@ class SessionController extends ChangeNotifier {
     final zoneMatch = _zones.where((z) => z.id == address.zoneId).firstOrNull;
     if (zoneMatch != null) _zone = zoneMatch;
     notifyListeners();
-  }
-}
-
-extension FirstOrNullExt<E> on Iterable<E> {
-  E? get firstOrNull {
-    final it = iterator;
-    return it.moveNext() ? it.current : null;
   }
 }

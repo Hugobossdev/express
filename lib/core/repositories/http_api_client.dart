@@ -323,9 +323,10 @@ class HttpApiClient {
     );
   }
 
-  /// Sends a customer photo (cake reference) to private storage and returns
-  /// its file id once the server has verified it. JPEG or PNG, 5 Mo max.
-  Future<String> uploadCustomerPhoto(List<int> bytes) async {
+  /// Sends a customer photo (cake reference, or [kind] `AVATAR`) to private
+  /// storage and returns its file id once the server has verified it.
+  /// JPEG or PNG, 5 Mo max.
+  Future<String> uploadCustomerPhoto(List<int> bytes, {String? kind}) async {
     final mimeType = photoMimeType(bytes);
     if (mimeType == null) {
       throw const ApiException('Formats acceptés : photo JPEG ou PNG.');
@@ -336,7 +337,7 @@ class HttpApiClient {
     final slot = await post(
       '/client/files/upload-url',
       authenticated: true,
-      body: {'mimeType': mimeType, 'size': bytes.length},
+      body: {'mimeType': mimeType, 'size': bytes.length, 'kind': ?kind},
     );
     if (slot is! Map ||
         slot['fileId'] is! String ||

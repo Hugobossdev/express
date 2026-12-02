@@ -1,5 +1,7 @@
 import 'package:miadounou/shared/widgets/app_back_button.dart';
 import 'package:miadounou/features/account/privacy_tools.dart';
+import 'package:miadounou/features/account/user_avatar.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -16,6 +18,8 @@ import 'package:miadounou/shared/widgets/brand_widgets.dart';
 import 'package:miadounou/theme.dart';
 
 import '../../core/state/recent_searches.dart';
+import '../../core/validation/form_validators.dart';
+import '../../core/validation/user_error_message.dart';
 
 /// EX-37 — Notifications.
 class NotificationsPage extends StatefulWidget {
@@ -94,21 +98,6 @@ class _NotificationsPageState extends State<NotificationsPage> {
                         : (v) => _togglePush(context, v),
                   ),
                   // Only channels the backend really operates are shown.
-                  if (session.smsChannelAvailable) ...[
-                    const Divider(height: 1),
-                    SwitchListTile.adaptive(
-                      activeTrackColor: AppColors.action,
-                      value: session.notifSms,
-                      activeThumbColor: AppColors.primary,
-                      title: Text(
-                        'SMS',
-                        style: t.titleSmall?.copyWith(fontSize: 14),
-                      ),
-                      onChanged: (v) => context
-                          .read<SessionController>()
-                          .setNotificationPrefs(sms: v),
-                    ),
-                  ],
                   if (session.emailChannelAvailable) ...[
                     const Divider(height: 1),
                     SwitchListTile.adaptive(
@@ -361,9 +350,18 @@ class PrivacyPage extends StatelessWidget {
           AppNotice(
             icon: Icons.shield_outlined,
             title: 'Tes données',
-            message: 'Ton profil, tes adresses et tes commandes sont transmis à Miadounou pour assurer le service. Le réglage de partage ci-dessus ne s’applique qu’à cet appareil, pour cette session.',
+            message: 'Ton profil, tes adresses et tes commandes sont transmis à Miadounou pour assurer le service.',
           ),
           const SizedBox(height: AppSpacing.m),
+          if (context.watch<SessionController>().isAuthenticated) ...[
+            AppMenuTile(
+              icon: Icons.devices_outlined,
+              title: 'Appareils connectés',
+              subtitle: 'Voir et déconnecter tes appareils',
+              onTap: () => context.push(AppRoutes.sessions),
+            ),
+            const SizedBox(height: AppSpacing.m),
+          ],
           const PrivacyTools(),
           const SizedBox(height: AppSpacing.l),
         ],
@@ -383,46 +381,92 @@ class ProfilePage extends StatefulWidget {
 class _ProfilePageState extends State<ProfilePage> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _name;
-  late final TextEditingController _phone;
-  late final TextEditingController _email;
   bool _saving = false;
 
   @override
   void initState() {
     super.initState();
-    final user = context.read<SessionController>().user;
-    _name = TextEditingController(text: user?.fullName ?? '');
-    _phone = TextEditingController(text: user?.phone ?? '');
-    _email = TextEditingController(text: user?.email ?? '');
+    _name = TextEditingController(
+      text: context.read<SessionController>().user?.fullName ?? '',
+    );
   }
 
   @override
   void dispose() {
     _name.dispose();
-    _phone.dispose();
-    _email.dispose();
     super.dispose();
   }
 
+  void _leave() =>
+      context.canPop() ? context.pop() : context.go(AppRoutes.account);
+
+  bool _photoBusy = false;
+
+  /// Picks a photo and saves it as the profile picture ([remove]: deletes it).
+  Future<void> _changePhoto({bool remove = false}) async {
+    if (_photoBusy) return;
+    final session = context.read<SessionController>();
+    final messenger = ScaffoldMessenger.of(context);
+    List<int>? bytes;
+    if (!remove) {
+      try {
+        final file = await ImagePicker().pickImage(
+          source: ImageSource.gallery,
+          maxWidth: 1024,
+          imageQuality: 85,
+        );
+        if (file == null || !mounted) return;
+        bytes = await file.readAsBytes();
+      } catch (_) {
+        messenger.showSnackBar(
+          const SnackBar(content: Text('Impossible d’ouvrir tes photos.')),
+        );
+        return;
+      }
+    }
+    setState(() => _photoBusy = true);
+    try {
+      await session.setAvatar(bytes);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            remove ? 'Photo retirée.' : 'Photo de profil mise à jour.',
+          ),
+        ),
+      );
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            'La photo n’a pas été enregistrée. ${userErrorMessage(e)}',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _photoBusy = false);
+    }
+  }
+
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_saving || !_formKey.currentState!.validate()) return;
+    final session = context.read<SessionController>();
+    final name = _name.text.trim();
+    if (name == session.user?.fullName.trim()) return _leave();
     setState(() => _saving = true);
     try {
-      await context.read<SessionController>().updateProfile(
-        fullName: _name.text.trim(),
-        phone: _phone.text.trim(),
-        email: _email.text.trim(),
-      );
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Nom du profil mis à jour.')));
-      context.canPop() ? context.pop() : context.go(AppRoutes.account);
-    } catch (e) {
-      debugPrint('Profile update failed: $e');
+      await session.updateProfile(fullName: name);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Le profil n’a pas été enregistré. Réessaie.'),
+        const SnackBar(content: Text('Nom du profil mis à jour.')),
+      );
+      _leave();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Le profil n’a pas été enregistré. ${userErrorMessage(e)}',
+          ),
         ),
       );
     } finally {
@@ -433,6 +477,7 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   Widget build(BuildContext context) {
     final session = context.watch<SessionController>();
+    final t = Theme.of(context).textTheme;
     if (!session.isAuthenticated) {
       return Scaffold(
         backgroundColor: AppColors.background,
@@ -449,6 +494,15 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
       );
     }
+    final user = session.user;
+    // Sign-in identifiers: each change is confirmed by a code sent to the new one.
+    final phone = user?.phone ?? '';
+    final email = user?.email ?? '';
+    final contacts = [
+      (Icons.phone_outlined, 'Téléphone', phone, false),
+      (Icons.mail_outline, 'E-mail', email, true),
+    ];
+    final initial = (user?.fullName.trim() ?? '').characters.firstOrNull;
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -460,39 +514,104 @@ class _ProfilePageState extends State<ProfilePage> {
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.m),
           children: [
+            Center(
+              child: UserAvatar(
+                size: 88,
+                fallback: initial == null
+                    ? const Icon(
+                        Icons.person,
+                        size: 40,
+                        color: AppColors.action,
+                      )
+                    : Text(
+                        initial.toUpperCase(),
+                        style: t.headlineMedium?.copyWith(
+                          color: AppColors.action,
+                        ),
+                      ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.s),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: AppSpacing.s,
+              children: [
+                TextButton.icon(
+                  key: const ValueKey('avatar-change'),
+                  onPressed: _photoBusy ? null : _changePhoto,
+                  icon: _photoBusy
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.photo_camera_outlined),
+                  label: Text(
+                    user?.avatarFileId == null
+                        ? 'Ajouter une photo'
+                        : 'Changer la photo',
+                  ),
+                ),
+                if (user?.avatarFileId != null)
+                  TextButton(
+                    key: const ValueKey('avatar-remove'),
+                    onPressed: _photoBusy
+                        ? null
+                        : () => _changePhoto(remove: true),
+                    child: const Text('Retirer'),
+                  ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.m),
             TextFormField(
+              key: const ValueKey('profile-name'),
               controller: _name,
+              enabled: !_saving,
+              maxLength: 100,
+              autofillHints: const [AutofillHints.name],
+              textCapitalization: TextCapitalization.words,
+              textInputAction: TextInputAction.done,
+              onFieldSubmitted: (_) => _save(),
               decoration: const InputDecoration(labelText: 'Nom complet'),
               validator: (v) =>
-                  (v == null || v.trim().length < 2) ? 'Nom trop court' : null,
+                  FormValidators.text(v, label: 'Nom', min: 2, max: 100),
             ),
             const SizedBox(height: AppSpacing.m),
-            TextFormField(
-              controller: _phone,
-              keyboardType: TextInputType.phone,
-              readOnly: true,
-              decoration: const InputDecoration(labelText: 'Téléphone'),
-              validator: (v) {
-                final digits = (v ?? '').replaceAll(RegExp(r'\D'), '');
-                if (digits.isEmpty) return null;
-                return digits.length < 8 ? 'Numéro invalide' : null;
-              },
-            ),
-            const SizedBox(height: AppSpacing.m),
-            TextFormField(
-              controller: _email,
-              keyboardType: TextInputType.emailAddress,
-              readOnly: true,
-              decoration: InputDecoration(
-                labelText: 'E-mail (optionnel)',
-                helperText: 'Utilise le même identifiant à chaque connexion.',
+            Text('Identifiants de connexion', style: t.titleSmall),
+            const SizedBox(height: AppSpacing.s),
+            AppCard(
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  for (final (i, (icon, label, value, isEmail))
+                      in contacts.indexed) ...[
+                    if (i > 0) const Divider(height: 1),
+                    ListTile(
+                      leading: Icon(icon, color: AppColors.secondaryText),
+                      title: Text(
+                        value.isEmpty ? label : '$label vérifié',
+                        style: t.bodySmall,
+                      ),
+                      subtitle: Text(
+                        value.isEmpty ? 'Non renseigné' : value,
+                        style: t.bodyLarge,
+                      ),
+                      trailing: TextButton(
+                        key: ValueKey('contact-${isEmail ? 'email' : 'phone'}'),
+                        onPressed: () => context.push(
+                          '${AppRoutes.contactChange}?canal=${isEmail ? 'email' : 'sms'}',
+                        ),
+                        child: Text(value.isEmpty ? 'Ajouter' : 'Modifier'),
+                      ),
+                    ),
+                  ],
+                ],
               ),
-              validator: (v) {
-                if (v == null || v.trim().isEmpty) return null;
-                return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v.trim())
-                    ? null
-                    : 'E-mail invalide';
-              },
+            ),
+            const SizedBox(height: AppSpacing.s),
+            Text(
+              'Ils servent à te connecter. Un changement est confirmé par un code envoyé à la nouvelle coordonnée.',
+              style: t.bodySmall?.copyWith(color: AppColors.secondaryText),
             ),
           ],
         ),

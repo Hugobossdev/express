@@ -69,7 +69,10 @@ an idempotency key and `{confirm:true}`. It does not delete or deactivate the ac
 | POST `/auth/refresh` | PUBLIC | `{refreshToken}`; rotates refresh token; 200 |
 | POST `/auth/logout` | AUTH | No body; revokes current session; 200 |
 | GET `/me` | AUTH | Safe current profile |
-| PATCH `/me` | AUTH | Optional `displayName`, `language:"fr"\|"en"`, `notificationPreferences` boolean map (max 20 keys) |
+| PATCH `/me` | AUTH | Optional `displayName`, `language:"fr"\|"en"`, `notificationPreferences` boolean map (max 20 keys), `avatarFileId` (verified own `AVATAR` file, or `null` to remove) |
+| POST `/me/contact/otp/request` | CUSTOMER, DRIVER | `{channel:"sms",phone}` or `{channel:"email",email}`: code sent to the NEW contact (same limits as sign-in + 5/h per account). 400 `CONTACT_UNCHANGED`, 409 `CONTACT_TAKEN` |
+| POST `/me/contact/otp/verify` | CUSTOMER, DRIVER | `{challengeId,code}`: saves the new contact, returns the profile. Wrong/expired code: 400 `OTP_INVALID` (never 401); 5 tries; such a code never signs in |
+| GET `/me/avatar` | CUSTOMER | `{url,expiresIn:120}` signed link to the profile picture; 404 when none. Upload: `POST /client/files/upload-url` with `kind:"AVATAR"`, then `/client/files/:id/complete` |
 | GET `/sessions`, `/me/sessions`, `/auth/sessions` | AUTH | Own sessions; aliases |
 | DELETE `/sessions/:id`, `/me/sessions/:id`, `/auth/sessions/:id` | AUTH | Revoke an owned session; aliases |
 

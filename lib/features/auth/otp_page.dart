@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -31,25 +33,31 @@ class _OtpPageState extends State<OtpPage> {
   bool _loading = false;
   String? _error;
   int _secondsLeft = 30;
+  // One clock for the resend delay and the code's expiry.
+  late final Timer _clock = Timer.periodic(const Duration(seconds: 1), (_) {
+    if (mounted)
+      setState(() => _secondsLeft = _secondsLeft > 0 ? _secondsLeft - 1 : 0);
+  });
 
   @override
   void initState() {
     super.initState();
-    _tick();
-  }
-
-  Future<void> _tick() async {
-    while (mounted && _secondsLeft > 0) {
-      await Future<void>.delayed(const Duration(seconds: 1));
-      if (!mounted) return;
-      setState(() => _secondsLeft--);
-    }
+    _clock;
   }
 
   @override
   void dispose() {
+    _clock.cancel();
     _controller.dispose();
     super.dispose();
+  }
+
+  /// Time left on the code, or null when the server gave no validity.
+  Duration? _validity(SessionController session) {
+    final expiresAt = session.otpExpiresAt;
+    if (expiresAt == null) return null;
+    final left = expiresAt.difference(DateTime.now());
+    return left.isNegative ? Duration.zero : left;
   }
 
   Future<void> _verify() async {
@@ -93,7 +101,10 @@ class _OtpPageState extends State<OtpPage> {
     final t = Theme.of(context).textTheme;
     final session = context.watch<SessionController>();
     final email = session.pendingChannel == 'email';
-    final hasChallenge = session.pendingPhone == _phone && _phone.isNotEmpty;
+    final validity = _validity(session);
+    final expired = validity == Duration.zero || session.otpLocked;
+    final hasChallenge =
+        session.pendingPhone == _phone && _phone.isNotEmpty && !expired;
     return Scaffold(
       appBar: AppBar(title: const Text('Vérification')),
       body: SafeArea(
@@ -179,7 +190,13 @@ class _OtpPageState extends State<OtpPage> {
                   const SizedBox(width: AppSpacing.s),
                   Expanded(
                     child: Text(
-                      'Code à usage unique : saisis le code reçu ${email ? 'par e-mail' : 'par SMS'}. Il expire après quelques minutes.',
+                      session.otpLocked
+                          ? 'Ce code n’est plus accepté. Demande un nouveau code.'
+                          : expired
+                          ? 'Ce code a expiré. Demande un nouveau code.'
+                          : validity == null
+                          ? 'Code à usage unique : saisis le code reçu ${email ? 'par e-mail' : 'par SMS'}. Il expire après quelques minutes.'
+                          : 'Code à usage unique, valable encore ${validity.inMinutes}:${(validity.inSeconds % 60).toString().padLeft(2, '0')}.',
                       style: t.bodySmall?.copyWith(
                         color: AppColors.secondaryText,
                         height: 1.4,
@@ -205,7 +222,11 @@ class _OtpPageState extends State<OtpPage> {
               const SizedBox(height: AppSpacing.m),
               Center(
                 child: TextButton(
-                  onPressed: _secondsLeft > 0 || _loading || !hasChallenge
+                  onPressed:
+                      (_secondsLeft > 0 && !expired) ||
+                          _loading ||
+                          session.pendingPhone != _phone ||
+                          _phone.isEmpty
                       ? null
                       : () async {
                           final session = context.read<SessionController>();
@@ -227,7 +248,6 @@ class _OtpPageState extends State<OtpPage> {
                                 ),
                               ),
                             );
-                            _tick();
                           } catch (error) {
                             if (!context.mounted) return;
                             setState(() {
@@ -243,7 +263,7 @@ class _OtpPageState extends State<OtpPage> {
                           }
                         },
                   child: Text(
-                    _secondsLeft > 0
+                    _secondsLeft > 0 && !expired
                         ? 'Renvoyer le code dans $_secondsLeft s'
                         : 'Renvoyer le code',
                   ),

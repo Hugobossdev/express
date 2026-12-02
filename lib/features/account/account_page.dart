@@ -1,5 +1,6 @@
 import 'package:miadounou/shared/widgets/confirm_dialog.dart';
 import 'package:flutter/material.dart';
+import 'package:miadounou/features/account/user_avatar.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
@@ -257,15 +258,9 @@ class _ProfileHeader extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 60,
-                height: 60,
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  color: AppColors.surfaceSoft,
-                  shape: BoxShape.circle,
-                ),
-                child: initials == null
+              UserAvatar(
+                size: 60,
+                fallback: initials == null
                     ? Icon(
                         signedIn ? Icons.person : Icons.person_outline,
                         size: 28,
@@ -296,7 +291,9 @@ class _ProfileHeader extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       signedIn
-                          ? (user?.phone ?? '')
+                          ? (user?.phone.isNotEmpty ?? false
+                                ? user!.phone
+                                : user?.email ?? '')
                           : 'Connecte-toi pour retrouver tes commandes',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,

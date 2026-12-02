@@ -8,6 +8,7 @@ import 'package:miadounou/core/models/cart_models.dart';
 import 'package:miadounou/core/models/catalog_models.dart';
 import 'package:miadounou/core/models/engagement_models.dart';
 import 'package:miadounou/core/models/order_models.dart';
+import 'package:miadounou/core/repositories/http_api_client.dart';
 import 'package:miadounou/core/repositories/repositories.dart';
 
 class MockFailureSwitches {
@@ -412,9 +413,43 @@ class MockAuthRepository implements AuthRepository {
   static const String demoOtp = '000000';
 
   @override
-  Future<void> requestOtp(String destination, {String channel = 'sms'}) async {
+  Future<Duration?> requestOtp(
+    String destination, {
+    String channel = 'sms',
+  }) async {
     await Future<void>.delayed(_kLongDelay);
     _guardOffline();
+    return const Duration(minutes: 5);
+  }
+
+  /// Test sessions: the current device and one other.
+  List<AccountSession> sessions = [
+    AccountSession(
+      id: 'session-current',
+      signedInAt: DateTime.utc(2026, 11, 30, 9),
+      lastActiveAt: DateTime.utc(2026, 12, 2, 8),
+      current: true,
+    ),
+    AccountSession(
+      id: 'session-other',
+      signedInAt: DateTime.utc(2026, 11, 1, 18),
+      lastActiveAt: DateTime.utc(2026, 11, 20, 12),
+      current: false,
+    ),
+  ];
+
+  @override
+  Future<List<AccountSession>> fetchSessions() async {
+    await Future<void>.delayed(_kShortDelay);
+    _guardOffline();
+    return List.of(sessions);
+  }
+
+  @override
+  Future<void> revokeSession(String id) async {
+    await Future<void>.delayed(_kShortDelay);
+    _guardOffline();
+    sessions = sessions.where((s) => s.id != id).toList();
   }
 
   @override
@@ -441,6 +476,60 @@ class MockAuthRepository implements AuthRepository {
 
   @override
   Future<void> logout() async {}
+
+  /// Test contact change: the pending destination and its channel.
+  (String, String)? pendingContact;
+  String? avatarFileId;
+
+  @override
+  Future<Duration?> requestContactChange(
+    String destination, {
+    required String channel,
+  }) async {
+    await Future<void>.delayed(_kShortDelay);
+    _guardOffline();
+    pendingContact = (destination, channel);
+    return const Duration(minutes: 5);
+  }
+
+  @override
+  Future<AppUser> verifyContactChange(String code) async {
+    await Future<void>.delayed(_kShortDelay);
+    _guardOffline();
+    final pending = pendingContact;
+    if (pending == null || code != demoOtp) {
+      throw const ApiException(
+        'Code incorrect ou expiré.',
+        statusCode: 400,
+        code: 'OTP_INVALID',
+      );
+    }
+    pendingContact = null;
+    final user = (await fetchCurrentUser())!;
+    return pending.$2 == 'email'
+        ? user.copyWith(email: pending.$1)
+        : user.copyWith(phone: pending.$1);
+  }
+
+  @override
+  Future<AppUser> updateAvatar(List<int>? bytes) async {
+    await Future<void>.delayed(_kShortDelay);
+    _guardOffline();
+    avatarFileId = bytes == null ? null : 'avatar-test';
+    final user = (await fetchCurrentUser())!;
+    return AppUser(
+      id: user.id,
+      fullName: user.fullName,
+      phone: user.phone,
+      email: user.email,
+      avatarFileId: avatarFileId,
+      createdAt: user.createdAt,
+      updatedAt: user.updatedAt,
+    );
+  }
+
+  @override
+  Future<String?> fetchAvatarUrl() async => null;
 }
 
 class MockDeliveryRepository implements DeliveryRepository {
