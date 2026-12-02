@@ -1,5 +1,41 @@
 > Référence actuelle — 17 octobre 2026 : Admin officiel Flutter Web/Dart dans admin/, Core API NestJS commun. admin-web/ est retiré ; les mentions antérieures de prototype Flutter et de cible Next.js sont historiques et remplacées par ADR 0002. Voir docs/testing/ADMIN_FLUTTER_CONNECTION_2026-10-17.md pour le raccordement actuel.
 
+# Vérification de tous les écrans — 2026-12-02
+
+- Périmètre : Express CLIENT (navigation, tous les écrans). Aucun backend ni contrat modifié.
+- Inventaire : 40 routes nommées dans `lib/nav.dart`, toutes avec un écran (plus `/paiement-demo`, redirection historique vers `/paiement`) ; les écrans de devis gâteau s'ouvrent depuis `/cake-builder`. Chaque écran a un point d'entrée dans l'app, sauf `/langue` : l'app est en français seul et la langue reste masquée du Compte (décision antérieure, test « account hides features that are not ready for launch »). La production branche uniquement les dépôts HTTP réels (`main.dart`) ; aucune donnée de démonstration dans `lib/`.
+- Nouveau test `test/all_screens_smoke_test.dart` : 39 routes ouvertes par le vrai routeur, client connecté, données de test, à 390 px et à 320 px avec texte 130 % (78 cas). Contrôles : aucune exception ni débordement, pas de « Page introuvable », pas de redirection inattendue.
+- Corrigé : accueil, bannière « Compose ton repas » à 320 px et texte 130 % : le bouton « Composer » débordait de 2 px (titre sur 2 lignes et sous-titre sur 2 lignes). Le sous-titre tient désormais sur une ligne (`lib/features/home/home_page.dart`).
+- Limites : test de rendu, pas de parcours bout en bout ; les écrans qui appellent l'API directement (avis, carte) y affichent leur état d'erreur, faute de serveur ; non vérifié sur appareil réel ni contre l'API hébergée.
+
+# Compte client : changement de téléphone/e-mail et photo de profil — 2026-12-02
+
+- Périmètre : Express CLIENT (profil, compte) ; Core API (nouveaux endpoints, voir `../backend/docs/PROJECT_STATE.md`). Demande du propriétaire du 02/12 (« Both »).
+- Fait :
+  - Profil : téléphone et e-mail avec « Modifier », ou « Ajouter » s'ils manquent. Nouvel écran `ContactChangePage` (`/profil/contact?canal=email|sms`, route protégée) : saisie du nouveau contact, code envoyé à celui-ci, compte à rebours (`expiresIn`), « Encore n essais » puis blocage après 5, renvoi après 30 s, autre coordonnée. Rien n'est enregistré avant la confirmation (`POST /me/contact/otp/request` puis `/verify`). Une coordonnée déjà utilisée affiche le message du serveur.
+  - Photo de profil : « Ajouter / Changer la photo » (galerie, 1024 px, JPEG/PNG) et « Retirer » sur le profil ; `UserAvatar` affiche la photo par lien signé court sur le profil et l'en-tête du compte, ou les initiales à défaut ou en cas d'erreur. Rien n'est mis en cache par l'app.
+  - En-tête du compte : l'e-mail s'affiche quand le compte n'a pas de téléphone (la ligne était vide).
+  - `HttpAuthRepository` : lecture du profil unifiée (`_profile`), `avatarFileId` lu partout ; `uploadCustomerPhoto(bytes, kind:)`.
+- Fichiers modifiés : lib/core/models/order_models.dart, lib/core/repositories/{repositories,http_repositories,http_api_client}.dart, lib/core/state/session_controller.dart, lib/features/account/{settings_pages,account_page}.dart, lib/nav.dart, test/fixtures/mock_repositories.dart, test/account_security_test.dart, docs/API.md. Créés : lib/features/account/{contact_change_page,user_avatar}.dart.
+- Tests : `flutter test --no-pub` 360 réussis, 4 ignorés (nouveaux : endpoints et corps du changement de contact et de la photo, parcours complet du changement d'e-mail avec essai faux, actions du profil, retrait de la photo, écran de changement à 320 px et texte 130 %) ; `flutter analyze` sans erreur ni avertissement.
+- Non vérifié : sélecteur de photos sur appareil réel, affichage d'une vraie photo depuis le stockage, appels réels à l'API hébergée (migration à déployer d'abord).
+
+# Compte client : déconnexion, inscription reprise, profil, OTP, appareils connectés — 2026-12-02
+
+- Périmètre : Express CLIENT (auth, profil, compte, sécurité). Aucun backend, contrat API ni dépendance modifié ; `GET /me/sessions` et `DELETE /me/sessions/:id` existaient et sont désormais utilisés. Design : `docs/superpowers/specs/2026-12-02-compte-client-design.md` (approche A choisie par le propriétaire).
+- Fait :
+  - Déconnexion : l'appareil push (`DELETE /devices/current`) est supprimé avant la révocation de session, avec le jeton d'accès (avant, la requête partait sans jeton et était refusée en 401 ; seule la suppression locale du jeton FCM coupait les push). Attente plafonnée à 5 s ; les données sont masquées immédiatement.
+  - Inscription abandonnée après l'OTP : au lancement, un compte connecté sans nom reprend sur `/inscription` (`SessionController.launchLocation`).
+  - Profil : nom validé comme à l'inscription (2 à 100 caractères, comme le serveur) ; téléphone et e-mail affichés comme identifiants vérifiés en lecture seule, seulement s'ils existent (plus de champ « E-mail (optionnel) » ni de téléphone vide) ; enregistrer sans changement ne fait pas d'appel ; l'erreur affiche la cause. `updateProfile` n'accepte plus que le nom.
+  - OTP : `expiresIn` du serveur conservé (`otpExpiresAt`) et affiché en compte à rebours ; une fois expiré, « Vérifier » est désactivé et « Renvoyer le code » ouvert. Les 5 essais par code du serveur sont reflétés : « Encore n essais », puis « Trop d’essais pour ce code » et saisie bloquée jusqu'au renvoi. Les règles serveur ne changent pas.
+  - Nouvel écran « Appareils connectés » (`/confidentialite/appareils`, route protégée), accessible depuis Confidentialité : liste des sessions actives, badge « Cet appareil », déconnexion d'un autre appareil confirmée, déconnexion de celui-ci par le parcours normal, états chargement, erreur avec « Réessayer », tirer pour rafraîchir, double tap bloqué.
+  - Journaux : les messages d'erreur de session, stockage, adresses, zones et push ne s'affichent plus qu'en mode debug (`kDebugMode`).
+  - Code mort retiré : interrupteur SMS local jamais enregistré (le backend annonce `sms: false`), `notifSms`, `notifEmail`, `setNotificationPrefs`, `shareUsageData` (et la phrase de Confidentialité qui renvoyait à ce réglage inexistant), extension `FirstOrNullExt` (fournie par Dart 3).
+- Fichiers modifiés : lib/core/state/session_controller.dart, lib/core/session/session_persistence.dart, lib/core/repositories/{repositories,http_repositories}.dart, lib/core/models/order_models.dart, lib/features/account/settings_pages.dart, lib/features/auth/otp_page.dart, lib/features/startup/splash_page.dart, lib/features/catalog/product_detail_page.dart (import inutile), lib/nav.dart, test/fixtures/mock_repositories.dart, test/{auth_flow,auth_lifecycle,push_notifications}_test.dart. Créés : lib/features/account/sessions_page.dart, test/account_security_test.dart, docs/superpowers/specs/2026-12-02-compte-client-design.md.
+- Tests : `flutter test --no-pub` 355 réussis, 4 ignorés (15 nouveaux : déconnexion authentifiée, reprise d'inscription, validité OTP, OTP expiré, limite de 5 essais, profil, appareils connectés en liste/déconnexion/hors ligne/endpoints/route protégée, profil/appareils/code à 320 px et texte 130 %) ; `flutter analyze` sans erreur ni avertissement.
+- Non fait (besoins backend, à valider) : avatar (`avatarFileId` + `PATCH /me` + URL signée) ; changement de téléphone/e-mail (OTP sur le nouveau contact, unicité, audit) ; nom d'appareil dans les sessions (le backend ne stocke que les dates).
+- Non vérifié : rendu sur appareil réel, appel réel à l'API hébergée, VoiceOver/TalkBack.
+
 # Revue HIG : onglets, démarrage, contraste de la bannière — 2026-11-27
 
 - Périmètre : Express CLIENT (navigation, démarrage, accueil). Aucun backend, contrat API ni dépendance modifié ; chemins de routes inchangés.

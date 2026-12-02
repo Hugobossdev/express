@@ -627,7 +627,9 @@ class _ComposePage extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     'Prix recalculé à chaque choix',
-                    maxLines: 2,
+                    // One line: with a two-line title at large text sizes,
+                    // a second line pushed the button out of the banner.
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: t.bodySmall?.copyWith(
                       color: Colors.white,

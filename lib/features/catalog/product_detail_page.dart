@@ -8,7 +8,6 @@ import 'package:provider/provider.dart';
 import 'package:miadounou/core/models/cart_models.dart';
 import 'package:miadounou/core/models/catalog_models.dart';
 import 'package:miadounou/core/state/cart_controller.dart';
-import 'package:miadounou/core/state/session_controller.dart';
 import 'package:miadounou/core/state/catalog_controller.dart';
 import 'package:miadounou/core/utils/formatters.dart';
 import 'package:miadounou/nav.dart';

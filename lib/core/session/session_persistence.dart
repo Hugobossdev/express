@@ -39,7 +39,7 @@ class StoredSession implements SessionPersistence {
           await _storage.write(key: _refreshKey, value: token);
         }
       } catch (error) {
-        debugPrint('Session storage unavailable: $error');
+        if (kDebugMode) debugPrint('Session storage unavailable: $error');
       }
     });
   }
@@ -60,7 +60,7 @@ class StoredSession implements SessionPersistence {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_onboardingKey, true);
     } catch (error) {
-      debugPrint('Onboarding flag not saved: $error');
+      if (kDebugMode) debugPrint('Onboarding flag not saved: $error');
     }
   }
 
@@ -71,7 +71,7 @@ class StoredSession implements SessionPersistence {
       await _writes;
       token = await _storage.read(key: _refreshKey);
     } catch (error) {
-      debugPrint('Session storage unreadable: $error');
+      if (kDebugMode) debugPrint('Session storage unreadable: $error');
       return false;
     }
     if (token == null || token.isEmpty) return false;
