@@ -705,24 +705,35 @@ class _SettingsPageState extends State<SettingsPage> {
         children: [
           Text('Préférences', style: t.titleMedium),
           const SizedBox(height: AppSpacing.s),
-          AppMenuTile(
-            icon: Icons.notifications_active_outlined,
-            title: 'Notifications',
-            onTap: () => context.push(AppRoutes.notifications),
+          AppCard(
+            padding: EdgeInsets.zero,
+            child: AppMenuTile(
+              icon: Icons.notifications_active_outlined,
+              title: 'Notifications',
+              onTap: () => context.push(AppRoutes.notifications),
+            ),
           ),
           const SizedBox(height: AppSpacing.l),
           Text('Données sur cet appareil', style: t.titleMedium),
           const SizedBox(height: AppSpacing.s),
-          AppMenuTile(
-            icon: Icons.history,
-            title: 'Effacer l’historique de recherche',
-            subtitle: 'Il est aussi effacé à la déconnexion',
-            onTap: _clearSearchHistory,
-          ),
-          AppMenuTile(
-            icon: Icons.lock_outline,
-            title: 'Confidentialité et données',
-            onTap: () => context.push(AppRoutes.privacy),
+          AppCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                AppMenuTile(
+                  icon: Icons.history,
+                  title: 'Effacer l’historique de recherche',
+                  subtitle: 'Il est aussi effacé à la déconnexion',
+                  onTap: _clearSearchHistory,
+                ),
+                const Divider(height: 1, indent: 64, endIndent: 14),
+                AppMenuTile(
+                  icon: Icons.lock_outline,
+                  title: 'Confidentialité et données',
+                  onTap: () => context.push(AppRoutes.privacy),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: AppSpacing.l),
           Text('Nos engagements', style: t.titleMedium),
@@ -734,7 +745,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 for (final (i, c) in _commitments.indexed) ...[
                   if (i > 0) const Divider(indent: 56),
                   ListTile(
-                    leading: Icon(c.$1, color: AppColors.action),
+                    leading: Icon(c.$1, color: AppColors.primaryDeep),
                     title: Text(c.$2, style: t.titleSmall),
                     subtitle: Padding(
                       padding: const EdgeInsets.only(top: 2),

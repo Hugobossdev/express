@@ -542,7 +542,7 @@ class _StatusHero extends StatelessWidget {
                 fontSize: 24,
                 height: 1.15,
                 fontWeight: FontWeight.w800,
-                color: problem ? AppColors.danger : AppColors.action,
+                color: problem ? AppColors.danger : AppColors.primaryDeep,
               ),
             ),
           ),
@@ -790,7 +790,7 @@ class CourierCard extends StatelessWidget {
               color: AppColors.surfaceSoft,
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.person, color: AppColors.action),
+            child: const Icon(Icons.person, color: AppColors.primaryDeep),
           ),
           const SizedBox(width: 12),
           Expanded(

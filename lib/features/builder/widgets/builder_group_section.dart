@@ -136,7 +136,7 @@ class _RuleLine extends StatelessWidget {
                   Icon(
                     ok ? Icons.check_circle : Icons.radio_button_unchecked,
                     size: 14,
-                    color: ok ? AppColors.success : AppColors.action,
+                    color: ok ? AppColors.success : AppColors.primaryDeep,
                   ),
                   const SizedBox(width: 5),
                   Text(

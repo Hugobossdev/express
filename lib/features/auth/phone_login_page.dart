@@ -303,7 +303,8 @@ class _ChannelSwitch extends StatelessWidget {
   ) {
     final current = selected == value;
     final enabled = onSelected != null && (value != 'sms' || smsEnabled);
-    final color = current ? AppColors.action : AppColors.ink;
+    // Bold white label on deep orange: large text (3.8:1 >= 3:1).
+    final color = current ? Colors.white : AppColors.ink;
     return Semantics(
       inMutuallyExclusiveGroup: true,
       checked: current,
@@ -316,7 +317,7 @@ class _ChannelSwitch extends StatelessWidget {
               : AppMotion.fast,
           curve: AppMotion.enter,
           decoration: BoxDecoration(
-            color: current ? AppColors.white : Colors.transparent,
+            color: current ? AppColors.primaryDeep : Colors.transparent,
             borderRadius: BorderRadius.circular(AppRadius.pill),
             boxShadow: current ? AppShadows.soft : null,
           ),
@@ -336,7 +337,7 @@ class _ChannelSwitch extends StatelessWidget {
                       label,
                       style: Theme.of(context).textTheme.labelLarge?.copyWith(
                         color: color,
-                        fontWeight: current ? FontWeight.w600 : FontWeight.w500,
+                        fontWeight: current ? FontWeight.w700 : FontWeight.w500,
                       ),
                     ),
                   ],

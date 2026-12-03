@@ -246,15 +246,17 @@ class AppMenuTile extends StatelessWidget {
               Container(
                 width: 38,
                 height: 38,
-                // Quiet by default; a caller's colour (e.g. danger) keeps its tint.
+                // Peach chip, deep-orange glyph (3.2:1); a caller's colour
+                // (e.g. danger) keeps its own tint.
                 decoration: BoxDecoration(
-                  color: iconColor?.withValues(alpha: 0.10),
+                  color: iconColor?.withValues(alpha: 0.10) ??
+                      AppColors.surfaceSoft,
                   borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
                 child: Icon(
                   icon,
                   size: 19,
-                  color: iconColor ?? AppColors.secondaryText,
+                  color: iconColor ?? AppColors.primaryDeep,
                 ),
               ),
               const SizedBox(width: AppSpacing.m - 2),

@@ -537,6 +537,6 @@ class _IconDisc extends StatelessWidget {
       color: AppColors.surfaceSoft,
       shape: BoxShape.circle,
     ),
-    child: Icon(icon, size: 22, color: AppColors.action),
+    child: Icon(icon, size: 22, color: AppColors.primaryDeep),
   );
 }

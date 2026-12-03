@@ -149,7 +149,7 @@ class _SearchPageState extends State<SearchPage> {
               // Same pill as the search entry that opened this page.
               border: _pill(AppColors.border),
               enabledBorder: _pill(AppColors.border),
-              focusedBorder: _pill(AppColors.action, 1.6),
+              focusedBorder: _pill(AppColors.primaryDeep, 1.6),
               contentPadding: const EdgeInsets.symmetric(
                 vertical: 4,
                 horizontal: 12,
