@@ -771,16 +771,50 @@ class CategoryBubble extends StatelessWidget {
     required this.category,
     required this.onTap,
     this.selected = false,
+    this.asIcon = false,
   });
   final Category category;
   final VoidCallback onTap;
   final bool selected;
 
+  /// An orange food glyph on a peach disc (home strip) instead of the photo.
+  final bool asIcon;
+
   static const double _plate = 72;
+  static const double _iconPlate = 60;
 
   /// Height of a row of bubbles at the current text size (two label lines).
-  static double heightFor(BuildContext context) =>
-      _plate + 12 + 32 * MediaQuery.textScalerOf(context).scale(1);
+  static double heightFor(BuildContext context, {bool asIcon = false}) =>
+      (asIcon ? _iconPlate : _plate) +
+      12 +
+      32 * MediaQuery.textScalerOf(context).scale(1);
+
+  /// Glyph for a category, from its slug or name (the API sends no icon).
+  static IconData iconFor(Category category) {
+    final key = '${category.slug} ${category.name}'.toLowerCase();
+    const map = <String, IconData>{
+      'bol': Icons.rice_bowl,
+      'grill': Icons.outdoor_grill,
+      'brochette': Icons.outdoor_grill,
+      'burger': Icons.lunch_dining,
+      'pizza': Icons.local_pizza,
+      'accompagnement': Icons.tapas,
+      'boisson': Icons.local_drink,
+      'jus': Icons.local_drink,
+      'dessert': Icons.icecream,
+      'gâteau': Icons.cake,
+      'gateau': Icons.cake,
+      'salade': Icons.eco,
+      'poisson': Icons.set_meal,
+      'poulet': Icons.kebab_dining,
+      'riz': Icons.rice_bowl,
+      'sandwich': Icons.bakery_dining,
+    };
+    for (final entry in map.entries) {
+      if (key.contains(entry.key)) return entry.value;
+    }
+    return Icons.restaurant;
+  }
 
   @override
   Widget build(BuildContext context) => ConstrainedBox(
@@ -797,9 +831,9 @@ class CategoryBubble extends StatelessWidget {
             children: [
               AnimatedContainer(
                 duration: AppMotion.base,
-                width: _plate,
-                height: _plate,
-                padding: const EdgeInsets.all(6),
+                width: asIcon ? _iconPlate : _plate,
+                height: asIcon ? _iconPlate : _plate,
+                padding: EdgeInsets.all(asIcon ? 0 : 6),
                 decoration: BoxDecoration(
                   color: AppColors.surfaceSoft,
                   shape: BoxShape.circle,
@@ -808,12 +842,18 @@ class CategoryBubble extends StatelessWidget {
                     width: selected ? 2 : 1,
                   ),
                 ),
-                child: FoodImage(
-                  asset: category.imageAsset,
-                  width: _plate - 12,
-                  height: _plate - 12,
-                  radius: _plate,
-                ),
+                child: asIcon
+                    ? Icon(
+                        iconFor(category),
+                        size: 30,
+                        color: AppColors.primary,
+                      )
+                    : FoodImage(
+                        asset: category.imageAsset,
+                        width: _plate - 12,
+                        height: _plate - 12,
+                        radius: _plate,
+                      ),
               ),
               const SizedBox(height: 6),
               Text(

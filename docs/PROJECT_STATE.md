@@ -1,5 +1,21 @@
 > Référence actuelle — 17 octobre 2026 : Admin officiel Flutter Web/Dart dans admin/, Core API NestJS commun. admin-web/ est retiré ; les mentions antérieures de prototype Flutter et de cible Next.js sont historiques et remplacées par ADR 0002. Voir docs/testing/ADMIN_FLUTTER_CONNECTION_2026-10-17.md pour le raccordement actuel.
 
+# Accueil et barre de navigation alignés sur la maquette du propriétaire — 2026-12-03
+
+- Périmètre : Express CLIENT (accueil, barre d'onglets). Aucun backend ni contrat modifié.
+- Fait : en-tête avec pastille orange (sac), « Miadounou » orange 22 px et slogan « Bon goût, partout avec vous ! » ; ville à droite sans la légende « Livraison à » (frais et délai restent dans le libellé lecteur d'écran et la feuille de zone). Bannière : titre 20 px sur une ligne, bouton « Commander » plein encre d'action, texte blanc (5,9:1). Catégories de l'accueil en icônes orange sur disque pêche (`CategoryBubble(asIcon: true)`, icône déduite du slug/nom ; la recherche garde les photos). Barre d'onglets en capsule blanche flottante, panier central en disque orange surélevé avec badge rouge.
+- Points de pagination rétablis à la demande du propriétaire (03/12) : la photo reste fixe, le texte défile (jusqu'à 3 plats composables, nom du plat sous le titre, « Commander » ouvre ce plat), points centrés en bas, pager ajustable au lecteur d'écran.
+- Écarts volontaires avec la maquette : pas de note ★ sur les cartes (aucune note dans les données, rien d'inventé) ; pas de violet (hors palette) ; dégradé de bannière en orange profond sous le texte (blanc illisible sur l'orange vif de la maquette).
+- Tests : `flutter test --no-pub` 443 réussis, 4 ignorés ; `flutter analyze lib` sans erreur ni avertissement. Captures comparées à la maquette à 390 px et 320 px ×1,3.
+- Non vérifié : appareil réel, accueil branché sur l'API.
+
+# Bannière d'accueil « Compose ton repas » : photo du poulet — 2026-12-03
+
+- Périmètre : Express CLIENT (accueil). Aucun backend ni contrat modifié. Demande du propriétaire : mettre sa photo retouchée dans la bannière ; choix « bannière fixe ».
+- Fait : nouvel asset `assets/images/compose-banner-chicken.webp` (carte seule, 1546×617, coins comblés) ; constante `AppImages.composeBanner`. La bannière n'est plus un carrousel de 3 plats (photo ronde, points, swipe) : photo fixe en fond, bol à 60 % de la largeur qui déborde à droite, orange profond `primaryDeep` plein sous toute la colonne de texte (blanc à 4,54:1 mesuré), « Composer » ouvre le premier plat composable. La colonne de texte s'élargit avec le texte agrandi (min. 130 dp × échelle, max. 75 %).
+- Tests : `test/all_screens_smoke_test.dart` et tests accueil/a11y réussis ; captures de rendu à 375 px, 320 px ×1,3 et ×2,0, 768 px (bouton entier à 320 px ×1,3, aucune exception à ×2,0).
+- Non vérifié : appareil réel et accueil branché sur l'API (backend non lancé pendant ce lot).
+
 # Revue HIG : onglets, démarrage, contraste de la bannière — 2026-11-27
 
 - Périmètre : Express CLIENT (navigation, démarrage, accueil). Aucun backend, contrat API ni dépendance modifié ; chemins de routes inchangés.

@@ -1,6 +1,8 @@
 import '../../shared/widgets/data_notices.dart';
 import '../../shared/widgets/accessible_actions.dart';
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -214,61 +216,56 @@ class HomeTopBar extends StatelessWidget {
           ],
           Row(
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: AppColors.primary,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: const Icon(
-                  Icons.delivery_dining,
-                  color: Colors.white,
-                  size: 26,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.s + 2),
+              // Brand block of the reference design: orange bag mark, orange
+              // name (22 px bold: large text, 3.3:1 on cream) and the slogan.
               Expanded(
                 child: Semantics(
                   header: true,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
+                  label: 'Miadounou',
+                  excludeSemantics: true,
+                  child: Row(
                     children: [
-                      Text(
-                        'Miadounou',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: t.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          height: 1.1,
+                      Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: AppColors.primary,
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
+                          boxShadow: AppShadows.soft,
+                        ),
+                        child: const Icon(
+                          Icons.shopping_bag,
+                          color: Colors.white,
+                          size: 28,
                         ),
                       ),
-                      // What the order will cost to deliver and how long it
-                      // takes: the facts a tight budget decides on.
-                      Text.rich(
-                        TextSpan(
+                      const SizedBox(width: 10),
+                      Flexible(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            if (zone.orderable)
-                              const WidgetSpan(
-                                alignment: PlaceholderAlignment.middle,
-                                child: Padding(
-                                  padding: EdgeInsets.only(right: 4),
-                                  child: Icon(
-                                    Icons.moped_outlined,
-                                    size: 15,
-                                    color: AppColors.secondaryText,
-                                  ),
-                                ),
+                            Text(
+                              'Miadounou',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: t.titleLarge?.copyWith(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.primary,
+                                height: 1.1,
                               ),
-                            TextSpan(text: promise),
+                            ),
+                            Text(
+                              'Bon goût, partout avec vous !',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: t.labelMedium?.copyWith(
+                                color: AppColors.text,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
                           ],
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: t.labelMedium?.copyWith(
-                          color: AppColors.secondaryText,
-                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                     ],
@@ -297,25 +294,17 @@ class HomeTopBar extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 4),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.end,
-                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Text(
-                              'Livraison à',
-                              maxLines: 1,
-                              style: t.labelSmall?.copyWith(
-                                color: AppColors.secondaryText,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 const Icon(
                                   Icons.location_on,
-                                  size: 18,
-                                  color: AppColors.primary,
+                                  size: 20,
+                                  color: AppColors.action,
                                 ),
-                                const SizedBox(width: 2),
+                                const SizedBox(width: 4),
                                 Flexible(
                                   child: Text(
                                     place,
@@ -443,7 +432,7 @@ class _CategoryStrip extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       SizedBox(
-        height: CategoryBubble.heightFor(context),
+        height: CategoryBubble.heightFor(context, asIcon: true),
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.m),
@@ -451,6 +440,7 @@ class _CategoryStrip extends StatelessWidget {
           separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.s),
           itemBuilder: (context, i) => CategoryBubble(
             category: categories[i],
+            asIcon: true,
             onTap: () => context.push(
               '${AppRoutes.catalog}?categorie=${categories[i].id}&titre=${Uri.encodeComponent(categories[i].name)}',
             ),
@@ -461,8 +451,9 @@ class _CategoryStrip extends StatelessWidget {
   );
 }
 
-/// The home's lead: composing a meal. One page per composable dish (three
-/// at most); the dots show which one is on screen.
+/// The home's lead: composing a meal, over the house chicken photo. One
+/// page per composable dish (three at most); the dots show which one is on
+/// screen while the photo stays put.
 class _BuilderCallout extends StatefulWidget {
   const _BuilderCallout({required this.products});
   final List<Product> products;
@@ -470,6 +461,10 @@ class _BuilderCallout extends StatefulWidget {
   @override
   State<_BuilderCallout> createState() => _BuilderCalloutState();
 }
+
+// The banner photo's ratio, and where the bowl's rim starts across its width.
+const _photoRatio = 1546 / 617;
+const _bowlStart = 0.52;
 
 class _BuilderCalloutState extends State<_BuilderCallout> {
   final _pages = PageController();
@@ -494,194 +489,224 @@ class _BuilderCalloutState extends State<_BuilderCallout> {
     final scale = MediaQuery.textScalerOf(context).scale(1);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.m),
-      child: _banner(products, scale),
-    );
-  }
-
-  Widget _banner(List<Product> products, double scale) {
-    return Container(
-      height: 150 + 40 * scale,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppRadius.lg + 4),
-        boxShadow: AppShadows.soft,
-        // The deep orange holds under the whole text column (white reads at
-        // 4.5:1 there); the brighter oranges only sit behind the bowl.
-        gradient: const LinearGradient(
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-          colors: [
-            AppColors.primaryDeep,
-            AppColors.primaryDeep,
-            AppColors.primary,
-            AppColors.primaryLight,
-          ],
-          stops: [0, 0.66, 0.84, 1],
+      child: Container(
+        height: 150 + 40 * scale,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppRadius.lg + 4),
+          boxShadow: AppShadows.soft,
+          color: AppColors.primaryDeep,
         ),
-      ),
-      child: Stack(
-        children: [
-          // Swipe is the only visual way between pages, so the pager
-          // is also adjustable for screen readers (swipe up / down).
-          Semantics(
-            value: 'Plat ${_page + 1} sur ${products.length}',
-            increasedValue: _page + 1 < products.length
-                ? 'Plat ${_page + 2} sur ${products.length}'
-                : null,
-            decreasedValue: _page > 0
-                ? 'Plat $_page sur ${products.length}'
-                : null,
-            onIncrease: _page + 1 < products.length
-                ? () => _goTo(_page + 1)
-                : null,
-            onDecrease: _page > 0 ? () => _goTo(_page - 1) : null,
-            child: PageView.builder(
-              controller: _pages,
-              itemCount: products.length,
-              onPageChanged: (i) => setState(() => _page = i),
-              itemBuilder: (context, i) => _ComposePage(product: products[i]),
-            ),
-          ),
-          if (products.length > 1)
-            Positioned(
-              left: AppSpacing.m,
-              bottom: 10,
-              child: ExcludeSemantics(
-                child: Row(
-                  children: [
-                    for (var i = 0; i < products.length; i++)
-                      AnimatedContainer(
-                        duration: AppMotion.base,
-                        margin: const EdgeInsets.only(right: 5),
-                        width: i == _page ? 18 : 6,
-                        height: 6,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(
-                            alpha: i == _page ? 1 : 0.55,
-                          ),
-                          borderRadius: BorderRadius.circular(AppRadius.pill),
-                        ),
-                      ),
-                  ],
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final w = box.maxWidth;
+            // Never narrower than the banner, so no gap shows on either side.
+            final photoW = math.max(box.maxHeight * _photoRatio, w);
+            // The bowl starts at 60% and bleeds off the right edge; with
+            // large text the column widens so the button label is never cut.
+            final bowlAt = math.min(
+              math.max(w * 0.6, 130 * scale + AppSpacing.m + AppSpacing.s),
+              w * 0.75,
+            );
+            final left = (bowlAt - photoW * _bowlStart).clamp(w - photoW, 0.0);
+            final bowl = left + photoW * _bowlStart;
+            return Stack(
+              children: [
+                Positioned(
+                  left: left,
+                  top: 0,
+                  bottom: 0,
+                  width: photoW,
+                  child: Image.asset(
+                    AppImages.composeBanner,
+                    fit: BoxFit.cover,
+                    excludeFromSemantics: true,
+                  ),
                 ),
-              ),
-            ),
-        ],
+                // Solid deep orange under the whole text column (white at
+                // 4.5:1), fading out over the bowl's rim.
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          AppColors.primaryDeep,
+                          AppColors.primaryDeep,
+                          AppColors.primaryDeep.withValues(alpha: 0),
+                        ],
+                        stops: [
+                          0,
+                          (bowl - AppSpacing.s) / w,
+                          (bowl + AppSpacing.m) / w,
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                // Swipe is the only visual way between pages, so the pager
+                // is also adjustable for screen readers (swipe up / down).
+                Positioned.fill(
+                  child: Semantics(
+                    value: 'Plat ${_page + 1} sur ${products.length}',
+                    increasedValue: _page + 1 < products.length
+                        ? 'Plat ${_page + 2} sur ${products.length}'
+                        : null,
+                    decreasedValue: _page > 0
+                        ? 'Plat $_page sur ${products.length}'
+                        : null,
+                    onIncrease: _page + 1 < products.length
+                        ? () => _goTo(_page + 1)
+                        : null,
+                    onDecrease: _page > 0 ? () => _goTo(_page - 1) : null,
+                    child: PageView.builder(
+                      controller: _pages,
+                      itemCount: products.length,
+                      onPageChanged: (i) => setState(() => _page = i),
+                      itemBuilder: (context, i) => _ComposePage(
+                        product: products[i],
+                        width: bowl - AppSpacing.m - AppSpacing.s,
+                        // Room for the dots under the button.
+                        bottom: products.length > 1 ? 26 : AppSpacing.m,
+                      ),
+                    ),
+                  ),
+                ),
+                if (products.length > 1)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 10,
+                    child: ExcludeSemantics(
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          for (var i = 0; i < products.length; i++)
+                            AnimatedContainer(
+                              duration: AppMotion.base,
+                              margin: const EdgeInsets.symmetric(
+                                horizontal: 2.5,
+                              ),
+                              width: i == _page ? 18 : 6,
+                              height: 6,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(
+                                  alpha: i == _page ? 1 : 0.55,
+                                ),
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.pill,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
 }
 
+/// One page of the banner: the call to compose, the dish it opens.
 class _ComposePage extends StatelessWidget {
-  const _ComposePage({required this.product});
+  const _ComposePage({
+    required this.product,
+    required this.width,
+    required this.bottom,
+  });
   final Product product;
+  final double width;
+  final double bottom;
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     void open() => context.push(AppRoutes.configure(product));
-    return LayoutBuilder(
-      builder: (context, box) {
-        // On a narrow phone the bowl gives way so the text is never cut.
-        final photo = (box.maxHeight - 20)
-            .clamp(88.0, 150.0)
-            .clamp(0.0, box.maxWidth * 0.38);
-        return Stack(
-          children: [
-            // The bowl, bleeding off the right edge, away from the text.
-            Positioned(
-              right: -photo * 0.12,
-              top: (box.maxHeight - photo) / 2,
-              child: Container(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  boxShadow: AppShadows.raised,
-                ),
-                child: FoodImage(
-                  asset: product.imageAsset,
-                  width: photo,
-                  height: photo,
-                  radius: photo,
+    return Stack(
+      children: [
+        Positioned(
+          left: AppSpacing.m,
+          top: AppSpacing.m,
+          bottom: bottom,
+          width: width,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                'Compose ton repas',
+                maxLines: 2,
+                style: t.titleLarge?.copyWith(
+                  color: Colors.white,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  height: 1.15,
                 ),
               ),
-            ),
-            Positioned(
-              left: AppSpacing.m,
-              top: AppSpacing.m,
-              bottom: 26,
-              width: box.maxWidth - photo * 0.88 - AppSpacing.m - AppSpacing.s,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    'Compose ton repas',
-                    maxLines: 2,
-                    style: t.titleLarge?.copyWith(
-                      color: Colors.white,
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                      height: 1.15,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Prix recalculé à chaque choix',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: t.bodySmall?.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const Spacer(),
-                  Semantics(
-                    button: true,
-                    label: 'Composer ${product.name}',
-                    excludeSemantics: true,
-                    child: Material(
-                      color: AppColors.white,
-                      shape: const StadiumBorder(),
-                      child: InkWell(
-                        customBorder: const StadiumBorder(),
-                        onTap: open,
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(minHeight: 44),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    'Composer',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: t.labelLarge?.copyWith(
-                                      color: AppColors.action,
-                                      fontSize: 15,
-                                    ),
-                                  ),
+              const SizedBox(height: 4),
+              // The dish this page opens; the price is worked out as it
+              // is composed.
+              Text(
+                product.name,
+                // One line: with a two-line title at large text sizes, a
+                // second line pushed the button out of the banner.
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: t.bodySmall?.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const Spacer(),
+              Semantics(
+                button: true,
+                label: 'Commander, composer ${product.name}',
+                excludeSemantics: true,
+                child: Material(
+                  // Filled with the action ink: white reads at 5.9:1 on it.
+                  color: AppColors.action,
+                  shape: const StadiumBorder(),
+                  child: InkWell(
+                    customBorder: const StadiumBorder(),
+                    onTap: open,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 44),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                'Commander',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: t.labelLarge?.copyWith(
+                                  color: Colors.white,
+                                  fontSize: 15,
                                 ),
-                                const SizedBox(width: 6),
-                                const Icon(
-                                  Icons.arrow_forward,
-                                  size: 18,
-                                  color: AppColors.action,
-                                ),
-                              ],
+                              ),
                             ),
-                          ),
+                            const SizedBox(width: 6),
+                            const Icon(
+                              Icons.arrow_forward,
+                              size: 18,
+                              color: Colors.white,
+                            ),
+                          ],
                         ),
                       ),
                     ),
                   ),
-                ],
+                ),
               ),
-            ),
-          ],
-        );
-      },
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -721,7 +746,7 @@ class CakeBuilderCallout extends StatelessWidget {
                     child: const Icon(
                       Icons.cake_outlined,
                       size: 36,
-                      color: AppColors.primary,
+                      color: AppColors.action,
                     ),
                   ),
                 ),

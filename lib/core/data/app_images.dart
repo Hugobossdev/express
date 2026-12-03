@@ -14,4 +14,6 @@ class AppImages {
   static const String fries = 'assets/images/fries.jpg';
   static const String stew = 'assets/images/stew-bowl.jpg';
   static const String attieke = 'assets/images/attieke-cassava.jpg';
+  static const String composeBanner =
+      'assets/images/compose-banner-chicken.webp';
 }
