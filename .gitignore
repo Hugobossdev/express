@@ -19,3 +19,6 @@ __pycache__/
 
 # Vidages mémoire Java
 *.hprof
+
+# Cache local Cloudflare (identifiant de compte)
+.wrangler/
