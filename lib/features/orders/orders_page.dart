@@ -343,14 +343,12 @@ class OrderCard extends StatelessWidget {
                   onPressed: () =>
                       context.push('${AppRoutes.tracking}/${order.id}'),
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.action,
+                    backgroundColor: AppColors.primaryDeep,
                     foregroundColor: AppColors.white,
                     minimumSize: const Size(0, 40),
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     shape: const StadiumBorder(),
-                    textStyle: t.labelLarge?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+                    textStyle: t.labelLarge,
                   ),
                   icon: const Icon(Icons.delivery_dining_outlined, size: 18),
                   label: const Text('Suivre'),

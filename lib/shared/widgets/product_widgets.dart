@@ -1,4 +1,3 @@
-import 'package:miadounou/shared/widgets/accessible_actions.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/state/catalog_controller.dart';
@@ -475,6 +474,9 @@ class ProductTile extends StatelessWidget {
         child: Material(
           color: AppColors.white,
           clipBehavior: Clip.antiAlias,
+          // Soft lift, as the reference's dish cards.
+          elevation: 2,
+          shadowColor: AppColors.text.withValues(alpha: 0.18),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.lg),
             side: const BorderSide(color: AppColors.border),
@@ -618,7 +620,7 @@ class FavoriteButton extends StatelessWidget {
                   child: Icon(
                     on ? Icons.favorite : Icons.favorite_border,
                     size: 18,
-                    color: on ? AppColors.primary : AppColors.text,
+                    color: on ? AppColors.primaryDeep : AppColors.text,
                   ),
                 ),
               ),
@@ -686,8 +688,9 @@ class AddButton extends StatelessWidget {
                 width: size,
                 height: size,
                 decoration: BoxDecoration(
+                  // Vivid like the filled buttons: the white glyph is 3.8:1.
                   color: enabled
-                      ? AccessibleActions.action
+                      ? AppColors.primaryDeep
                       : AppColors.disabledFill,
                   shape: BoxShape.circle,
                 ),
@@ -853,6 +856,15 @@ class CategoryBubble extends StatelessWidget {
                 padding: EdgeInsets.all(asIcon ? 0 : 6),
                 decoration: BoxDecoration(
                   color: AppColors.surfaceSoft,
+                  // The reference's soft peach plate: lit from the top.
+                  gradient: asIcon
+                      ? const LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [AppColors.white, AppColors.surfaceSoft],
+                        )
+                      : null,
+                  boxShadow: asIcon ? AppShadows.soft : null,
                   shape: BoxShape.circle,
                   border: Border.all(
                     color: selected ? AppColors.primary : AppColors.surfaceSoft,
@@ -863,7 +875,7 @@ class CategoryBubble extends StatelessWidget {
                     ? Icon(
                         iconFor(category),
                         size: 30,
-                        color: AppColors.primary,
+                        color: AppColors.primaryDeep,
                       )
                     : FoodImage(
                         asset: category.imageAsset,
@@ -925,12 +937,18 @@ class QuantityStepper extends StatelessWidget {
         ),
         SizedBox(
           width: 34,
-          child: Text(
-            '$value',
-            semanticsLabel: 'Quantité : $value',
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleSmall
-                ?.copyWith(fontWeight: FontWeight.w600),
+          // The count rolls up or down with the change, like the prices.
+          child: ClipRect(
+            child: RollingAmount(
+              value: value,
+              child: Text(
+                '$value',
+                semanticsLabel: 'Quantité : $value',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleSmall
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
+            ),
           ),
         ),
         _StepIcon(

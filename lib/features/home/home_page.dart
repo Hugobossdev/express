@@ -229,8 +229,15 @@ class HomeTopBar extends StatelessWidget {
                         width: 48,
                         height: 48,
                         decoration: BoxDecoration(
-                          color: AppColors.primary,
-                          borderRadius: BorderRadius.circular(AppRadius.sm),
+                          gradient: const LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              AppColors.primaryLight,
+                              AppColors.primaryDeep,
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                           boxShadow: AppShadows.soft,
                         ),
                         child: const Icon(
@@ -252,7 +259,9 @@ class HomeTopBar extends StatelessWidget {
                               style: t.titleLarge?.copyWith(
                                 fontSize: 22,
                                 fontWeight: FontWeight.w800,
-                                color: AppColors.primary,
+                                // Deep orange: the brief's #FF6500 is 2.7:1
+                                // on cream, under the 3:1 large-text floor.
+                                color: AppColors.primaryDeep,
                                 height: 1.1,
                               ),
                             ),
@@ -383,7 +392,7 @@ class ZoneSwitchSheet extends StatelessWidget {
                           ? Icons.check_circle
                           : Icons.circle_outlined,
                       color: selected
-                          ? AppColors.primary
+                          ? AppColors.primaryDeep
                           : AppColors.secondaryText,
                     ),
                     title: Text(z.name, style: t.titleSmall),
@@ -655,9 +664,11 @@ class _ComposePage extends StatelessWidget {
                 // second line pushed the button out of the banner.
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
+                // Bold 14: white on #E94B00 (3.8:1) meets the large-text rule.
                 style: t.bodySmall?.copyWith(
                   color: Colors.white,
-                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
               const Spacer(),
@@ -666,8 +677,8 @@ class _ComposePage extends StatelessWidget {
                 label: 'Commander, composer ${product.name}',
                 excludeSemantics: true,
                 child: Material(
-                  // Filled with the action ink: white reads at 5.9:1 on it.
-                  color: AppColors.action,
+                  // White pill on the orange banner, label in the action ink.
+                  color: AppColors.white,
                   shape: const StadiumBorder(),
                   child: InkWell(
                     customBorder: const StadiumBorder(),
@@ -685,7 +696,7 @@ class _ComposePage extends StatelessWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: t.labelLarge?.copyWith(
-                                  color: Colors.white,
+                                  color: AppColors.action,
                                   fontSize: 15,
                                 ),
                               ),
@@ -694,7 +705,7 @@ class _ComposePage extends StatelessWidget {
                             const Icon(
                               Icons.arrow_forward,
                               size: 18,
-                              color: Colors.white,
+                              color: AppColors.action,
                             ),
                           ],
                         ),

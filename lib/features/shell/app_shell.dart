@@ -179,7 +179,14 @@ class _CartDisc extends StatelessWidget {
           width: _size,
           height: _size,
           decoration: BoxDecoration(
-            color: selected ? AppColors.action : AppColors.primary,
+            // The reference's glossy disc: light orange top-left to deep.
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: selected
+                  ? const [AppColors.primaryDeep, AppColors.action]
+                  : const [AppColors.primaryLight, AppColors.primaryDeep],
+            ),
             shape: BoxShape.circle,
             border: Border.all(color: AppColors.white, width: 4),
             boxShadow: AppShadows.raised,

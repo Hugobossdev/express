@@ -64,7 +64,7 @@ class _LanguagePageState extends State<LanguagePage> {
                               : Icons.radio_button_unchecked,
                           color: enabled
                               ? (selected
-                                    ? AppColors.primary
+                                    ? AppColors.primaryDeep
                                     : AppColors.secondaryText)
                               : AppColors.border,
                         ),

@@ -177,7 +177,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             actions: [
               _GlassIconButton(
                 icon: isFavorite ? Icons.favorite : Icons.favorite_border,
-                color: isFavorite ? AppColors.primary : AppColors.text,
+                color: isFavorite ? AppColors.primaryDeep : AppColors.text,
                 label: isFavorite
                     ? 'Retirer des favoris'
                     : 'Ajouter aux favoris',

@@ -3,46 +3,71 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 /// Design tokens for MIADOUNOU EXPRESS.
-/// Light, warm, ivory + coral palette. The app never uses a dark surface theme.
+/// Palette « orange vif » of the 3 December 2026 brief (client app only):
+/// cream background, white cards, vivid orange actions. Always light.
+///
+/// Two of the brief's colours cannot carry small text at 4.5:1, so each has
+/// a readable twin: `primary` (#FF6500, 2.9:1 under white) fills and draws,
+/// `action` writes; `muted` (#817B79, 3.8:1 on cream) is for icons and
+/// decoration, `secondaryText` for helper text.
 class AppColors {
-  /// Orange principal (brief Design 02, #F45116): fills, icons, brand mark and
-  /// active states. Not for small text (3.3:1 on cream, 3.5:1 under white).
-  static const Color primary = Color(0xFFF45116);
+  /// Orange principal (#FF6500): fills, icons, brand mark, cart disc,
+  /// progress and active favourites. Never under small white text.
+  static const Color primary = Color(0xFFFF6500);
 
-  /// Orange profond of the brief (#D93D12): gradient start of the hero banner
-  /// and large white text on it (4.5:1 with white).
-  static const Color primaryDeep = Color(0xFFD93D12);
+  /// Orange profond (#E94B00): filled buttons (bold 16 px white label,
+  /// 3.8:1, large-text rule) and gradient start under large white text.
+  static const Color primaryDeep = Color(0xFFE94B00);
 
-  /// Orange ink: text, links, filled actions and selected states on light
-  /// surfaces. Darker than the brief's #D93D12, which falls to 4.3:1 on cream
-  /// (5.9:1 with white, 5.5:1 on the cream background).
-  static const Color action = Color(0xFFB8360F);
+  /// Orange ink: small text, links, selected chips and the active tab
+  /// (5.8:1 with white, 5.3:1 on cream, 4.8:1 on peach).
+  static const Color action = Color(0xFFB83A00);
 
-  /// Kept for existing references; now resolves to the accessible ink.
+  /// Kept for existing references; resolves to the accessible ink.
   static const Color primaryDark = action;
 
-  /// Label of a disabled filled action, readable on its pale fill.
+  /// Label of a disabled filled action, readable on its pale fill (5.5:1).
   static const Color disabledLabel = Color(0xFF7A4A3F);
-  static const Color disabledFill = Color(0xFFF5D8CB);
+  static const Color disabledFill = Color(0xFFFFD9C2);
 
-  /// Crème chaude: app background.
-  static const Color background = Color(0xFFFFF7F2);
+  /// Crème (#FFF3EA): app background.
+  static const Color background = Color(0xFFFFF3EA);
 
-  /// Blanc cassé: search field, cards and tab bar.
-  static const Color white = Color(0xFFFFFEFC);
+  /// Blanc (#FFFFFF): cards, fields, sheets and the tab bar.
+  static const Color white = Color(0xFFFFFFFF);
 
-  /// Pêche pâle: category discs and small tinted surfaces.
-  static const Color surfaceSoft = Color(0xFFFFE5D8);
-  static const Color text = Color(0xFF24211F);
-  static const Color secondaryText = Color(0xFF705D55);
-  static const Color border = Color(0xFFF0E2D9);
+  /// Pêche: category discs, active tab pill and small tinted surfaces.
+  static const Color surfaceSoft = Color(0xFFFFE7D6);
+
+  /// Noir doux (#202020): titles, dish names and prices.
+  static const Color text = Color(0xFF202020);
+
+  /// Helper text: the brief's grey darkened to 5.3:1 on cream.
+  static const Color secondaryText = Color(0xFF6B6563);
+
+  /// Gris secondaire of the brief (#817B79): icons and decoration only.
+  static const Color muted = Color(0xFF817B79);
+
+  /// Bordures (#F2DED3).
+  static const Color border = Color(0xFFF2DED3);
   static const Color success = Color(0xFF16865D);
   static const Color danger = Color(0xFFC0343F);
   static const Color warning = Color(0xFF8F5D00);
-  static const Color ink = Color(0xFF2E2926);
 
-  /// Coral end of the brand gradient (decorative fills only, never text).
-  static const Color primaryLight = Color(0xFFFF7A45);
+  /// Snackbar background.
+  static const Color ink = Color(0xFF202020);
+
+  /// Orange lumineux (#FF8A00): light end of the brand gradient
+  /// (decorative fills only, never text).
+  static const Color primaryLight = Color(0xFFFF8A00);
+
+  /// The brand gradient: banner, loyalty card and confirmation hero.
+  static const LinearGradient brandGradient = LinearGradient(
+    begin: Alignment.centerLeft,
+    end: Alignment.centerRight,
+    colors: [primaryDeep, primary, primaryLight],
+    stops: [0, 0.6, 1],
+  );
 }
 
 /// 8px spacing grid
@@ -65,9 +90,9 @@ class AppRadius {
 class AppShadows {
   static List<BoxShadow> get soft => [
     BoxShadow(
-      color: AppColors.text.withValues(alpha: 0.05),
-      blurRadius: 18,
-      offset: const Offset(0, 8),
+      color: AppColors.primaryDeep.withValues(alpha: 0.06),
+      blurRadius: 16,
+      offset: const Offset(0, 4),
     ),
   ];
   static List<BoxShadow> get raised => [
@@ -111,17 +136,17 @@ TextTheme _buildTextTheme() {
       .copyWith(
         displayLarge: s(base.displayLarge, 48, 1.1, FontWeight.w600, -1.2),
         displayMedium: s(base.displayMedium, 40, 1.1, FontWeight.w600, -1),
-        displaySmall: s(base.displaySmall, 34, 1.15, FontWeight.w600, -0.8),
+        displaySmall: s(base.displaySmall, 34, 1.15, FontWeight.w700, -0.8),
         headlineLarge: s(base.headlineLarge, 30, 1.2, FontWeight.w600, -0.6),
-        headlineMedium: s(base.headlineMedium, 28, 1.2, FontWeight.w600, -0.6),
-        headlineSmall: s(base.headlineSmall, 26, 1.2, FontWeight.w600, -0.5),
-        titleLarge: s(base.titleLarge, 20, 1.25, FontWeight.w600, -0.3),
-        titleMedium: s(base.titleMedium, 17, 1.3, FontWeight.w600),
+        headlineMedium: s(base.headlineMedium, 28, 1.2, FontWeight.w800, -0.6),
+        headlineSmall: s(base.headlineSmall, 26, 1.2, FontWeight.w800, -0.6),
+        titleLarge: s(base.titleLarge, 20, 1.25, FontWeight.w800, -0.4),
+        titleMedium: s(base.titleMedium, 17, 1.3, FontWeight.w700),
         titleSmall: s(base.titleSmall, 15, 1.3, FontWeight.w600),
         bodyLarge: s(base.bodyLarge, 16, 1.5, FontWeight.w500),
         bodyMedium: s(base.bodyMedium, 15, 1.45, FontWeight.w500),
         bodySmall: s(base.bodySmall, 13, 1.4, FontWeight.w500),
-        labelLarge: s(base.labelLarge, 16, 1.2, FontWeight.w600),
+        labelLarge: s(base.labelLarge, 16, 1.2, FontWeight.w700),
         labelMedium: s(base.labelMedium, 13, 1.25, FontWeight.w600),
         labelSmall: s(base.labelSmall, 12, 1.25, FontWeight.w600, 0.1),
       )
@@ -173,7 +198,7 @@ final ThemeData lightTheme = ThemeData(
     centerTitle: null,
     titleTextStyle: GoogleFonts.manrope(
       fontSize: 18,
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w700,
       color: AppColors.text,
       letterSpacing: -0.3,
     ),
@@ -211,14 +236,15 @@ final ThemeData lightTheme = ThemeData(
   ),
   elevatedButtonTheme: ElevatedButtonThemeData(
     style: ElevatedButton.styleFrom(
-      backgroundColor: AppColors.action,
+      backgroundColor: AppColors.primaryDeep,
       foregroundColor: Colors.white,
       disabledBackgroundColor: AppColors.disabledFill,
       disabledForegroundColor: AppColors.disabledLabel,
       minimumSize: const Size.fromHeight(54),
       elevation: 0,
       shadowColor: Colors.transparent,
-      textStyle: GoogleFonts.manrope(fontSize: 16, fontWeight: FontWeight.w600),
+      // Bold: the white label on #E94B00 is large text (3.8:1 >= 3:1).
+      textStyle: GoogleFonts.manrope(fontSize: 16, fontWeight: FontWeight.w700),
       shape: _controlShape,
     ),
   ),
@@ -227,18 +253,19 @@ final ThemeData lightTheme = ThemeData(
       foregroundColor: AppColors.text,
       minimumSize: const Size.fromHeight(54),
       side: const BorderSide(color: AppColors.border, width: 1.2),
-      textStyle: GoogleFonts.manrope(fontSize: 16, fontWeight: FontWeight.w600),
+      textStyle: GoogleFonts.manrope(fontSize: 16, fontWeight: FontWeight.w700),
       shape: _controlShape,
     ),
   ),
   filledButtonTheme: FilledButtonThemeData(
     style: FilledButton.styleFrom(
-      backgroundColor: AppColors.action,
+      backgroundColor: AppColors.primaryDeep,
       foregroundColor: Colors.white,
       disabledBackgroundColor: AppColors.disabledFill,
       disabledForegroundColor: AppColors.disabledLabel,
       minimumSize: const Size.fromHeight(54),
-      textStyle: GoogleFonts.manrope(fontSize: 16, fontWeight: FontWeight.w600),
+      // Bold: the white label on #E94B00 is large text (3.8:1 >= 3:1).
+      textStyle: GoogleFonts.manrope(fontSize: 16, fontWeight: FontWeight.w700),
       shape: _controlShape,
     ),
   ),

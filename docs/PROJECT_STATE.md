@@ -2334,3 +2334,12 @@ Validation complémentaire : compilation Web réussie dans express/build/web-tra
 - Tests : `test/zone_orderable_test.dart` (5 cas) ; `flutter test` 327 réussis, 4 ignorés ; `flutter analyze` sans erreur ni avertissement.
 - Non vérifié : rendu sur appareil, contre un backend réel.
 - Rapport : docs/audits/EXPRESS_UX_AUDIT_20261126.md.
+
+## 2026-12-03 — Refonte visuelle Express : palette « orange vif »
+- Périmètre : CLIENT (thème et composants partagés ; aucun changement d'API, de route ni de règle métier). Marchand/Admin/Dely et backend non touchés.
+- Fait : tokens `AppColors` remplacés par la palette du brief (orange `#FF6500`/`#FF8A00`/`#E94B00`, crème `#FFF3EA`, blanc, noir doux `#202020`, bordures `#F2DED3`) ; encre `#B83A00` et texte secondaire `#6B6563` dérivés pour tenir 4,5:1 ; titres en 800 (headline, titleLarge) et 700 (titleMedium, boutons) ; boutons pleins en orange profond avec libellé gras ; bouton « Commander » de la bannière en pilule blanche ; logo et disque panier en dégradé ; pastilles de catégorie et d'état vide éclairées (dégradé blanc → pêche, ombre douce) ; ombre douce teintée orange ; ombre sur les cartes plat et `AppCard` ; petites icônes porteuses de sens en orange profond (loupe, cœur, coches, glyphes) ; `BrandLogo` aligné sur l'en-tête d'accueil (sac, dégradé).
+- Corrigé : sur les écrans transactionnels (checkout, paiement, fiche produit, builder…), `AccessibleActions` remplaçait le fond des boutons ; désactivés, ils tombaient en gris Material au lieu du pêche du thème. Les boutons suivent maintenant le thème.
+- Animations ajoutées : quantité du `QuantityStepper` qui roule (`RollingAmount`), statut du suivi qui glisse à chaque changement (`AnimatedSwitcher`, coupé si « réduire les animations »). Existants conservés : entrées de cartes, transitions d'onglets et de pages, Hero, pop des favoris et du badge panier, prix qui roulent, coche de confirmation.
+- Tests : `flutter test` 444 réussis, 4 ignorés ; `flutter analyze` sans erreur ni avertissement ; contrôles de contraste, cibles tactiles et libellés sur toutes les routes (390 px ×1.0, 320 px ×1.3) au vert.
+- Captures : `docs/testing/evidence/refonte-20261203/avant` et `apres` (63 cas chacun) ; rapport `../docs/audits/EXPRESS_REFONTE_UI_20261203.md` (racine du projet).
+- Non vérifié : rendu sur appareil iOS/Android réel, TalkBack/VoiceOver, police Manrope réelle (les captures utilisent les fichiers de test). Non commité.

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme.dart';
 
-/// Miadounou wordmark with the orange delivery glyph (Design 02).
+/// Miadounou wordmark with the orange bag mark, as in the home header.
 class BrandLogo extends StatelessWidget {
   const BrandLogo({
     super.key,
@@ -24,11 +24,16 @@ class BrandLogo extends StatelessWidget {
           width: size,
           height: size,
           decoration: BoxDecoration(
-            color: AppColors.primary,
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [AppColors.primaryLight, AppColors.primaryDeep],
+            ),
             borderRadius: BorderRadius.circular(size * 0.32),
+            boxShadow: AppShadows.soft,
           ),
           child: Icon(
-            Icons.delivery_dining,
+            Icons.shopping_bag,
             color: Colors.white,
             size: size * 0.6,
           ),
@@ -45,6 +50,8 @@ class BrandLogo extends StatelessWidget {
                 fontWeight: FontWeight.w800,
                 letterSpacing: -0.4,
                 height: 1.05,
+                // Deep orange (3.5:1 on cream) only at large-text size.
+                color: compact ? AppColors.action : AppColors.primaryDeep,
               ),
             ),
             Row(
@@ -337,6 +344,8 @@ class AppCard extends StatelessWidget {
         color: color ?? AppColors.white,
         borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
+        // White cards lift off the cream; tinted ones stay flat.
+        boxShadow: color == null ? AppShadows.soft : null,
       ),
       child: child,
     );
@@ -406,7 +415,7 @@ class HomeSearchField extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 18),
             child: Row(
               children: [
-                const Icon(Icons.search, color: AppColors.primary),
+                const Icon(Icons.search, color: AppColors.primaryDeep),
                 const SizedBox(width: AppSpacing.s + 2),
                 Expanded(
                   child: Text(

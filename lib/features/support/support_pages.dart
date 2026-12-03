@@ -89,7 +89,7 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
                         data: Theme.of(context)
                             .copyWith(dividerColor: Colors.transparent),
                         child: ExpansionTile(
-                          iconColor: AppColors.primary,
+                          iconColor: AppColors.primaryDeep,
                           collapsedIconColor: AppColors.secondaryText,
                           title: Text(
                             f.question,

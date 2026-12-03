@@ -98,7 +98,7 @@ class _ZonePageState extends State<ZonePage> {
                                   ? Icons.check_circle
                                   : Icons.circle_outlined,
                               color: selected
-                                  ? AppColors.primary
+                                  ? AppColors.primaryDeep
                                   : AppColors.secondaryText,
                             ),
                             const SizedBox(width: AppSpacing.m),
