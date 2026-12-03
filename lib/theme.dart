@@ -162,7 +162,7 @@ final _selectionColor = WidgetStateProperty.resolveWith<Color>(
   (states) => states.contains(WidgetState.disabled)
       ? AppColors.border
       : states.contains(WidgetState.selected)
-      ? AppColors.action
+      ? AppColors.primaryDeep
       : AppColors.secondaryText,
 );
 
@@ -219,14 +219,15 @@ final ThemeData lightTheme = ThemeData(
   ),
   chipTheme: ChipThemeData(
     backgroundColor: AppColors.white,
-    selectedColor: AppColors.action,
+    // Bold white label on deep orange: large text (3.8:1 >= 3:1).
+    selectedColor: AppColors.primaryDeep,
     side: const BorderSide(color: AppColors.border),
     labelStyle: GoogleFonts.manrope(
       fontWeight: FontWeight.w600,
       color: AppColors.text,
     ),
     secondaryLabelStyle: GoogleFonts.manrope(
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w700,
       color: Colors.white,
     ),
     shape: RoundedRectangleBorder(
@@ -285,7 +286,7 @@ final ThemeData lightTheme = ThemeData(
   checkboxTheme: CheckboxThemeData(
     fillColor: WidgetStateProperty.resolveWith(
       (states) => states.contains(WidgetState.selected)
-          ? AppColors.action
+          ? AppColors.primaryDeep
           : Colors.transparent,
     ),
     side: const BorderSide(color: AppColors.secondaryText, width: 1.6),
@@ -299,7 +300,7 @@ final ThemeData lightTheme = ThemeData(
     ),
     trackColor: WidgetStateProperty.resolveWith(
       (states) => states.contains(WidgetState.selected)
-          ? AppColors.action
+          ? AppColors.primaryDeep
           : AppColors.surfaceSoft,
     ),
     trackOutlineColor: WidgetStateProperty.resolveWith(

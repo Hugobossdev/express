@@ -118,16 +118,30 @@ class _TabItem extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        const SizedBox(height: 8),
-        PopIn(
-          key: ValueKey(selected),
-          child: Icon(
-            selected ? tab.activeIcon : tab.icon,
-            size: 24,
-            color: color,
+        const SizedBox(height: 6),
+        // The active tab sits on a peach pill; its icon takes the deep
+        // orange (3.2:1 on peach), the label keeps the readable ink.
+        AnimatedContainer(
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : AppMotion.base,
+          curve: AppMotion.enter,
+          width: 52,
+          height: 30,
+          decoration: BoxDecoration(
+            color: selected ? AppColors.surfaceSoft : Colors.transparent,
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+          ),
+          child: PopIn(
+            key: ValueKey(selected),
+            child: Icon(
+              selected ? tab.activeIcon : tab.icon,
+              size: 24,
+              color: selected ? AppColors.primaryDeep : color,
+            ),
           ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 2),
         // On narrow phones a long label shrinks a little instead of being cut.
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 2),
@@ -138,13 +152,13 @@ class _TabItem extends StatelessWidget {
               maxLines: 1,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
                 fontSize: 12,
-                fontWeight: FontWeight.w600,
+                fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                 color: color,
               ),
             ),
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
       ],
     );
   }

@@ -2343,3 +2343,9 @@ Validation complémentaire : compilation Web réussie dans express/build/web-tra
 - Tests : `flutter test` 444 réussis, 4 ignorés ; `flutter analyze` sans erreur ni avertissement ; contrôles de contraste, cibles tactiles et libellés sur toutes les routes (390 px ×1.0, 320 px ×1.3) au vert.
 - Captures : `docs/testing/evidence/refonte-20261203/avant` et `apres` (63 cas chacun) ; rapport `../docs/audits/EXPRESS_REFONTE_UI_20261203.md` (racine du projet).
 - Non vérifié : rendu sur appareil iOS/Android réel, TalkBack/VoiceOver, police Manrope réelle (les captures utilisent les fichiers de test). Non commité.
+
+## 2026-12-03 — Refonte Express : états sélectionnés en orange vif
+- Constat : l'encre `action` est passée de `#B8360F` à `#B83A00`, identique à l'œil ; onglets Accueil/Explorer/Commandes/Compte, puces sélectionnées, cases, radios, interrupteurs, tuiles de choix et onglets « En cours / Historique » n'avaient donc pas changé.
+- Fait : onglet actif de la barre basse sur pastille pêche animée, icône en orange profond, libellé en encre 800 (hauteur de barre inchangée) ; puces sélectionnées (thème + `AccessibleActions`), cases, radios, interrupteurs, bordures et coches de `ChoiceTile` et du Food Builder, pastilles d'options à libellé gras, boutons +/−, segments de progression terminés, radios d'adresse, appareil courant : orange profond `#E94B00` ; onglets Commandes : segment plein orange profond, libellé blanc gras. Petit texte (liens, prix, bulles de discussion, niveau de piment) laissé en encre `#B83A00`.
+- Tests : `flutter test` 444 réussis, 4 ignorés (contraste, cibles, libellés au vert) ; `flutter analyze` sans erreur ni avertissement. Captures `apres/` régénérées ; planche `docs/testing/evidence/refonte-20261203/comparaison-etats-selectionnes.png`.
+- Limite : libellés blancs gras sur `#E94B00` (3,8:1) conformes à la règle du grand texte gras, pas au 4,5:1 strict. Non vérifié sur appareil réel. Non commité.

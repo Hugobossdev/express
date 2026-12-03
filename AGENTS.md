@@ -176,7 +176,7 @@ Les libellés exacts et transitions sont définis par les contrats API réelleme
 
 **Palette « orange vif » de l'app client, décision du propriétaire du 3 décembre 2026** (Express uniquement ; Dely et Admin gardent la palette Design 02 ci-dessus tant qu'ils ne sont pas refaits) :
 - Orange principal `#FF6500` (remplissages, logo, disque panier, progression) ; orange lumineux `#FF8A00` (dégradés) ; orange profond `#E94B00` (boutons pleins à libellé blanc gras, petites icônes porteuses de sens).
-- Encre orange `#B83A00` : petit texte d'action, liens, puces sélectionnées, onglet actif (5,3:1 sur crème).
+- Encre orange `#B83A00` : petit texte d'action, liens, libellé de l'onglet actif (5,3:1 sur crème). Les états sélectionnés (puces à libellé gras, cases, radios, interrupteurs, bordures de choix, icône de l'onglet actif sur pastille pêche) passent en orange profond `#E94B00`.
 - Fond crème `#FFF3EA` ; cartes blanches `#FFFFFF` ; pêche `#FFE7D6` ; texte `#202020` ; bordures `#F2DED3`.
 - Gris du brief `#817B79` réservé aux icônes et décors (3,8:1 sur crème) ; texte secondaire `#6B6563` (même teinte, 5,3:1).
 - Source unique : `express/lib/theme.dart` (`AppColors`) ; détail dans `DESIGN.md`.

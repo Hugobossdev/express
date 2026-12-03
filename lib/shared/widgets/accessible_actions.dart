@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:miadounou/theme.dart';
 
-/// Readable action colours (ink text, chips) on transactional surfaces.
+/// Readable action ink for text on transactional surfaces.
 class AccessibleActions extends StatelessWidget {
   const AccessibleActions({super.key, required this.child});
   final Widget child;
@@ -16,7 +16,6 @@ class AccessibleActions extends StatelessWidget {
     return Theme(
       data: theme.copyWith(
         colorScheme: theme.colorScheme.copyWith(primary: action, error: error),
-        chipTheme: theme.chipTheme.copyWith(selectedColor: action),
       ),
       child: child,
     );

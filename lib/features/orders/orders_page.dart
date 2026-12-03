@@ -153,15 +153,16 @@ class _OrderTabs extends StatelessWidget implements PreferredSizeWidget {
         child: TabBar(
           dividerColor: Colors.transparent,
           indicatorSize: TabBarIndicatorSize.tab,
+          // Bold white label on deep orange: large text (3.8:1 >= 3:1).
           indicator: BoxDecoration(
-            color: AppColors.white,
+            color: AppColors.primaryDeep,
             borderRadius: BorderRadius.circular(AppRadius.pill),
             boxShadow: AppShadows.soft,
           ),
           splashBorderRadius: BorderRadius.circular(AppRadius.pill),
-          labelColor: AppColors.action,
+          labelColor: Colors.white,
           unselectedLabelColor: AppColors.ink,
-          labelStyle: label?.copyWith(fontWeight: FontWeight.w600),
+          labelStyle: label?.copyWith(fontWeight: FontWeight.w700),
           unselectedLabelStyle: label?.copyWith(fontWeight: FontWeight.w600),
           tabs: const [
             Tab(height: 48, text: 'En cours'),
