@@ -792,23 +792,40 @@ class CategoryBubble extends StatelessWidget {
   /// Glyph for a category, from its slug or name (the API sends no icon).
   static IconData iconFor(Category category) {
     final key = '${category.slug} ${category.name}'.toLowerCase();
+    // First match wins: specific words before broad ones.
     const map = <String, IconData>{
+      'petit-dej': Icons.free_breakfast,
+      'accompagnement': Icons.tapas,
       'bol': Icons.rice_bowl,
       'grill': Icons.outdoor_grill,
+      'brais': Icons.outdoor_grill,
+      'alloco': Icons.outdoor_grill,
       'brochette': Icons.outdoor_grill,
       'burger': Icons.lunch_dining,
       'pizza': Icons.local_pizza,
-      'accompagnement': Icons.tapas,
+      'sandwich': Icons.bakery_dining,
+      'wrap': Icons.bakery_dining,
       'boisson': Icons.local_drink,
       'jus': Icons.local_drink,
-      'dessert': Icons.icecream,
+      'patisserie': Icons.cake,
+      'pâtisserie': Icons.cake,
       'gâteau': Icons.cake,
       'gateau': Icons.cake,
+      'cake': Icons.cake,
+      'dessert': Icons.icecream,
       'salade': Icons.eco,
+      'entree': Icons.eco,
+      'entrée': Icons.eco,
       'poisson': Icons.set_meal,
       'poulet': Icons.kebab_dining,
+      'viande': Icons.kebab_dining,
+      'pâtes': Icons.ramen_dining,
+      'pates': Icons.ramen_dining,
       'riz': Icons.rice_bowl,
-      'sandwich': Icons.bakery_dining,
+      'ivoir': Icons.soup_kitchen,
+      'afrique': Icons.soup_kitchen,
+      'plats': Icons.dinner_dining,
+      'menu': Icons.menu_book,
     };
     for (final entry in map.entries) {
       if (key.contains(entry.key)) return entry.value;
