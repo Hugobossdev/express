@@ -9,6 +9,7 @@ import 'package:miadounou/core/state/catalog_controller.dart';
 import 'package:miadounou/core/state/engagement_controller.dart';
 import 'package:miadounou/core/state/order_controller.dart';
 import 'package:miadounou/core/state/session_controller.dart';
+import 'package:miadounou/core/utils/formatters.dart';
 import 'package:miadounou/nav.dart';
 import 'package:miadounou/shared/widgets/brand_widgets.dart';
 import 'package:miadounou/shared/widgets/motion.dart';
@@ -69,7 +70,7 @@ class AccountPage extends StatelessWidget {
                   const SizedBox(width: AppSpacing.s + 4),
                   Expanded(
                     child: _StatTile(
-                      value: '${loyalty?.points ?? 0}',
+                      value: Formatters.groupedNumber(loyalty?.points ?? 0),
                       label: 'Points',
                       onTap: () => context.push(AppRoutes.rewards),
                     ),
@@ -112,7 +113,8 @@ class AccountPage extends StatelessWidget {
                   title: 'Fidélité et récompenses',
                   subtitle: switch (loyalty?.points ?? 0) {
                     final points && < 2 => '$points point cumulé',
-                    final points => '$points points cumulés',
+                    final points =>
+                      '${Formatters.groupedNumber(points)} points cumulés',
                   },
                   onTap: () => context.push(AppRoutes.rewards),
                 ),

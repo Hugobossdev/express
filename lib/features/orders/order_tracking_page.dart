@@ -428,7 +428,7 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
                   const Divider(height: 20),
                   SummaryRow(
                     label: 'Créneau',
-                    value: order.slot ?? 'Au plus vite',
+                    value: order.slot ?? 'Au plus tôt',
                   ),
                   SummaryRow(label: 'Adresse', value: order.address.label),
                   SummaryRow(
@@ -1099,10 +1099,10 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                 ),
                 const SizedBox(height: 6),
                 SummaryRow(
-                  label: 'Statut paiement',
+                  label: 'Statut du paiement',
                   value: order.paymentStatus.label,
                 ),
-                SummaryRow(label: 'Moyen', value: order.paymentMethodLabel),
+                SummaryRow(label: 'Paiement', value: order.paymentMethodLabel),
               ],
             ),
           ),
@@ -1116,7 +1116,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                 SummaryRow(label: 'Quartier', value: order.address.district),
                 SummaryRow(
                   label: 'Créneau',
-                  value: order.slot ?? 'Au plus vite',
+                  value: order.slot ?? 'Au plus tôt',
                 ),
               ],
             ),
@@ -1126,7 +1126,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
             onPressed: () =>
                 context.push('${AppRoutes.claim}?commande=${order.id}'),
             icon: const Icon(Icons.report_outlined, size: 18),
-            label: const Text('Ouvrir une réclamation'),
+            label: const Text('Signaler un problème'),
           ),
           if (order.deliveryStatus == DeliveryStatus.delivered) ...[
             const SizedBox(height: AppSpacing.s),

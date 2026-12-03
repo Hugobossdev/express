@@ -2433,3 +2433,11 @@ Validation complémentaire : compilation Web réussie dans express/build/web-tra
 - Déploiement : le job `deploy-cloudflare` de `main` échoue faute du secret `EXPRESS_WEB_ENV` (et des secrets Cloudflare) ; le site en ligne a été publié à la main depuis la branche de refonte.
 - Non vérifié : appareils réels, TalkBack / VoiceOver. Non commité.
 
+
+## 2026-12-03 — Express : passe de finition (polish)
+- Périmètre : CLIENT (libellés et formatage ; aucune route, API ni règle métier modifiée).
+- Constat : même notion nommée différemment selon l'écran (créneau « Au plus tôt » au checkout, « Au plus vite » au suivi et au détail ; « Statut paiement » / « Moyen » au détail contre « Statut du paiement » / « Paiement » au suivi ; « Ouvrir une réclamation » au détail alors que l'aide renvoie au bouton « Signaler un problème ») ; points de fidélité sans séparateur de milliers (« 1000 pts » à côté de « 6 800 FCFA ») ; captures `cart-empty` et `orders-empty` fausses (squelette de chargement et commande de démo au lieu de l'état vide).
+- Fait : libellés alignés sur le checkout et l'aide dans `order_tracking_page.dart` ; points groupés par `Formatters.groupedNumber` (fidélité, compte) ; `test/redesign_capture_test.dart` charge le panier vide et ouvre Commandes sans commande (`noOrders`). Captures `apres/` régénérées pour 8 écrans.
+- Tests : `flutter test` 444 réussis, 4 ignorés ; `flutter analyze` sans erreur ni avertissement (infos de dépréciation `material.dart` du SDK seulement).
+- Laissé tel quel, à décider : slogan « Bon goût, partout avec vous ! » au vouvoiement (l'interface tutoie) ; photos de démo incohérentes (« Frites maison » montre une viande, « Attiéké » des feuilles de manioc) ; « Modifier » du panier en noir, celui du checkout en encre orange.
+- Non vérifié : appareils réels. Non commité.
