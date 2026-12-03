@@ -440,10 +440,13 @@ class CartItemCard extends StatelessWidget {
                 children: [
                   QuantityStepper(
                     value: item.quantity,
-                    onChanged: (v) => runCartAction(
-                      context,
-                      () => cart.updateQuantity(item.id, v),
-                    ),
+                    // One save at a time: a tap during a save would be refused.
+                    onChanged: cart.busy || cart.hasPendingMutation
+                        ? null
+                        : (v) => runCartAction(
+                            context,
+                            () => cart.updateQuantity(item.id, v),
+                          ),
                   ),
                   Row(
                     mainAxisSize: MainAxisSize.min,

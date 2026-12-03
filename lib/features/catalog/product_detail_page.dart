@@ -8,7 +8,6 @@ import 'package:provider/provider.dart';
 import 'package:miadounou/core/models/cart_models.dart';
 import 'package:miadounou/core/models/catalog_models.dart';
 import 'package:miadounou/core/state/cart_controller.dart';
-import 'package:miadounou/core/state/session_controller.dart';
 import 'package:miadounou/core/state/catalog_controller.dart';
 import 'package:miadounou/core/utils/formatters.dart';
 import 'package:miadounou/nav.dart';
@@ -86,7 +85,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('${product.name} ajouté au panier'),
-        persist: false,
+        // Screen-reader users need time to reach "Voir".
+        persist: MediaQuery.accessibleNavigationOf(context),
         duration: const Duration(seconds: 4),
         action: SnackBarAction(
           label: 'Voir',

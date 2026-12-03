@@ -48,4 +48,23 @@ void main() {
     expect(find.bySemanticsLabel('Quantité : 1'), findsOneWidget);
     handle.dispose();
   });
+
+  testWidgets('without onChanged both buttons are disabled', (tester) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: Center(child: QuantityStepper(value: 2, onChanged: null)),
+        ),
+      ),
+    );
+    for (final label in ['Augmenter la quantité', 'Diminuer la quantité']) {
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(label)),
+        isSemantics(isButton: true, hasEnabledState: true, isEnabled: false),
+        reason: label,
+      );
+    }
+    handle.dispose();
+  });
 }

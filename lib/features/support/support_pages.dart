@@ -579,9 +579,14 @@ class _TicketPageState extends State<TicketPage> {
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
                           color: Colors.white,
+                          semanticsLabel: 'Envoi en cours',
                         ),
                       )
-                    : const Icon(Icons.send, size: 20),
+                    : const Icon(
+                        Icons.send,
+                        size: 20,
+                        semanticLabel: 'Envoyer le message',
+                      ),
               ),
             ),
           ],

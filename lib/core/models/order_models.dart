@@ -3,6 +3,24 @@ import 'package:flutter/foundation.dart';
 import 'cart_models.dart';
 import 'catalog_models.dart';
 
+/// A signed-in device of the customer, as listed by `GET /me/sessions`.
+@immutable
+class AccountSession {
+  const AccountSession({
+    required this.id,
+    required this.signedInAt,
+    required this.lastActiveAt,
+    required this.current,
+  });
+
+  final String id;
+  final DateTime signedInAt;
+
+  /// Last token renewal: at most about 15 minutes behind real activity.
+  final DateTime lastActiveAt;
+  final bool current;
+}
+
 @immutable
 class AppUser {
   final String id;
@@ -12,6 +30,10 @@ class AppUser {
   final DateTime createdAt;
   final DateTime updatedAt;
 
+  /// Verified profile picture on the server; its image is read through
+  /// a short signed link, never stored in the app.
+  final String? avatarFileId;
+
   const AppUser({
     required this.id,
     required this.fullName,
@@ -19,6 +41,7 @@ class AppUser {
     required this.createdAt,
     required this.updatedAt,
     this.email,
+    this.avatarFileId,
   });
 
   AppUser copyWith({String? fullName, String? phone, String? email}) => AppUser(
@@ -28,6 +51,7 @@ class AppUser {
     email: email ?? this.email,
     createdAt: createdAt,
     updatedAt: DateTime.now(),
+    avatarFileId: avatarFileId,
   );
 
   Map<String, dynamic> toJson() => {
@@ -35,6 +59,7 @@ class AppUser {
     'fullName': fullName,
     'phone': phone,
     'email': email,
+    'avatarFileId': avatarFileId,
     'createdAt': createdAt.toIso8601String(),
     'updatedAt': updatedAt.toIso8601String(),
   };
@@ -44,6 +69,7 @@ class AppUser {
     fullName: json['fullName'] as String,
     phone: json['phone'] as String,
     email: json['email'] as String?,
+    avatarFileId: json['avatarFileId'] as String?,
     createdAt: DateTime.parse(json['createdAt'] as String),
     updatedAt: DateTime.parse(json['updatedAt'] as String),
   );

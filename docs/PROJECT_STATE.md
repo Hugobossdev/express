@@ -16,6 +16,54 @@
 - Tests : `test/all_screens_smoke_test.dart` et tests accueil/a11y réussis ; captures de rendu à 375 px, 320 px ×1,3 et ×2,0, 768 px (bouton entier à 320 px ×1,3, aucune exception à ×2,0).
 - Non vérifié : appareil réel et accueil branché sur l'API (backend non lancé pendant ce lot).
 
+# Vérification de tous les écrans — 2026-12-02
+
+- Périmètre : Express CLIENT (navigation, tous les écrans). Aucun backend ni contrat modifié.
+- Inventaire : 40 routes nommées dans `lib/nav.dart`, toutes avec un écran (plus `/paiement-demo`, redirection historique vers `/paiement`) ; les écrans de devis gâteau s'ouvrent depuis `/cake-builder`. Chaque écran a un point d'entrée dans l'app, sauf `/langue` : l'app est en français seul et la langue reste masquée du Compte (décision antérieure, test « account hides features that are not ready for launch »). La production branche uniquement les dépôts HTTP réels (`main.dart`) ; aucune donnée de démonstration dans `lib/`.
+- Nouveau test `test/all_screens_smoke_test.dart` : 39 routes ouvertes par le vrai routeur, client connecté, données de test, à 390 px et à 320 px avec texte 130 % (78 cas). Contrôles : aucune exception ni débordement, pas de « Page introuvable », pas de redirection inattendue.
+- Corrigé : accueil, bannière « Compose ton repas » à 320 px et texte 130 % : le bouton « Composer » débordait de 2 px (titre sur 2 lignes et sous-titre sur 2 lignes). Le sous-titre tient désormais sur une ligne (`lib/features/home/home_page.dart`).
+- Limites : test de rendu, pas de parcours bout en bout ; les écrans qui appellent l'API directement (avis, carte) y affichent leur état d'erreur, faute de serveur ; non vérifié sur appareil réel ni contre l'API hébergée.
+
+# Compte client : changement de téléphone/e-mail et photo de profil — 2026-12-02
+
+- Périmètre : Express CLIENT (profil, compte) ; Core API (nouveaux endpoints, voir `../backend/docs/PROJECT_STATE.md`). Demande du propriétaire du 02/12 (« Both »).
+- Fait :
+  - Profil : téléphone et e-mail avec « Modifier », ou « Ajouter » s'ils manquent. Nouvel écran `ContactChangePage` (`/profil/contact?canal=email|sms`, route protégée) : saisie du nouveau contact, code envoyé à celui-ci, compte à rebours (`expiresIn`), « Encore n essais » puis blocage après 5, renvoi après 30 s, autre coordonnée. Rien n'est enregistré avant la confirmation (`POST /me/contact/otp/request` puis `/verify`). Une coordonnée déjà utilisée affiche le message du serveur.
+  - Photo de profil : « Ajouter / Changer la photo » (galerie, 1024 px, JPEG/PNG) et « Retirer » sur le profil ; `UserAvatar` affiche la photo par lien signé court sur le profil et l'en-tête du compte, ou les initiales à défaut ou en cas d'erreur. Rien n'est mis en cache par l'app.
+  - En-tête du compte : l'e-mail s'affiche quand le compte n'a pas de téléphone (la ligne était vide).
+  - `HttpAuthRepository` : lecture du profil unifiée (`_profile`), `avatarFileId` lu partout ; `uploadCustomerPhoto(bytes, kind:)`.
+- Fichiers modifiés : lib/core/models/order_models.dart, lib/core/repositories/{repositories,http_repositories,http_api_client}.dart, lib/core/state/session_controller.dart, lib/features/account/{settings_pages,account_page}.dart, lib/nav.dart, test/fixtures/mock_repositories.dart, test/account_security_test.dart, docs/API.md. Créés : lib/features/account/{contact_change_page,user_avatar}.dart.
+- Tests : `flutter test --no-pub` 360 réussis, 4 ignorés (nouveaux : endpoints et corps du changement de contact et de la photo, parcours complet du changement d'e-mail avec essai faux, actions du profil, retrait de la photo, écran de changement à 320 px et texte 130 %) ; `flutter analyze` sans erreur ni avertissement.
+- Non vérifié : sélecteur de photos sur appareil réel, affichage d'une vraie photo depuis le stockage, appels réels à l'API hébergée (migration à déployer d'abord).
+
+# Compte client : déconnexion, inscription reprise, profil, OTP, appareils connectés — 2026-12-02
+
+- Périmètre : Express CLIENT (auth, profil, compte, sécurité). Aucun backend, contrat API ni dépendance modifié ; `GET /me/sessions` et `DELETE /me/sessions/:id` existaient et sont désormais utilisés. Design : `docs/superpowers/specs/2026-12-02-compte-client-design.md` (approche A choisie par le propriétaire).
+- Fait :
+  - Déconnexion : l'appareil push (`DELETE /devices/current`) est supprimé avant la révocation de session, avec le jeton d'accès (avant, la requête partait sans jeton et était refusée en 401 ; seule la suppression locale du jeton FCM coupait les push). Attente plafonnée à 5 s ; les données sont masquées immédiatement.
+  - Inscription abandonnée après l'OTP : au lancement, un compte connecté sans nom reprend sur `/inscription` (`SessionController.launchLocation`).
+  - Profil : nom validé comme à l'inscription (2 à 100 caractères, comme le serveur) ; téléphone et e-mail affichés comme identifiants vérifiés en lecture seule, seulement s'ils existent (plus de champ « E-mail (optionnel) » ni de téléphone vide) ; enregistrer sans changement ne fait pas d'appel ; l'erreur affiche la cause. `updateProfile` n'accepte plus que le nom.
+  - OTP : `expiresIn` du serveur conservé (`otpExpiresAt`) et affiché en compte à rebours ; une fois expiré, « Vérifier » est désactivé et « Renvoyer le code » ouvert. Les 5 essais par code du serveur sont reflétés : « Encore n essais », puis « Trop d’essais pour ce code » et saisie bloquée jusqu'au renvoi. Les règles serveur ne changent pas.
+  - Nouvel écran « Appareils connectés » (`/confidentialite/appareils`, route protégée), accessible depuis Confidentialité : liste des sessions actives, badge « Cet appareil », déconnexion d'un autre appareil confirmée, déconnexion de celui-ci par le parcours normal, états chargement, erreur avec « Réessayer », tirer pour rafraîchir, double tap bloqué.
+  - Journaux : les messages d'erreur de session, stockage, adresses, zones et push ne s'affichent plus qu'en mode debug (`kDebugMode`).
+  - Code mort retiré : interrupteur SMS local jamais enregistré (le backend annonce `sms: false`), `notifSms`, `notifEmail`, `setNotificationPrefs`, `shareUsageData` (et la phrase de Confidentialité qui renvoyait à ce réglage inexistant), extension `FirstOrNullExt` (fournie par Dart 3).
+- Fichiers modifiés : lib/core/state/session_controller.dart, lib/core/session/session_persistence.dart, lib/core/repositories/{repositories,http_repositories}.dart, lib/core/models/order_models.dart, lib/features/account/settings_pages.dart, lib/features/auth/otp_page.dart, lib/features/startup/splash_page.dart, lib/features/catalog/product_detail_page.dart (import inutile), lib/nav.dart, test/fixtures/mock_repositories.dart, test/{auth_flow,auth_lifecycle,push_notifications}_test.dart. Créés : lib/features/account/sessions_page.dart, test/account_security_test.dart, docs/superpowers/specs/2026-12-02-compte-client-design.md.
+- Tests : `flutter test --no-pub` 355 réussis, 4 ignorés (15 nouveaux : déconnexion authentifiée, reprise d'inscription, validité OTP, OTP expiré, limite de 5 essais, profil, appareils connectés en liste/déconnexion/hors ligne/endpoints/route protégée, profil/appareils/code à 320 px et texte 130 %) ; `flutter analyze` sans erreur ni avertissement.
+- Non fait (besoins backend, à valider) : avatar (`avatarFileId` + `PATCH /me` + URL signée) ; changement de téléphone/e-mail (OTP sur le nouveau contact, unicité, audit) ; nom d'appareil dans les sessions (le backend ne stocke que les dates).
+- Non vérifié : rendu sur appareil réel, appel réel à l'API hébergée, VoiceOver/TalkBack.
+
+# Food Builder : refonte de l'interface — 2026-12-01
+
+- Périmètre : Express CLIENT (Food Builder). Moteur conservé : `FoodBuilderController`, `ModifierChoices`, modèles, panier et appels API ne sont pas modifiés ; aucun backend, contrat, route ni dépendance changé.
+- Fait :
+  - Vue découpée en widgets `lib/features/builder/widgets/` : progression segmentée (les segments terminés ramènent à l'étape, la légende annonce l'étape suivante), hero du plat (photo, nom, description, prix de départ, temps, badge ; sans photo, pas de faux visuel), bandeau de composition sur les étapes intermédiaires (vignettes réelles des choix) qui ouvre un panneau « Ta composition ».
+  - Rendu selon la forme des données : options avec photo en cartes (grille 2 colonnes, 3 au-delà de 560 px), choix multiples sans photo en chips légères (raisons de blocage et allergènes écrits sous le groupe), extras multiples en lignes avec − n + et total de l'extra. Ligne de règle par groupe (Obligatoire/Facultatif, min/max réels, « Encore n », « n restants », « Maximum atteint »).
+  - Étape finale : retraits, niveau de piment segmenté, préférences, instructions (160 caractères, compteur visible), puis « Vérifie ta composition » avec liens « Modifier » par groupe ; allergènes déclarés sans garantie d'absence de traces.
+  - Barre d'action : total indicatif animé, « n × prix unitaire », CTA qui guide vers le choix manquant (étape puis défilement) au lieu de rester grisé ; désactivé seulement pendant l'envoi, produit indisponible ou commande impossible. Mode édition signalé (« Modifier ton plat », « Tu modifies l'article de ton panier »).
+- Tests : `test/food_builder_premium_ui_test.dart` (6 tests : cartes, indisponible, chips/limite/incompatibilité, guidage du CTA, panneau, liens Modifier, progression, panier, allergènes, 360×640 à 100 % et 140 %). Suite complète : 341 réussis, 4 ignorés ; tests existants du builder inchangés et verts. `flutter analyze` : aucune erreur ni avertissement.
+- Non fait / limites : pas d'image composite du repas (aucun asset ne le permet, choix assumé) ; titres d'étapes = titres du catalogue (« Personnalisation » quand une étape regroupe plusieurs groupes) ; les widgets d'option écoutent tout le contrôleur (listes courtes, à cibler avec `select` si un catalogue a des dizaines d'options).
+- Non vérifié : rendu sur appareil réel, TalkBack/VoiceOver, clavier physique sur le web.
+
 # Revue HIG : onglets, démarrage, contraste de la bannière — 2026-11-27
 
 - Périmètre : Express CLIENT (navigation, démarrage, accueil). Aucun backend, contrat API ni dépendance modifié ; chemins de routes inchangés.
@@ -2334,6 +2382,33 @@ Validation complémentaire : compilation Web réussie dans express/build/web-tra
 - Tests : `test/zone_orderable_test.dart` (5 cas) ; `flutter test` 327 réussis, 4 ignorés ; `flutter analyze` sans erreur ni avertissement.
 - Non vérifié : rendu sur appareil, contre un backend réel.
 - Rapport : docs/audits/EXPRESS_UX_AUDIT_20261126.md.
+
+## 2026-12-02 — Audit UI/UX Express : corrections d'accessibilité
+- Périmètre : CLIENT (accessibilité, animations).
+- Fait : bouton d'envoi d'un ticket nommé pour les lecteurs d'écran (« Envoyer le message », « Envoi en cours ») ; étapes du Food Builder avec une zone tactile de 48 px (barre visuelle inchangée) ; libellés de la barre d'onglets en 12 px au lieu de 11 ; animations de la connexion, de la présentation et de `StepProgressBar` sur les jetons `AppMotion`, coupées quand « réduire les animations » est actif (la présentation saute directement à la page suivante) ; le message « ajouté au panier » reste affiché tant que la navigation accessible est active ; icône gâteau de l'accueil en `AppColors.action` (contraste ≥ 3:1 sur pêche). Accolades ajoutées à 4 `if` signalés par l'analyse.
+- Fichiers : lib/features/support/support_pages.dart, lib/features/builder/widgets/builder_header.dart, lib/features/shell/app_shell.dart, lib/features/auth/phone_login_page.dart, lib/features/startup/onboarding_page.dart, lib/shared/widgets/brand_widgets.dart, lib/features/catalog/product_detail_page.dart, lib/features/home/home_page.dart, lib/features/auth/otp_page.dart, lib/core/repositories/http_repositories.dart, test/auth_lifecycle_test.dart, test/checkout_consumption_test.dart.
+- Tests : `flutter test` 438 réussis, 4 ignorés (avant le dernier changement du bouton d'envoi) ; tests support/ticket 143 réussis après ce changement ; contrôle ponctuel (test temporaire supprimé) `labeledTapTargetGuideline` + `androidTapTargetGuideline` sur les 39 routes à 390 px : tout passe ; `flutter analyze` sans erreur ni avertissement (104 infos de dépréciation `material.dart`).
+- Non vérifié : intérieur du Food Builder (le harnais l'affiche en chargement), rendu sur appareil, TalkBack/VoiceOver, paysage. Liens d'attribution de la carte toujours en 11 px avec une petite zone tactile.
+- Suite (même jour) : `test/all_screens_smoke_test.dart` vérifie désormais sur chaque route, à 390 px ×1.0 et 320 px ×1.3, `androidTapTargetGuideline` (48 dp) et `labeledTapTargetGuideline` ; 78 cas réussis. Ce contrôle a détecté le bouton d'envoi du ticket sans nom avant correction.
+- Suite (même jour) : lien d'attribution de la carte Google (`lib/core/maps/google_map_view.dart`) en 12 px au lieu de 11, annoncé comme lien, zone tactile de 48 dp autour de l'étiquette blanche, qui garde sa taille. Tests carte, adresse et suivi : 19 réussis ; `flutter analyze` sans erreur ni avertissement. Non vérifié : rendu réel de la carte (il faut une clé Google Maps et une session de tuiles, absentes des tests).
+- Suite (même jour), intérieur du Food Builder : contrôlé à chaque étape (base, sauces, fiche « Ta composition », vérification) à 400 px, texte ×1.0 et ×1.4. Défaut trouvé et corrigé : puces d'option (`OptionChip`) de 44 à 48 px de haut ; boutons − / + de `OptionQuantityControl` de 44 à 48 px de large (non présents dans le jeu de test, corrigés par cohérence). Nouveau test dans `test/food_builder_premium_ui_test.dart` (`androidTapTargetGuideline` + `labeledTapTargetGuideline`), qui échoue bien si la puce repasse à 44 px. `flutter test` 440 réussis, 4 ignorés ; `flutter analyze` sans erreur ni avertissement. Non vérifié : Cake Builder, rendu sur appareil, TalkBack/VoiceOver.
+
+## 2026-12-02 — Revue HIG Express : corrections
+- Périmètre : CLIENT (accueil, barre d'onglets, Food Builder).
+- Fait : l'onglet Panier n'est plus un disque orange surélevé, c'est un onglet comme les autres avec son badge de quantité (`lib/features/shell/app_shell.dart`) ; le carré logo de l'en-tête d'accueil est retiré, le nom « Miadounou » reste (`lib/features/home/home_page.dart`) ; dans le builder, un sous-titre de groupe identique à la ligne de règle (« Obligatoire · 1 choix ») n'est plus affiché deux fois (`lib/features/builder/widgets/builder_group_section.dart`).
+- Essayé puis annulé : texte courant `bodyMedium` de 15 à 16. Le décalage de mise en page faisait échouer le contrôle de contraste de la fiche produit sur un texte à moitié caché derrière la barre du bas ; resté à 15 en attendant une revue visuelle sur appareil.
+- Non fait : logos Orange Money, MTN, Moov et Wave. Le projet ne contient pas leurs fichiers officiels ; les pastilles texte restent en attendant ces fichiers.
+- Non fait (décision produit) : mode sombre.
+- Tests : nouveau cas dans `test/food_builder_premium_ui_test.dart` (échoue bien si le doublon revient) ; `flutter test` 441 réussis, 4 ignorés ; `flutter analyze` sans erreur ni avertissement ; captures de démo régénérées (63 cas).
+- Non vérifié : rendu sur appareil iOS/Android, TalkBack/VoiceOver.
+
+## 2026-12-02 — Bugs Express : panier, paiement, devis gâteau
+- Périmètre : CLIENT.
+- Fait : (1) panier : le `QuantityStepper` est désactivé pendant un enregistrement ou une mise à jour en attente (`onChanged` devient optionnel) ; avant, un deuxième tap rapide était refusé avec « Une mise à jour du panier est en cours. » et la quantité ne prenait qu'un pas. (2) page de paiement : la vérification périodique (toutes les 4 s) ne lance plus de nouvelle requête tant que la précédente n'a pas répondu ; avant, jusqu'à 4 requêtes simultanées sur réseau lent. (3) devis gâteau : la lecture de la photo choisie est protégée (écran quitté, fichier illisible → message « Impossible de lire cette photo. »), et le bouton passe en attente dès la lecture.
+- Fichiers : lib/shared/widgets/product_widgets.dart, lib/features/cart/cart_page.dart, lib/features/checkout/server_payment_page.dart, lib/features/builder/cake_quotes_page.dart, test/quantity_stepper_a11y_test.dart, test/payment_channels_test.dart.
+- Tests : nouveau test de vérification lente du paiement (1 requête à la fois ; il en mesure 4 sans la correction) ; nouveau test du stepper désactivé ; `flutter test` 443 réussis, 4 ignorés ; `flutter analyze` sans erreur ni avertissement.
+- Non vérifié : la photo du devis gâteau n'a pas de test automatique (sélecteur d'images natif) ; rendu sur appareil.
+- Reste ouvert (plausible, non reproduit) : à la déconnexion sur réseau très lent (> 5 s), la suppression de l'appareil côté serveur peut partir sans jeton, et l'appareil rester inscrit aux notifications (`SessionController.signOut`).
 
 ## 2026-12-03 — Refonte visuelle Express : palette « orange vif »
 - Périmètre : CLIENT (thème et composants partagés ; aucun changement d'API, de route ni de règle métier). Marchand/Admin/Dely et backend non touchés.

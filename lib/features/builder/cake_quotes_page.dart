@@ -372,12 +372,22 @@ class _CakeRequestPageState extends State<CakeRequestPage> {
       return;
     }
     if (file == null || !current) return;
-    final bytes = await file.readAsBytes();
     setState(() {
       photoBusy = true;
       photoError = null;
     });
     try {
+      final Uint8List bytes;
+      try {
+        bytes = await file.readAsBytes();
+      } catch (_) {
+        // The picked file could not be read (moved, unreadable).
+        if (current) {
+          setState(() => photoError = 'Impossible de lire cette photo.');
+        }
+        return;
+      }
+      if (!current) return;
       final id = await widget.api.uploadCustomerPhoto(bytes);
       if (!current) return;
       setState(() {

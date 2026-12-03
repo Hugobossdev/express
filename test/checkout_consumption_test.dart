@@ -70,8 +70,9 @@ void main() {
         if (request.url.path.endsWith('/payment-options')) {
           return f.ok({'provider': 'mock', 'mode': 'simulation'});
         }
-        if (request.method == 'GET')
+        if (request.method == 'GET') {
           return f.ok({'id': 'draft', 'status': 'CREATED', 'items': []});
+        }
         final reply = Completer<http.Response>();
         replies.add(reply);
         return reply.future;

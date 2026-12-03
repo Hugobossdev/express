@@ -913,7 +913,9 @@ class QuantityStepper extends StatelessWidget {
     this.max = 20,
   });
   final int value;
-  final ValueChanged<int> onChanged;
+
+  /// Null disables both buttons (e.g. while the cart is being saved).
+  final ValueChanged<int>? onChanged;
   final int min;
   final int max;
 
@@ -933,7 +935,9 @@ class QuantityStepper extends StatelessWidget {
         _StepIcon(
           icon: Icons.remove,
           label: 'Diminuer la quantité',
-          onTap: value <= min ? null : () => onChanged(value - 1),
+          onTap: value <= min || onChanged == null
+              ? null
+              : () => onChanged!(value - 1),
         ),
         SizedBox(
           width: 34,
@@ -954,7 +958,9 @@ class QuantityStepper extends StatelessWidget {
         _StepIcon(
           icon: Icons.add,
           label: 'Augmenter la quantité',
-          onTap: value >= max ? null : () => onChanged(value + 1),
+          onTap: value >= max || onChanged == null
+              ? null
+              : () => onChanged!(value + 1),
         ),
       ],
     ),

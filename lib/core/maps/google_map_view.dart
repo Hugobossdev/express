@@ -128,12 +128,25 @@ class _GoogleMapViewState extends State<GoogleMapView> {
     );
   }
 
-  Widget _link(String text, String url) => InkWell(
-    onTap: () =>
-        launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
-    child: Padding(
-      padding: const EdgeInsets.all(4),
-      child: Text(text, style: const TextStyle(fontSize: 11)),
+  // The white label stays small; the tap area around it is 48 dp.
+  Widget _link(String text, String url) => Semantics(
+    link: true,
+    child: InkWell(
+      onTap: () =>
+          launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+        child: Align(
+          alignment: Alignment.bottomRight,
+          widthFactor: 1,
+          heightFactor: 1,
+          child: Container(
+            color: Colors.white.withValues(alpha: 0.92),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+            child: Text(text, style: const TextStyle(fontSize: 12)),
+          ),
+        ),
+      ),
     ),
   );
   @override
@@ -285,10 +298,7 @@ class _GoogleMapViewState extends State<GoogleMapView> {
         Positioned(
           right: 0,
           bottom: 0,
-          child: Container(
-            color: Colors.white.withValues(alpha: 0.92),
-            child: _link(_copyright, MapsConfig.attributionUrl),
-          ),
+          child: _link(_copyright, MapsConfig.attributionUrl),
         ),
         if (_tileError)
           Positioned(

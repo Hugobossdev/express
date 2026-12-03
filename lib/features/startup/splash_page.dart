@@ -7,7 +7,6 @@ import 'package:provider/provider.dart';
 
 import '../../core/data/app_images.dart';
 import '../../core/state/session_controller.dart';
-import '../../nav.dart';
 import '../../shared/widgets/brand_widgets.dart';
 import '../../shared/widgets/product_widgets.dart';
 import '../../theme.dart';
@@ -86,7 +85,7 @@ class _SplashPageState extends State<SplashPage>
         if (!mounted) return;
       }
     }
-    context.go(session.onboardingDone ? AppRoutes.home : AppRoutes.onboarding);
+    context.go(session.launchLocation);
   }
 
   @override

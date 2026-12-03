@@ -9,6 +9,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:miadounou/core/notifications/notification_parser.dart';
 import 'package:miadounou/core/notifications/notification_token_service.dart';
 import 'package:miadounou/core/repositories/http_api_client.dart';
+import 'package:miadounou/core/repositories/http_repositories.dart';
+import 'package:miadounou/core/state/session_controller.dart';
+
+import 'fixtures/mock_repositories.dart';
 
 class FakeMessaging extends PushMessagingClient {
   AuthorizationStatus permission = AuthorizationStatus.authorized;
@@ -84,6 +88,36 @@ void main() {
       await tokens.unregister();
     },
   );
+  test('sign-out deletes the device while still authenticated', () async {
+    final calls = <http.Request>[];
+    messaging = FakeMessaging();
+    addTearDown(messaging.controller.close);
+    final api = HttpApiClient(
+      baseUrl: 'https://example.test/api/v1',
+      client: MockClient((request) async {
+        calls.add(request);
+        return http.Response(
+          jsonEncode({'data': {}}),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }),
+    )..setTokens({'accessToken': 'synthetic-session', 'refreshToken': 'r'});
+    final tokens = NotificationTokenService(api, messaging: messaging);
+    final session = SessionController(
+      auth: HttpAuthRepository(api),
+      delivery: MockDeliveryRepository(),
+      notificationTokens: tokens,
+    )..isAuthenticated = true;
+    await session.signOut();
+    final deletion = calls.singleWhere((r) => r.method == 'DELETE');
+    expect(deletion.url.path, '/api/v1/devices/current');
+    expect(deletion.headers['Authorization'], 'Bearer synthetic-session');
+    expect(calls.last.url.path, '/api/v1/auth/logout');
+    expect(api.accessToken, isNull);
+    expect(session.isAuthenticated, isFalse);
+    session.dispose();
+  });
   test('logout revokes FCM even when API deletion fails', () async {
     final tokens = service(status: 503);
     await expectLater(tokens.unregister(), throwsA(isA<ApiException>()));

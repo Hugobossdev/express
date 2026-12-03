@@ -79,11 +79,34 @@ abstract class OrderRepository {
 abstract class AuthRepository {
   Future<Map<String, dynamic>> exportAccountData();
   Future<String> requestAccountDeletion();
-  Future<void> requestOtp(String destination, {String channel = 'sms'});
+
+  /// Sends a code; returns how long it stays valid when the server says so.
+  Future<Duration?> requestOtp(String destination, {String channel = 'sms'});
   Future<bool> verifyOtp(String phone, String code);
   Future<AppUser?> fetchCurrentUser();
   Future<AppUser> saveProfile(AppUser user);
   Future<void> logout();
+
+  /// Sends a code to a new phone ([channel] `sms`) or e-mail of the account.
+  Future<Duration?> requestContactChange(
+    String destination, {
+    required String channel,
+  });
+
+  /// Confirms the new contact with its code; returns the saved profile.
+  Future<AppUser> verifyContactChange(String code);
+
+  /// Uploads [bytes] as the profile picture, or removes it when null.
+  Future<AppUser> updateAvatar(List<int>? bytes);
+
+  /// Short-lived link to the profile picture, or null when there is none.
+  Future<String?> fetchAvatarUrl();
+
+  /// Active sign-ins of this account, most recent first.
+  Future<List<AccountSession>> fetchSessions();
+
+  /// Signs another device out (its whole refresh family is revoked).
+  Future<void> revokeSession(String id);
   Future<Map<String, bool>> fetchNotificationPreferences();
 
   /// Channels the backend really operates (in-app, push, email, SMS).

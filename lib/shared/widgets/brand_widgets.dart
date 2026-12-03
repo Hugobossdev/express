@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme.dart';
+import 'motion.dart';
 
 /// Miadounou wordmark with the orange bag mark, as in the home header.
 class BrandLogo extends StatelessWidget {
@@ -133,7 +134,10 @@ class StepProgressBar extends StatelessWidget {
             child: Padding(
               padding: EdgeInsets.only(right: i == total - 1 ? 0 : 6),
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 260),
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : AppMotion.base,
+                curve: AppMotion.enter,
                 height: 6,
                 decoration: BoxDecoration(
                   color: done ? AppColors.primary : AppColors.border,

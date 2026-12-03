@@ -61,6 +61,8 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
   PaymentAttempt? _attempt;
   bool _externalOpened = false;
   Timer? _poll;
+  // A slow check outlives the 4 s tick: never run two at once.
+  bool _polling = false;
   DateTime? _pollUntil;
   bool _pollExpired = false;
 
@@ -533,12 +535,13 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
     _stopPolling();
     _pollUntil = DateTime.now().add(ServerPaymentPage.pollTimeout);
     _poll = Timer.periodic(ServerPaymentPage.pollInterval, (_) async {
-      if (!mounted || _busy) return;
+      if (!mounted || _busy || _polling) return;
       if (DateTime.now().isAfter(_pollUntil!)) {
         _stopPolling();
         setState(() => _pollExpired = true);
         return;
       }
+      _polling = true;
       try {
         final refresh = await _repository.refreshPayment(orderId);
         if (!mounted) return;
@@ -548,6 +551,8 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
         }
       } catch (_) {
         // Weak network: the next tick or the manual check retries.
+      } finally {
+        _polling = false;
       }
     });
   }

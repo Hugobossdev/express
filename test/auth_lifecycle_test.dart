@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:miadounou/core/models/order_models.dart';
 import 'package:miadounou/core/repositories/http_api_client.dart';
 import 'package:miadounou/core/repositories/http_repositories.dart';
 
@@ -67,6 +68,28 @@ void main() {
       },
     );
   }
+  test('a sign-up left before the name resumes on the profile step', () {
+    final session = SessionController(
+      auth: MockAuthRepository(),
+      delivery: MockDeliveryRepository(),
+    );
+    expect(session.launchLocation, '/onboarding');
+    session.onboardingDone = true;
+    expect(session.launchLocation, '/accueil');
+    session
+      ..isAuthenticated = true
+      ..user = AppUser(
+        id: 'customer',
+        fullName: ' ',
+        phone: '',
+        createdAt: DateTime(2026),
+        updatedAt: DateTime(2026),
+      );
+    expect(session.launchLocation, '/inscription');
+    session.user = session.user!.copyWith(fullName: 'Awa');
+    expect(session.launchLocation, '/accueil');
+    session.dispose();
+  });
   test('failed profile fetch after OTP revokes incomplete login and clears credentials', () async {
     var revoked = false;
     final api = HttpApiClient(
@@ -192,8 +215,9 @@ void main() {
     final api = HttpApiClient(
       baseUrl: 'https://example.test/api/v1',
       client: MockClient((req) async {
-        if (req.url.path.endsWith('/request'))
+        if (req.url.path.endsWith('/request')) {
           return response({'challengeId': 'challenge'});
+        }
         if (req.url.path.endsWith('/verify')) {
           started.complete();
           await gate.future;
