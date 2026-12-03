@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "express-web",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": ["-c", "python3 scripts/prepare-environment.py --target web && flutter run -d web-server --web-hostname=127.0.0.1 --web-port=8090 --dart-define-from-file=.env"],
+      "port": 8090,
+      "autoPort": false
+    }
+  ]
+}

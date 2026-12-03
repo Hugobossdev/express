@@ -17,6 +17,79 @@ import 'package:miadounou/theme.dart';
 import 'dart:convert';
 
 void main() {
+  test('the code validity announced by the server is kept', () async {
+    final api = HttpApiClient(
+      baseUrl: 'https://example.test/api/v1',
+      client: MockClient(
+        (_) async => http.Response(
+          '{"data":{"challengeId":"challenge","expiresIn":300}}',
+          200,
+        ),
+      ),
+    );
+    final session = SessionController(
+      auth: HttpAuthRepository(api),
+      delivery: MockDeliveryRepository(),
+    );
+    final before = DateTime.now();
+    await session.requestOtp('awa@example.test', channel: 'email');
+    final left = session.otpExpiresAt!.difference(before);
+    expect(left.inSeconds, inInclusiveRange(299, 301));
+    session.expireSession(message: null);
+    expect(session.otpExpiresAt, isNull);
+    session.dispose();
+  });
+  test('after the server\'s 5 tries the code is locked until a resend', () async {
+    final session = SessionController(
+      auth: MockAuthRepository(),
+      delivery: MockDeliveryRepository(),
+    );
+    await session.requestOtp('awa@example.test', channel: 'email');
+    for (var i = 1; i <= 4; i++) {
+      expect(await session.verifyOtp('111111'), isFalse);
+      expect(session.otpLocked, isFalse);
+    }
+    expect(session.authError, 'Code incorrect ou expiré. Encore 1 essai.');
+    expect(await session.verifyOtp('111111'), isFalse);
+    expect(session.otpLocked, isTrue);
+    expect(session.authError, contains('Trop d’essais'));
+    await session.requestOtp('awa@example.test', channel: 'email');
+    expect(session.otpLocked, isFalse);
+    session.dispose();
+  });
+  testWidgets('an expired code cannot be submitted and resend opens', (
+    tester,
+  ) async {
+    final session = SessionController(
+      auth: MockAuthRepository(),
+      delivery: MockDeliveryRepository(),
+    );
+    await tester.runAsync(
+      () => session.requestOtp('awa@example.test', channel: 'email'),
+    );
+    session.otpExpiresAt = DateTime.now().subtract(const Duration(seconds: 1));
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: session,
+        child: MaterialApp(theme: lightTheme, home: const OtpPage()),
+      ),
+    );
+    await tester.pump();
+    expect(
+      find.text('Ce code a expiré. Demande un nouveau code.'),
+      findsOneWidget,
+    );
+    final verify = tester.widget<ElevatedButton>(
+      find.widgetWithText(ElevatedButton, 'Vérifier'),
+    );
+    expect(verify.onPressed, isNull);
+    final resend = tester.widget<TextButton>(
+      find.widgetWithText(TextButton, 'Renvoyer le code'),
+    );
+    expect(resend.onPressed, isNotNull);
+    await tester.pumpWidget(const SizedBox());
+    session.dispose();
+  });
   for (final viewport in [(360.0, 1.0), (320.0, 1.0), (360.0, 1.3)]) {
     testWidgets('login error fits ${viewport.$1}px at scale ${viewport.$2}', (
       tester,

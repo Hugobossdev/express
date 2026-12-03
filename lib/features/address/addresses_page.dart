@@ -82,7 +82,7 @@ class AddressesPage extends StatelessWidget {
                                 ? Icons.radio_button_checked
                                 : Icons.radio_button_unchecked,
                             color: selected
-                                ? AppColors.action
+                                ? AppColors.primaryDeep
                                 : AppColors.secondaryText,
                           ),
                           const SizedBox(width: 12),

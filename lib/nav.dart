@@ -14,6 +14,8 @@ import 'features/auth/otp_page.dart';
 import 'features/builder/food_builder_page.dart';
 import 'features/account/favorites_page.dart';
 import 'features/account/rewards_page.dart';
+import 'features/account/contact_change_page.dart';
+import 'features/account/sessions_page.dart';
 import 'features/account/settings_pages.dart';
 import 'features/address/addresses_page.dart';
 import 'features/builder/cake_builder_page.dart';
@@ -103,7 +105,9 @@ class AppRoutes {
   static const String ticket = '/ticket'; // EX-33
   static const String notifications = '/notifications'; // EX-37
   static const String privacy = '/confidentialite'; // EX-38
+  static const String sessions = '/confidentialite/appareils';
   static const String profile = '/profil';
+  static const String contactChange = '/profil/contact';
   static const String settings = '/parametres';
 
   // P2
@@ -412,6 +416,18 @@ class AppRouter {
           path: AppRoutes.privacy,
           name: 'privacy',
           builder: (c, s) => const PrivacyPage(),
+        ),
+        GoRoute(
+          path: AppRoutes.contactChange,
+          name: 'contactChange',
+          builder: (c, s) => ContactChangePage(
+            email: s.uri.queryParameters['canal'] == 'email',
+          ),
+        ),
+        GoRoute(
+          path: AppRoutes.sessions,
+          name: 'sessions',
+          builder: (c, s) => const SessionsPage(),
         ),
         GoRoute(
           path: AppRoutes.profile,

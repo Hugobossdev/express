@@ -23,8 +23,8 @@ class AppShell extends StatelessWidget {
     ),
     _TabSpec(
       AppRoutes.cart,
-      Icons.shopping_bag_outlined,
-      Icons.shopping_bag,
+      Icons.shopping_cart_outlined,
+      Icons.shopping_cart,
       'Panier',
     ),
     _TabSpec(
@@ -44,156 +44,58 @@ class AppShell extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: shell,
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: AppColors.white,
-          borderRadius: const BorderRadius.vertical(
-            top: Radius.circular(AppRadius.lg + 4),
-          ),
-          boxShadow: AppShadows.raised,
-        ),
-        child: SafeArea(
-          top: false,
+      // A floating white capsule; the cart sits in the middle as a raised
+      // orange disc, the only tab without a visible label.
+      bottomNavigationBar: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.only(bottom: 8),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 18, 12, 0),
           // Like the iOS tab bar, labels grow only slightly with the text
           // size; the bar grows with them instead of clipping.
           child: MediaQuery.withClampedTextScaling(
             maxScaleFactor: 1.3,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 66),
-              child: IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: List.generate(_tabs.length, (i) {
-                    final tab = _tabs[i];
-                    final selected = i == index;
-                    final isCart = tab.path == AppRoutes.cart;
-                    return Expanded(
-                      child: Semantics(
-                        button: true,
-                        selected: selected,
-                        label: isCart && cartCount > 0
-                            ? '${tab.label}, $cartCount article${cartCount > 1 ? 's' : ''}'
-                            : tab.label,
-                        excludeSemantics: true,
-                        child: InkWell(
-                          // Tapping the current tab returns to its root.
-                          onTap: () =>
-                              shell.goBranch(i, initialLocation: i == index),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const SizedBox(height: 8),
-                              if (isCart)
-                                // The cart stands out as a raised orange
-                                // button; the count sits on a red badge.
-                                Badge(
-                                  isLabelVisible: cartCount > 0,
-                                  offset: const Offset(2, -2),
-                                  label: PopIn(
-                                    key: ValueKey(cartCount),
-                                    child: Text('$cartCount'),
-                                  ),
-                                  backgroundColor: AppColors.danger,
-                                  textColor: Colors.white,
-                                  // Laid out at the pill's height so every
-                                  // label sits on one line; the disc
-                                  // overflows upward.
-                                  child: SizedBox(
-                                    width: 56,
-                                    height: 30,
-                                    child: OverflowBox(
-                                      maxHeight: 48,
-                                      child: Transform.translate(
-                                        offset: const Offset(0, -10),
-                                        child: Container(
-                                          width: 48,
-                                          height: 48,
-                                          decoration: BoxDecoration(
-                                            color: selected
-                                                ? AppColors.action
-                                                : AppColors.primary,
-                                            shape: BoxShape.circle,
-                                            border: Border.all(
-                                              color: AppColors.white,
-                                              width: 3,
-                                            ),
-                                            boxShadow: AppShadows.raised,
-                                          ),
-                                          child: Icon(
-                                            selected
-                                                ? tab.activeIcon
-                                                : tab.icon,
-                                            size: 22,
-                                            color: Colors.white,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                )
-                              else
-                                // The current tab sits on a soft pill; its icon
-                                // is filled, so colour is not the only cue.
-                                AnimatedContainer(
-                                  duration: AppMotion.base,
-                                  curve: AppMotion.enter,
-                                  width: 56,
-                                  height: 30,
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    color: selected
-                                        ? AppColors.surfaceSoft
-                                        : AppColors.surfaceSoft.withValues(
-                                            alpha: 0,
-                                          ),
-                                    borderRadius: BorderRadius.circular(
-                                      AppRadius.pill,
-                                    ),
-                                  ),
-                                  child: PopIn(
-                                    key: ValueKey(selected),
-                                    child: Icon(
-                                      selected ? tab.activeIcon : tab.icon,
-                                      size: 24,
-                                      color: selected
-                                          ? AppColors.action
-                                          : AppColors.secondaryText,
-                                    ),
-                                  ),
-                                ),
-                              const SizedBox(height: 4),
-                              // On narrow phones a long label shrinks a
-                              // little instead of being cut.
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 2,
-                                ),
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    tab.label,
-                                    maxLines: 1,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .labelSmall
-                                        ?.copyWith(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w600,
-                                          color: selected
-                                              ? AppColors.action
-                                              : AppColors.secondaryText,
-                                        ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                            ],
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: AppColors.white,
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+                border: Border.all(color: AppColors.border),
+                boxShadow: AppShadows.raised,
+              ),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 64),
+                child: IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: List.generate(_tabs.length, (i) {
+                      final tab = _tabs[i];
+                      final selected = i == index;
+                      final isCart = tab.path == AppRoutes.cart;
+                      return Expanded(
+                        child: Semantics(
+                          button: true,
+                          selected: selected,
+                          label: isCart && cartCount > 0
+                              ? '${tab.label}, $cartCount article${cartCount > 1 ? 's' : ''}'
+                              : tab.label,
+                          excludeSemantics: true,
+                          child: InkWell(
+                            customBorder: const StadiumBorder(),
+                            // Tapping the current tab returns to its root.
+                            onTap: () =>
+                                shell.goBranch(i, initialLocation: i == index),
+                            child: isCart
+                                ? _CartDisc(
+                                    tab: tab,
+                                    selected: selected,
+                                    count: cartCount,
+                                  )
+                                : _TabItem(tab: tab, selected: selected),
                           ),
                         ),
-                      ),
-                    );
-                  }),
+                      );
+                    }),
+                  ),
                 ),
               ),
             ),
@@ -202,6 +104,116 @@ class AppShell extends StatelessWidget {
       ),
     );
   }
+}
+
+class _TabItem extends StatelessWidget {
+  const _TabItem({required this.tab, required this.selected});
+  final _TabSpec tab;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected ? AppColors.action : AppColors.secondaryText;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        const SizedBox(height: 6),
+        // The active tab sits on a peach pill; its icon takes the deep
+        // orange (3.2:1 on peach), the label keeps the readable ink.
+        AnimatedContainer(
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : AppMotion.base,
+          curve: AppMotion.enter,
+          width: 52,
+          height: 30,
+          decoration: BoxDecoration(
+            color: selected ? AppColors.surfaceSoft : Colors.transparent,
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+          ),
+          child: PopIn(
+            key: ValueKey(selected),
+            child: Icon(
+              selected ? tab.activeIcon : tab.icon,
+              size: 24,
+              color: selected ? AppColors.primaryDeep : color,
+            ),
+          ),
+        ),
+        const SizedBox(height: 2),
+        // On narrow phones a long label shrinks a little instead of being cut.
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              tab.label,
+              maxLines: 1,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                fontSize: 12,
+                fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                color: color,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+      ],
+    );
+  }
+}
+
+/// The cart: an orange disc lifted above the capsule, its count on a badge.
+class _CartDisc extends StatelessWidget {
+  const _CartDisc({
+    required this.tab,
+    required this.selected,
+    required this.count,
+  });
+  final _TabSpec tab;
+  final bool selected;
+  final int count;
+
+  static const double _size = 58;
+
+  @override
+  Widget build(BuildContext context) => OverflowBox(
+    maxHeight: double.infinity,
+    alignment: Alignment.center,
+    child: Transform.translate(
+      offset: const Offset(0, -14),
+      child: Badge(
+        isLabelVisible: count > 0,
+        offset: const Offset(-2, 0),
+        label: PopIn(key: ValueKey(count), child: Text('$count')),
+        backgroundColor: AppColors.danger,
+        textColor: Colors.white,
+        child: Container(
+          width: _size,
+          height: _size,
+          decoration: BoxDecoration(
+            // The reference's glossy disc: light orange top-left to deep.
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: selected
+                  ? const [AppColors.primaryDeep, AppColors.action]
+                  : const [AppColors.primaryLight, AppColors.primaryDeep],
+            ),
+            shape: BoxShape.circle,
+            border: Border.all(color: AppColors.white, width: 4),
+            boxShadow: AppShadows.raised,
+          ),
+          child: Icon(
+            selected ? tab.activeIcon : tab.icon,
+            size: 26,
+            color: Colors.white,
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class _TabSpec {

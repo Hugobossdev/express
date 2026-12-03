@@ -126,7 +126,8 @@ class AppStateMessage extends StatelessWidget {
   final AppStateTone tone;
 
   Color get _color => switch (tone) {
-    AppStateTone.neutral => AppColors.secondaryText,
+    // Brand orange on the peach disc (3.2:1), as the category glyphs.
+    AppStateTone.neutral => AppColors.primaryDeep,
     AppStateTone.danger => AppColors.danger,
     AppStateTone.success => AppColors.success,
   };
@@ -147,6 +148,12 @@ class AppStateMessage extends StatelessWidget {
                 height: 76,
                 decoration: BoxDecoration(
                   color: AppColors.surfaceSoft,
+                  gradient: const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [AppColors.white, AppColors.surfaceSoft],
+                  ),
+                  boxShadow: AppShadows.soft,
                   shape: BoxShape.circle,
                 ),
                 child: Icon(icon, size: 34, color: _color),

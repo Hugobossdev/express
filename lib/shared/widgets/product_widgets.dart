@@ -1,4 +1,3 @@
-import 'package:miadounou/shared/widgets/accessible_actions.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/state/catalog_controller.dart';
@@ -475,6 +474,9 @@ class ProductTile extends StatelessWidget {
         child: Material(
           color: AppColors.white,
           clipBehavior: Clip.antiAlias,
+          // Soft lift, as the reference's dish cards.
+          elevation: 2,
+          shadowColor: AppColors.text.withValues(alpha: 0.18),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.lg),
             side: const BorderSide(color: AppColors.border),
@@ -618,7 +620,7 @@ class FavoriteButton extends StatelessWidget {
                   child: Icon(
                     on ? Icons.favorite : Icons.favorite_border,
                     size: 18,
-                    color: on ? AppColors.primary : AppColors.text,
+                    color: on ? AppColors.primaryDeep : AppColors.text,
                   ),
                 ),
               ),
@@ -686,8 +688,9 @@ class AddButton extends StatelessWidget {
                 width: size,
                 height: size,
                 decoration: BoxDecoration(
+                  // Vivid like the filled buttons: the white glyph is 3.8:1.
                   color: enabled
-                      ? AccessibleActions.action
+                      ? AppColors.primaryDeep
                       : AppColors.disabledFill,
                   shape: BoxShape.circle,
                 ),
@@ -771,16 +774,67 @@ class CategoryBubble extends StatelessWidget {
     required this.category,
     required this.onTap,
     this.selected = false,
+    this.asIcon = false,
   });
   final Category category;
   final VoidCallback onTap;
   final bool selected;
 
+  /// An orange food glyph on a peach disc (home strip) instead of the photo.
+  final bool asIcon;
+
   static const double _plate = 72;
+  static const double _iconPlate = 60;
 
   /// Height of a row of bubbles at the current text size (two label lines).
-  static double heightFor(BuildContext context) =>
-      _plate + 12 + 32 * MediaQuery.textScalerOf(context).scale(1);
+  static double heightFor(BuildContext context, {bool asIcon = false}) =>
+      (asIcon ? _iconPlate : _plate) +
+      12 +
+      32 * MediaQuery.textScalerOf(context).scale(1);
+
+  /// Glyph for a category, from its slug or name (the API sends no icon).
+  static IconData iconFor(Category category) {
+    final key = '${category.slug} ${category.name}'.toLowerCase();
+    // First match wins: specific words before broad ones.
+    const map = <String, IconData>{
+      'petit-dej': Icons.free_breakfast,
+      'accompagnement': Icons.tapas,
+      'bol': Icons.rice_bowl,
+      'grill': Icons.outdoor_grill,
+      'brais': Icons.outdoor_grill,
+      'alloco': Icons.outdoor_grill,
+      'brochette': Icons.outdoor_grill,
+      'burger': Icons.lunch_dining,
+      'pizza': Icons.local_pizza,
+      'sandwich': Icons.bakery_dining,
+      'wrap': Icons.bakery_dining,
+      'boisson': Icons.local_drink,
+      'jus': Icons.local_drink,
+      'patisserie': Icons.cake,
+      'pâtisserie': Icons.cake,
+      'gâteau': Icons.cake,
+      'gateau': Icons.cake,
+      'cake': Icons.cake,
+      'dessert': Icons.icecream,
+      'salade': Icons.eco,
+      'entree': Icons.eco,
+      'entrée': Icons.eco,
+      'poisson': Icons.set_meal,
+      'poulet': Icons.kebab_dining,
+      'viande': Icons.kebab_dining,
+      'pâtes': Icons.ramen_dining,
+      'pates': Icons.ramen_dining,
+      'riz': Icons.rice_bowl,
+      'ivoir': Icons.soup_kitchen,
+      'afrique': Icons.soup_kitchen,
+      'plats': Icons.dinner_dining,
+      'menu': Icons.menu_book,
+    };
+    for (final entry in map.entries) {
+      if (key.contains(entry.key)) return entry.value;
+    }
+    return Icons.restaurant;
+  }
 
   @override
   Widget build(BuildContext context) => ConstrainedBox(
@@ -797,23 +851,38 @@ class CategoryBubble extends StatelessWidget {
             children: [
               AnimatedContainer(
                 duration: AppMotion.base,
-                width: _plate,
-                height: _plate,
-                padding: const EdgeInsets.all(6),
+                width: asIcon ? _iconPlate : _plate,
+                height: asIcon ? _iconPlate : _plate,
+                padding: EdgeInsets.all(asIcon ? 0 : 6),
                 decoration: BoxDecoration(
                   color: AppColors.surfaceSoft,
+                  // The reference's soft peach plate: lit from the top.
+                  gradient: asIcon
+                      ? const LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [AppColors.white, AppColors.surfaceSoft],
+                        )
+                      : null,
+                  boxShadow: asIcon ? AppShadows.soft : null,
                   shape: BoxShape.circle,
                   border: Border.all(
                     color: selected ? AppColors.primary : AppColors.surfaceSoft,
                     width: selected ? 2 : 1,
                   ),
                 ),
-                child: FoodImage(
-                  asset: category.imageAsset,
-                  width: _plate - 12,
-                  height: _plate - 12,
-                  radius: _plate,
-                ),
+                child: asIcon
+                    ? Icon(
+                        iconFor(category),
+                        size: 30,
+                        color: AppColors.primaryDeep,
+                      )
+                    : FoodImage(
+                        asset: category.imageAsset,
+                        width: _plate - 12,
+                        height: _plate - 12,
+                        radius: _plate,
+                      ),
               ),
               const SizedBox(height: 6),
               Text(
@@ -844,7 +913,9 @@ class QuantityStepper extends StatelessWidget {
     this.max = 20,
   });
   final int value;
-  final ValueChanged<int> onChanged;
+
+  /// Null disables both buttons (e.g. while the cart is being saved).
+  final ValueChanged<int>? onChanged;
   final int min;
   final int max;
 
@@ -864,22 +935,32 @@ class QuantityStepper extends StatelessWidget {
         _StepIcon(
           icon: Icons.remove,
           label: 'Diminuer la quantité',
-          onTap: value <= min ? null : () => onChanged(value - 1),
+          onTap: value <= min || onChanged == null
+              ? null
+              : () => onChanged!(value - 1),
         ),
         SizedBox(
           width: 34,
-          child: Text(
-            '$value',
-            semanticsLabel: 'Quantité : $value',
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleSmall
-                ?.copyWith(fontWeight: FontWeight.w600),
+          // The count rolls up or down with the change, like the prices.
+          child: ClipRect(
+            child: RollingAmount(
+              value: value,
+              child: Text(
+                '$value',
+                semanticsLabel: 'Quantité : $value',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleSmall
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
+            ),
           ),
         ),
         _StepIcon(
           icon: Icons.add,
           label: 'Augmenter la quantité',
-          onTap: value >= max ? null : () => onChanged(value + 1),
+          onTap: value >= max || onChanged == null
+              ? null
+              : () => onChanged!(value + 1),
         ),
       ],
     ),

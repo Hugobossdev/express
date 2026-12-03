@@ -89,7 +89,7 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
                         data: Theme.of(context)
                             .copyWith(dividerColor: Colors.transparent),
                         child: ExpansionTile(
-                          iconColor: AppColors.primary,
+                          iconColor: AppColors.primaryDeep,
                           collapsedIconColor: AppColors.secondaryText,
                           title: Text(
                             f.question,
@@ -579,9 +579,14 @@ class _TicketPageState extends State<TicketPage> {
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
                           color: Colors.white,
+                          semanticsLabel: 'Envoi en cours',
                         ),
                       )
-                    : const Icon(Icons.send, size: 20),
+                    : const Icon(
+                        Icons.send,
+                        size: 20,
+                        semanticLabel: 'Envoyer le message',
+                      ),
               ),
             ),
           ],

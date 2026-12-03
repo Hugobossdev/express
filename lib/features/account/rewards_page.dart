@@ -188,7 +188,7 @@ class RewardsPage extends StatelessWidget {
                         value: progress,
                         minHeight: 7,
                         backgroundColor: AppColors.border,
-                        color: unlocked ? AppColors.success : AppColors.primary,
+                        color: unlocked ? AppColors.success : AppColors.primaryDeep,
                       ),
                     ),
                     const SizedBox(height: 6),

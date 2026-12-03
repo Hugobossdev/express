@@ -44,7 +44,7 @@ class ChoiceTile extends StatelessWidget {
       selected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
       size: 22,
       color: selected
-          ? AppColors.action
+          ? AppColors.primaryDeep
           : enabled
           ? AppColors.secondaryText
           : AppColors.border,
@@ -56,7 +56,7 @@ class ChoiceTile extends StatelessWidget {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.md),
         side: BorderSide(
-          color: selected ? AppColors.action : AppColors.border,
+          color: selected ? AppColors.primaryDeep : AppColors.border,
           width: selected ? 1.6 : 1,
         ),
       ),

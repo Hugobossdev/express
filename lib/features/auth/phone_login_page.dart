@@ -11,6 +11,7 @@ import '../../core/validation/form_validators.dart';
 import '../../core/validation/auth_error_message.dart';
 import '../../shared/widgets/app_state_views.dart';
 import '../../shared/widgets/brand_widgets.dart';
+import '../../shared/widgets/motion.dart';
 import '../../theme.dart';
 
 /// EX-05 Connexion par téléphone
@@ -310,8 +311,10 @@ class _ChannelSwitch extends StatelessWidget {
       child: Opacity(
         opacity: value == 'sms' && !smsEnabled ? 0.45 : 1,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOutCubic,
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : AppMotion.fast,
+          curve: AppMotion.enter,
           decoration: BoxDecoration(
             color: current ? AppColors.white : Colors.transparent,
             borderRadius: BorderRadius.circular(AppRadius.pill),

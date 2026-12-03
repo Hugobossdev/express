@@ -459,6 +459,106 @@ void main() {
     },
   );
 
+  testWidgets('a slow payment check is never run twice at once', (
+    tester,
+  ) async {
+    phone(tester);
+    ServerPaymentPage.pollInterval = const Duration(seconds: 1);
+    addTearDown(
+      () => ServerPaymentPage.pollInterval = const Duration(seconds: 4),
+    );
+    var inFlight = 0, maxInFlight = 0, checks = 0;
+    final api = HttpApiClient(
+      baseUrl: 'https://api.example.test/api/v1',
+      client: MockClient((request) async {
+        final path = request.url.path;
+        if (path.endsWith('/checkout/payment-options')) {
+          return ok(saspayOptions());
+        }
+        if (path.endsWith('/payment-intents')) {
+          return ok(
+            intent(
+              'mtn-ci',
+              'PROCESSING',
+              nextAction: {'type': 'await_confirmation'},
+            ),
+          );
+        }
+        if (path.endsWith('/payment/refresh')) {
+          checks++;
+          inFlight++;
+          if (inFlight > maxInFlight) maxInFlight = inFlight;
+          // Slower than three ticks of the poll.
+          await Future<void>.delayed(const Duration(milliseconds: 3500));
+          inFlight--;
+          return ok({
+            'orderId': 'order-1',
+            'paymentStatus': 'PROCESSING',
+            'orderStatus': 'CREATED',
+            'orderPaymentStatus': 'PROCESSING',
+            'attempt': {
+              'id': 'intent-x',
+              'channel': 'mtn-ci',
+              'status': 'PROCESSING',
+            },
+          });
+        }
+        if (path.endsWith('/orders')) return ok({'items': []});
+        return ok(orderJson());
+      }),
+    )..accessToken = 'token';
+    final repository = HttpOrderRepository(api);
+    final orders = OrderController(repository);
+    final cart = CartController(
+      cart: MockCartRepository(),
+      pricing: MockPricingRepository(),
+    );
+    final router = GoRouter(
+      initialLocation: '/paiement/order-1',
+      routes: [
+        GoRoute(
+          path: '/paiement/:id',
+          builder: (_, s) => ServerPaymentPage(orderId: s.pathParameters['id']),
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          Provider<OrderRepository>.value(value: repository),
+          ChangeNotifierProvider.value(value: orders),
+          ChangeNotifierProvider.value(value: cart),
+        ],
+        child: MaterialApp.router(theme: lightTheme, routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('MTN MoMo'));
+    await tester.tap(find.text('MTN MoMo'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('pay-phone')),
+      '07 77 56 86 46',
+    );
+    await tester.pumpAndSettle();
+    final submit = find.byKey(const ValueKey('pay-submit'));
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(const ValueKey('payment-waiting-phone')), findsOneWidget);
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(checks, greaterThanOrEqualTo(2));
+    expect(maxInFlight, 1);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 4));
+    router.dispose();
+    orders.dispose();
+    cart.dispose();
+  });
+
   testWidgets('a malformed phone number is refused before any request', (
     tester,
   ) async {

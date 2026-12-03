@@ -144,7 +144,7 @@ class _SearchPageState extends State<SearchPage> {
               prefixIcon: const Icon(
                 Icons.search,
                 size: 20,
-                color: AppColors.primary,
+                color: AppColors.primaryDeep,
               ),
               // Same pill as the search entry that opened this page.
               border: _pill(AppColors.border),

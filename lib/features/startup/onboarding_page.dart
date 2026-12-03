@@ -6,6 +6,7 @@ import '../../core/data/app_images.dart';
 import '../../core/state/session_controller.dart';
 import '../../nav.dart';
 import '../../shared/widgets/product_widgets.dart';
+import '../../shared/widgets/motion.dart';
 import '../../theme.dart';
 
 /// EX-02 Onboarding
@@ -162,7 +163,10 @@ class _OnboardingPageState extends State<OnboardingPage> {
                         children: List.generate(
                           _slides.length,
                           (i) => AnimatedContainer(
-                            duration: const Duration(milliseconds: 220),
+                            duration: MediaQuery.disableAnimationsOf(context)
+                                ? Duration.zero
+                                : AppMotion.base,
+                            curve: AppMotion.enter,
                             margin: const EdgeInsets.symmetric(horizontal: 4),
                             width: i == _index ? 26 : 8,
                             height: 8,
@@ -183,10 +187,14 @@ class _OnboardingPageState extends State<OnboardingPage> {
                           onPressed: () {
                             if (_index == _slides.length - 1) {
                               _finish();
+                            } else if (MediaQuery.disableAnimationsOf(
+                              context,
+                            )) {
+                              _controller.jumpToPage(_index + 1);
                             } else {
                               _controller.nextPage(
-                                duration: const Duration(milliseconds: 280),
-                                curve: Curves.easeOut,
+                                duration: AppMotion.base,
+                                curve: AppMotion.enter,
                               );
                             }
                           },

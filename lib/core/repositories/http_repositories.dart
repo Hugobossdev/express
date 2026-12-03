@@ -444,7 +444,10 @@ class HttpAuthRepository implements AuthRepository {
   String? _destination;
 
   @override
-  Future<void> requestOtp(String destination, {String channel = 'sms'}) async {
+  Future<Duration?> requestOtp(
+    String destination, {
+    String channel = 'sms',
+  }) async {
     final attempt = ++_authenticationAttempt;
     _challengeId = null;
     _destination = null;
@@ -476,6 +479,8 @@ class HttpAuthRepository implements AuthRepository {
     }
     _challengeId = payload['challengeId'] as String;
     _destination = destination;
+    final seconds = payload['expiresIn'];
+    return seconds is int && seconds > 0 ? Duration(seconds: seconds) : null;
   }
 
   @override
@@ -512,23 +517,7 @@ class HttpAuthRepository implements AuthRepository {
     if (payload['id'] is! String || (payload['id'] as String).isEmpty) {
       throw const ApiException('Le serveur n’a pas fourni de profil valide.');
     }
-    final now = DateTime.now();
-    return AppUser(
-      id: _string(payload['id'], fallback: 'current-user'),
-      fullName: _string(payload['displayName'], fallback: ''),
-      phone: _string(payload['phone'], fallback: ''),
-      email: payload['email'] as String?,
-      createdAt:
-          DateTime.tryParse(
-            _string(payload['createdAt'], fallback: now.toIso8601String()),
-          ) ??
-          now,
-      updatedAt:
-          DateTime.tryParse(
-            _string(payload['updatedAt'], fallback: now.toIso8601String()),
-          ) ??
-          now,
-    );
+    return _profile(payload);
   }
 
   @override
@@ -560,6 +549,117 @@ class HttpAuthRepository implements AuthRepository {
     }
   }
 
+  String? _contactChallengeId;
+
+  @override
+  Future<Duration?> requestContactChange(
+    String destination, {
+    required String channel,
+  }) async {
+    _contactChallengeId = null;
+    final payload = await _api.post(
+      '/me/contact/otp/request',
+      authenticated: true,
+      body: channel == 'email'
+          ? {'channel': 'email', 'email': destination.trim().toLowerCase()}
+          : {
+              'channel': 'sms',
+              'phone': destination.replaceAll(RegExp(r'[\s()-]'), ''),
+            },
+    );
+    if (payload is! Map<String, dynamic> || payload['challengeId'] is! String) {
+      throw const ApiException('Le code n’a pas pu être envoyé. Réessaie.');
+    }
+    if (payload.containsKey('devOtp')) {
+      throw const ApiException(
+        'L’envoi des codes est momentanément indisponible. Aucun code n’a été envoyé.',
+        code: 'OTP_DELIVERY_UNAVAILABLE',
+      );
+    }
+    _contactChallengeId = payload['challengeId'] as String;
+    final seconds = payload['expiresIn'];
+    return seconds is int && seconds > 0 ? Duration(seconds: seconds) : null;
+  }
+
+  @override
+  Future<AppUser> verifyContactChange(String code) async {
+    final challengeId = _contactChallengeId;
+    if (challengeId == null) {
+      throw const ApiException('Demande un nouveau code.');
+    }
+    final payload = await _api.post(
+      '/me/contact/otp/verify',
+      authenticated: true,
+      body: {'challengeId': challengeId, 'code': code.trim()},
+    );
+    _contactChallengeId = null;
+    return _profile(payload);
+  }
+
+  @override
+  Future<AppUser> updateAvatar(List<int>? bytes) async {
+    final fileId = bytes == null
+        ? null
+        : await _api.uploadCustomerPhoto(bytes, kind: 'AVATAR');
+    return _profile(await _api.patch('/me', body: {'avatarFileId': fileId}));
+  }
+
+  @override
+  Future<String?> fetchAvatarUrl() async {
+    try {
+      final payload = await _api.get('/me/avatar', authenticated: true);
+      final url = payload is Map<String, dynamic> ? payload['url'] : null;
+      return url is String && url.startsWith('http') ? url : null;
+    } on ApiException catch (error) {
+      if (error.statusCode == 404) return null;
+      rethrow;
+    }
+  }
+
+  AppUser _profile(dynamic payload) {
+    if (payload is! Map<String, dynamic> ||
+        payload['id'] is! String ||
+        (payload['id'] as String).isEmpty) {
+      throw const ApiException('Profil invalide dans la réponse serveur.');
+    }
+    final now = DateTime.now();
+    DateTime date(String key) =>
+        DateTime.tryParse(_string(payload[key], fallback: '')) ?? now;
+    return AppUser(
+      id: payload['id'] as String,
+      fullName: _string(payload['displayName'], fallback: ''),
+      phone: _string(payload['phone'], fallback: ''),
+      email: payload['email'] as String?,
+      avatarFileId: payload['avatarFileId'] as String?,
+      createdAt: date('createdAt'),
+      updatedAt: date('updatedAt'),
+    );
+  }
+
+  @override
+  Future<List<AccountSession>> fetchSessions() async {
+    final payload = await _api.get('/me/sessions', authenticated: true);
+    return ApiValues.list(payload, 'sessions')
+        .map((value) {
+          final json = ApiValues.map(value, 'session');
+          return AccountSession(
+            id: ApiValues.text(json['id'], 'session.id'),
+            signedInAt: ApiValues.date(json['createdAt'], 'session.createdAt'),
+            lastActiveAt: ApiValues.date(
+              json['updatedAt'],
+              'session.updatedAt',
+            ),
+            current: json['current'] == true,
+          );
+        })
+        .toList(growable: false);
+  }
+
+  @override
+  Future<void> revokeSession(String id) async {
+    await _api.delete('/me/sessions/$id');
+  }
+
   AppUser _userFromJson(
     Map<String, dynamic> json, {
     required AppUser fallback,
@@ -570,6 +670,9 @@ class HttpAuthRepository implements AuthRepository {
       fullName: _string(json['displayName'], fallback: fallback.fullName),
       phone: _string(json['phone'], fallback: fallback.phone),
       email: json['email'] as String? ?? fallback.email,
+      avatarFileId: json.containsKey('avatarFileId')
+          ? json['avatarFileId'] as String?
+          : fallback.avatarFileId,
       createdAt: fallback.createdAt,
       updatedAt: now,
     );

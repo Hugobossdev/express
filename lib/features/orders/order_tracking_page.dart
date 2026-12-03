@@ -22,6 +22,7 @@ import 'package:miadounou/nav.dart';
 import 'package:miadounou/shared/widgets/app_state_views.dart';
 import 'package:miadounou/shared/widgets/brand_widgets.dart';
 import 'package:miadounou/shared/widgets/product_widgets.dart';
+import 'package:miadounou/shared/widgets/motion.dart';
 import 'package:miadounou/theme.dart';
 import 'package:miadounou/features/orders/order_actions.dart';
 import 'package:miadounou/features/orders/express_tracking.dart';
@@ -513,13 +514,36 @@ class _StatusHero extends StatelessWidget {
             style: muted,
           ),
           const SizedBox(height: AppSpacing.s + 4),
-          Text(
-            statusLabel,
-            style: t.titleLarge?.copyWith(
-              fontSize: 24,
-              height: 1.15,
-              fontWeight: FontWeight.w600,
-              color: problem ? AppColors.danger : AppColors.action,
+          // A new status slides in from below as the old one fades out.
+          AnimatedSwitcher(
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : AppMotion.base,
+            switchInCurve: AppMotion.enter,
+            switchOutCurve: AppMotion.exit,
+            layoutBuilder: (current, previous) => Stack(
+              alignment: Alignment.centerLeft,
+              children: [...previous, ?current],
+            ),
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: SlideTransition(
+                position: Tween(
+                  begin: const Offset(0, 0.3),
+                  end: Offset.zero,
+                ).animate(animation),
+                child: child,
+              ),
+            ),
+            child: Text(
+              statusLabel,
+              key: ValueKey(statusLabel),
+              style: t.titleLarge?.copyWith(
+                fontSize: 24,
+                height: 1.15,
+                fontWeight: FontWeight.w800,
+                color: problem ? AppColors.danger : AppColors.action,
+              ),
             ),
           ),
           if (pendingPayment) ...[
