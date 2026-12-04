@@ -290,7 +290,7 @@ class CompositionStrip extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Icon(Icons.expand_less, color: AppColors.action),
+                const Icon(Icons.expand_less, color: AppColors.primaryDeep),
               ],
             ),
           ),

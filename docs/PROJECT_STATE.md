@@ -2424,3 +2424,32 @@ Validation complémentaire : compilation Web réussie dans express/build/web-tra
 - Fait : onglet actif de la barre basse sur pastille pêche animée, icône en orange profond, libellé en encre 800 (hauteur de barre inchangée) ; puces sélectionnées (thème + `AccessibleActions`), cases, radios, interrupteurs, bordures et coches de `ChoiceTile` et du Food Builder, pastilles d'options à libellé gras, boutons +/−, segments de progression terminés, radios d'adresse, appareil courant : orange profond `#E94B00` ; onglets Commandes : segment plein orange profond, libellé blanc gras. Petit texte (liens, prix, bulles de discussion, niveau de piment) laissé en encre `#B83A00`.
 - Tests : `flutter test` 444 réussis, 4 ignorés (contraste, cibles, libellés au vert) ; `flutter analyze` sans erreur ni avertissement. Captures `apres/` régénérées ; planche `docs/testing/evidence/refonte-20261203/comparaison-etats-selectionnes.png`.
 - Limite : libellés blancs gras sur `#E94B00` (3,8:1) conformes à la règle du grand texte gras, pas au 4,5:1 strict. Non vérifié sur appareil réel. Non commité.
+
+## 2026-12-03 — Refonte Express : finitions « orange vif »
+- Périmètre : CLIENT (style uniquement ; aucune route, API ni règle métier modifiée). Dely, Admin et backend non touchés.
+- Constat (revue des 63 captures) : sélecteur SMS / E-mail de la connexion encore en pilule blanche à texte encre ; listes du compte et des paramètres avec icônes grises nues (lignes des paramètres hors carte) ; une dizaine d'icônes et bordures encore à l'encre `#B83A00`.
+- Fait : `AppMenuTile` avec pastille pêche et icône orange profond par défaut (la couleur d'un appelant, ex. danger, reste prioritaire) ; paramètres « Préférences » et « Données sur cet appareil » regroupés en cartes ; sélecteur SMS / E-mail en segment plein orange profond, libellé blanc gras ; titre de statut du suivi, icônes du checkout, de la preuve de livraison, de la carte, du livreur, du récapitulatif et des groupes du Food Builder, bordure de recherche active : orange profond `#E94B00`. Logos des moyens de paiement laissés à leurs couleurs de marque.
+- Tests : `flutter test` 444 réussis, 4 ignorés (contraste, cibles, libellés au vert) ; `flutter analyze` sans erreur ni avertissement. Captures `apres/` régénérées ; planche `docs/testing/evidence/refonte-20261203/comparaison-finitions.png`.
+- Déploiement : le job `deploy-cloudflare` de `main` échoue faute du secret `EXPRESS_WEB_ENV` (et des secrets Cloudflare) ; le site en ligne a été publié à la main depuis la branche de refonte.
+- Non vérifié : appareils réels, TalkBack / VoiceOver. Non commité.
+
+
+## 2026-12-03 — Express : passe de finition (polish)
+- Périmètre : CLIENT (libellés et formatage ; aucune route, API ni règle métier modifiée).
+- Constat : même notion nommée différemment selon l'écran (créneau « Au plus tôt » au checkout, « Au plus vite » au suivi et au détail ; « Statut paiement » / « Moyen » au détail contre « Statut du paiement » / « Paiement » au suivi ; « Ouvrir une réclamation » au détail alors que l'aide renvoie au bouton « Signaler un problème ») ; points de fidélité sans séparateur de milliers (« 1000 pts » à côté de « 6 800 FCFA ») ; captures `cart-empty` et `orders-empty` fausses (squelette de chargement et commande de démo au lieu de l'état vide).
+- Fait : libellés alignés sur le checkout et l'aide dans `order_tracking_page.dart` ; points groupés par `Formatters.groupedNumber` (fidélité, compte) ; `test/redesign_capture_test.dart` charge le panier vide et ouvre Commandes sans commande (`noOrders`). Captures `apres/` régénérées pour 8 écrans.
+- Tests : `flutter test` 444 réussis, 4 ignorés ; `flutter analyze` sans erreur ni avertissement (infos de dépréciation `material.dart` du SDK seulement).
+- Laissé tel quel, à décider : slogan « Bon goût, partout avec vous ! » au vouvoiement (l'interface tutoie) ; photos de démo incohérentes (« Frites maison » montre une viande, « Attiéké » des feuilles de manioc) ; « Modifier » du panier en noir, celui du checkout en encre orange.
+- Non vérifié : appareils réels. Non commité.
+
+## 2026-12-04 — Accueil : nouvelle image de bannière et photos des catégories
+- Bannière « Compose ton repas » : image fournie par le propriétaire (bol de poulet, fond orange), recadrée sur la carte (1547×616) à la place de `compose-banner-chicken.webp` ; ratio mis à jour dans `home_page.dart`.
+- Bande des catégories de l'accueil : photo ronde de chaque catégorie au lieu de l'icône (`CategoryBubble` en mode photo). Le mode icône reste disponible, non utilisé.
+- Vérifié : captures 390 / 320 / 768 px, `all_screens_smoke_test` et `category_icon_test` au vert, analyse sans erreur. Déployé sur Cloudflare (version e96589fe).
+
+## 2026-12-04 — Logo Miadounou intégré
+- Logo fourni par le propriétaire (cloche, main, vapeur, nom en rouge) détouré du fond crème : `assets/brand/logo-mark.png` (symbole) et `assets/brand/logo.png` (symbole + nom), fonds transparents.
+- App : le symbole remplace le carré orange au sac dans l'en-tête de l'accueil et dans `BrandLogo` (splash, connexion) ; le nom « Miadounou » passe au rouge du logo `AppColors.brandRed` `#DC0217` (4,7:1 sur crème).
+- Icônes : `assets/icons/app_icon.png` (symbole sur crème) remplace `dreamflow_icon.jpg` ; icônes Android et iOS régénérées (`flutter_launcher_icons`), icônes web 192/512 et maskables, favicon ; couleurs du manifeste web passées du bleu Flutter au crème.
+- Vérifié : captures accueil 390/320, connexion, splash ; `all_screens_smoke_test` et `a11y_purchase_flow_test` (95) au vert ; analyse sans erreur.
+- Non vérifié : icône sur téléphone réel (pas d'icône adaptative Android dédiée).

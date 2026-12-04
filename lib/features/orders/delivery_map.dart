@@ -185,7 +185,7 @@ class _DeliveryMapState extends State<DeliveryMap> with WidgetsBindingObserver {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(Icons.map_outlined, size: 20, color: AppColors.action),
+            const Icon(Icons.map_outlined, size: 20, color: AppColors.primaryDeep),
             const SizedBox(width: AppSpacing.s + 4),
             Expanded(
               child: Text(

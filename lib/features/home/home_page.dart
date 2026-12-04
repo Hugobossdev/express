@@ -225,26 +225,11 @@ class HomeTopBar extends StatelessWidget {
                   excludeSemantics: true,
                   child: Row(
                     children: [
-                      Container(
+                      Image.asset(
+                        AppImages.logoMark,
                         width: 48,
                         height: 48,
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              AppColors.primaryLight,
-                              AppColors.primaryDeep,
-                            ],
-                          ),
-                          borderRadius: BorderRadius.circular(AppRadius.md),
-                          boxShadow: AppShadows.soft,
-                        ),
-                        child: const Icon(
-                          Icons.shopping_bag,
-                          color: Colors.white,
-                          size: 28,
-                        ),
+                        excludeFromSemantics: true,
                       ),
                       const SizedBox(width: 10),
                       Flexible(
@@ -259,9 +244,7 @@ class HomeTopBar extends StatelessWidget {
                               style: t.titleLarge?.copyWith(
                                 fontSize: 22,
                                 fontWeight: FontWeight.w800,
-                                // Deep orange: the brief's #FF6500 is 2.7:1
-                                // on cream, under the 3:1 large-text floor.
-                                color: AppColors.primaryDeep,
+                                color: AppColors.brandRed,
                                 height: 1.1,
                               ),
                             ),
@@ -441,7 +424,7 @@ class _CategoryStrip extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       SizedBox(
-        height: CategoryBubble.heightFor(context, asIcon: true),
+        height: CategoryBubble.heightFor(context),
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.m),
@@ -449,7 +432,6 @@ class _CategoryStrip extends StatelessWidget {
           separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.s),
           itemBuilder: (context, i) => CategoryBubble(
             category: categories[i],
-            asIcon: true,
             onTap: () => context.push(
               '${AppRoutes.catalog}?categorie=${categories[i].id}&titre=${Uri.encodeComponent(categories[i].name)}',
             ),
@@ -472,7 +454,7 @@ class _BuilderCallout extends StatefulWidget {
 }
 
 // The banner photo's ratio, and where the bowl's rim starts across its width.
-const _photoRatio = 1546 / 617;
+const _photoRatio = 1547 / 616;
 const _bowlStart = 0.52;
 
 class _BuilderCalloutState extends State<_BuilderCallout> {

@@ -46,6 +46,7 @@ class _Shot {
     this.account = false,
     this.signedIn = false,
     this.taps = const [],
+    this.noOrders = false,
   });
   final String route;
   final List<(String name, int afterMs)> frames;
@@ -62,9 +63,17 @@ class _Shot {
 
   /// Labels tapped in turn once the screen is up, before the frames are shot.
   final List<String> taps;
+
+  /// Opens the screen with an account that has no order yet.
+  final bool noOrders;
 }
 
 /// Demo payment methods (simulation mode): the mock repository offers none.
+class _NoOrders extends _DemoPayments {
+  @override
+  Future<List<CustomerOrder>> fetchOrders() async => const [];
+}
+
 class _DemoPayments extends MockOrderRepository {
   /// The demo order in progress carries no server status: give it the one
   /// the Core API would send, so the tracking screens show a real stage.
@@ -288,7 +297,7 @@ const _shots = <_Shot>[
   _Shot(AppRoutes.search, [('search-results', 1500)], taps: ['Burger Express']),
   // States and screens added on 21 November 2026.
   _Shot(AppRoutes.cart, [('cart-empty', 1500)]),
-  _Shot(AppRoutes.orders, [('orders-empty', 1500)]),
+  _Shot(AppRoutes.orders, [('orders-empty', 1500)], noOrders: true),
   _Shot(AppRoutes.cakeBuilder, [('cake', 1500)]),
   _Shot(AppRoutes.cakeBuilder, [('cake-320', 1500)], size: Size(320, 640)),
   _Shot(AppRoutes.helpCenter, [('help', 1500)], account: true),
@@ -350,11 +359,13 @@ void main() {
           ),
         );
       }
+      // Adding a line loads the cart; an empty cart must be loaded explicitly.
+      if (shot.cartLines == 0) await tester.runAsync(cart.init);
       final session = SessionController(
         auth: MockAuthRepository(),
         delivery: MockDeliveryRepository(),
       );
-      final orderRepository = _DemoPayments();
+      final orderRepository = shot.noOrders ? _NoOrders() : _DemoPayments();
       final orders = OrderController(orderRepository);
       if (shot.account) {
         await tester.runAsync(session.loadZones);

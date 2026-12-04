@@ -23,6 +23,10 @@ class AppColors {
   /// (5.8:1 with white, 5.3:1 on cream, 4.8:1 on peach).
   static const Color action = Color(0xFFB83A00);
 
+  /// Rouge du logo (#DC0217): the brand name beside the mark only
+  /// (4.7:1 on cream).
+  static const Color brandRed = Color(0xFFDC0217);
+
   /// Kept for existing references; resolves to the accessible ink.
   static const Color primaryDark = action;
 
