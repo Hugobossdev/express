@@ -2441,3 +2441,8 @@ Validation complémentaire : compilation Web réussie dans express/build/web-tra
 - Tests : `flutter test` 444 réussis, 4 ignorés ; `flutter analyze` sans erreur ni avertissement (infos de dépréciation `material.dart` du SDK seulement).
 - Laissé tel quel, à décider : slogan « Bon goût, partout avec vous ! » au vouvoiement (l'interface tutoie) ; photos de démo incohérentes (« Frites maison » montre une viande, « Attiéké » des feuilles de manioc) ; « Modifier » du panier en noir, celui du checkout en encre orange.
 - Non vérifié : appareils réels. Non commité.
+
+## 2026-12-04 — Accueil : nouvelle image de bannière et photos des catégories
+- Bannière « Compose ton repas » : image fournie par le propriétaire (bol de poulet, fond orange), recadrée sur la carte (1547×616) à la place de `compose-banner-chicken.webp` ; ratio mis à jour dans `home_page.dart`.
+- Bande des catégories de l'accueil : photo ronde de chaque catégorie au lieu de l'icône (`CategoryBubble` en mode photo). Le mode icône reste disponible, non utilisé.
+- Vérifié : captures 390 / 320 / 768 px, `all_screens_smoke_test` et `category_icon_test` au vert, analyse sans erreur. Déployé sur Cloudflare (version e96589fe).

@@ -441,7 +441,7 @@ class _CategoryStrip extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       SizedBox(
-        height: CategoryBubble.heightFor(context, asIcon: true),
+        height: CategoryBubble.heightFor(context),
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.m),
@@ -449,7 +449,6 @@ class _CategoryStrip extends StatelessWidget {
           separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.s),
           itemBuilder: (context, i) => CategoryBubble(
             category: categories[i],
-            asIcon: true,
             onTap: () => context.push(
               '${AppRoutes.catalog}?categorie=${categories[i].id}&titre=${Uri.encodeComponent(categories[i].name)}',
             ),
@@ -472,7 +471,7 @@ class _BuilderCallout extends StatefulWidget {
 }
 
 // The banner photo's ratio, and where the bowl's rim starts across its width.
-const _photoRatio = 1546 / 617;
+const _photoRatio = 1547 / 616;
 const _bowlStart = 0.52;
 
 class _BuilderCalloutState extends State<_BuilderCallout> {
