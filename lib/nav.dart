@@ -22,6 +22,7 @@ import 'features/builder/cake_builder_page.dart';
 import 'features/catalog/product_detail_page.dart';
 import 'features/checkout/checkout_page.dart';
 import 'features/checkout/payment_page.dart';
+import 'features/orders/delivery_chat_page.dart';
 import 'features/orders/order_tracking_page.dart';
 import 'features/orders/reorder_page.dart';
 import 'features/support/support_pages.dart';
@@ -384,6 +385,12 @@ class AppRouter {
           name: 'tracking',
           builder: (c, s) =>
               OrderTrackingPage(orderId: s.pathParameters['id'] ?? ''),
+        ),
+        GoRoute(
+          path: '${AppRoutes.tracking}/:id/messages',
+          name: 'deliveryMessages',
+          builder: (c, s) =>
+              DeliveryChatPage(orderId: s.pathParameters['id'] ?? ''),
         ),
         GoRoute(
           path: '${AppRoutes.orderDetail}/:id',

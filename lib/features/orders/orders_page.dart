@@ -13,6 +13,7 @@ import 'package:miadounou/shared/widgets/motion.dart';
 import 'package:miadounou/shared/widgets/product_widgets.dart';
 import 'package:miadounou/theme.dart';
 import 'package:miadounou/features/orders/order_actions.dart';
+import 'package:miadounou/features/orders/express_tracking.dart';
 
 /// EX-28 — Liste des commandes (en cours / historique).
 class OrdersPage extends StatefulWidget {
@@ -174,7 +175,52 @@ class _OrderTabs extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
-class _OrderList extends StatelessWidget {
+/// History filter: every finished order, the delivered ones, or the ones that
+/// never reached the customer (cancelled or failed delivery).
+enum HistoryFilter { all, delivered, notDelivered }
+
+String _fold(String s) {
+  const from = 'àâäáãèéêëìíîïòóôöõùúûüçñœ';
+  const to = 'aaaaaeeeeiiiiooooouuuucno';
+  final out = StringBuffer();
+  for (final c in s.toLowerCase().split('')) {
+    final i = from.indexOf(c);
+    out.write(i < 0 ? c : to[i]);
+  }
+  return out.toString();
+}
+
+/// Orders of [orders] matching [query] (dish name, order number or date as
+/// shown on the card, accents and case ignored) and [filter].
+List<CustomerOrder> filterHistory(
+  List<CustomerOrder> orders, {
+  String query = '',
+  HistoryFilter filter = HistoryFilter.all,
+}) {
+  final words = _fold(query).split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
+  return [
+    for (final order in orders)
+      if (switch (filter) {
+            HistoryFilter.all => true,
+            HistoryFilter.delivered =>
+              expressCustomerStatus(order, null) == 'delivered',
+            HistoryFilter.notDelivered =>
+              expressCustomerStatus(order, null) != 'delivered',
+          } &&
+          words.every(
+            _fold(
+              [
+                ...order.items.map((i) => i.productName),
+                Formatters.shortId(order.id),
+                Formatters.dateTime(order.createdAt),
+              ].join(' '),
+            ).contains,
+          ))
+        order,
+  ];
+}
+
+class _OrderList extends StatefulWidget {
   const _OrderList({
     required this.active,
     required this.emptyTitle,
@@ -187,24 +233,100 @@ class _OrderList extends StatelessWidget {
   final String emptyMessage;
 
   @override
+  State<_OrderList> createState() => _OrderListState();
+}
+
+class _OrderListState extends State<_OrderList> {
+  final _search = TextEditingController();
+  HistoryFilter _filter = HistoryFilter.all;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final controller = context.watch<OrderController>();
-    final orders = active ? controller.active : controller.past;
-    if (orders.isEmpty && controller.nextCursor == null) {
+    final all = widget.active ? controller.active : controller.past;
+    if (all.isEmpty && controller.nextCursor == null) {
       return AppStateMessage(
         icon: Icons.receipt_long_outlined,
-        title: emptyTitle,
-        message: emptyMessage,
+        title: widget.emptyTitle,
+        message: widget.emptyMessage,
         actionLabel: 'Découvrir le menu',
         onAction: () => context.go(AppRoutes.home),
       );
     }
+    final narrowed =
+        !widget.active &&
+        (_search.text.trim().isNotEmpty || _filter != HistoryFilter.all);
+    final orders = widget.active
+        ? all
+        : filterHistory(all, query: _search.text, filter: _filter);
+    final t = Theme.of(context).textTheme;
     return RefreshIndicator(
       color: AppColors.primary,
       onRefresh: () => context.read<OrderController>().load(),
       child: ListView(
         padding: const EdgeInsets.all(AppSpacing.m),
         children: [
+          if (!widget.active) ...[
+            TextField(
+              controller: _search,
+              textInputAction: TextInputAction.search,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                hintText: 'Plat, n° de commande ou date',
+                prefixIcon: const Icon(Icons.search, size: 20),
+                suffixIcon: _search.text.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Effacer la recherche',
+                        icon: const Icon(Icons.close, size: 18),
+                        onPressed: () => setState(_search.clear),
+                      ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.s),
+            Wrap(
+              spacing: AppSpacing.s,
+              children: [
+                for (final (filter, label) in const [
+                  (HistoryFilter.all, 'Toutes'),
+                  (HistoryFilter.delivered, 'Livrées'),
+                  (HistoryFilter.notDelivered, 'Annulées ou non livrées'),
+                ])
+                  ChoiceChip(
+                    label: Text(label),
+                    selected: _filter == filter,
+                    onSelected: (_) => setState(() => _filter = filter),
+                  ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.s + 4),
+            // Search runs on the pages already loaded: say so instead of
+            // pretending older orders do not exist.
+            if (narrowed && controller.nextCursor != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.s + 4),
+                child: Text(
+                  'Recherche parmi les ${all.length} commandes chargées. '
+                  'Charge la suite pour chercher plus loin.',
+                  style: t.bodySmall?.copyWith(color: AppColors.secondaryText),
+                ),
+              ),
+            if (narrowed && orders.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.s + 4),
+                child: AppNotice(
+                  tone: AppNoticeTone.info,
+                  icon: Icons.search_off,
+                  message: 'Aucune commande ne correspond.',
+                ),
+              ),
+          ],
           for (final (index, order) in orders.indexed)
             Padding(
               padding: const EdgeInsets.only(bottom: AppSpacing.s + 4),
@@ -447,21 +569,15 @@ class OrderStatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (label, color) = order.orderStatus == OrderStatus.cancelled
-        ? ('Annulée', AppColors.danger)
-        : !order.isTerminated && order.paymentStatus == PaymentStatus.pending
-        ? ('Paiement en attente', AppColors.warning)
-        : switch (order.deliveryStatus) {
-            DeliveryStatus.delivered => ('Livrée', AppColors.success),
-            DeliveryStatus.cancelled => ('Annulée', AppColors.danger),
-            DeliveryStatus.onTheWay => ('En route', AppColors.action),
-            DeliveryStatus.assigned => ('Livreur assigné', AppColors.action),
-            DeliveryStatus.waiting => (
-              order.productionStatus.label,
-              AppColors.warning,
-            ),
-            _ => (order.deliveryStatus.label, AppColors.warning),
-          };
+    // Same server status and wording as the tracking page and the banner.
+    final status = expressCustomerStatus(order, null);
+    final label = expressStatusLabel(status);
+    final color = switch (expressStatusTone(status)) {
+      ExpressTone.waiting => AppColors.warning,
+      ExpressTone.progress => AppColors.action,
+      ExpressTone.success => AppColors.success,
+      ExpressTone.problem => AppColors.danger,
+    };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(

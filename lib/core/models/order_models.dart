@@ -619,6 +619,17 @@ class TrackingSnapshot {
   /// OTHER); null when the delivery did not fail or the server did not send it.
   final String? failureReason;
 
+  /// Planned times from the Core API (kitchen time or estimate + zone delay):
+  /// a forecast, sent only once the kitchen accepted an ASAP order.
+  final DateTime? estimatedReadyAt;
+  final DateTime? estimatedDeliveryAt;
+
+  /// True when the kitchen gave no ready time and the server estimated it.
+  final bool readyAtEstimated;
+
+  /// Real hand-over time, recorded by the server at delivery.
+  final DateTime? deliveredAt;
+
   const TrackingSnapshot({
     required this.orderId,
     required this.deliveryStatus,
@@ -631,6 +642,10 @@ class TrackingSnapshot {
     this.timeline = const [],
     this.late = false,
     this.failureReason,
+    this.estimatedReadyAt,
+    this.estimatedDeliveryAt,
+    this.readyAtEstimated = false,
+    this.deliveredAt,
   });
 
   bool get hasCourierPosition =>
