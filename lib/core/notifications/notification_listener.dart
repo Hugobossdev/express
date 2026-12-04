@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../../nav.dart';
 import '../state/engagement_controller.dart';
+import '../state/order_controller.dart';
 import '../state/session_controller.dart';
 import 'notification_models.dart';
 import 'notification_parser.dart';
@@ -80,6 +81,18 @@ class _NotificationListenerState extends State<NotificationListener> {
     if (id != null && !_seen.add(id)) return;
     if (_seen.length > 100) _seen.remove(_seen.first);
     unawaited(context.read<EngagementController>().loadNotifications());
+    // A push is a hint, never the status: re-read the order from the server so
+    // every screen (list, banner, tracking) shows the real state.
+    final orderId = notification.orderId;
+    if (orderId != null) {
+      unawaited(
+        context
+                .read<OrderController?>()
+                ?.refreshOrder(orderId)
+                .catchError((Object _) {}) ??
+            Future<void>.value(),
+      );
+    }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('${notification.title}\n${notification.body}'),

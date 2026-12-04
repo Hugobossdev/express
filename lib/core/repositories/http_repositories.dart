@@ -1595,6 +1595,12 @@ class HttpOrderRepository implements OrderRepository {
     final courier = payload['courier'] is Map<String, dynamic>
         ? payload['courier'] as Map<String, dynamic>
         : null;
+    final estimate = payload['estimate'] is Map<String, dynamic>
+        ? payload['estimate'] as Map<String, dynamic>
+        : const <String, dynamic>{};
+    final delivery = payload['delivery'] is Map<String, dynamic>
+        ? payload['delivery'] as Map<String, dynamic>
+        : const <String, dynamic>{};
     final timeline = <TrackingEvent>[
       if (payload['timeline'] is List)
         for (final raw in payload['timeline'] as List)
@@ -1617,6 +1623,10 @@ class HttpOrderRepository implements OrderRepository {
       failureReason: payload['failureReason'] as String?,
       courierFirstName: courier?['firstName'] as String?,
       courierVehicleType: courier?['vehicleType'] as String?,
+      estimatedReadyAt: DateTime.tryParse('${estimate['readyAt'] ?? ''}'),
+      estimatedDeliveryAt: DateTime.tryParse('${estimate['deliveryAt'] ?? ''}'),
+      readyAtEstimated: estimate['readyAtEstimated'] == true,
+      deliveredAt: DateTime.tryParse('${delivery['deliveredAt'] ?? ''}'),
       timeline: timeline,
       late:
           payload['events'] is List &&

@@ -1,4 +1,5 @@
 import '../../core/realtime/order_realtime.dart';
+import '../../core/repositories/delivery_messages.dart';
 import '../../core/repositories/http_api_client.dart';
 
 import 'package:miadounou/features/orders/delivery_map.dart';
@@ -46,6 +47,7 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
   OrderRealtime? _realtime;
   Timer? _timer;
   bool _refreshingLiveData = false;
+  int _ticks = 0;
 
   @override
   void initState() {
@@ -67,6 +69,9 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
         _realtime?.pause(true);
         return;
       }
+      // Events already trigger reads while the live channel is up: the poll
+      // is then only a safety net, every 30 s instead of 10 s.
+      if (_live && ++_ticks % 3 != 0) return;
       unawaited(_refreshLiveData());
     });
   }
@@ -238,17 +243,19 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
             AppSpacing.l,
           ),
           children: [
-            if (controller.trackingErrors[widget.orderId] != null) ...[
+            // One outage, one notice: the order notice below already covers it.
+            if (controller.trackingErrors[widget.orderId] != null &&
+                controller.refreshErrors[widget.orderId] == null) ...[
               AppNotice(
                 tone: AppNoticeTone.warning,
-                title: 'Position indisponible',
+                title: 'Suivi non actualisé',
                 message: controller.trackingErrors[widget.orderId]!,
               ),
               if (controller.trackingLastSuccessfulRead[widget.orderId] != null)
                 Padding(
                   padding: const EdgeInsets.only(top: AppSpacing.xs),
                   child: Text(
-                    'Dernière lecture de position : ${Formatters.dateTime(controller.trackingLastSuccessfulRead[widget.orderId]!)}',
+                    'Dernière lecture du suivi : ${Formatters.dateTime(controller.trackingLastSuccessfulRead[widget.orderId]!)}',
                     style: t.bodySmall?.copyWith(
                       color: AppColors.secondaryText,
                     ),
@@ -258,7 +265,7 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
                 alignment: Alignment.centerLeft,
                 child: TextButton(
                   onPressed: _refreshLiveData,
-                  child: const Text('Réessayer la position'),
+                  child: const Text('Réessayer'),
                 ),
               ),
             ],
@@ -285,7 +292,6 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
                 statusLabel: expressStatusLabel(status),
                 step: step,
                 problem: status == 'cancelled' || status == 'delivery_failed',
-                pendingPayment: status == 'pending_payment',
                 live: _live && !order.isTerminated,
                 connection: order.isTerminated
                     ? 'Commande terminée'
@@ -294,9 +300,30 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
                     : _live
                     ? 'Suivi en direct'
                     : 'Actualisation automatique toutes les 10 secondes',
+                detail: expressStatusDetail(order, liveTracking, status),
+                arrival: expressArrivalText(
+                  liveTracking,
+                  status,
+                  DateTime.now(),
+                ),
                 lastRead: lastRead == null ? null : Formatters.time(lastRead),
               ),
             ),
+            if (status == 'delivered') ...[
+              const SizedBox(height: AppSpacing.m),
+              ElevatedButton.icon(
+                onPressed: () =>
+                    context.push('${AppRoutes.reviews}?commande=${order.id}'),
+                icon: const Icon(Icons.rate_review_outlined, size: 18),
+                label: const Text('Laisser un avis'),
+              ),
+              const SizedBox(height: AppSpacing.s),
+              OutlinedButton.icon(
+                onPressed: () => context.push(AppRoutes.reorder),
+                icon: const Icon(Icons.replay, size: 18),
+                label: const Text('Recommander'),
+              ),
+            ],
             if (expressOrderLate(
               order,
               liveTracking,
@@ -360,6 +387,20 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
                 firstName: liveTracking?.courierFirstName,
                 vehicleType: liveTracking?.courierVehicleType,
               ),
+            if (courierAssigned &&
+                deliveryMessagingStatuses.contains(
+                  liveTracking?.deliveryStatus,
+                )) ...[
+              const SizedBox(height: AppSpacing.s),
+              OutlinedButton.icon(
+                onPressed: () =>
+                    context.push('${AppRoutes.tracking}/${order.id}/messages'),
+                icon: const Icon(Icons.chat_bubble_outline),
+                label: Text(
+                  'Écrire à ${liveTracking?.courierFirstName?.isNotEmpty == true ? liveTracking!.courierFirstName! : 'ton livreur'}',
+                ),
+              ),
+            ],
             if (liveTracking?.hasCourierPosition == true &&
                 AppEnvironment.isHttpUrl(
                   AppEnvironment.externalMapsSearchUrl,
@@ -478,18 +519,24 @@ class _StatusHero extends StatelessWidget {
     required this.statusLabel,
     required this.step,
     required this.problem,
-    required this.pendingPayment,
     required this.live,
     required this.connection,
     this.lastRead,
+    this.detail,
+    this.arrival,
   });
   final CustomerOrder order;
   final String statusLabel;
 
+  /// Why the order waits, in one sentence (server axes only).
+  final String? detail;
+
+  /// Server forecast as a range, or the real delivery time.
+  final String? arrival;
+
   /// Index in [kExpressSteps]; -1 before confirmation or after a failure.
   final int step;
   final bool problem;
-  final bool pendingPayment;
   final bool live;
   final String connection;
   final String? lastRead;
@@ -546,11 +593,31 @@ class _StatusHero extends StatelessWidget {
               ),
             ),
           ),
-          if (pendingPayment) ...[
+          if (arrival != null) ...[
+            const SizedBox(height: AppSpacing.xs),
+            AnimatedSwitcher(
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : AppMotion.base,
+              child: Text(
+                arrival!,
+                key: ValueKey(arrival),
+                style: t.titleSmall?.copyWith(
+                  color: AppColors.text,
+                  fontWeight: FontWeight.w700,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+          ],
+          if (detail != null) ...[
             const SizedBox(height: AppSpacing.xs),
             Text(
-              'Commande créée · paiement en attente de confirmation',
-              style: t.bodySmall?.copyWith(color: AppColors.text),
+              detail!,
+              style: t.bodyMedium?.copyWith(
+                color: AppColors.text,
+                height: 1.35,
+              ),
             ),
           ],
           if (step >= 0) ...[

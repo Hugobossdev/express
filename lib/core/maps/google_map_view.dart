@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -16,6 +17,9 @@ class GoogleMapView extends StatefulWidget {
   final LatLng center;
   final double zoom;
   final LatLng? destination, courier;
+
+  /// Direction the courier last moved in, degrees clockwise from north.
+  final double? courierHeading;
   final List<LatLng> routePoints;
 
   /// Delivery perimeters drawn under the route and pins.
@@ -30,6 +34,7 @@ class GoogleMapView extends StatefulWidget {
     this.zoom = 14,
     this.destination,
     this.courier,
+    this.courierHeading,
     this.routePoints = const [],
     this.polygons = const [],
     this.circles = const [],
@@ -267,14 +272,31 @@ class _GoogleMapViewState extends State<GoogleMapView> {
                     point: widget.courier!,
                     width: 44,
                     height: 44,
-                    child: const Tooltip(
+                    child: Tooltip(
                       message: 'Livreur : position récente',
-                      child: CircleAvatar(
-                        backgroundColor: Colors.white,
-                        child: Icon(
-                          Icons.delivery_dining,
-                          color: AppColors.primary,
-                        ),
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          const CircleAvatar(
+                            backgroundColor: Colors.white,
+                            child: Icon(
+                              Icons.delivery_dining,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                          if (widget.courierHeading != null)
+                            Transform.rotate(
+                              angle: widget.courierHeading! * math.pi / 180,
+                              child: const Align(
+                                alignment: Alignment.topCenter,
+                                child: Icon(
+                                  Icons.arrow_drop_up,
+                                  size: 22,
+                                  color: AppColors.primaryDeep,
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
                   ),
