@@ -1,6 +1,9 @@
 /// Central registry of bundled stand-in photography, used only when the
 /// catalogue API sends no picture. Replace with the kitchen's own photos.
 class AppImages {
+  /// The Miadounou mark (cloche, hand and steam), transparent background.
+  static const String logoMark = 'assets/brand/logo-mark.png';
+
   static const String jollof = 'assets/images/jollof-rice-chicken.jpg';
   static const String burger = 'assets/images/cheeseburger.jpg';
   static const String pizza = 'assets/images/pepperoni-pizza.jpg';

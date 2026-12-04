@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../core/data/app_images.dart';
 import '../../theme.dart';
 import 'motion.dart';
 
-/// Miadounou wordmark with the orange bag mark, as in the home header.
+/// Miadounou name beside the logo mark, as in the home header.
 class BrandLogo extends StatelessWidget {
   const BrandLogo({
     super.key,
@@ -21,23 +22,12 @@ class BrandLogo extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
+        // The name beside it is the readable label.
+        Image.asset(
+          AppImages.logoMark,
           width: size,
           height: size,
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [AppColors.primaryLight, AppColors.primaryDeep],
-            ),
-            borderRadius: BorderRadius.circular(size * 0.32),
-            boxShadow: AppShadows.soft,
-          ),
-          child: Icon(
-            Icons.shopping_bag,
-            color: Colors.white,
-            size: size * 0.6,
-          ),
+          excludeFromSemantics: true,
         ),
         SizedBox(width: compact ? 8 : 12),
         Column(
@@ -51,8 +41,7 @@ class BrandLogo extends StatelessWidget {
                 fontWeight: FontWeight.w800,
                 letterSpacing: -0.4,
                 height: 1.05,
-                // Deep orange (3.5:1 on cream) only at large-text size.
-                color: compact ? AppColors.action : AppColors.primaryDeep,
+                color: AppColors.brandRed,
               ),
             ),
             Row(

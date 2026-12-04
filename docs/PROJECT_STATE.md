@@ -2446,3 +2446,10 @@ Validation complémentaire : compilation Web réussie dans express/build/web-tra
 - Bannière « Compose ton repas » : image fournie par le propriétaire (bol de poulet, fond orange), recadrée sur la carte (1547×616) à la place de `compose-banner-chicken.webp` ; ratio mis à jour dans `home_page.dart`.
 - Bande des catégories de l'accueil : photo ronde de chaque catégorie au lieu de l'icône (`CategoryBubble` en mode photo). Le mode icône reste disponible, non utilisé.
 - Vérifié : captures 390 / 320 / 768 px, `all_screens_smoke_test` et `category_icon_test` au vert, analyse sans erreur. Déployé sur Cloudflare (version e96589fe).
+
+## 2026-12-04 — Logo Miadounou intégré
+- Logo fourni par le propriétaire (cloche, main, vapeur, nom en rouge) détouré du fond crème : `assets/brand/logo-mark.png` (symbole) et `assets/brand/logo.png` (symbole + nom), fonds transparents.
+- App : le symbole remplace le carré orange au sac dans l'en-tête de l'accueil et dans `BrandLogo` (splash, connexion) ; le nom « Miadounou » passe au rouge du logo `AppColors.brandRed` `#DC0217` (4,7:1 sur crème).
+- Icônes : `assets/icons/app_icon.png` (symbole sur crème) remplace `dreamflow_icon.jpg` ; icônes Android et iOS régénérées (`flutter_launcher_icons`), icônes web 192/512 et maskables, favicon ; couleurs du manifeste web passées du bleu Flutter au crème.
+- Vérifié : captures accueil 390/320, connexion, splash ; `all_screens_smoke_test` et `a11y_purchase_flow_test` (95) au vert ; analyse sans erreur.
+- Non vérifié : icône sur téléphone réel (pas d'icône adaptative Android dédiée).
