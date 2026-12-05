@@ -269,7 +269,9 @@ List<LatLng> decodePolyline(String encoded) {
       result |= (b & 31) << shift;
       shift += 5;
     } while (b >= 32);
-    return (result & 1) != 0 ? ~(result >> 1) : result >> 1;
+    // Not ~(result >> 1): on the web, Dart bitwise operators are unsigned
+    // 32-bit, so ~ turned every negative step into ~42 950° and broke the map.
+    return (result & 1) != 0 ? -(result >> 1) - 1 : result >> 1;
   }
 
   while (index < encoded.length) {

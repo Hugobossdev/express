@@ -43,6 +43,18 @@ void main() {
     expect(points.first.latitude, closeTo(38.5, .00001));
     expect(points.last.longitude, closeTo(-126.453, .00001));
   });
+  test(
+    'Negative polyline steps stay valid coordinates (web-safe decoding)',
+    () {
+      // Real 45 m route in Abidjan (west longitudes); the old ~ decoding gave
+      // ~42 950° on the web.
+      final points = decodePolyline('{bn_@hbpWZ?Cr@');
+      expect(points.first.latitude, closeTo(5.3203, 1e-6));
+      expect(points.first.longitude, closeTo(-4.01973, 1e-6));
+      expect(points.last.longitude, closeTo(-4.01999, 1e-6));
+    },
+  );
+
   test('Invalid polylines cannot loop indefinitely', () {
     expect(() => decodePolyline('~~~~~~~'), throwsFormatException);
   });
