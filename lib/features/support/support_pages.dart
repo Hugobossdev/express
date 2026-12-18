@@ -406,7 +406,15 @@ class _TicketPageState extends State<TicketPage> {
         return;
       }
       final c = context.read<SupportController>();
-      if (c.state == LoadState.idle) c.load();
+      () async {
+        if (c.state == LoadState.idle) await c.load();
+        if (!mounted || c.byId(widget.ticketId) == null) return;
+        try {
+          await c.loadTicket(widget.ticketId);
+        } catch (e) {
+          debugPrint('loadTicket failed: $e');
+        }
+      }();
     });
   }
 

@@ -132,6 +132,7 @@ abstract class SupportRepository {
     String body, {
     String? orderId,
   });
+  Future<SupportTicket> fetchTicket(String id);
   Future<SupportTicket> addMessage(String ticketId, String body);
   Future<SupportTicket> updateStatus(String ticketId, TicketStatus status);
 }

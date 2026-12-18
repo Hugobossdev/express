@@ -689,6 +689,14 @@ class MockSupportRepository implements SupportRepository {
   }
 
   @override
+  Future<SupportTicket> fetchTicket(String id) async {
+    _seed();
+    final index = _tickets.indexWhere((t) => t.id == id);
+    if (index == -1) throw MockApiException('Ticket introuvable.');
+    return _tickets[index];
+  }
+
+  @override
   Future<SupportTicket> addMessage(String ticketId, String body) async {
     await Future<void>.delayed(const Duration(milliseconds: 300));
     final index = _tickets.indexWhere((t) => t.id == ticketId);

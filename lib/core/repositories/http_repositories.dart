@@ -1054,7 +1054,7 @@ class HttpSupportRepository implements SupportRepository {
       idempotencyKey: HttpApiClient.newIdempotencyKey(),
       body: {'body': body},
     );
-    return _getTicket(ticketId);
+    return fetchTicket(ticketId);
   }
 
   @override
@@ -1073,12 +1073,30 @@ class HttpSupportRepository implements SupportRepository {
     return _ticketFromJson(payload);
   }
 
-  Future<SupportTicket> _getTicket(String id) async {
+  @override
+  Future<SupportTicket> fetchTicket(String id) async {
     final payload = await _api.get('/support/tickets/$id', authenticated: true);
     if (payload is! Map<String, dynamic>) {
       throw const ApiException('Ticket introuvable dans la réponse serveur.');
     }
-    return _ticketFromJson(payload);
+    final ticket = _ticketFromJson(payload);
+    // Le serveur renvoie les messages du plus récent au plus ancien (pagination par curseur).
+    final messages = <SupportMessage>[];
+    String? cursor;
+    var pages = 0;
+    do {
+      final page = await _api.get(
+        '/support/tickets/$id/messages?limit=100'
+        '${cursor == null ? '' : '&cursor=$cursor'}',
+        authenticated: true,
+      );
+      if (page is! Map<String, dynamic>) {
+        throw const ApiException('Messages de ticket invalides.');
+      }
+      messages.addAll(_list(page['items']).map(_messageFromJson));
+      cursor = page['nextCursor'] as String?;
+    } while (cursor != null && ++pages < 10);
+    return ticket.copyWith(messages: messages.reversed.toList(growable: false));
   }
 
   SupportTicket _ticketFromJson(dynamic value) {
@@ -1979,10 +1997,15 @@ class HttpEngagementRepository
     if (payload is! Map<String, dynamic>) {
       throw const ApiException('Coupon fidélité invalide.');
     }
+    final coupon = payload['coupon'];
+    if (coupon is! Map<String, dynamic>) {
+      throw const ApiException('Coupon fidélité invalide.');
+    }
     return Coupon(
-      code: _string(payload['code']),
-      label: 'Livraison offerte',
-      freeDelivery: payload['freeDelivery'] as bool? ?? true,
+      code: _string(coupon['code']),
+      label: _string(coupon['label'], fallback: 'Livraison offerte'),
+      freeDelivery: coupon['freeDelivery'] as bool? ?? true,
+      expiresAt: DateTime.tryParse(_string(coupon['expiresAt'])),
     );
   }
 
