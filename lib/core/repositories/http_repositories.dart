@@ -339,33 +339,27 @@ class HttpAuthRepository implements AuthRepository {
 
   @override
   Future<Map<String, dynamic>> exportAccountData() async {
-    final profile = await _api.get('/me', authenticated: true);
-    if (profile is! Map<String, dynamic>) {
-      throw const ApiException('Profil invalide pour l’export.');
-    }
     final data = <String, dynamic>{
-      'formatVersion': 1,
+      'formatVersion': 2,
       'generatedAt': DateTime.now().toUtc().toIso8601String(),
-      'scope': 'Profil, adresses, commandes, favoris, fidélité, assistance, planifications et abonnements. Export paginé sans instantané transactionnel global.',
-      'profile': {
-        for (final key in [
-          'id',
-          'phone',
-          'email',
-          'displayName',
-          'language',
-          'notificationPreferences',
-        ])
-          key: profile[key],
-      },
+      'scope': 'Profil, adresses, commandes, paiements, favoris, fidélité, assistance, messages de livraison, devis gâteau, photos, consentements, notifications, appareils, sessions, planifications, abonnements et avis. Export paginé sans instantané transactionnel global.',
     };
     for (final section in [
+      'profile',
       'addresses',
       'orders',
+      'payments',
       'favorites',
       'loyalty',
       'tickets',
       'messages',
+      'delivery-messages',
+      'cake-quotes',
+      'files',
+      'consents',
+      'notifications',
+      'devices',
+      'sessions',
       'schedules',
       'subscriptions',
       'reviews',

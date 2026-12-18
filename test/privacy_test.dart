@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import 'package:miadounou/core/repositories/repositories.dart';
 import 'package:miadounou/core/repositories/http_api_client.dart';
 import 'package:miadounou/core/repositories/http_repositories.dart';
+import 'package:miadounou/core/validation/auth_error_message.dart';
 
 import 'fixtures/mock_repositories.dart';
 
@@ -22,20 +23,25 @@ http.Response ok(dynamic data) => http.Response(
 );
 
 void main() {
-  test('export follows pages, excludes profile credentials and never publishes a partial export', () async {
+  test('export follows pages over every personal data section and never publishes a partial export', () async {
     var fail = false;
+    final sections = <String>[];
     final api = HttpApiClient(
       baseUrl: 'https://api.example.test/api/v1',
       client: MockClient((request) async {
         expect(request.headers['Authorization'], 'Bearer token');
-        if (request.url.path.endsWith('/me')) {
+        expect(request.url.path, startsWith('/api/v1/me/data-export/'));
+        final section = request.url.pathSegments.last;
+        if (request.url.queryParameters['cursor'] == null) sections.add(section);
+        if (section == 'profile') {
           return ok({
-            'id': 'customer',
-            'email': 'demo@example.test',
-            'passwordHash': 'must-not-export',
+            'items': [
+              {'id': 'customer', 'email': 'demo@example.test'},
+            ],
+            'nextCursor': null,
           });
         }
-        if (request.url.path.endsWith('/addresses')) {
+        if (section == 'addresses') {
           if (fail) return http.Response('{}', 503);
           if (request.url.queryParameters['cursor'] == null) {
             return ok({
@@ -60,16 +66,52 @@ void main() {
     final controller = PrivacyController(HttpAuthRepository(api));
     await controller.export();
     final data = jsonDecode(controller.exportJson!);
+    expect(sections, [
+      'profile',
+      'addresses',
+      'orders',
+      'payments',
+      'favorites',
+      'loyalty',
+      'tickets',
+      'messages',
+      'delivery-messages',
+      'cake-quotes',
+      'files',
+      'consents',
+      'notifications',
+      'devices',
+      'sessions',
+      'schedules',
+      'subscriptions',
+      'reviews',
+    ]);
+    expect(data['profile'], [
+      {'id': 'customer', 'email': 'demo@example.test'},
+    ]);
     expect(data['addresses'], hasLength(2));
-    expect(controller.exportJson, isNot(contains('must-not-export')));
-    expect(data['subscriptions'], isEmpty);
-    expect(data['reviews'], isEmpty);
+    expect(data['payments'], isEmpty);
+    expect(data['delivery-messages'], isEmpty);
     fail = true;
     await controller.export();
     expect(controller.exportJson, isNull);
     expect(controller.error, isNotNull);
     expect(controller.busy, isFalse);
     controller.dispose();
+  });
+
+  test('sign-in refused for an account awaiting deletion says why', () {
+    expect(
+      authErrorMessage(
+        const ApiException('x', statusCode: 403, code: 'ACCOUNT_DELETION_PENDING'),
+        fallback: 'Code non vérifié.',
+      ),
+      'Ce compte est en cours de suppression : tu ne peux plus t’y connecter.',
+    );
+    expect(
+      authErrorMessage(const ApiException('x', statusCode: 403), fallback: 'Code non vérifié.'),
+      'Code non vérifié.',
+    );
   });
 
   test(
@@ -99,13 +141,14 @@ void main() {
   );
 
   testWidgets(
-    'privacy sends a deletion request only after explicit confirmation',
+    'privacy sends a deletion request only after explicit confirmation, then signs out',
     (tester) async {
-      var calls = 0;
+      final paths = <String>[];
       final api = HttpApiClient(
         baseUrl: 'https://api.example.test/api/v1',
         client: MockClient((request) async {
-          calls++;
+          paths.add(request.url.path);
+          if (request.url.path.endsWith('/auth/logout')) return ok({'success': true});
           return ok({'ticketId': 'ticket-1', 'status': 'REQUESTED'});
         }),
       );
@@ -127,18 +170,24 @@ void main() {
       await tester.tap(find.text('Demander la suppression de mon compte'));
       await tester.pumpAndSettle();
       expect(find.textContaining('sous 30 jours'), findsOneWidget);
+      expect(find.textContaining('déconnectés immédiatement'), findsOneWidget);
       await tester.tap(find.text('Annuler'));
       await tester.pumpAndSettle();
-      expect(calls, 0);
+      expect(paths, isEmpty);
       await tester.tap(find.text('Demander la suppression de mon compte'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Envoyer la demande'));
       await tester.pumpAndSettle();
-      expect(calls, 1);
+      expect(paths.where((p) => p.endsWith('/me/deletion-requests')), hasLength(1));
+      expect(session.isAuthenticated, isFalse);
+      expect(api.accessToken, isNull);
       expect(
-        find.text('Demande enregistrée. Le compte n’est pas encore supprimé.'),
+        find.text(
+          'Demande enregistrée : tes appareils sont déconnectés. Tes données personnelles seront anonymisées sous 30 jours.',
+        ),
         findsOneWidget,
       );
+      expect(find.text('Se connecter pour gérer mes données'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
       session.dispose();
     },
