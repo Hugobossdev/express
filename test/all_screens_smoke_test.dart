@@ -20,7 +20,7 @@ import 'fixtures/demo_catalog.dart';
 import 'fixtures/mock_repositories.dart';
 
 /// Every route of the app opens its screen, signed in, on a phone and on a
-/// small screen with large text: no exception, no overflow, no "page
+/// small screen with large text (375, 430, tablet 768, landscape, text x2.0): no exception, no overflow, no "page
 /// introuvable", no unexpected redirect, no control under 48 dp or
 /// without an accessible name. Test data only (fixtures).
 void main() {
@@ -83,6 +83,11 @@ void main() {
   for (final (size, scale) in [
     (const Size(390, 844), 1.0),
     (const Size(320, 640), 1.3),
+    (const Size(375, 667), 1.0),
+    (const Size(430, 932), 1.0),
+    (const Size(768, 1024), 1.0),
+    (const Size(844, 390), 1.0),
+    (const Size(390, 844), 2.0),
   ]) {
     for (final (route, expected) in routes) {
       testWidgets('$route opens (${size.width.toInt()} px, x$scale)', (
