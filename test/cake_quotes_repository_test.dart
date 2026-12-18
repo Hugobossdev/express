@@ -4,6 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:go_router/go_router.dart';
+import 'package:miadounou/core/notifications/notification_models.dart';
+import 'package:miadounou/core/notifications/notification_router.dart';
+import 'package:miadounou/nav.dart';
 import 'package:miadounou/core/repositories/cake_quotes_repository.dart';
 import 'package:miadounou/core/repositories/http_api_client.dart';
 import 'package:miadounou/core/state/session_controller.dart';
@@ -154,6 +158,70 @@ void main() {
       expect(find.textContaining(session.addresses.first.label), findsWidgets);
       await tester.pumpWidget(const SizedBox());
       session.dispose();
+    },
+  );
+
+  test(
+    'l’action OPEN_CAKE_QUOTE ouvre la liste des devis, pas les notifications',
+    () {
+      final router = GoRouter(
+        routes: [
+          for (final path in [
+            '/',
+            AppRoutes.cakeBuilder,
+            AppRoutes.notifications,
+          ])
+            GoRoute(path: path, builder: (_, _) => const SizedBox()),
+        ],
+      );
+      NotificationRouter(router).open(
+        const ParsedNotification(
+          title: 'Proposition reçue',
+          body: 'b',
+          event: 'CAKE_OFFERED',
+          action: 'OPEN_CAKE_QUOTE',
+          data: {},
+          notificationId: 'n',
+        ),
+      );
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        AppRoutes.cakeBuilder,
+      );
+    },
+  );
+
+  testWidgets(
+    'un devis EXPIRED affiche « Expirée » et le message d’expiration',
+    (tester) async {
+      final api = _api([], {
+        'id': 'q1',
+        'status': 'EXPIRED',
+        'version': 3,
+        'unitPriceMinor': 4200,
+        'requestedAt': DateTime.now()
+            .add(const Duration(days: 5))
+            .toUtc()
+            .toIso8601String(),
+        'expiresAt': DateTime.now()
+            .subtract(const Duration(hours: 1))
+            .toUtc()
+            .toIso8601String(),
+        'request': {
+          'summary': {'productName': 'Gâteau'},
+        },
+      });
+      await tester.pumpWidget(
+        MaterialApp(
+          home: CakeQuotePage(id: 'q1', api: api),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Expirée'), findsOneWidget);
+      expect(find.textContaining('Cette proposition a expiré'), findsOneWidget);
+      expect(find.text('EXPIRED'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
     },
   );
 }

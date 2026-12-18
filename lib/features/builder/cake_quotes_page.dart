@@ -68,6 +68,7 @@ String cakeQuoteStatus(dynamic status) =>
       'ACCEPTED': 'Accepté, paiement à vérifier',
       'WITHDRAWN': 'Retiré par la cuisine',
       'CANCELED': 'Annulé',
+      'EXPIRED': 'Expirée',
     }[status] ??
     '$status';
 
@@ -947,6 +948,7 @@ class _CakeQuotePageState extends State<CakeQuotePage> {
   Widget build(BuildContext context) {
     final d = current ? data : null;
     final offered = d?['status'] == 'OFFERED';
+    final closedExpired = d?['status'] == 'EXPIRED';
     final expiry = DateTime.tryParse('${d?['expiresAt']}');
     final expired = expiry != null && !expiry.isAfter(DateTime.now());
     return _CakeSurface(
@@ -982,7 +984,7 @@ class _CakeQuotePageState extends State<CakeQuotePage> {
               const Text(
                 'Le gâteau est payé en entier avant sa réalisation. La disponibilité et la date sont revérifiées quand tu acceptes. Les règles d’annulation et de remboursement des commandes s’appliquent ensuite.',
               ),
-              if (expired && offered)
+              if (closedExpired || (expired && offered))
                 const Text(
                   'Cette proposition a expiré. Demande une nouvelle proposition à la cuisine.',
                 ),
