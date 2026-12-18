@@ -65,6 +65,8 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
   bool _polling = false;
   DateTime? _pollUntil;
   bool _pollExpired = false;
+  // L'opérateur n'a jamais répondu à la dernière tentative : le serveur refuse toute nouvelle tentative.
+  bool _paymentUncertain = false;
 
   bool get _uncertain =>
       _repository.creationAttempt != null &&
@@ -128,6 +130,7 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
       _order = null;
       _outcome = null;
       _attempt = null;
+      _paymentUncertain = false;
       _load();
     }
   }
@@ -199,14 +202,25 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
       unawaited(_applyPreferences());
       if (mounted && _terminal) _stopPolling();
     } catch (e) {
-      if (mounted) {
+      if (mounted && !_explainUncertain(e)) {
         _error = e is ApiException
-            ? e.message
+            ? apiErrorMessage(e)
             : 'Chargement impossible. Réessaie.';
       }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  /// PAY-07 : l'opérateur n'a pas répondu à cette tentative. Le serveur refuse
+  /// un second push (double débit) : on l'explique au lieu d'attendre.
+  bool _explainUncertain(Object e) {
+    if (e is! ApiException || e.code != 'PAYMENT_UNCERTAIN') return false;
+    _stopPolling();
+    _attempt = null;
+    _paymentUncertain = true;
+    _error = apiErrorMessage(e);
+    return true;
   }
 
   /// A rebuilt page resumes the session's latest attempt (waiting state).
@@ -450,10 +464,14 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
             : (cart.quoteError ?? CartController.quoteExpiredMessage);
       } else if (_order == null) {
         _error = _creationError(e);
-      } else {
+      } else if (!_explainUncertain(e)) {
         _error = e is ApiException
-            ? e.message
+            ? apiErrorMessage(e)
             : 'Résultat non confirmé. Vérifie la commande avant de réessayer.';
+        // PAY-06 : la demande précédente attend encore sur le téléphone : on la suit de nouveau.
+        if (e is ApiException && e.code == 'PAYMENT_ATTEMPT_IN_PROGRESS') {
+          _restoreAttempt(_order!, true);
+        }
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -549,8 +567,9 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
         if (refresh.orderConfirmed || refresh.orderCancelled) {
           await _syncOrder(orderId);
         }
-      } catch (_) {
+      } catch (e) {
         // Weak network: the next tick or the manual check retries.
+        if (mounted) setState(() => _explainUncertain(e));
       } finally {
         _polling = false;
       }
@@ -581,6 +600,7 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
     final disabled = _busy || _loading;
     final choosing =
         !_uncertain &&
+        !_paymentUncertain &&
         !_terminal &&
         !_waitingPhone &&
         !_cardSimulation &&

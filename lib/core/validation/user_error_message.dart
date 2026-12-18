@@ -22,6 +22,8 @@ String apiErrorMessage(ApiException error) => switch (error.code) {
   'PROVIDER_UNAVAILABLE' =>
     'Service momentanément indisponible. Réessaie dans quelques minutes.',
   'INTERNAL_ERROR' => 'Une erreur est survenue. Réessaie dans un instant.',
+  'PAYMENT_ATTEMPT_IN_PROGRESS' => 'Un paiement est déjà en cours sur cette commande. Valide-le sur ton téléphone ou patiente environ deux minutes, puis réessaie.',
+  'PAYMENT_UNCERTAIN' => 'L’opérateur n’a pas répondu à la demande de paiement. Pour éviter un double débit, cette commande ne peut plus être payée : elle sera annulée à son échéance. Si ton compte a été débité, notre équipe vérifie et te rembourse.',
   _ when (error.statusCode ?? 0) >= 500 =>
     'Service momentanément indisponible. Réessaie dans quelques minutes.',
   _ => error.message,
