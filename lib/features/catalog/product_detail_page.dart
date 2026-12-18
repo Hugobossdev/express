@@ -421,7 +421,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                         title: 'Allergènes',
                         tone: AppNoticeTone.warning,
                         icon: Icons.warning_amber,
-                        message: product.allergens.join(', '),
+                        message: product.allergensNotice,
                       ),
                     if (!product.configurable) ...[
                       const SizedBox(height: AppSpacing.l),
