@@ -1646,17 +1646,7 @@ class HttpOrderRepository implements OrderRepository {
       readyAtEstimated: estimate['readyAtEstimated'] == true,
       deliveredAt: DateTime.tryParse('${delivery['deliveredAt'] ?? ''}'),
       timeline: timeline,
-      late:
-          payload['events'] is List &&
-          (payload['events'] as List).any(
-            (e) =>
-                e is Map &&
-                const {
-                  'order.acceptance_late',
-                  'order.preparation_late',
-                  'order.delivery_late',
-                }.contains(e['type']),
-          ),
+      late: payload['late'] == true,
     );
   }
 

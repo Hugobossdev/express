@@ -195,7 +195,7 @@ class _SessionData extends StatelessWidget {
           create: (_) => EngagementController(engagementRepo),
         ),
       ],
-      child: _DeliveryContext(
+      child: DeliveryContext(
         child: MaterialApp.router(
           title: 'MIADOUNOU EXPRESS',
           locale: const Locale('fr'),
@@ -219,17 +219,19 @@ class _SessionData extends StatelessWidget {
 }
 
 /// Rebind public data without discarding private cart lines or manufacturing a scope.
-class _DeliveryContext extends StatefulWidget {
-  const _DeliveryContext({required this.child});
+@visibleForTesting
+class DeliveryContext extends StatefulWidget {
+  const DeliveryContext({required this.child});
   final Widget child;
   @override
-  State<_DeliveryContext> createState() => _DeliveryContextState();
+  State<DeliveryContext> createState() => DeliveryContextState();
 }
 
-class _DeliveryContextState extends State<_DeliveryContext>
+class DeliveryContextState extends State<DeliveryContext>
     with WidgetsBindingObserver {
   SessionController? _session;
   CatalogController? _catalog;
+  String? _loadedFor;
   void _syncCatalog() {
     if (mounted) {
       context.read<CartController>().setAdditionsAllowed(_catalog!.canOrder);
@@ -256,9 +258,22 @@ class _DeliveryContextState extends State<_DeliveryContext>
     });
   }
 
+  /// Session restaurée ou OTP : charge une seule fois commandes, fidélité et notifications.
+  void _loadAccountData(SessionController session) {
+    final userId = session.isAuthenticated ? session.user?.id : null;
+    if (userId == _loadedFor) return;
+    _loadedFor = userId;
+    if (userId == null) return;
+    final engagement = context.read<EngagementController>();
+    unawaited(context.read<OrderController>().load());
+    unawaited(engagement.loadLoyalty());
+    unawaited(engagement.loadNotifications());
+  }
+
   void _sync() {
     if (!mounted) return;
     final session = _session!;
+    _loadAccountData(session);
     if (session.zonesLoading && session.zonesLastSuccessfulRead == null) return;
     final available = session.zone.orderable;
     final verified = session.zonesError == null;
