@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../utils/formatters.dart';
 import '../data/app_images.dart';
@@ -263,7 +264,10 @@ class HttpCatalogRepository implements CatalogRepository {
     return Category(
       id: ApiValues.text(json['id'], 'identifiant catégorie'),
       name: name,
-      imageAsset: _imageForCategory(json['slug'] as String?, name),
+      imageAsset: _string(
+        json['imageUrl'],
+        fallback: _imageForCategory(json['slug'] as String?, name),
+      ),
       tagline: '',
       slug: _string(json['slug']),
     );
@@ -285,7 +289,6 @@ class HttpCatalogRepository implements CatalogRepository {
       case 'drinks':
         return AppImages.juice;
       case 'desserts':
-      case 'cat_cakes':
         return AppImages.cake;
       case 'accompagnements':
       case 'accompagnements-africains':
@@ -295,8 +298,6 @@ class HttpCatalogRepository implements CatalogRepository {
         return AppImages.stew;
       case 'braises-et-alloco':
         return AppImages.fish;
-      case 'cat_bowls':
-        return AppImages.salad;
       default:
         return AppImages.jollof;
     }
@@ -875,6 +876,8 @@ class HttpCartRepository implements CartRepository {
   HttpCartRepository(this._api);
   final HttpApiClient _api;
   List<CartItem> _guestItems = [];
+  static const _guestKey = 'cart.guest';
+  bool _guestRestored = false;
   String? _updatedAt;
   bool _loaded = false;
   String? _pendingBody, _pendingKey;
@@ -889,16 +892,50 @@ class HttpCartRepository implements CartRepository {
     return _write(_pendingPath!, _pendingPayload!, post: _pendingPost);
   }
 
+  /// Panier invité gardé sur l'appareil (comme `RecentSearches`) ; un
+  /// stockage indisponible ou corrompu donne un panier vide, sans erreur.
+  Future<void> _restoreGuest() async {
+    if (_guestRestored) return;
+    _guestRestored = true;
+    try {
+      final raw = (await SharedPreferences.getInstance()).getString(_guestKey);
+      if (raw == null || _guestItems.isNotEmpty) return;
+      _guestItems = (jsonDecode(raw) as List)
+          .map((line) => CartItem.fromJson(line as Map<String, dynamic>))
+          .toList();
+    } catch (_) {
+      _guestItems = [];
+    }
+  }
+
+  Future<void> _storeGuest(List<CartItem> items) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (items.isEmpty) {
+        await prefs.remove(_guestKey);
+      } else {
+        await prefs.setString(
+          _guestKey,
+          jsonEncode(items.map((i) => i.toJson()).toList()),
+        );
+      }
+    } catch (_) {}
+  }
+
   @override
   List<CartItem> takeGuestItems() {
     final result = _guestItems;
     _guestItems = [];
+    _guestRestored = true;
+    _storeGuest(const []);
     return result;
   }
 
   @override
   void resetLocal() {
     _guestItems = [];
+    _guestRestored = true;
+    _storeGuest(const []);
     _updatedAt = null;
     _loaded = false;
     _pendingBody = null;
@@ -929,7 +966,10 @@ class HttpCartRepository implements CartRepository {
 
   @override
   Future<CartSnapshot> loadSnapshot() async {
-    if (_api.accessToken == null) return CartSnapshot(List.of(_guestItems));
+    if (_api.accessToken == null) {
+      await _restoreGuest();
+      return CartSnapshot(List.of(_guestItems));
+    }
     if (hasPendingMutation) {
       throw const ApiException("Vérifie d’abord l’enregistrement en attente.");
     }
@@ -983,6 +1023,8 @@ class HttpCartRepository implements CartRepository {
   Future<CartSnapshot> saveSnapshot(List<CartItem> items) async {
     if (_api.accessToken == null) {
       _guestItems = List.of(items);
+      _guestRestored = true;
+      await _storeGuest(items);
       return CartSnapshot(List.of(items));
     }
     final generation = _api.sessionGeneration;
@@ -1824,21 +1866,34 @@ class HttpEngagementRepository
     // call a protected endpoint for a guest session: an empty collection is
     // the correct public-state representation and avoids a spurious 401.
     if (_api.accessToken == null) return const [];
-    final payload = await _api.get(
-      '/me/favorites?limit=100',
-      authenticated: true,
-    );
-    final items = payload is Map<String, dynamic> ? payload['items'] : payload;
-    return _list(items)
-        .map((value) {
-          final json = value as Map<String, dynamic>;
-          final product = json['product'];
-          if (product is Map<String, dynamic> && product['id'] is String) {
-            return product['id'] as String;
-          }
-          return json['productId'] as String;
-        })
-        .toList(growable: false);
+    final ids = <String>[];
+    String? cursor;
+    do {
+      final payload = await _api.get(
+        '/me/favorites?limit=100${cursor == null ? '' : '&cursor=${Uri.encodeQueryComponent(cursor)}'}',
+        authenticated: true,
+      );
+      final items = payload is Map<String, dynamic>
+          ? payload['items']
+          : payload;
+      for (final value in _list(items)) {
+        final json = value as Map<String, dynamic>;
+        final product = json['product'];
+        ids.add(
+          product is Map<String, dynamic> && product['id'] is String
+              ? product['id'] as String
+              : json['productId'] as String,
+        );
+      }
+      final next = payload is Map<String, dynamic>
+          ? payload['nextCursor']
+          : null;
+      if (next is String && next == cursor) {
+        throw const ApiException('Pagination des favoris invalide.');
+      }
+      cursor = next is String ? next : null;
+    } while (cursor != null);
+    return ids;
   }
 
   @override

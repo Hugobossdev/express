@@ -18,6 +18,7 @@ import 'package:flutter/rendering.dart';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -561,7 +562,9 @@ void main() {
         cart: HttpCartRepository(api),
         pricing: HttpPricingRepository(api),
       );
-      await cart.init();
+      // Le panier invité lit le stockage local : vrai asynchrone hors horloge simulée.
+      SharedPreferences.setMockInitialValues({});
+      await tester.runAsync(cart.init);
       final session = SessionController(
         auth: MockAuthRepository(),
         delivery: MockDeliveryRepository(),

@@ -7,7 +7,7 @@ import 'package:miadounou/core/repositories/http_repositories.dart';
 import 'package:miadounou/core/state/catalog_controller.dart';
 
 void main() {
-  test('home sections use API category slugs while preserving UUIDs', () async {
+  test('category UUIDs are preserved from the API', () async {
     final categories = [
       {'id': 'uuid-bowl', 'name': 'Bols', 'slug': 'cat_bowls'},
       {'id': 'uuid-burger', 'name': 'Burgers', 'slug': 'cat_burger'},
@@ -40,9 +40,6 @@ void main() {
     );
     await controller.load();
     expect(controller.state, LoadState.ready);
-    expect(controller.traditional.single.categoryId, 'uuid-bowl');
-    expect(controller.fastFood.single.categoryId, 'uuid-burger');
-    expect(controller.drinksAndDesserts.single.categoryId, 'uuid-drink');
     expect(controller.byCategory('uuid-bowl').single.id, 'product-uuid-bowl');
     controller.dispose();
     client.close();

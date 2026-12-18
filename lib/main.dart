@@ -82,6 +82,7 @@ class _MiadounouAppState extends State<MiadounouApp> {
   late final FavoritesRepository favoritesRepo;
   late final SessionController session;
   late final GoRouter router;
+  late final MapsRepository mapsRepo = HttpMapsRepository(api);
   List<CartItem> _guestForScope = const [];
   @override
   void initState() {
@@ -136,9 +137,11 @@ class _MiadounouAppState extends State<MiadounouApp> {
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider.value(
     value: session,
-    child: Consumer<SessionController>(
-      builder: (context, current, _) => _SessionData(
-        key: ValueKey(current.revision),
+    // Seule la frontière d'identité reconstruit l'arbre privé.
+    child: Selector<SessionController, int>(
+      selector: (_, current) => current.revision,
+      builder: (context, revision, _) => _SessionData(
+        key: ValueKey(revision),
         app: this,
         guestItems: _guestForScope,
       ),
@@ -167,7 +170,7 @@ class _SessionData extends StatelessWidget {
       providers: [
         Provider<HttpApiClient>.value(value: api),
         Provider(create: (_) => ReviewsRepository(api)),
-        Provider<MapsRepository>.value(value: HttpMapsRepository(api)),
+        Provider<MapsRepository>.value(value: app.mapsRepo),
         Provider<CatalogRepository>.value(value: catalogRepo),
         Provider<PricingRepository>.value(value: pricingRepo),
         Provider<CartRepository>.value(value: cartRepo),
