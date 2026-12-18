@@ -23,6 +23,10 @@ import '../../theme.dart';
 import '../cart/quick_add_sheet.dart';
 import '../orders/active_order_banner.dart';
 
+/// Décode une image embarquée à sa taille d'affichage (comme `FoodImage`).
+int _decodeWidth(BuildContext context, double width) =>
+    (width * MediaQuery.devicePixelRatioOf(context)).round();
+
 /// EX-08 Accueil
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -229,6 +233,7 @@ class HomeTopBar extends StatelessWidget {
                         AppImages.logoMark,
                         width: 48,
                         height: 48,
+                        cacheWidth: _decodeWidth(context, 48),
                         excludeFromSemantics: true,
                       ),
                       const SizedBox(width: 10),
@@ -510,6 +515,7 @@ class _BuilderCalloutState extends State<_BuilderCallout> {
                   width: photoW,
                   child: Image.asset(
                     AppImages.composeBanner,
+                    cacheWidth: _decodeWidth(context, photoW),
                     fit: BoxFit.cover,
                     excludeFromSemantics: true,
                   ),
@@ -729,6 +735,7 @@ class CakeBuilderCallout extends StatelessWidget {
                   AppImages.cake,
                   width: 120,
                   height: 120,
+                  cacheWidth: _decodeWidth(context, 120),
                   fit: BoxFit.cover,
                   excludeFromSemantics: true,
                   errorBuilder: (_, __, ___) => Container(

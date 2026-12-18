@@ -82,7 +82,8 @@ class _MiadounouAppState extends State<MiadounouApp> {
   late final FavoritesRepository favoritesRepo;
   late final SessionController session;
   late final GoRouter router;
-  List<CartItem> _guestForScope = const [];
+  late final MapsRepository mapsRepo = HttpMapsRepository(api);
+  Future<List<CartItem>> _guestForScope = Future.value(const []);
   @override
   void initState() {
     super.initState();
@@ -112,7 +113,9 @@ class _MiadounouAppState extends State<MiadounouApp> {
       if (authRepo is HttpAuthRepository) {
         (authRepo as HttpAuthRepository).clearPrivateCache();
       }
-      _guestForScope = authenticated ? cartRepo.takeGuestItems() : const [];
+      _guestForScope = authenticated
+          ? cartRepo.takeGuestItems()
+          : Future.value(const []);
       if (!authenticated) {
         cartRepo.resetLocal();
         // Search terms can be personal: they do not survive a sign-out.
@@ -136,9 +139,11 @@ class _MiadounouAppState extends State<MiadounouApp> {
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider.value(
     value: session,
-    child: Consumer<SessionController>(
-      builder: (context, current, _) => _SessionData(
-        key: ValueKey(current.revision),
+    // Seule la frontière d'identité reconstruit l'arbre privé.
+    child: Selector<SessionController, int>(
+      selector: (_, current) => current.revision,
+      builder: (context, revision, _) => _SessionData(
+        key: ValueKey(revision),
         app: this,
         guestItems: _guestForScope,
       ),
@@ -151,7 +156,7 @@ class _MiadounouAppState extends State<MiadounouApp> {
 class _SessionData extends StatelessWidget {
   const _SessionData({super.key, required this.app, required this.guestItems});
   final _MiadounouAppState app;
-  final List<CartItem> guestItems;
+  final Future<List<CartItem>> guestItems;
   @override
   Widget build(BuildContext context) {
     final api = app.api,
@@ -167,7 +172,7 @@ class _SessionData extends StatelessWidget {
       providers: [
         Provider<HttpApiClient>.value(value: api),
         Provider(create: (_) => ReviewsRepository(api)),
-        Provider<MapsRepository>.value(value: HttpMapsRepository(api)),
+        Provider<MapsRepository>.value(value: app.mapsRepo),
         Provider<CatalogRepository>.value(value: catalogRepo),
         Provider<PricingRepository>.value(value: pricingRepo),
         Provider<CartRepository>.value(value: cartRepo),
@@ -182,9 +187,11 @@ class _SessionData extends StatelessWidget {
               CatalogController(catalogRepo, favorites: favoritesRepo),
         ),
         ChangeNotifierProvider(
-          create: (_) =>
-              CartController(cart: cartRepo, pricing: pricingRepo)
-                ..init(guestItems: guestItems),
+          create: (_) {
+            final cart = CartController(cart: cartRepo, pricing: pricingRepo);
+            guestItems.then((guest) => cart.init(guestItems: guest));
+            return cart;
+          },
         ),
         Provider<NotificationService>.value(
           value: app.widget.notificationService,

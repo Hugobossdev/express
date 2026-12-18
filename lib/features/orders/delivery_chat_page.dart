@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:socket_io_client/socket_io_client.dart' as io;
 
 import 'package:miadounou/core/realtime/order_realtime.dart';
 import 'package:miadounou/core/repositories/delivery_messages.dart';
@@ -21,8 +22,17 @@ const deliveryQuickReplies = [
 
 /// Text conversation with the assigned courier, open only while delivering.
 class DeliveryChatPage extends StatefulWidget {
-  const DeliveryChatPage({super.key, required this.orderId, this.api});
+  const DeliveryChatPage({
+    super.key,
+    required this.orderId,
+    this.api,
+    this.socketFactory,
+  });
   final String orderId;
+
+  /// Tests only: with an injected [api], the realtime channel opens only
+  /// when a fake socket factory is given.
+  final io.Socket Function(String, Map<String, dynamic>)? socketFactory;
 
   /// Injected in tests; otherwise built from the app's API client.
   final DeliveryMessagesApi? api;
@@ -42,6 +52,13 @@ class _DeliveryChatPageState extends State<DeliveryChatPage>
   String? _loadError, _sendError;
   bool _sending = false, _paused = false;
 
+  /// One read at a time; a request arriving meanwhile is replayed afterwards.
+  bool _loading = false, _loadAgain = false;
+
+  /// Realtime channel authorized: the poll is then only a safety net.
+  bool _live = false;
+  int _ticks = 0;
+
   /// Kept while the same text is retried after a failure.
   String? _pendingText, _pendingKey;
 
@@ -52,17 +69,27 @@ class _DeliveryChatPageState extends State<DeliveryChatPage>
     final client = context.read<HttpApiClient?>();
     _api = widget.api ?? (client == null ? null : DeliveryMessagesApi(client));
     if (_api == null) return;
-    if (client != null && widget.api == null) {
+    final realtimeClient = widget.api == null
+        ? client
+        : (widget.socketFactory == null ? null : widget.api!.api);
+    if (realtimeClient != null) {
       _realtime = OrderRealtime(
-        client,
+        realtimeClient,
         widget.orderId,
         onChanged: () => unawaited(_load()),
-        onConnection: (_) {},
+        onConnection: (live) {
+          _live = live;
+          _ticks = 0;
+        },
+        socketFactory: widget.socketFactory ?? io.io,
       );
+      _realtime!.syncToken();
     }
-    // Realtime only invalidates; this keeps the thread fresh without it.
+    // Realtime only invalidates; the poll is every 5 s without it, 15 s with.
     _poll = Timer.periodic(const Duration(seconds: 5), (_) {
-      if (!_paused && _chat?.open != false) unawaited(_load());
+      if (_paused || _chat?.open == false) return;
+      if (_live && ++_ticks % 3 != 0) return;
+      unawaited(_load());
     });
     unawaited(_load());
   }
@@ -85,6 +112,11 @@ class _DeliveryChatPageState extends State<DeliveryChatPage>
   }
 
   Future<void> _load() async {
+    if (_loading) {
+      _loadAgain = true;
+      return;
+    }
+    _loading = true;
     try {
       final chat = await _api!.fetch(widget.orderId);
       if (!mounted) return;
@@ -96,6 +128,12 @@ class _DeliveryChatPageState extends State<DeliveryChatPage>
       if (grew) _toBottom();
     } catch (error) {
       if (mounted) setState(() => _loadError = userErrorMessage(error));
+    } finally {
+      _loading = false;
+      if (_loadAgain && mounted) {
+        _loadAgain = false;
+        unawaited(_load());
+      }
     }
   }
 

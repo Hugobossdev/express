@@ -143,7 +143,9 @@ class MockCartRepository implements CartRepository {
   Future<CartSnapshot> reorder(String orderId) async =>
       throw MockApiException('La reprise fidèle nécessite le serveur.');
   @override
-  List<CartItem> takeGuestItems() => const [];
+  Future<List<CartItem>> takeGuestItems() async => const [];
+  @override
+  Future<void> clearGuestStore() async {}
   @override
   void resetLocal() {
     _items = [];
@@ -273,7 +275,7 @@ class MockOrderRepository implements OrderRepository {
           OrderItem(
             id: 'oi_3',
             productName: 'Burger Express',
-            imageAsset: AppImages.burger,
+            imageAsset: AppImages.skewers,
             details: 'Pain brioché • Double steak • Cheddar • BBQ fumée',
             unitPrice: 6700,
             quantity: 1,
@@ -281,7 +283,7 @@ class MockOrderRepository implements OrderRepository {
           OrderItem(
             id: 'oi_4',
             productName: 'Frites maison',
-            imageAsset: AppImages.fries,
+            imageAsset: AppImages.plantain,
             details: 'Grande portion',
             unitPrice: 2300,
             quantity: 1,

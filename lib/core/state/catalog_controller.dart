@@ -109,33 +109,6 @@ class CatalogController extends ChangeNotifier {
       )
       .toList();
 
-  static const Set<String> _traditionalCategories = {'cat_bowls', 'cat_grill'};
-  static const Set<String> _fastFoodCategories = {
-    'cat_burger',
-    'cat_pizza',
-    'cat_sides',
-  };
-  static const Set<String> _drinkCategories = {'cat_drinks', 'cat_cakes'};
-
-  List<Product> _productsForCategories(Set<String> slugs) {
-    final ids = categories
-        .where(
-          (category) =>
-              slugs.contains(category.slug) || slugs.contains(category.id),
-        )
-        .map((category) => category.id)
-        .toSet();
-    return products
-        .where((product) => ids.contains(product.categoryId))
-        .toList();
-  }
-
-  List<Product> get traditional =>
-      _productsForCategories(_traditionalCategories);
-  List<Product> get fastFood => _productsForCategories(_fastFoodCategories);
-  List<Product> get drinksAndDesserts =>
-      _productsForCategories(_drinkCategories);
-
   /// Deterministic "recommendations": available products sorted by prep time.
   List<Product> get recommended {
     final list = products.where((p) => p.available).toList()
