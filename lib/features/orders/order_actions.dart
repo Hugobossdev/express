@@ -19,6 +19,15 @@ class OrderActions extends StatelessWidget {
   void _resume(BuildContext context) =>
       context.push('${AppRoutes.payment}?commande=${order.id}');
 
+  /// Le serveur rembourse tout le montant payé, mais sans API fournisseur :
+  /// l'équipe l'exécute à la main (aucun délai configuré, donc aucun promis).
+  String _cancelledMessage() => switch (order.paymentStatus) {
+    PaymentStatus.paid || PaymentStatus.partiallyRefunded => 'Commande annulée. Ton remboursement est traité manuellement par notre équipe : le statut du paiement passera à « Remboursé » une fois effectué.',
+    // Paiement en cours : un débit tardif ou incertain est signalé à la finance.
+    PaymentStatus.processing => 'Commande annulée. Si ton compte a été débité, notre équipe vérifie et te rembourse.',
+    _ => 'Commande annulée.',
+  };
+
   Future<void> _cancel(BuildContext context) async {
     final controller = context.read<OrderController>();
     final messenger = ScaffoldMessenger.of(context);
@@ -31,18 +40,13 @@ class OrderActions extends StatelessWidget {
       destructive: true,
     );
     if (!confirmed || !context.mounted) return;
+    final message = _cancelledMessage();
     try {
       await controller.cancelOrder(
         order.id,
         'Annulation demandée par le client depuis Express',
       );
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Commande annulée. Consulte le statut du paiement pour le remboursement.',
-          ),
-        ),
-      );
+      messenger.showSnackBar(SnackBar(content: Text(message)));
     } catch (error) {
       messenger.showSnackBar(SnackBar(content: Text(userErrorMessage(error))));
     }
