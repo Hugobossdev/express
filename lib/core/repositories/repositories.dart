@@ -54,7 +54,6 @@ abstract class OrderRepository {
   });
   Future<CustomerOrder?> fetchOrder(String orderId);
   Future<TrackingSnapshot> fetchTracking(String orderId);
-  Future<PaymentLaunch> resumePayment(String orderId);
   Future<PaymentOptions> fetchPaymentOptions();
 
   /// Server-side check of the latest payment attempt; never starts a payment.
