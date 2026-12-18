@@ -54,7 +54,9 @@ class AccountPage extends StatelessWidget {
                 children: [
                   Expanded(
                     child: _StatTile(
-                      value: '${orders.orders.length}',
+                      value: orders.listLastSuccessfulRead == null
+                          ? '—'
+                          : '${orders.orders.length}',
                       label: 'Commandes',
                       onTap: () => context.go(AppRoutes.orders),
                     ),
@@ -70,7 +72,9 @@ class AccountPage extends StatelessWidget {
                   const SizedBox(width: AppSpacing.s + 4),
                   Expanded(
                     child: _StatTile(
-                      value: Formatters.groupedNumber(loyalty?.points ?? 0),
+                      value: loyalty == null
+                          ? '—'
+                          : Formatters.groupedNumber(loyalty.points),
                       label: 'Points',
                       onTap: () => context.push(AppRoutes.rewards),
                     ),

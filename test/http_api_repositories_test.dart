@@ -12,6 +12,8 @@ import 'package:miadounou/core/models/cart_models.dart';
 import 'package:miadounou/core/models/order_models.dart';
 import 'package:miadounou/core/repositories/http_api_client.dart';
 import 'package:miadounou/core/repositories/http_repositories.dart';
+import 'package:miadounou/core/repositories/reviews_repository.dart';
+import 'package:miadounou/core/state/support_controller.dart';
 
 import 'fixtures/mock_repositories.dart';
 
@@ -659,7 +661,19 @@ void main() {
             request.headers['idempotency-key'],
             matches(RegExp(r'^[0-9a-f-]{36}$')),
           );
-          return _ok({'code': 'MIA-1', 'freeDelivery': true});
+          // Forme réelle de customers.service.ts : le coupon est imbriqué.
+          return _ok({
+            'points': 0,
+            'reward': {'id': 'entry-1', 'code': 'FREE_DELIVERY'},
+            'coupon': {
+              'id': 'coupon-1',
+              'code': 'LOYALTY-ABC',
+              'label': 'Livraison offerte',
+              'freeDelivery': true,
+              'expiresAt': '2026-12-31T10:00:00.000Z',
+            },
+            'checkoutRedemptionAvailable': true,
+          });
         }),
       )..accessToken = 'access-1';
       final repository = HttpEngagementRepository(api);
@@ -667,7 +681,10 @@ void main() {
       expect(await repository.fetchFavoriteProductIds(), ['product-1']);
       expect((await repository.fetchNotifications()).single.isRead, isFalse);
       expect((await repository.fetchLoyaltyAccount()).points, 500);
-      expect((await repository.redeemReward('FREE_DELIVERY')).code, 'MIA-1');
+      expect(
+        (await repository.redeemReward('FREE_DELIVERY')).code,
+        'LOYALTY-ABC',
+      );
       expect(paths, contains('/api/v1/me/favorites'));
       expect(paths, contains('/api/v1/loyalty/redeem'));
     },
@@ -750,4 +767,218 @@ void main() {
     expect(plans.single.paymentIntegrationAvailable, isFalse);
     expect(recommendations.single.id, 'product-1');
   });
+
+  test(
+    'support : la réponse de l\'équipe apparaît après rechargement du ticket',
+    () async {
+      final paths = <String>[];
+      final api = HttpApiClient(
+        baseUrl: 'https://api.example.test/api/v1',
+        client: MockClient((request) async {
+          paths.add('${request.method} ${request.url.path}');
+          final path = request.url.path;
+          if (request.method == 'POST') return _ok({'id': 'm3'});
+          if (path.endsWith('/messages')) {
+            // Du plus récent au plus ancien, comme customers.service.ts.
+            return _ok({
+              'items': [
+                {
+                  'id': 'm2',
+                  'ticketId': 't1',
+                  'authorId': 'staff',
+                  'body': 'Nous vérifions.',
+                  'fromUser': false,
+                  'createdAt': '2026-12-01T10:05:00.000Z',
+                },
+                {
+                  'id': 'm1',
+                  'ticketId': 't1',
+                  'authorId': 'me',
+                  'body': 'Il manque une frite.',
+                  'fromUser': true,
+                  'createdAt': '2026-12-01T10:00:00.000Z',
+                },
+              ],
+              'nextCursor': null,
+            });
+          }
+          final ticket = {
+            'id': 't1',
+            'userId': 'me',
+            'orderId': null,
+            'subject': 'Commande',
+            'status': 'IN_PROGRESS',
+            'createdAt': '2026-12-01T10:00:00.000Z',
+            'updatedAt': '2026-12-01T10:05:00.000Z',
+          };
+          if (path.endsWith('/tickets/t1')) return _ok(ticket);
+          return _ok({
+            'items': [ticket],
+            'nextCursor': null,
+          });
+        }),
+      )..accessToken = 'access-1';
+      final controller = SupportController(HttpSupportRepository(api));
+
+      await controller.load();
+      expect(controller.byId('t1')!.messages, isEmpty);
+      await controller.loadTicket('t1');
+
+      final messages = controller.byId('t1')!.messages;
+      expect(messages.map((m) => m.body), [
+        'Il manque une frite.',
+        'Nous vérifions.',
+      ]);
+      expect(messages.map((m) => m.fromUser), [true, false]);
+
+      await controller.sendMessage('t1', 'Merci');
+      expect(paths, contains('POST /api/v1/support/tickets/t1/messages'));
+      expect(controller.byId('t1')!.messages, hasLength(2));
+      // Un rechargement de la liste ne vide pas la conversation déjà chargée.
+      await controller.load();
+      expect(controller.byId('t1')!.messages, hasLength(2));
+    },
+  );
+
+  test(
+    'support : création de ticket avec les messages de la réponse',
+    () async {
+      final api = HttpApiClient(
+        baseUrl: 'https://api.example.test/api/v1',
+        client: MockClient((request) async {
+          expect(request.url.path, endsWith('/support/tickets'));
+          return _ok({
+            'id': 't2',
+            'userId': 'me',
+            'orderId': 'o1',
+            'subject': 'Retard',
+            'status': 'OPEN',
+            'createdAt': '2026-12-01T10:00:00.000Z',
+            'updatedAt': '2026-12-01T10:00:00.000Z',
+            'messages': [
+              {
+                'id': 'm1',
+                'body': 'Ma commande est en retard.',
+                'fromUser': true,
+                'createdAt': '2026-12-01T10:00:00.000Z',
+              },
+            ],
+          });
+        }),
+      )..accessToken = 'access-1';
+      final ticket = await HttpSupportRepository(api)
+          .createTicket('Retard', 'Ma commande est en retard.', orderId: 'o1');
+      expect(ticket.orderId, 'o1');
+      expect(ticket.messages.single.fromUser, isTrue);
+    },
+  );
+
+  test(
+    'fidélité : l\'historique affiche le motif calculé par le serveur',
+    () async {
+      final api = HttpApiClient(
+        baseUrl: 'https://api.example.test/api/v1',
+        client: MockClient((request) async {
+          expect(request.url.path, endsWith('/loyalty/entries'));
+          return _ok({
+            'items': [
+              {
+                'id': 'e2',
+                'userId': 'me',
+                'points': -500,
+                'reference': 'reward:FREE_DELIVERY:c1',
+                'reason': 'Livraison offerte',
+                'createdAt': '2026-12-02T10:00:00.000Z',
+              },
+              {
+                'id': 'e1',
+                'userId': 'me',
+                'points': 40,
+                'reference': 'delivery-loyalty:o1',
+                'reason': 'Points gagnés sur une commande',
+                'createdAt': '2026-12-01T10:00:00.000Z',
+              },
+            ],
+            'nextCursor': null,
+          });
+        }),
+      )..accessToken = 'access-1';
+      final entries = await HttpEngagementRepository(api).fetchLoyaltyEntries();
+      expect(entries.map((e) => e.reason), [
+        'Livraison offerte',
+        'Points gagnés sur une commande',
+      ]);
+    },
+  );
+
+  test(
+    'avis : liste publique, liste personnelle et envoi (formes réelles)',
+    () async {
+      final paths = <String>[];
+      final api = HttpApiClient(
+        baseUrl: 'https://api.example.test/api/v1',
+        client: MockClient((request) async {
+          paths.add('${request.method} ${request.url.path}');
+          if (request.method == 'POST') {
+            expect(jsonDecode(request.body), {
+              'rating': 5,
+              'comment': 'Délicieux',
+            });
+            return _ok({
+              'id': 'r1',
+              'rating': 5,
+              'comment': 'Délicieux',
+              'createdAt': '2026-12-01T10:00:00.000Z',
+              'orderId': 'o1',
+              'status': 'PENDING',
+              'version': 1,
+              'updatedAt': '2026-12-01T10:00:00.000Z',
+              'author': 'Client vérifié',
+            });
+          }
+          if (request.url.path.endsWith('/me/reviews')) {
+            return _ok({
+              'items': [
+                {
+                  'id': 'r1',
+                  'rating': 5,
+                  'comment': 'Délicieux',
+                  'createdAt': '2026-12-01T10:00:00.000Z',
+                  'orderId': 'o1',
+                  'status': 'PUBLISHED',
+                  'version': 2,
+                  'updatedAt': '2026-12-01T11:00:00.000Z',
+                  'author': 'Client vérifié',
+                },
+              ],
+              'nextCursor': 'r1',
+            });
+          }
+          return _ok({
+            'items': [
+              {
+                'id': 'r9',
+                'rating': 4,
+                'comment': 'Très bon',
+                'createdAt': '2026-11-30T10:00:00.000Z',
+                'author': 'Client vérifié',
+              },
+            ],
+            'nextCursor': null,
+          });
+        }),
+      )..accessToken = 'access-1';
+      final repository = ReviewsRepository(api);
+
+      final publicPage = await repository.page();
+      expect(publicPage.items.single.comment, 'Très bon');
+      expect(publicPage.items.single.orderId, isNull);
+      final mine = await repository.page(mine: true);
+      expect(mine.items.single.statusLabel, 'Publié');
+      expect(mine.nextCursor, 'r1');
+      final sent = await repository.submit('o1', 5, 'Délicieux', 'key-1');
+      expect(sent.statusLabel, 'En attente de modération');
+      expect(paths, contains('POST /api/v1/orders/o1/review'));
+    },
+  );
 }

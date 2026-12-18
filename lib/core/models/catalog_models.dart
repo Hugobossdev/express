@@ -246,6 +246,11 @@ class CakePolicy {
 class Product {
   final String? kitchenId;
   final DataProvenance provenance;
+
+  /// Texte de l'alerte allergènes : une liste non vérifiée le dit clairement.
+  String get allergensNotice => provenance.allergensVerified
+      ? allergens.join(', ')
+      : '${allergens.join(', ')}. Liste non vérifiée : à confirmer auprès de la cuisine.';
   final String id;
   final String name;
   final String shortDescription;

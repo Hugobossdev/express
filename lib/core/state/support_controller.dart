@@ -37,7 +37,7 @@ class SupportController extends ChangeNotifier {
     error = null;
     notifyListeners();
     try {
-      tickets = await _repo.fetchTickets();
+      tickets = _keepMessages(await _repo.fetchTickets());
       state = LoadState.ready;
     } catch (e) {
       error = userErrorMessage(e);
@@ -58,15 +58,29 @@ class SupportController extends ChangeNotifier {
     return ticket;
   }
 
+  // La liste du serveur ne contient pas les messages : on garde ceux déjà chargés.
+  List<SupportTicket> _keepMessages(List<SupportTicket> fresh) => [
+    for (final t in fresh)
+      t.messages.isEmpty && byId(t.id) != null
+          ? t.copyWith(messages: byId(t.id)!.messages)
+          : t,
+  ];
+
+  /// Charge la conversation complète d'un ticket (messages et réponses du support).
+  Future<void> loadTicket(String ticketId) async {
+    final ticket = await _repo.fetchTicket(ticketId);
+    tickets = [for (final t in tickets) t.id == ticketId ? ticket : t];
+    notifyListeners();
+  }
+
   Future<void> sendMessage(String ticketId, String body) async {
     await _repo.addMessage(ticketId, body);
-    tickets = await _repo.fetchTickets();
-    notifyListeners();
+    await loadTicket(ticketId);
   }
 
   Future<void> setStatus(String ticketId, TicketStatus status) async {
     await _repo.updateStatus(ticketId, status);
-    tickets = await _repo.fetchTickets();
+    tickets = _keepMessages(await _repo.fetchTickets());
     notifyListeners();
   }
 }
