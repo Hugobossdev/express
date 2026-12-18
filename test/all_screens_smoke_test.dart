@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:miadounou/core/maps/maps_repository.dart';
+import 'fixtures/unavailable_maps_repository.dart';
 import 'package:miadounou/core/repositories/http_api_client.dart';
 import 'package:miadounou/core/repositories/repositories.dart';
 import 'package:miadounou/core/repositories/reviews_repository.dart';
@@ -19,8 +20,10 @@ import 'corrections_ui_test.dart' as visual;
 import 'fixtures/demo_catalog.dart';
 import 'fixtures/mock_repositories.dart';
 
-/// Every route of the app opens its screen, signed in, on a phone and on a
-/// small screen with large text: no exception, no overflow, no "page
+/// Every route of the app opens its screen, signed in, on phones (320 to
+/// 430 px, text up to x1.3); tablet, landscape and text x2.0 cover a dozen
+/// representative routes (purchase path, account, support): no exception,
+/// no overflow, no "page
 /// introuvable", no unexpected redirect, no control under 48 dp or
 /// without an accessible name. Test data only (fixtures).
 void main() {
@@ -80,11 +83,45 @@ void main() {
     (AppRoutes.aiAssistant, AppRoutes.aiAssistant),
   ];
 
+  // Tablet, landscape and text x2.0: purchase path, account and support.
+  final representative = <String>{
+    AppRoutes.home,
+    AppRoutes.catalog,
+    '${AppRoutes.product}/p_bowl_signature',
+    '${AppRoutes.builder}/p_bowl_signature',
+    AppRoutes.cart,
+    AppRoutes.checkout,
+    '${AppRoutes.payment}/$order',
+    '${AppRoutes.tracking}/$order',
+    AppRoutes.account,
+    AppRoutes.helpCenter,
+  };
+
+  // Canary: the harness really detects an overflow.
+  testWidgets('canary: an overflowing widget is detected', (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: Row(children: [SizedBox(width: 600, height: 10)])),
+      ),
+    );
+    expect(tester.takeException(), isNotNull);
+  });
+
   for (final (size, scale) in [
     (const Size(390, 844), 1.0),
     (const Size(320, 640), 1.3),
+    (const Size(375, 667), 1.0),
+    (const Size(430, 932), 1.0),
+    (const Size(768, 1024), 1.0),
+    (const Size(844, 390), 1.0),
+    (const Size(390, 844), 2.0),
   ]) {
+    final extreme = size.width > 430 || scale > 1.3;
     for (final (route, expected) in routes) {
+      if (extreme && !representative.contains(expected)) continue;
       testWidgets('$route opens (${size.width.toInt()} px, x$scale)', (
         tester,
       ) async {

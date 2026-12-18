@@ -37,7 +37,10 @@ abstract class CartRepository {
   Future<CartSnapshot> loadSnapshot();
   Future<CartSnapshot> saveSnapshot(List<CartItem> items);
   Future<CartSnapshot> reorder(String orderId);
-  List<CartItem> takeGuestItems();
+  Future<List<CartItem>> takeGuestItems();
+
+  /// Efface la copie disque du panier invité (choix résolu et panier enregistré).
+  Future<void> clearGuestStore();
   void resetLocal();
 }
 
@@ -51,7 +54,6 @@ abstract class OrderRepository {
   });
   Future<CustomerOrder?> fetchOrder(String orderId);
   Future<TrackingSnapshot> fetchTracking(String orderId);
-  Future<PaymentLaunch> resumePayment(String orderId);
   Future<PaymentOptions> fetchPaymentOptions();
 
   /// Server-side check of the latest payment attempt; never starts a payment.
@@ -132,6 +134,7 @@ abstract class SupportRepository {
     String body, {
     String? orderId,
   });
+  Future<SupportTicket> fetchTicket(String id);
   Future<SupportTicket> addMessage(String ticketId, String body);
   Future<SupportTicket> updateStatus(String ticketId, TicketStatus status);
 }

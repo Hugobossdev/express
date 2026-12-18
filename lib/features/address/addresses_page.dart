@@ -327,12 +327,11 @@ class _AddressEditPageState extends State<AddressEditPage> {
     }
     setState(() => _saving = true);
     final now = DateTime.now();
-    final zone = context.read<SessionController>().allZones.firstWhere(
-      (z) => z.id == _zoneId,
-    );
+    final session = context.read<SessionController>();
+    final zone = session.allZones.firstWhere((z) => z.id == _zoneId);
     final address = Address(
       id: _existing?.id ?? 'addr_${now.microsecondsSinceEpoch}',
-      userId: 'user_demo',
+      userId: session.user?.id ?? '',
       label: _label.text.trim(),
       line1: _line1.text.trim(),
       district: _district.text.trim(),
@@ -446,32 +445,35 @@ class _AddressEditPageState extends State<AddressEditPage> {
             const SizedBox(height: AppSpacing.m),
             Text('Zone de livraison', style: t.titleSmall),
             const SizedBox(height: AppSpacing.s),
-            ...zones.map(
-              (z) => RadioListTile<String>(
-                value: z.id,
-                // ignore: deprecated_member_use
-                groupValue: _zoneId,
-                activeColor: AppColors.primary,
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  z.name,
-                  style: t.titleSmall?.copyWith(fontSize: 14),
-                ),
-                subtitle: Text(
-                  z.served
-                      ? '${Formatters.price(z.deliveryFee)} · ~${z.etaMinutes} min'
-                      : 'Non desservie actuellement',
-                  style: t.bodySmall?.copyWith(
-                    color: z.served
-                        ? AppColors.secondaryText
-                        : AppColors.danger,
-                  ),
-                ),
-                // ignore: deprecated_member_use
-                onChanged:
-                    _coveredZoneIds != null && !_coveredZoneIds!.contains(z.id)
-                    ? null
-                    : (v) => setState(() => _zoneId = v ?? _zoneId),
+            RadioGroup<String>(
+              groupValue: _zoneId,
+              onChanged: (v) => setState(() => _zoneId = v ?? _zoneId),
+              child: Column(
+                children: [
+                  for (final z in zones)
+                    RadioListTile<String>(
+                      value: z.id,
+                      activeColor: AppColors.primary,
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(
+                        z.name,
+                        style: t.titleSmall?.copyWith(fontSize: 14),
+                      ),
+                      subtitle: Text(
+                        z.served
+                            ? '${Formatters.price(z.deliveryFee)} · ~${z.etaMinutes} min'
+                            : 'Non desservie actuellement',
+                        style: t.bodySmall?.copyWith(
+                          color: z.served
+                              ? AppColors.secondaryText
+                              : AppColors.danger,
+                        ),
+                      ),
+                      enabled:
+                          _coveredZoneIds == null ||
+                          _coveredZoneIds!.contains(z.id),
+                    ),
+                ],
               ),
             ),
             const SizedBox(height: AppSpacing.s),

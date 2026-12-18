@@ -559,6 +559,177 @@ void main() {
     cart.dispose();
   });
 
+  // PAY-06 / PAY-07 : un refus serveur codé est expliqué, jamais avalé.
+  http.Response refused(int status, String code, String message) =>
+      http.Response(
+        jsonEncode({
+          'success': false,
+          'error': {'code': code, 'message': message},
+        }),
+        status,
+        headers: {'content-type': 'application/json'},
+      );
+
+  Future<void> payMtn(WidgetTester tester, MockClient client) async {
+    final api = HttpApiClient(
+      baseUrl: 'https://api.example.test/api/v1',
+      client: client,
+    )..accessToken = 'token';
+    final cart = CartController(
+      cart: MockCartRepository(),
+      pricing: MockPricingRepository(),
+    );
+    addTearDown(cart.dispose);
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          Provider<OrderRepository>.value(value: HttpOrderRepository(api)),
+          ChangeNotifierProvider.value(value: cart),
+        ],
+        child: MaterialApp(
+          theme: lightTheme,
+          home: const ServerPaymentPage(orderId: 'order-1'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('MTN MoMo'));
+    await tester.tap(find.text('MTN MoMo'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('pay-phone')),
+      '07 77 56 86 46',
+    );
+    await tester.pumpAndSettle();
+    final submit = find.byKey(const ValueKey('pay-submit'));
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(const ValueKey('payment-waiting-phone')), findsOneWidget);
+  }
+
+  testWidgets(
+    'switching method while the push waits on the phone shows the 409 and keeps waiting',
+    (tester) async {
+      phone(tester);
+      var attempts = 0;
+      await payMtn(
+        tester,
+        MockClient((request) async {
+          final path = request.url.path;
+          if (path.endsWith('/checkout/payment-options')) {
+            return ok(saspayOptions());
+          }
+          if (path.endsWith('/payment-intents')) {
+            return ++attempts == 1
+                ? ok(
+                    intent(
+                      'mtn-ci',
+                      'PROCESSING',
+                      nextAction: {'type': 'await_confirmation'},
+                    ),
+                  )
+                : refused(
+                    409,
+                    'PAYMENT_ATTEMPT_IN_PROGRESS',
+                    'Un paiement attend encore votre validation sur votre téléphone. Patientez quelques instants.',
+                  );
+          }
+          if (path.endsWith('/payment/refresh')) {
+            return ok({
+              'orderId': 'order-1',
+              'paymentStatus': 'PROCESSING',
+              'orderStatus': 'CREATED',
+              'orderPaymentStatus': 'PROCESSING',
+            });
+          }
+          if (path.endsWith('/orders')) return ok({'items': []});
+          return ok(orderJson());
+        }),
+      );
+      await tester.tap(find.text('Changer de moyen de paiement'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Wave'));
+      await tester.tap(find.text('Wave'));
+      await tester.pumpAndSettle();
+      final submit = find.byKey(const ValueKey('pay-submit'));
+      await tester.ensureVisible(submit);
+      await tester.tap(submit);
+      await tester.pump();
+      await tester.pump();
+      expect(attempts, 2);
+      expect(
+        find.text(
+          'Un paiement est déjà en cours sur cette commande. Valide-le sur ton téléphone ou patiente environ deux minutes, puis réessaie.',
+        ),
+        findsOneWidget,
+      );
+      // Attendre : la demande en cours est de nouveau suivie.
+      expect(
+        find.byKey(const ValueKey('payment-waiting-phone')),
+        findsOneWidget,
+      );
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 4));
+    },
+  );
+
+  testWidgets(
+    'an uncertain attempt is explained at the first check instead of a silent wait',
+    (tester) async {
+      phone(tester);
+      var checks = 0;
+      await payMtn(
+        tester,
+        MockClient((request) async {
+          final path = request.url.path;
+          if (path.endsWith('/checkout/payment-options')) {
+            return ok(saspayOptions());
+          }
+          if (path.endsWith('/payment-intents')) {
+            return ok(
+              intent(
+                'mtn-ci',
+                'PROCESSING',
+                nextAction: {'type': 'await_confirmation'},
+              ),
+            );
+          }
+          if (path.endsWith('/payment/refresh')) {
+            checks++;
+            return refused(
+              503,
+              'PAYMENT_UNCERTAIN',
+              'L’opérateur n’a pas répondu à la demande de paiement.',
+            );
+          }
+          if (path.endsWith('/orders')) return ok({'items': []});
+          return ok(orderJson());
+        }),
+      );
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pump();
+      expect(checks, 1);
+      expect(
+        find.textContaining(
+          'L’opérateur n’a pas répondu à la demande de paiement',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('cette commande ne peut plus être payée'),
+        findsOneWidget,
+      );
+      // Plus d'attente affichée ni de nouveau paiement proposé, et plus de sondage.
+      expect(find.byKey(const ValueKey('payment-waiting-phone')), findsNothing);
+      expect(find.text('Wave'), findsNothing);
+      await tester.pump(const Duration(seconds: 8));
+      expect(checks, 1);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
   testWidgets('a malformed phone number is refused before any request', (
     tester,
   ) async {

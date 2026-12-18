@@ -143,7 +143,9 @@ class MockCartRepository implements CartRepository {
   Future<CartSnapshot> reorder(String orderId) async =>
       throw MockApiException('La reprise fidèle nécessite le serveur.');
   @override
-  List<CartItem> takeGuestItems() => const [];
+  Future<List<CartItem>> takeGuestItems() async => const [];
+  @override
+  Future<void> clearGuestStore() async {}
   @override
   void resetLocal() {
     _items = [];
@@ -187,11 +189,6 @@ class MockOrderRepository implements OrderRepository {
   @override
   Future<OrderPageResult<CustomerOrder>> fetchPage({String? before}) async =>
       OrderPageResult(before == null ? await fetchOrders() : []);
-
-  @override
-  Future<PaymentLaunch> resumePayment(String orderId) async {
-    throw MockApiException('Aucun paiement réel en démonstration.');
-  }
 
   @override
   Future<CustomerOrder> cancelOrder(String orderId, String reason) async {
@@ -273,7 +270,7 @@ class MockOrderRepository implements OrderRepository {
           OrderItem(
             id: 'oi_3',
             productName: 'Burger Express',
-            imageAsset: AppImages.burger,
+            imageAsset: AppImages.skewers,
             details: 'Pain brioché • Double steak • Cheddar • BBQ fumée',
             unitPrice: 6700,
             quantity: 1,
@@ -281,7 +278,7 @@ class MockOrderRepository implements OrderRepository {
           OrderItem(
             id: 'oi_4',
             productName: 'Frites maison',
-            imageAsset: AppImages.fries,
+            imageAsset: AppImages.plantain,
             details: 'Grande portion',
             unitPrice: 2300,
             quantity: 1,
@@ -686,6 +683,14 @@ class MockSupportRepository implements SupportRepository {
     );
     _tickets.insert(0, ticket);
     return ticket;
+  }
+
+  @override
+  Future<SupportTicket> fetchTicket(String id) async {
+    _seed();
+    final index = _tickets.indexWhere((t) => t.id == id);
+    if (index == -1) throw MockApiException('Ticket introuvable.');
+    return _tickets[index];
   }
 
   @override

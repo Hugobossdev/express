@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:miadounou/core/repositories/delivery_messages.dart';
+import 'package:socket_io_client/socket_io_client.dart' as io;
 import 'package:miadounou/core/repositories/http_api_client.dart';
 import 'package:miadounou/features/orders/delivery_chat_page.dart';
 
@@ -68,7 +69,122 @@ Future<_Server> _pump(WidgetTester tester, {bool open = true}) async {
 Future<void> _close(WidgetTester tester) =>
     tester.pumpWidget(const SizedBox()); // stops the 5 s refresh
 
+_FakeSocket _newSocket(List<_FakeSocket> all) {
+  final s = _FakeSocket();
+  all.add(s);
+  return s;
+}
+
+class _FakeSocket implements io.Socket {
+  final handlers = <String, Function>{};
+  Function? subscribeAck;
+  @override
+  bool connected = false;
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+  @override
+  Function() on(String event, Function(dynamic) handler) {
+    handlers[event] = handler;
+    return () => handlers.remove(event);
+  }
+
+  @override
+  io.Socket connect() {
+    connected = true;
+    handlers['connect']?.call(null);
+    return this;
+  }
+
+  @override
+  void emitWithAck(
+    String event,
+    dynamic data, {
+    Function? ack,
+    bool binary = false,
+  }) => subscribeAck = ack;
+  @override
+  void dispose() => connected = false;
+}
+
 void main() {
+  testWidgets('opens the realtime channel at once and reads on state.changed', (
+    tester,
+  ) async {
+    final sockets = <_FakeSocket>[];
+    var gets = 0;
+    final api = HttpApiClient(
+      baseUrl: 'https://fixture.test/api/v1',
+      client: MockClient((request) async {
+        gets++;
+        return http.Response(
+          jsonEncode({
+            'data': {'open': true, 'messages': []},
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }),
+    )..accessToken = 'synthetic';
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DeliveryChatPage(
+          orderId: 'order',
+          api: DeliveryMessagesApi(api),
+          socketFactory: (_, _) => _newSocket(sockets),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(sockets, hasLength(1));
+    expect(sockets.single.connected, isTrue);
+    sockets.single.subscribeAck!({'ok': true}); // authorized: refresh once
+    await tester.pumpAndSettle();
+    final afterAck = gets;
+    // Live: the 5 s poll only fires every 15 s.
+    await tester.pump(const Duration(seconds: 10));
+    expect(gets, afterAck);
+    await tester.pump(const Duration(seconds: 5));
+    expect(gets, afterAck + 1);
+    sockets.single.handlers['state.changed']!({'orderId': 'order'});
+    await tester.pumpAndSettle();
+    expect(gets, afterAck + 2);
+    // Socket lost: back to every 5 s.
+    sockets.single.handlers['disconnect']!(null);
+    await tester.pump(const Duration(seconds: 5));
+    expect(gets, afterAck + 3);
+    await _close(tester);
+  });
+
+  testWidgets('a slow API never has more than one read in flight', (
+    tester,
+  ) async {
+    var inFlight = 0, maxInFlight = 0;
+    final api = HttpApiClient(
+      baseUrl: 'https://fixture.test/api/v1',
+      client: MockClient((request) async {
+        maxInFlight = ++inFlight > maxInFlight ? inFlight : maxInFlight;
+        await Future<void>.delayed(const Duration(seconds: 12));
+        inFlight--;
+        return http.Response(
+          jsonEncode({
+            'data': {'open': true, 'messages': []},
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }),
+    )..accessToken = 'synthetic';
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DeliveryChatPage(orderId: 'order', api: DeliveryMessagesApi(api)),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 40));
+    expect(maxInFlight, 1);
+    await _close(tester);
+    await tester.pump(const Duration(seconds: 13)); // drains the slow answer
+  });
+
   testWidgets('reads the thread and sends a quick reply once', (tester) async {
     final server = await _pump(tester);
     expect(find.text('Je suis devant la pharmacie'), findsOneWidget);
@@ -105,9 +221,7 @@ void main() {
     await _close(tester);
   });
 
-  testWidgets('a phone number refusal shows the server reason', (
-    tester,
-  ) async {
+  testWidgets('a phone number refusal shows the server reason', (tester) async {
     final server = await _pump(tester);
     const reason =
         'Les numéros de téléphone ne peuvent pas être partagés dans la messagerie.';

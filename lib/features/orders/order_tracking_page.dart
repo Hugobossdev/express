@@ -207,7 +207,7 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
     }
 
     final liveTracking = controller.tracking[widget.orderId];
-    // Server-computed status (EXPRESS status manager); local derivation only in demo.
+    // Server-computed status (EXPRESS status manager).
     final status = expressCustomerStatus(order, liveTracking);
     final step = expressStepIndex(status);
     if (_lastStatus != null && _lastStatus != status) {
@@ -419,7 +419,7 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
               ),
             ],
             if (courierAssigned) const SizedBox(height: AppSpacing.m),
-            // Code de remise : seulement pendant la livraison (après retrait), jamais en démonstration.
+            // Code de remise : seulement pendant la livraison (après retrait).
             if ((status == 'picked_up' || status == 'on_the_way') &&
                 context.read<HttpApiClient?>() != null) ...[
               DeliveryProofCard(

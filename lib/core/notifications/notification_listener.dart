@@ -31,6 +31,7 @@ class _NotificationListenerState extends State<NotificationListener> {
   StreamSubscription<ParsedNotification>? _subscription;
   SessionController? _session;
   ParsedNotification? _pending;
+  bool _wasAuthenticated = false;
   final Set<String> _seen = {};
 
   @override
@@ -72,6 +73,7 @@ class _NotificationListenerState extends State<NotificationListener> {
     if (identical(session, _session)) return;
     _session?.removeListener(_routeChanged);
     _session = session;
+    _wasAuthenticated = session.isAuthenticated;
     session.addListener(_routeChanged);
   }
 
@@ -115,6 +117,11 @@ class _NotificationListenerState extends State<NotificationListener> {
   }
 
   void _routeChanged() {
+    // A click kept for a profile or OTP step belongs to the account that is
+    // leaving: it must not open for the next one.
+    final authenticated = _session?.isAuthenticated == true;
+    if (_wasAuthenticated && !authenticated) _pending = null;
+    _wasAuthenticated = authenticated;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _flush();
     });

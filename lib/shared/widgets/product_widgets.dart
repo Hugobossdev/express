@@ -307,7 +307,7 @@ class _Price extends StatelessWidget {
 
 bool _canAdd(BuildContext context, Product product) =>
     product.available &&
-    (context.watch<CatalogController?>()?.canOrder ?? true);
+    context.select<CatalogController?, bool>((c) => c?.canOrder ?? true);
 
 /// Product row of the catalogue, search and favourites lists.
 class ProductListCard extends StatelessWidget {
@@ -587,8 +587,9 @@ class FavoriteButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final on =
-        context.watch<CatalogController?>()?.isFavorite(product.id) ?? false;
+    final on = context.select<CatalogController?, bool>(
+      (c) => c?.isFavorite(product.id) ?? false,
+    );
     final label = on
         ? 'Retirer ${product.name} des favoris'
         : 'Ajouter ${product.name} aux favoris';

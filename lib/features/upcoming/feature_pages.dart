@@ -12,7 +12,7 @@ import 'package:miadounou/shared/widgets/brand_widgets.dart';
 import 'package:miadounou/theme.dart';
 
 /// P2/P3 feature surfaces. They use the EngagementRepository boundary, which
-/// resolves to Core API in real mode and to explicit mock data in demo mode.
+/// resolves to Core API.
 
 class AiAssistantPage extends StatefulWidget {
   const AiAssistantPage({super.key});

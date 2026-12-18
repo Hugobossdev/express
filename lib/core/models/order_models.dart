@@ -381,7 +381,7 @@ class CustomerOrder {
   final DateTime updatedAt;
   final String? paymentUrl;
 
-  /// Customer status computed by the Core API (EXPRESS status manager); null in demo data.
+  /// Customer status computed by the Core API (EXPRESS status manager).
   final String? customerStatus;
 
   const CustomerOrder({

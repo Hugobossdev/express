@@ -34,6 +34,12 @@ class CartSyncPanel extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (cart.guestRejectedNotice != null)
+              AppNotice(
+                tone: AppNoticeTone.danger,
+                icon: Icons.error_outline,
+                message: cart.guestRejectedNotice!,
+              ),
             if (cart.syncError != null) ...[
               AppNotice(
                 tone: AppNoticeTone.danger,
