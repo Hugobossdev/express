@@ -9,6 +9,7 @@ import 'package:miadounou/core/models/payment_models.dart';
 import 'package:miadounou/core/state/order_controller.dart';
 import 'package:miadounou/theme.dart';
 
+import '../../core/repositories/http_api_client.dart';
 import '../../core/validation/user_error_message.dart';
 
 /// Server remains responsible for payment eligibility and cancellation rules.
@@ -49,6 +50,14 @@ class OrderActions extends StatelessWidget {
       messenger.showSnackBar(SnackBar(content: Text(message)));
     } catch (error) {
       messenger.showSnackBar(SnackBar(content: Text(userErrorMessage(error))));
+      // Paiement constaté chez SasPay au moment d'annuler : la commande est validée, on l'affiche.
+      if (error is ApiException && error.code == 'PAYMENT_CONFIRMED') {
+        try {
+          await controller.refreshOrder(order.id);
+        } catch (_) {
+          // L'erreur d'actualisation est déjà conservée par le contrôleur.
+        }
+      }
     }
   }
 

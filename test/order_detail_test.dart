@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'fixtures/api_fixtures.dart';
 
 import 'package:flutter/material.dart';
@@ -5,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
+import 'package:miadounou/core/models/order_models.dart';
 import 'package:miadounou/core/repositories/http_api_client.dart';
 import 'package:miadounou/core/repositories/http_repositories.dart';
 import 'package:miadounou/core/state/order_controller.dart';
@@ -140,6 +143,76 @@ void main() {
         await tester.pumpWidget(const SizedBox.shrink());
         controller.dispose();
       }
+    },
+  );
+
+  testWidgets(
+    'a payment confirmed by SasPay at cancellation time is explained and the order shows it validated',
+    (tester) async {
+      var paid = false;
+      final api = HttpApiClient(
+        baseUrl: 'https://api.example.test/api/v1',
+        client: MockClient((request) async {
+          if (request.method == 'POST') {
+            // Le serveur a constaté le paiement chez SasPay avant d'annuler : la commande est confirmée, rien n'est annulé.
+            paid = true;
+            return http.Response(
+              jsonEncode({
+                'success': false,
+                'error': {
+                  'code': 'PAYMENT_CONFIRMED',
+                  'message': 'Le paiement de cette commande vient d’être confirmé : elle est validée.',
+                },
+              }),
+              409,
+              headers: {'content-type': 'application/json'},
+            );
+          }
+          return http.Response(
+            encodeApiFixture({
+              'data': {
+                'id': 'order-1',
+                'status': paid ? 'CONFIRMED' : 'CREATED',
+                'paymentStatus': paid ? 'SUCCEEDED' : 'PROCESSING',
+                'paymentMethod': 'saspay',
+                'productionStatus': 'NOT_STARTED',
+                'deliveryStatus': 'UNASSIGNED',
+                'items': [],
+              },
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }),
+      );
+      api.accessToken = 'token';
+      final controller = OrderController(HttpOrderRepository(api));
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: controller,
+          child: MaterialApp(
+            theme: lightTheme,
+            home: const OrderDetailPage(orderId: 'order-1'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final cancel = find.text('Annuler la commande');
+      await tester.scrollUntilVisible(cancel, 250);
+      await tester.tap(cancel);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Confirmer l’annulation'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'Ton paiement vient d’être confirmé : ta commande est validée. Si tu veux quand même l’annuler, recommence ; ton remboursement sera alors traité par notre équipe.',
+        ),
+        findsOneWidget,
+      );
+      expect(controller.byId('order-1')!.paymentStatus, PaymentStatus.paid);
+      expect(controller.byId('order-1')!.isTerminated, isFalse);
+      await tester.pumpWidget(const SizedBox.shrink());
+      controller.dispose();
     },
   );
 }
