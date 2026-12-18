@@ -11,10 +11,12 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../core/repositories/http_repositories.dart';
 
+import '../../core/repositories/cake_quotes_repository.dart';
 import '../../core/repositories/http_api_client.dart';
 import '../../nav.dart';
 import '../../theme.dart';
 import '../../core/models/catalog_models.dart';
+import '../../core/models/order_models.dart' show Address;
 import '../../core/models/modifier_choices.dart';
 import '../../core/utils/formatters.dart';
 
@@ -132,10 +134,7 @@ class _CakeQuotesPageState extends State<CakeQuotesPage> {
       error = null;
     });
     try {
-      final d = await api.get(
-        '/cake-quotes?page=$page&limit=20',
-        authenticated: true,
-      );
+      final d = await CakeQuotesRepository(api).list(page: page);
       if (current && g == generation) {
         setState(() {
           rows = _rows(d['items']);
@@ -286,7 +285,7 @@ class _CakeRequestPageState extends State<CakeRequestPage> {
   bool photoBusy = false;
   late final int session;
   StreamSubscription<int>? sessionChanges;
-  List<Map<String, dynamic>> products = [], addresses = [];
+  List<Map<String, dynamic>> products = [];
   ModifierChoices choices = ModifierChoices(const []);
   Map<String, Set<String>> get selected => choices.selected;
   String? productId, addressId, variantId, error, cursor;
@@ -329,7 +328,6 @@ class _CakeRequestPageState extends State<CakeRequestPage> {
       if (mounted) {
         setState(() {
           products = [];
-          addresses = [];
           productId = null;
           addressId = null;
           variantId = null;
@@ -410,19 +408,20 @@ class _CakeRequestPageState extends State<CakeRequestPage> {
       error = null;
     });
     try {
+      final repository = CakeQuotesRepository(widget.api);
       final result = await Future.wait([
-        widget.api.get(
-          '/catalog/products?customization=cake&limit=25${context.read<SessionController?>()?.zone.kitchenId == null ? '' : '&kitchenId=${context.read<SessionController>().zone.kitchenId}'}${next && cursor != null ? '&cursor=$cursor' : ''}',
+        repository.products(
+          kitchenId: context.read<SessionController?>()?.zone.kitchenId,
+          cursor: next ? cursor : null,
         ),
-        widget.api.get('/me/addresses', authenticated: true),
         if (!next && widget.initialProductId != null && productId == null)
-          widget.api.get('/catalog/products/${widget.initialProductId}'),
+          repository.product(widget.initialProductId!),
       ]);
       if (!current) return;
       final rows = _rows(result[0]);
       setState(() {
-        final initial = result.length > 2
-            ? Map<String, dynamic>.from(result[2])
+        final initial = result.length > 1
+            ? Map<String, dynamic>.from(result[1] as Map)
             : null;
         if (initial != null &&
             context.read<SessionController?>()?.zone.kitchenId != null &&
@@ -445,7 +444,6 @@ class _CakeRequestPageState extends State<CakeRequestPage> {
           ])
             '${p['id']}': p,
         }.values.toList();
-        addresses = _rows(result[1]);
         more = rows.length == 25;
         cursor = rows.isEmpty ? cursor : '${rows.last['id']}';
         if (initial != null) {
@@ -569,12 +567,8 @@ class _CakeRequestPageState extends State<CakeRequestPage> {
       error = null;
     });
     try {
-      await widget.api.post(
-        '/cake-quotes',
-        authenticated: true,
-        idempotencyKey: pendingKey,
-        body: pending,
-      );
+      await CakeQuotesRepository(widget.api)
+          .create(pending!, idempotencyKey: pendingKey!);
       if (mounted && current) Navigator.pop(context);
     } on ApiException catch (e) {
       if (current) {
@@ -604,6 +598,9 @@ class _CakeRequestPageState extends State<CakeRequestPage> {
 
   @override
   Widget build(BuildContext context) {
+    // Adresses déjà chargées par la session : plus de relecture de /me/addresses.
+    final addresses =
+        context.watch<SessionController?>()?.addresses ?? const <Address>[];
     final p = product;
     final policyData = p?['metadata']?['cakeBuilder'] as Map?;
     final locked = busy || pending != null || !current;
@@ -663,9 +660,9 @@ class _CakeRequestPageState extends State<CakeRequestPage> {
                   items: [
                     for (final a in addresses)
                       DropdownMenuItem(
-                        value: '${a['id']}',
+                        value: a.id,
                         child: Text(
-                          '${a['label']} · ${a['line1']}',
+                          '${a.label} · ${a.line1}',
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -866,10 +863,7 @@ class _CakeQuotePageState extends State<CakeQuotePage> {
       error = null;
     });
     try {
-      final d = await widget.api.get(
-        '/cake-quotes/${widget.id}',
-        authenticated: true,
-      );
+      final d = await CakeQuotesRepository(widget.api).detail(widget.id);
       if (current) {
         setState(() {
           data = Map<String, dynamic>.from(d);
@@ -906,11 +900,11 @@ class _CakeQuotePageState extends State<CakeQuotePage> {
           if (!accept) 'reason': 'Annulation demandée par le client',
         };
       }
-      final result = await widget.api.post(
-        actionPath!,
-        authenticated: true,
-        idempotencyKey: actionKey,
-        body: actionBody,
+      final result = await CakeQuotesRepository(widget.api).act(
+        widget.id,
+        actionPath!.endsWith('/accept') ? 'accept' : 'cancel',
+        actionBody!,
+        idempotencyKey: actionKey!,
       );
       if (!current) return;
       final wasAccept = actionPath!.endsWith('/accept');
