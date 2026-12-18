@@ -83,7 +83,7 @@ class _MiadounouAppState extends State<MiadounouApp> {
   late final SessionController session;
   late final GoRouter router;
   late final MapsRepository mapsRepo = HttpMapsRepository(api);
-  List<CartItem> _guestForScope = const [];
+  Future<List<CartItem>> _guestForScope = Future.value(const []);
   @override
   void initState() {
     super.initState();
@@ -113,7 +113,9 @@ class _MiadounouAppState extends State<MiadounouApp> {
       if (authRepo is HttpAuthRepository) {
         (authRepo as HttpAuthRepository).clearPrivateCache();
       }
-      _guestForScope = authenticated ? cartRepo.takeGuestItems() : const [];
+      _guestForScope = authenticated
+          ? cartRepo.takeGuestItems()
+          : Future.value(const []);
       if (!authenticated) {
         cartRepo.resetLocal();
         // Search terms can be personal: they do not survive a sign-out.
@@ -154,7 +156,7 @@ class _MiadounouAppState extends State<MiadounouApp> {
 class _SessionData extends StatelessWidget {
   const _SessionData({super.key, required this.app, required this.guestItems});
   final _MiadounouAppState app;
-  final List<CartItem> guestItems;
+  final Future<List<CartItem>> guestItems;
   @override
   Widget build(BuildContext context) {
     final api = app.api,
@@ -185,9 +187,11 @@ class _SessionData extends StatelessWidget {
               CatalogController(catalogRepo, favorites: favoritesRepo),
         ),
         ChangeNotifierProvider(
-          create: (_) =>
-              CartController(cart: cartRepo, pricing: pricingRepo)
-                ..init(guestItems: guestItems),
+          create: (_) {
+            final cart = CartController(cart: cartRepo, pricing: pricingRepo);
+            guestItems.then((guest) => cart.init(guestItems: guest));
+            return cart;
+          },
         ),
         Provider<NotificationService>.value(
           value: app.widget.notificationService,

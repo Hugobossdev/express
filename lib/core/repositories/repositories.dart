@@ -37,7 +37,10 @@ abstract class CartRepository {
   Future<CartSnapshot> loadSnapshot();
   Future<CartSnapshot> saveSnapshot(List<CartItem> items);
   Future<CartSnapshot> reorder(String orderId);
-  List<CartItem> takeGuestItems();
+  Future<List<CartItem>> takeGuestItems();
+
+  /// Efface la copie disque du panier invité (choix résolu et panier enregistré).
+  Future<void> clearGuestStore();
   void resetLocal();
 }
 

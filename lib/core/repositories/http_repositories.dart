@@ -4,6 +4,7 @@ import 'catalog_decoder.dart';
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -877,7 +878,7 @@ class HttpCartRepository implements CartRepository {
   final HttpApiClient _api;
   List<CartItem> _guestItems = [];
   static const _guestKey = 'cart.guest';
-  bool _guestRestored = false;
+  Future<void>? _restoring;
   String? _updatedAt;
   bool _loaded = false;
   String? _pendingBody, _pendingKey;
@@ -894,9 +895,9 @@ class HttpCartRepository implements CartRepository {
 
   /// Panier invité gardé sur l'appareil (comme `RecentSearches`) ; un
   /// stockage indisponible ou corrompu donne un panier vide, sans erreur.
-  Future<void> _restoreGuest() async {
-    if (_guestRestored) return;
-    _guestRestored = true;
+  Future<void> _restoreGuest() => _restoring ??= _readGuest();
+
+  Future<void> _readGuest() async {
     try {
       final raw = (await SharedPreferences.getInstance()).getString(_guestKey);
       if (raw == null || _guestItems.isNotEmpty) return;
@@ -919,22 +920,28 @@ class HttpCartRepository implements CartRepository {
           jsonEncode(items.map((i) => i.toJson()).toList()),
         );
       }
-    } catch (_) {}
+    } catch (error) {
+      if (kDebugMode) debugPrint('Panier invité non enregistré : $error');
+    }
   }
 
+  /// Ne touche pas au disque : la copie reste jusqu'à `clearGuestStore`, une
+  /// fois le choix fusion/compte résolu et le panier enregistré côté serveur.
   @override
-  List<CartItem> takeGuestItems() {
+  Future<List<CartItem>> takeGuestItems() async {
+    await _restoreGuest();
     final result = _guestItems;
     _guestItems = [];
-    _guestRestored = true;
-    _storeGuest(const []);
     return result;
   }
 
   @override
+  Future<void> clearGuestStore() => _storeGuest(const []);
+
+  @override
   void resetLocal() {
     _guestItems = [];
-    _guestRestored = true;
+    _restoring = Future.value();
     _storeGuest(const []);
     _updatedAt = null;
     _loaded = false;
@@ -1023,7 +1030,7 @@ class HttpCartRepository implements CartRepository {
   Future<CartSnapshot> saveSnapshot(List<CartItem> items) async {
     if (_api.accessToken == null) {
       _guestItems = List.of(items);
-      _guestRestored = true;
+      _restoring ??= Future.value();
       await _storeGuest(items);
       return CartSnapshot(List.of(items));
     }

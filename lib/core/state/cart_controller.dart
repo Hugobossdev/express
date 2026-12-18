@@ -165,6 +165,8 @@ class CartController extends ChangeNotifier {
 
   Future<void> init({List<CartItem> guestItems = const []}) async {
     _guest = await _validateGuestCustomizations(guestItems);
+    // Tout refusé par le serveur : plus rien à restaurer, la copie disque part.
+    if (guestItems.isNotEmpty && _guest.isEmpty) _guestDone();
     await reload();
   }
 
@@ -202,6 +204,13 @@ class CartController extends ChangeNotifier {
     return kept;
   }
 
+  /// Le panier invité est réglé (enregistré, écarté ou refusé) : la copie
+  /// disque n'a plus lieu d'être. Avant, elle survit à un arrêt de l'app.
+  void _guestDone() {
+    _guest = [];
+    unawaited(_cart.clearGuestStore());
+  }
+
   Future<void> reload() async {
     if (busy) return;
     busy = true;
@@ -218,7 +227,7 @@ class CartController extends ChangeNotifier {
         final saved = await _cart.saveSnapshot(_guest);
         if (_disposed) return;
         _items = saved.items;
-        _guest = [];
+        _guestDone();
       }
     } catch (e) {
       if (!hasPendingMutation) _resetOptionsOnRetry = false;
@@ -231,7 +240,7 @@ class CartController extends ChangeNotifier {
 
   Future<void> resolve(CartChoice choice) async {
     if (choice == CartChoice.account) {
-      _guest = [];
+      _guestDone();
       syncError = null;
       await refreshQuote();
       return;
@@ -253,7 +262,7 @@ class CartController extends ChangeNotifier {
         'id': HttpApiClient.newIdempotencyKey(),
       });
     }).toList();
-    if (await _save(unique)) _guest = [];
+    if (await _save(unique)) _guestDone();
     notifyListeners();
   }
 
@@ -272,7 +281,7 @@ class CartController extends ChangeNotifier {
       }
       if (_resetOptionsOnRetry) _resetOrderOptions();
       _resetOptionsOnRetry = false;
-      _guest = [];
+      _guestDone();
       syncError = null;
       initialized = true;
     } catch (e) {

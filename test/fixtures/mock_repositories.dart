@@ -143,7 +143,9 @@ class MockCartRepository implements CartRepository {
   Future<CartSnapshot> reorder(String orderId) async =>
       throw MockApiException('La reprise fidèle nécessite le serveur.');
   @override
-  List<CartItem> takeGuestItems() => const [];
+  Future<List<CartItem>> takeGuestItems() async => const [];
+  @override
+  Future<void> clearGuestStore() async {}
   @override
   void resetLocal() {
     _items = [];

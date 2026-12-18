@@ -9,6 +9,9 @@ import 'package:miadounou/core/repositories/http_repositories.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fixtures/api_fixtures.dart';
+import 'fixtures/mock_repositories.dart';
+
+import 'package:miadounou/core/state/cart_controller.dart';
 
 http.Response _ok(Object data) => http.Response(
   encodeApiFixture({'data': data}),
@@ -89,8 +92,36 @@ void main() {
       expect(snapshot.items.map((i) => i.id), ['a', 'b']);
       expect(snapshot.items.first.note, 'sans piment');
 
-      expect(restarted.takeGuestItems(), hasLength(2));
-      await Future<void>.delayed(Duration.zero);
+      expect(await restarted.takeGuestItems(), hasLength(2));
+      expect(await restarted.takeGuestItems(), isEmpty);
+    });
+
+    test(
+      'connexion avant restauration : lignes lues depuis le disque',
+      () async {
+        await guestRepo().saveSnapshot([_line('a'), _line('b')]);
+        expect((await guestRepo().takeGuestItems()).map((i) => i.id), [
+          'a',
+          'b',
+        ]);
+      },
+    );
+
+    test(
+      'app tuée pendant le choix : le panier invité est toujours là',
+      () async {
+        await guestRepo().saveSnapshot([_line('a')]);
+        await guestRepo().takeGuestItems(); // connexion, choix en cours
+        expect((await guestRepo().loadSnapshot()).items.single.id, 'a');
+      },
+    );
+
+    test('choix résolu : le stockage est effacé', () async {
+      await guestRepo().saveSnapshot([_line('a')]);
+      final repo = guestRepo();
+      final guest = await repo.takeGuestItems();
+      await repo.clearGuestStore();
+      expect(guest, hasLength(1));
       expect((await guestRepo().loadSnapshot()).items, isEmpty);
     });
 
@@ -120,4 +151,29 @@ void main() {
       expect(File(path).existsSync(), isFalse, reason: path);
     }
   });
+
+  group('CART-04 : effacement piloté par le CartController', () {
+    for (final choice in [CartChoice.account, CartChoice.merge]) {
+      test('copie disque gardée jusqu’au choix ($choice)', () async {
+        final repo = _CountingCart();
+        await repo.save([_line('compte')]);
+        final cart = CartController(
+          cart: repo,
+          pricing: MockPricingRepository(),
+        );
+        addTearDown(cart.dispose);
+        await cart.init(guestItems: [_line('invite')]);
+        expect(cart.needsChoice, isTrue);
+        expect(repo.clears, 0);
+        await cart.resolve(choice);
+        expect(repo.clears, 1);
+      });
+    }
+  });
+}
+
+class _CountingCart extends MockCartRepository {
+  int clears = 0;
+  @override
+  Future<void> clearGuestStore() async => clears++;
 }
