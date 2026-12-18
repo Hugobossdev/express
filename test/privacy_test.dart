@@ -192,4 +192,51 @@ void main() {
       session.dispose();
     },
   );
+
+  testWidgets(
+    'deletion refused during an order in progress shows the server reason and keeps the session',
+    (tester) async {
+      const reason =
+          'Tu as une commande en cours : attends sa livraison ou annule-la avant de supprimer ton compte.';
+      final api = HttpApiClient(
+        baseUrl: 'https://api.example.test/api/v1',
+        client: MockClient(
+          (request) async => http.Response(
+            jsonEncode({
+              'error': {
+                'code': 'ACCOUNT_DELETION_ORDER_IN_PROGRESS',
+                'message': reason,
+              },
+            }),
+            409,
+            headers: {'content-type': 'application/json'},
+          ),
+        ),
+      );
+      api.accessToken = 'token';
+      final auth = HttpAuthRepository(api);
+      final session = SessionController(
+        auth: auth,
+        delivery: MockDeliveryRepository(),
+      )..isAuthenticated = true;
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            Provider<AuthRepository>.value(value: auth),
+            ChangeNotifierProvider.value(value: session),
+          ],
+          child: const MaterialApp(home: Scaffold(body: PrivacyTools())),
+        ),
+      );
+      await tester.tap(find.text('Demander la suppression de mon compte'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Envoyer la demande'));
+      await tester.pumpAndSettle();
+      expect(find.text(reason), findsOneWidget);
+      expect(session.isAuthenticated, isTrue);
+      expect(api.accessToken, 'token');
+      await tester.pumpWidget(const SizedBox.shrink());
+      session.dispose();
+    },
+  );
 }

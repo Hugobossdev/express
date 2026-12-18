@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:miadounou/core/repositories/http_api_client.dart';
 import 'package:miadounou/core/repositories/repositories.dart';
 
 class PrivacyController extends ChangeNotifier {
@@ -29,8 +30,12 @@ class PrivacyController extends ChangeNotifier {
     notifyListeners();
     try {
       await action();
-    } catch (_) {
-      error = 'L’opération n’a pas abouti. Vérifie ta connexion et réessaie.';
+    } catch (e) {
+      // Refus métier : le serveur dit quoi faire (commande en cours).
+      error =
+          e is ApiException && e.code == 'ACCOUNT_DELETION_ORDER_IN_PROGRESS'
+          ? e.message
+          : 'L’opération n’a pas abouti. Vérifie ta connexion et réessaie.';
     } finally {
       busy = false;
       if (!_disposed) notifyListeners();
