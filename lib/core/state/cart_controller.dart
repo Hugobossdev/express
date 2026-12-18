@@ -160,9 +160,46 @@ class CartController extends ChangeNotifier {
     super.dispose();
   }
 
+  /// Renseigné quand le serveur a refusé des compositions de l'invité à la connexion.
+  String? guestRejectedNotice;
+
   Future<void> init({List<CartItem> guestItems = const []}) async {
-    _guest = List.of(guestItems);
+    _guest = await _validateGuestCustomizations(guestItems);
     await reload();
+  }
+
+  /// Le serveur fait foi : chaque ligne personnalisée de l'invité est validée
+  /// à la connexion. Seul un refus explicite (400/409) écarte la ligne ; toute
+  /// autre erreur la garde et le devis tranchera.
+  Future<List<CartItem>> _validateGuestCustomizations(
+    List<CartItem> items,
+  ) async {
+    guestRejectedNotice = null;
+    final kept = <CartItem>[];
+    String? reason;
+    for (final item in items) {
+      if (item.modifiers.isEmpty && item.removals.isEmpty) {
+        kept.add(item);
+        continue;
+      }
+      try {
+        await _pricing.validateCustomization(item);
+        kept.add(item);
+      } on ApiException catch (e) {
+        if (e.statusCode == 400 || e.statusCode == 409) {
+          reason ??= e.message;
+        } else {
+          kept.add(item);
+        }
+      } catch (_) {
+        kept.add(item);
+      }
+    }
+    if (reason != null) {
+      guestRejectedNotice =
+          'Une composition de ton panier n’est plus disponible : $reason';
+    }
+    return kept;
   }
 
   Future<void> reload() async {
