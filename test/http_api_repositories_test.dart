@@ -1,7 +1,5 @@
 import 'fixtures/api_fixtures.dart';
 
-import 'package:miadounou/core/repositories/repositories.dart';
-
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -135,66 +133,6 @@ void main() {
     session.dispose();
   });
   test(
-    'resume payment authenticates and rejects mock or unsafe provider URLs',
-    () async {
-      dynamic response = {
-        'checkoutUrl': 'https://checkout.example.test/pay',
-        'provider': 'saspay',
-        'mock': false,
-      };
-      final keys = <String?>[];
-      final api = HttpApiClient(
-        baseUrl: 'https://api.example.test/api/v1',
-        client: MockClient((request) async {
-          expect(request.url.path, '/api/v1/payment-intents');
-          expect(request.headers['Authorization'], 'Bearer token');
-          expect(jsonDecode(request.body), {'orderId': 'order-1'});
-          keys.add(request.headers['Idempotency-Key']);
-          return _ok(response);
-        }),
-      );
-      api.accessToken = 'token';
-      final repository = HttpOrderRepository(api);
-      expect(
-        (await repository.resumePayment(
-          'order-1',
-        ) as RedirectPayment).url.scheme,
-        'https',
-      );
-      for (final value in [
-        {
-          'provider': 'saspay',
-          'checkoutUrl': 'http://checkout.example.test/pay',
-        },
-        {'provider': 'saspay', 'checkoutUrl': 'javascript:alert(1)'},
-        {
-          'provider': 'saspay',
-          'checkoutUrl': 'https://user:password@checkout.example.test/pay',
-        },
-        {
-          'provider': 'unknown',
-          'checkoutUrl': 'https://checkout.example.test/pay',
-        },
-        {'checkoutUrl': 'https://checkout.example.test/pay', 'mock': true},
-        {
-          'checkoutUrl': 'https://checkout.example.test/pay',
-          'mock': false,
-          'provider': 'mock',
-        },
-        <String, dynamic>{},
-      ]) {
-        response = value;
-        await expectLater(
-          repository.resumePayment('order-1'),
-          throwsA(isA<ApiException>()),
-        );
-      }
-      expect(keys.first, isNotEmpty);
-      expect(keys.toSet(), hasLength(1));
-    },
-  );
-
-  test(
     'cancellation uses adopted reason contract and retries with the same key',
     () async {
       final keys = <String?>[];
@@ -236,63 +174,6 @@ void main() {
       expect(cancelled.paymentStatus, PaymentStatus.processing);
       expect(keys.first, isNotEmpty);
       expect(keys.toSet(), hasLength(1));
-    },
-  );
-  test(
-    'payment retries use the same intent key without recreating the order',
-    () async {
-      final orderKeys = <String?>[];
-      final paymentKeys = <String?>[];
-      final api = HttpApiClient(
-        baseUrl: 'https://api.example.test/api/v1',
-        client: MockClient((request) async {
-          if (request.url.path.endsWith('/checkout/payment-options')) {
-            return _ok({'provider': 'saspay', 'mode': 'redirect'});
-          }
-          if (request.method == 'GET') {
-            return _ok({'id': 'draft', 'status': 'CREATED', 'items': []});
-          }
-          if (request.url.path.endsWith('/orders')) {
-            expect(jsonDecode(request.body)['instructions'], 'Portail bleu');
-            orderKeys.add(request.headers['Idempotency-Key']);
-            return _ok({'id': 'order-1', 'paymentStatus': 'PENDING'});
-          }
-          paymentKeys.add(request.headers['Idempotency-Key']);
-          if (paymentKeys.length == 1) {
-            return http.Response('{}', 503, headers: _headers());
-          }
-          return _ok({
-            'provider': 'saspay',
-            'checkoutUrl': 'https://checkout.example.test/pay',
-          });
-        }),
-      );
-      api.accessToken = 'test-token';
-      final repository = HttpOrderRepository(api);
-      final draft = (await repository.fetchOrder('draft'))!;
-      orderKeys.clear();
-      paymentKeys.clear();
-      final created = await repository.createOrder(
-        draft,
-        quoteId: 'quote-1',
-        instructions: 'Portail bleu',
-      );
-      expect(paymentKeys, isEmpty);
-      await expectLater(
-        repository.resumePayment(created.id),
-        throwsA(isA<ApiException>()),
-      );
-      final payment = await repository.resumePayment(created.id);
-      expect(orderKeys.length, 1);
-      expect(orderKeys.first, isNotEmpty);
-      expect(orderKeys.toSet().length, 1);
-      expect(paymentKeys.length, 2);
-      expect(paymentKeys.first, isNotEmpty);
-      expect(paymentKeys.toSet().length, 1);
-      expect(
-        (payment as RedirectPayment).url.toString(),
-        'https://checkout.example.test/pay',
-      );
     },
   );
   test('real authentication never presents a development OTP as an actual delivery', () async {

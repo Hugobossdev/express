@@ -31,6 +31,7 @@ import 'theme.dart';
 import 'shared/widgets/brand_widgets.dart';
 import 'shared/widgets/network_banner.dart';
 import 'core/state/recent_searches.dart';
+import 'features/checkout/payment_preferences.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -120,6 +121,7 @@ class _MiadounouAppState extends State<MiadounouApp> {
         cartRepo.resetLocal();
         // Search terms can be personal: they do not survive a sign-out.
         RecentSearches.clear();
+        PaymentPreferences.clear();
       }
     };
     router = AppRouter.createRouter(session: session);

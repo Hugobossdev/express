@@ -357,23 +357,26 @@ class _CatalogPageState extends State<CatalogPage> {
                 ),
               ),
             ),
-            ...CatalogSort.values.map(
-              (s) => RadioListTile<CatalogSort>(
-                value: s,
-                // ignore: deprecated_member_use
-                groupValue: _sort,
-                activeColor: AppColors.primary,
-                title: Text(switch (s) {
-                  CatalogSort.recommended => 'Ordre de la carte',
-                  CatalogSort.priceAsc => 'Prix croissant',
-                  CatalogSort.priceDesc => 'Prix décroissant',
-                  CatalogSort.fastest => 'Temps de préparation',
-                }),
-                // ignore: deprecated_member_use
-                onChanged: (v) {
-                  setState(() => _sort = v ?? CatalogSort.recommended);
-                  Navigator.of(sheetContext).pop();
-                },
+            RadioGroup<CatalogSort>(
+              groupValue: _sort,
+              onChanged: (v) {
+                setState(() => _sort = v ?? CatalogSort.recommended);
+                Navigator.of(sheetContext).pop();
+              },
+              child: Column(
+                children: [
+                  for (final s in CatalogSort.values)
+                    RadioListTile<CatalogSort>(
+                      value: s,
+                      activeColor: AppColors.primary,
+                      title: Text(switch (s) {
+                        CatalogSort.recommended => 'Ordre de la carte',
+                        CatalogSort.priceAsc => 'Prix croissant',
+                        CatalogSort.priceDesc => 'Prix décroissant',
+                        CatalogSort.fastest => 'Temps de préparation',
+                      }),
+                    ),
+                ],
               ),
             ),
             const SizedBox(height: AppSpacing.m),

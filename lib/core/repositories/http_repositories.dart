@@ -1199,7 +1199,6 @@ class HttpOrderRepository implements OrderRepository {
   }
 
   final Map<String, ({String key, String outcome})> _simulationAttempts = {};
-  final Map<String, String> _paymentKeys = {};
   // One key per unanswered attempt: a lost response replays the same attempt,
   // an answered one (paid, failed…) lets the next tap start a new attempt.
   final Map<String, ({String fingerprint, String key})> _channelKeys = {};
@@ -1211,7 +1210,6 @@ class HttpOrderRepository implements OrderRepository {
     _creationAttempt = null;
     _creating = false;
     _simulationAttempts.clear();
-    _paymentKeys.clear();
     _channelKeys.clear();
     _latestAttempts.clear();
     _cancelKeys.clear();
@@ -1375,51 +1373,6 @@ class HttpOrderRepository implements OrderRepository {
       authenticated: true,
       idempotencyKey: attempt.key,
       body: {'outcome': attempt.outcome},
-    );
-  }
-
-  @override
-  Future<PaymentLaunch> resumePayment(String orderId) async {
-    final intent = await _api.post(
-      '/payment-intents',
-      authenticated: true,
-      idempotencyKey: _paymentKeys.putIfAbsent(
-        orderId,
-        HttpApiClient.newIdempotencyKey,
-      ),
-      body: {'orderId': orderId},
-    );
-    if (intent is Map<String, dynamic> &&
-        intent['mock'] == true &&
-        intent['provider'] == 'mock' &&
-        intent['id'] is String &&
-        (intent['id'] as String).isNotEmpty &&
-        intent['amount'] is int &&
-        (intent['amount'] as int) >= 0 &&
-        intent['currency'] == 'XOF') {
-      return SimulationPayment(
-        id: intent['id'] as String,
-        amount: intent['amount'] as int,
-        currency: 'XOF',
-      );
-    }
-    final uri = Uri.tryParse(
-      intent is Map<String, dynamic> ? '${intent['checkoutUrl'] ?? ''}' : '',
-    );
-    if (intent is! Map<String, dynamic> ||
-        intent['mock'] == true ||
-        intent['provider'] != 'saspay' ||
-        uri == null ||
-        uri.scheme != 'https' ||
-        uri.host.isEmpty ||
-        uri.userInfo.isNotEmpty) {
-      throw const ApiException(
-        'Le paiement sécurisé est indisponible. Réessaie plus tard.',
-      );
-    }
-    return RedirectPayment(
-      uri,
-      environment: _paymentEnvironment(intent['environment']),
     );
   }
 

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:miadounou/core/maps/maps_repository.dart';
+import 'fixtures/unavailable_maps_repository.dart';
 import 'package:miadounou/core/repositories/http_api_client.dart';
 import 'package:miadounou/core/repositories/repositories.dart';
 import 'package:miadounou/core/repositories/reviews_repository.dart';

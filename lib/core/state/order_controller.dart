@@ -52,9 +52,6 @@ class OrderController extends ChangeNotifier {
     }
   }
 
-  Future<PaymentLaunch> resumePayment(String id) =>
-      _action(id, () => _repo.resumePayment(id));
-
   Future<void> cancelOrder(String id, String reason) => _action(id, () async {
     final cancelled = await _repo.cancelOrder(id, reason);
     orders = [

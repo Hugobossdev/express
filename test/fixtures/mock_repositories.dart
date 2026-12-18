@@ -191,11 +191,6 @@ class MockOrderRepository implements OrderRepository {
       OrderPageResult(before == null ? await fetchOrders() : []);
 
   @override
-  Future<PaymentLaunch> resumePayment(String orderId) async {
-    throw MockApiException('Aucun paiement réel en démonstration.');
-  }
-
-  @override
   Future<CustomerOrder> cancelOrder(String orderId, String reason) async {
     _guardOffline();
     _seed();

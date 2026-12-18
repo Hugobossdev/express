@@ -1,3 +1,6 @@
+/// Dial codes of the countries served, shared by every phone input.
+const kSupportedDialCodes = ['+225', '+228', '+229', '+233'];
+
 /// User-facing constraints mirror the API; the server still validates every input.
 abstract final class FormValidators {
   static String? text(
