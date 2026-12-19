@@ -15,6 +15,39 @@ String userErrorMessage(
   _ => fallback,
 };
 
+/// Checkout refusals the server still words in English (commerce.service.ts,
+/// order creation and the quote that follows it).
+const _checkoutRefusals = {
+  'Insufficient stock':
+      'Un article de ton panier n’est plus disponible en quantité suffisante.',
+  'Stock changed; retry checkout': 'Le stock vient de changer.',
+  'Insufficient ingredient stock':
+      'Un plat de ton panier ne peut plus être préparé pour le moment.',
+  'Ingredient stock changed': 'Le stock vient de changer.',
+  'Kitchen at capacity':
+      'La cuisine est complète pour le moment. Réessaie dans quelques minutes.',
+  'Kitchen unavailable': 'La cuisine est indisponible pour le moment.',
+  'Kitchen or zone unavailable':
+      'La cuisine ou la zone de livraison n’est plus disponible pour le moment.',
+  'Address zone is not served': 'Cette adresse n’est plus desservie.',
+  'Product not found': 'Un article de ton panier n’est plus au catalogue.',
+  'Product is not served by this kitchen':
+      'Un article de ton panier n’est pas livrable à cette adresse.',
+  'Scheduling requirements changed; request a new quote':
+      'Les délais de préparation ont changé.',
+  'Recipe changed; request a new quote':
+      'La composition d’un plat de ton panier a changé.',
+  'Recipe status unavailable':
+      'Un plat de ton panier n’est plus disponible pour le moment.',
+  'Recipe kitchen unavailable':
+      'Un plat de ton panier n’est plus disponible pour le moment.',
+  'Coupon no longer valid': 'Ton code promotionnel n’est plus valable.',
+  'Coupon changed': 'Ton code promotionnel vient d’être modifié ou utilisé.',
+  'Quote used or expired': 'Le devis avait expiré.',
+  'Quote not found':
+      'Devis introuvable. Recalcule-le dans le panier avant de payer.',
+};
+
 /// Server failures whose raw text is technical (often English) get stable
 /// French copy; business refusals keep the server's customer message.
 String apiErrorMessage(ApiException error) => switch (error.code) {
@@ -27,5 +60,9 @@ String apiErrorMessage(ApiException error) => switch (error.code) {
   'PAYMENT_UNCERTAIN' => 'L’opérateur n’a pas répondu à la demande de paiement. Pour éviter un double débit, cette commande ne peut plus être payée : elle sera annulée à son échéance. Si ton compte a été débité, notre équipe vérifie et te rembourse.',
   _ when (error.statusCode ?? 0) >= 500 =>
     'Service momentanément indisponible. Réessaie dans quelques minutes.',
-  _ => error.message,
+  'QUOTE_EXPIRED' => 'Le devis avait expiré.',
+  _ when RegExp(r'^Payment method \S+ is not configured$')
+      .hasMatch(error.message) =>
+    'Ce moyen de paiement n’est pas disponible. Choisis-en un autre.',
+  _ => _checkoutRefusals[error.message] ?? error.message,
 };

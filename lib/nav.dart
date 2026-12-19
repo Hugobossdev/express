@@ -158,7 +158,10 @@ class AppRouter {
       refreshListenable: session,
       redirect: (context, state) {
         if (session == null) return null;
-        if (session.isAuthenticated && state.uri.path == AppRoutes.otp) {
+        // Login too: a stored session can finish restoring while it is shown.
+        if (session.isAuthenticated &&
+            (state.uri.path == AppRoutes.otp ||
+                state.uri.path == AppRoutes.login)) {
           return session.needsProfile
               ? AppRoutes.signup
               : session.takeReturnLocation();

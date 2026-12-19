@@ -472,6 +472,9 @@ class MockAuthRepository implements AuthRepository {
   }
 
   @override
+  void detachSession() {}
+
+  @override
   Future<void> logout() async {}
 
   /// Test contact change: the pending destination and its channel.
@@ -824,99 +827,6 @@ class MockEngagementRepository
       freeDelivery: true,
     );
   }
-
-  @override
-  Future<List<MealSchedule>> fetchSchedules() async => const [];
-
-  @override
-  Future<MealSchedule> createSchedule({
-    required String name,
-    required int dayOfWeek,
-    required String time,
-    List<ScheduledMealItem> items = const [],
-  }) async {
-    return MealSchedule(
-      id: 'demo-schedule-${DateTime.now().microsecondsSinceEpoch}',
-      name: name,
-      dayOfWeek: dayOfWeek,
-      time: time,
-      timezone: 'Africa/Abidjan',
-      enabled: true,
-      items: items,
-      automaticOrderingAvailable: false,
-    );
-  }
-
-  @override
-  Future<MealSchedule> updateSchedule(String id, {bool? enabled}) async {
-    return MealSchedule(
-      id: id,
-      name: 'Repas démo',
-      dayOfWeek: 1,
-      time: '12:30',
-      timezone: 'Africa/Abidjan',
-      enabled: enabled ?? true,
-      items: const [],
-      automaticOrderingAvailable: false,
-    );
-  }
-
-  @override
-  Future<void> deleteSchedule(String id) async {}
-
-  @override
-  Future<List<SubscriptionPlan>> fetchSubscriptionPlans() async => const [
-    SubscriptionPlan(
-      code: 'ESSENTIEL',
-      name: 'Essentiel',
-      price: 8500,
-      mealsPerWeek: 2,
-      currency: 'XOF',
-      billingPeriod: 'WEEK',
-      paymentIntegrationAvailable: false,
-    ),
-    SubscriptionPlan(
-      code: 'CONFORT',
-      name: 'Confort',
-      price: 19500,
-      mealsPerWeek: 5,
-      currency: 'XOF',
-      billingPeriod: 'WEEK',
-      paymentIntegrationAvailable: false,
-    ),
-    SubscriptionPlan(
-      code: 'TRIBU',
-      name: 'Tribu',
-      price: 36000,
-      mealsPerWeek: 10,
-      currency: 'XOF',
-      billingPeriod: 'WEEK',
-      paymentIntegrationAvailable: false,
-    ),
-  ];
-
-  @override
-  Future<List<MealSubscription>> fetchSubscriptions() async => const [];
-
-  @override
-  Future<MealSubscription> createSubscription(String plan) async {
-    return MealSubscription(
-      id: 'demo-subscription',
-      plan: plan,
-      status: 'PENDING_PAYMENT',
-      price: 0,
-      mealsPerWeek: 0,
-      createdAt: DateTime.now(),
-    );
-  }
-
-  @override
-  Future<MealSubscription> pauseSubscription(String id) =>
-      createSubscription('ESSENTIEL');
-
-  @override
-  Future<MealSubscription> cancelSubscription(String id) =>
-      createSubscription('ESSENTIEL');
 
   @override
   Future<List<Product>> fetchRecommendations({

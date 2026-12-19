@@ -36,7 +36,8 @@ void main() {
     (AppRoutes.onboarding, AppRoutes.onboarding),
     (AppRoutes.language, AppRoutes.language),
     (AppRoutes.zone, AppRoutes.zone),
-    (AppRoutes.login, AppRoutes.login),
+    // Signed in (as here), the login screen redirects to the return location.
+    (AppRoutes.login, AppRoutes.home),
     (AppRoutes.signup, AppRoutes.signup),
     (AppRoutes.home, AppRoutes.home),
     (AppRoutes.explore, AppRoutes.explore),

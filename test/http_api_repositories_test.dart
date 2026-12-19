@@ -590,35 +590,6 @@ void main() {
     final api = HttpApiClient(
       baseUrl: 'https://api.example.test/api/v1',
       client: MockClient((request) async {
-        if (request.url.path.endsWith('/schedules')) {
-          return _ok({
-            'items': [
-              {
-                'id': 'schedule-1',
-                'name': 'Déjeuner',
-                'dayOfWeek': 1,
-                'time': '12:30',
-                'timezone': 'Africa/Abidjan',
-                'enabled': true,
-                'items': [],
-                'automaticOrderingAvailable': false,
-              },
-            ],
-          });
-        }
-        if (request.url.path.endsWith('/subscriptions/plans')) {
-          return _ok([
-            {
-              'code': 'ESSENTIAL',
-              'name': 'Essentiel',
-              'price': 8500,
-              'mealsPerWeek': 2,
-              'currency': 'XOF',
-              'billingPeriod': 'WEEK',
-              'paymentIntegrationAvailable': false,
-            },
-          ]);
-        }
         if (request.url.path.endsWith('/assistant/recommendations')) {
           return _ok({
             'items': [
@@ -637,15 +608,11 @@ void main() {
     )..accessToken = 'access-1';
     final repository = HttpEngagementRepository(api);
 
-    final schedules = await repository.fetchSchedules();
-    final plans = await repository.fetchSubscriptionPlans();
     final recommendations = await repository.fetchRecommendations(
       budget: 5000,
       tag: 'réconfortant',
     );
 
-    expect(schedules.single.automaticOrderingAvailable, isFalse);
-    expect(plans.single.paymentIntegrationAvailable, isFalse);
     expect(recommendations.single.id, 'product-1');
   });
 

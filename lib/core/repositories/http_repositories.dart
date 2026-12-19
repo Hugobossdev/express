@@ -290,7 +290,10 @@ class HttpCatalogRepository implements CatalogRepository {
       case 'drinks':
         return AppImages.juice;
       case 'desserts':
+      case 'cat_cakes':
         return AppImages.cake;
+      case 'cat_bowls':
+        return AppImages.salad;
       case 'accompagnements':
       case 'accompagnements-africains':
       case 'sides':
@@ -532,11 +535,19 @@ class HttpAuthRepository implements AuthRepository {
   }
 
   @override
+  void detachSession() => _api.detachSession();
+
+  @override
   Future<void> logout() async {
     final attempt = ++_authenticationAttempt;
     _challengeId = null;
     _destination = null;
-    final request = _api.post('/auth/logout', authenticated: true);
+    final request = _api.request(
+      'POST',
+      '/auth/logout',
+      authenticated: true,
+      signingOut: true,
+    );
     if (attempt == _authenticationAttempt) _api.clearTokens();
     try {
       await request;
@@ -2009,105 +2020,6 @@ class HttpEngagementRepository
   }
 
   @override
-  Future<List<MealSchedule>> fetchSchedules() async {
-    final payload = await _api.get('/schedules?limit=100', authenticated: true);
-    final items = payload is Map<String, dynamic> ? payload['items'] : payload;
-    return _list(items).map(_scheduleFromJson).toList(growable: false);
-  }
-
-  @override
-  Future<MealSchedule> createSchedule({
-    required String name,
-    required int dayOfWeek,
-    required String time,
-    List<ScheduledMealItem> items = const [],
-  }) async {
-    final payload = await _api.post(
-      '/schedules',
-      authenticated: true,
-      idempotencyKey: HttpApiClient.newIdempotencyKey(),
-      body: {
-        'name': name,
-        'dayOfWeek': dayOfWeek,
-        'time': time,
-        'timezone': 'Africa/Abidjan',
-        'enabled': true,
-        'items': items
-            .map(
-              (item) => {
-                'productId': item.productId,
-                'quantity': item.quantity,
-              },
-            )
-            .toList(growable: false),
-      },
-    );
-    return _scheduleFromJson(payload);
-  }
-
-  @override
-  Future<MealSchedule> updateSchedule(String id, {bool? enabled}) async {
-    final payload = await _api.patch(
-      '/schedules/$id/enabled',
-      authenticated: true,
-      body: {'enabled': enabled ?? true},
-    );
-    return _scheduleFromJson(payload);
-  }
-
-  @override
-  Future<void> deleteSchedule(String id) async {
-    await _api.delete('/schedules/$id');
-  }
-
-  @override
-  Future<List<SubscriptionPlan>> fetchSubscriptionPlans() async {
-    final payload = await _api.get('/subscriptions/plans');
-    return _list(payload)
-        .map(_subscriptionPlanFromJson)
-        .toList(growable: false);
-  }
-
-  @override
-  Future<List<MealSubscription>> fetchSubscriptions() async {
-    final payload = await _api.get(
-      '/subscriptions?limit=100',
-      authenticated: true,
-    );
-    final items = payload is Map<String, dynamic> ? payload['items'] : payload;
-    return _list(items).map(_subscriptionFromJson).toList(growable: false);
-  }
-
-  @override
-  Future<MealSubscription> createSubscription(String plan) async {
-    final payload = await _api.post(
-      '/subscriptions',
-      authenticated: true,
-      idempotencyKey: HttpApiClient.newIdempotencyKey(),
-      body: {'plan': plan},
-    );
-    return _subscriptionFromJson(payload);
-  }
-
-  @override
-  Future<MealSubscription> pauseSubscription(String id) async {
-    final payload = await _api.post(
-      '/subscriptions/$id/pause',
-      authenticated: true,
-    );
-    return _subscriptionFromJson(payload);
-  }
-
-  @override
-  Future<MealSubscription> cancelSubscription(String id) async {
-    final payload = await _api.post(
-      '/subscriptions/$id/cancel',
-      authenticated: true,
-    );
-    return _subscriptionFromJson(payload);
-  }
-
-  @override
   Future<List<Product>> fetchRecommendations({
     int? budget,
     String? tag,
@@ -2127,56 +2039,6 @@ class HttpEngagementRepository
       items,
       'recommandations',
     ).map(_assistantProductFromJson).toList(growable: false);
-  }
-
-  MealSchedule _scheduleFromJson(dynamic value) {
-    final json = value as Map<String, dynamic>;
-    return MealSchedule(
-      id: _string(json['id']),
-      name: _string(json['name'], fallback: 'Repas programmé'),
-      dayOfWeek: _int(json['dayOfWeek'], fallback: 1),
-      time: _string(json['time'], fallback: '12:30'),
-      timezone: _string(json['timezone'], fallback: 'Africa/Abidjan'),
-      enabled: json['enabled'] as bool? ?? true,
-      items: _list(json['items'])
-          .whereType<Map<String, dynamic>>()
-          .map(
-            (item) => ScheduledMealItem(
-              productId: _string(item['productId']),
-              quantity: _int(item['quantity'], fallback: 1),
-            ),
-          )
-          .toList(growable: false),
-      automaticOrderingAvailable:
-          json['automaticOrderingAvailable'] as bool? ?? false,
-    );
-  }
-
-  SubscriptionPlan _subscriptionPlanFromJson(dynamic value) {
-    final json = value as Map<String, dynamic>;
-    return SubscriptionPlan(
-      code: _string(json['code']),
-      name: _string(json['name'], fallback: 'Formule'),
-      price: _int(json['price']),
-      mealsPerWeek: _int(json['mealsPerWeek']),
-      currency: _string(json['currency'], fallback: 'XOF'),
-      billingPeriod: _string(json['billingPeriod'], fallback: 'WEEK'),
-      paymentIntegrationAvailable:
-          json['paymentIntegrationAvailable'] as bool? ?? false,
-    );
-  }
-
-  MealSubscription _subscriptionFromJson(dynamic value) {
-    final json = value as Map<String, dynamic>;
-    return MealSubscription(
-      id: _string(json['id']),
-      plan: _string(json['plan']),
-      status: _string(json['status'], fallback: 'PENDING_PAYMENT'),
-      price: _int(json['price']),
-      mealsPerWeek: _int(json['mealsPerWeek']),
-      createdAt:
-          DateTime.tryParse(_string(json['createdAt'])) ?? DateTime.now(),
-    );
   }
 
   Product _assistantProductFromJson(dynamic value) =>

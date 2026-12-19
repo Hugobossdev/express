@@ -84,4 +84,67 @@ void main() {
     session.dispose();
     engagement.dispose();
   });
+
+  testWidgets(
+    'NOTIF-04 : un clic reçu hors connexion s’ouvre après la connexion',
+    (tester) async {
+      final service = NotificationService();
+      final session = SessionController(
+        auth: MockAuthRepository(),
+        delivery: MockDeliveryRepository(),
+      );
+      final engagement = EngagementController(MockEngagementRepository());
+      final router = GoRouter(
+        initialLocation: '/accueil',
+        routes: [
+          GoRoute(path: '/accueil', builder: (_, _) => const Text('Accueil')),
+          GoRoute(
+            path: AppRoutes.login,
+            builder: (_, _) => const Text('Connexion'),
+          ),
+          GoRoute(
+            path: '${AppRoutes.tracking}/:id',
+            builder: (_, state) => Text('Suivi ${state.pathParameters['id']}'),
+          ),
+        ],
+      );
+      AppRouter.router = router;
+      // Comme main.dart : l'arbre privé est recréé à chaque frontière de session.
+      Widget app(int revision) => MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: session),
+          ChangeNotifierProvider.value(value: engagement),
+        ],
+        child: MaterialApp.router(
+          key: ValueKey(revision),
+          routerConfig: router,
+          builder: (_, child) =>
+              push.NotificationListener(service: service, child: child!),
+        ),
+      );
+      await tester.pumpWidget(app(0));
+      service.onOpen!(_click);
+      await tester.pumpAndSettle();
+      expect(find.text('Connexion'), findsOneWidget);
+
+      session.isAuthenticated = true;
+      session.user = AppUser(
+        id: 'u1',
+        fullName: 'Awa Koné',
+        phone: '+22501020304',
+        createdAt: DateTime(2026),
+        updatedAt: DateTime(2026),
+      );
+      session.notifyListeners();
+      await tester.pumpWidget(app(1));
+      router.go('/accueil');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Suivi order-1'), findsOneWidget);
+      expect(service.pendingOpen, isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      session.dispose();
+      engagement.dispose();
+    },
+  );
 }

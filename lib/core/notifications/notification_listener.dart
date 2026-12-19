@@ -30,7 +30,6 @@ class NotificationListener extends StatefulWidget {
 class _NotificationListenerState extends State<NotificationListener> {
   StreamSubscription<ParsedNotification>? _subscription;
   SessionController? _session;
-  ParsedNotification? _pending;
   bool _wasAuthenticated = false;
   final Set<String> _seen = {};
 
@@ -63,6 +62,8 @@ class _NotificationListenerState extends State<NotificationListener> {
         }
       }
       widget.service.attachRouter(AppRouter.router);
+      // A click kept before the sign-in that rebuilt this listener.
+      _flush();
     });
   }
 
@@ -108,7 +109,7 @@ class _NotificationListenerState extends State<NotificationListener> {
 
   void _opened(ParsedNotification notification) {
     if (!mounted) return;
-    _pending = notification;
+    widget.service.pendingOpen = notification;
     if (_session?.isAuthenticated != true) {
       AppRouter.router.go(AppRoutes.login);
       return;
@@ -120,7 +121,9 @@ class _NotificationListenerState extends State<NotificationListener> {
     // A click kept for a profile or OTP step belongs to the account that is
     // leaving: it must not open for the next one.
     final authenticated = _session?.isAuthenticated == true;
-    if (_wasAuthenticated && !authenticated) _pending = null;
+    if (_wasAuthenticated && !authenticated) {
+      widget.service.pendingOpen = null;
+    }
     _wasAuthenticated = authenticated;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _flush();
@@ -128,7 +131,7 @@ class _NotificationListenerState extends State<NotificationListener> {
   }
 
   void _flush() {
-    final notification = _pending;
+    final notification = widget.service.pendingOpen;
     if (notification == null ||
         _session?.isAuthenticated != true ||
         _session!.needsProfile) {
@@ -144,7 +147,7 @@ class _NotificationListenerState extends State<NotificationListener> {
     ].contains(path)) {
       return;
     }
-    _pending = null;
+    widget.service.pendingOpen = null;
     final engagement = context.read<EngagementController>();
     final id = notification.notificationId;
     if (id != null) {

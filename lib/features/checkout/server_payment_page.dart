@@ -373,12 +373,15 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
       ? apiErrorMessage(e)
       : 'Création non confirmée. Réessaie.';
 
+  /// A 409 on creation (stock, capacity, coupon, expiry) means the quote no
+  /// longer matches the server. Account limits carry their own code and are
+  /// not solved by a new quote.
   static bool _quoteRejected(Object error) =>
       error is ApiException &&
       error.statusCode == 409 &&
-      (error.code == 'QUOTE_EXPIRED' ||
-          // shortcut: pre-code backend text, drop once Render runs this release.
-          error.message.contains('Quote used or expired'));
+      (error.code == null ||
+          error.code == 'CONFLICT' ||
+          error.code == 'QUOTE_EXPIRED');
 
   String? _validate() {
     final channel = _channel;
@@ -455,13 +458,15 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
     } catch (e) {
       if (!mounted) return;
       if (_order == null && !_uncertain && _quoteRejected(e)) {
-        // The server refused an expired quote: price again, then let the
-        // customer check the new total and confirm a second time.
+        // The server refused this quote: price again (the new quote carries
+        // the real stock and capacity), then let the customer check the new
+        // total and confirm a second time.
         final cart = context.read<CartController>();
+        final reason = apiErrorMessage(e as ApiException);
         await cart.refreshQuote();
         _error = cart.readyToPay
-            ? 'Le devis avait expiré. Les montants ont été recalculés : vérifie le total puis confirme à nouveau.'
-            : (cart.quoteError ?? CartController.quoteExpiredMessage);
+            ? '$reason Les montants ont été recalculés : vérifie le total puis confirme à nouveau.'
+            : (cart.quoteError ?? reason);
       } else if (_order == null) {
         _error = _creationError(e);
       } else if (!_explainUncertain(e)) {
