@@ -122,7 +122,7 @@ class _CatalogPageState extends State<CatalogPage> {
   }) => FilterChip(
     avatar: Icon(
       icon,
-      size: 17,
+      size: 18,
       color: selected ? Colors.white : AppColors.secondaryText,
     ),
     label: Text(label),
@@ -199,7 +199,7 @@ class _CatalogPageState extends State<CatalogPage> {
                   ActionChip(
                     avatar: const Icon(
                       Icons.swap_vert,
-                      size: 17,
+                      size: 18,
                       color: AppColors.ink,
                     ),
                     label: Text(_sortLabel(_sort)),
@@ -318,8 +318,11 @@ class _CatalogPageState extends State<CatalogPage> {
                           index: i,
                           child: ProductListCard(
                             product: p,
-                            onTap: () =>
-                                context.push('${AppRoutes.product}/${p.id}'),
+                            heroTag: 'catalogue-${p.id}',
+                            onTap: () => context.push(
+                              '${AppRoutes.product}/${p.id}',
+                              extra: 'catalogue-${p.id}',
+                            ),
                             onAdd: () => QuickAddSheet.show(context, p),
                           ),
                         );
@@ -357,23 +360,26 @@ class _CatalogPageState extends State<CatalogPage> {
                 ),
               ),
             ),
-            ...CatalogSort.values.map(
-              (s) => RadioListTile<CatalogSort>(
-                value: s,
-                // ignore: deprecated_member_use
-                groupValue: _sort,
-                activeColor: AppColors.primary,
-                title: Text(switch (s) {
-                  CatalogSort.recommended => 'Ordre de la carte',
-                  CatalogSort.priceAsc => 'Prix croissant',
-                  CatalogSort.priceDesc => 'Prix décroissant',
-                  CatalogSort.fastest => 'Temps de préparation',
-                }),
-                // ignore: deprecated_member_use
-                onChanged: (v) {
-                  setState(() => _sort = v ?? CatalogSort.recommended);
-                  Navigator.of(sheetContext).pop();
-                },
+            RadioGroup<CatalogSort>(
+              groupValue: _sort,
+              onChanged: (v) {
+                setState(() => _sort = v ?? CatalogSort.recommended);
+                Navigator.of(sheetContext).pop();
+              },
+              child: Column(
+                children: [
+                  for (final s in CatalogSort.values)
+                    RadioListTile<CatalogSort>(
+                      value: s,
+                      activeColor: AppColors.primary,
+                      title: Text(switch (s) {
+                        CatalogSort.recommended => 'Ordre de la carte',
+                        CatalogSort.priceAsc => 'Prix croissant',
+                        CatalogSort.priceDesc => 'Prix décroissant',
+                        CatalogSort.fastest => 'Temps de préparation',
+                      }),
+                    ),
+                ],
               ),
             ),
             const SizedBox(height: AppSpacing.m),

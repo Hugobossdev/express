@@ -134,23 +134,9 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
                           decoration: const InputDecoration(
                             labelText: 'Indicatif',
                           ),
-                          items: const [
-                            DropdownMenuItem(
-                              value: '+225',
-                              child: Text('+225'),
-                            ),
-                            DropdownMenuItem(
-                              value: '+228',
-                              child: Text('+228'),
-                            ),
-                            DropdownMenuItem(
-                              value: '+229',
-                              child: Text('+229'),
-                            ),
-                            DropdownMenuItem(
-                              value: '+233',
-                              child: Text('+233'),
-                            ),
+                          items: [
+                            for (final code in kSupportedDialCodes)
+                              DropdownMenuItem(value: code, child: Text(code)),
                           ],
                           onChanged: _loading
                               ? null

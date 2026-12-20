@@ -1,5 +1,8 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
+/// Canal Android par défaut : même valeur dans le manifeste et la charge FCM du backend.
+const miadounouChannelId = 'miadounou_updates';
+
 class NotificationLocalService {
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
@@ -20,7 +23,7 @@ class NotificationLocalService {
         >()
         ?.createNotificationChannel(
           const AndroidNotificationChannel(
-            'miadounou_updates',
+            miadounouChannelId,
             'Miadounou',
             description: 'Mises à jour de commande',
             importance: Importance.defaultImportance,
@@ -34,7 +37,7 @@ class NotificationLocalService {
     notification.body,
     const NotificationDetails(
       android: AndroidNotificationDetails(
-        'miadounou_updates',
+        miadounouChannelId,
         'Miadounou',
         channelDescription: 'Mises à jour de commande',
       ),

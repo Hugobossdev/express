@@ -53,7 +53,7 @@ class RewardsPage extends StatelessWidget {
           // Same warm gradient as the home banner, kept on its two darkest
           // oranges so the white text reads at 4.5:1 or more everywhere.
           ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadius.lg + 4),
+            borderRadius: BorderRadius.circular(AppRadius.xl),
             child: Container(
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
@@ -184,7 +184,7 @@ class RewardsPage extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: AppSpacing.s + 2),
+                    const SizedBox(height: AppSpacing.s),
                     ClipRRect(
                       borderRadius: BorderRadius.circular(AppRadius.pill),
                       child: LinearProgressIndicator(

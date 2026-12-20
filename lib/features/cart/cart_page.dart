@@ -384,7 +384,7 @@ class CartItemCard extends StatelessWidget {
                       ),
                       if (item.note != null)
                         Padding(
-                          padding: const EdgeInsets.only(top: 3),
+                          padding: const EdgeInsets.only(top: 4),
                           child: Row(
                             children: [
                               const Icon(
@@ -502,7 +502,7 @@ class _LineNotices extends StatelessWidget {
   Widget build(BuildContext context) {
     if (notices.isEmpty) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.s + 2),
+      padding: const EdgeInsets.only(top: AppSpacing.s),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

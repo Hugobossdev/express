@@ -23,6 +23,10 @@ import '../../theme.dart';
 import '../cart/quick_add_sheet.dart';
 import '../orders/active_order_banner.dart';
 
+/// Décode une image embarquée à sa taille d'affichage (comme `FoodImage`).
+int _decodeWidth(BuildContext context, double width) =>
+    (width * MediaQuery.devicePixelRatioOf(context)).round();
+
 /// EX-08 Accueil
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -56,7 +60,7 @@ class HomePage extends StatelessWidget {
                         child: Padding(
                           padding: const EdgeInsets.fromLTRB(
                             AppSpacing.m,
-                            AppSpacing.m - 2,
+                            AppSpacing.m,
                             AppSpacing.m,
                             0,
                           ),
@@ -229,9 +233,10 @@ class HomeTopBar extends StatelessWidget {
                         AppImages.logoMark,
                         width: 48,
                         height: 48,
+                        cacheWidth: _decodeWidth(context, 48),
                         excludeFromSemantics: true,
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 8),
                       Flexible(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -429,7 +434,7 @@ class _CategoryStrip extends StatelessWidget {
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.m),
           itemCount: categories.length,
-          separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.s),
+          separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.m),
           itemBuilder: (context, i) => CategoryBubble(
             category: categories[i],
             onTap: () => context.push(
@@ -484,7 +489,7 @@ class _BuilderCalloutState extends State<_BuilderCallout> {
         height: 150 + 40 * scale,
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppRadius.lg + 4),
+          borderRadius: BorderRadius.circular(AppRadius.xl),
           boxShadow: AppShadows.soft,
           color: AppColors.primaryDeep,
         ),
@@ -510,6 +515,7 @@ class _BuilderCalloutState extends State<_BuilderCallout> {
                   width: photoW,
                   child: Image.asset(
                     AppImages.composeBanner,
+                    cacheWidth: _decodeWidth(context, photoW),
                     fit: BoxFit.cover,
                     excludeFromSemantics: true,
                   ),
@@ -575,7 +581,7 @@ class _BuilderCalloutState extends State<_BuilderCallout> {
                             AnimatedContainer(
                               duration: AppMotion.base,
                               margin: const EdgeInsets.symmetric(
-                                horizontal: 2.5,
+                                horizontal: 2,
                               ),
                               width: i == _page ? 18 : 6,
                               height: 6,
@@ -729,6 +735,7 @@ class CakeBuilderCallout extends StatelessWidget {
                   AppImages.cake,
                   width: 120,
                   height: 120,
+                  cacheWidth: _decodeWidth(context, 120),
                   fit: BoxFit.cover,
                   excludeFromSemantics: true,
                   errorBuilder: (_, __, ___) => Container(
@@ -751,7 +758,7 @@ class CakeBuilderCallout extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text('Gâteau sur mesure', style: t.titleMedium),
-                        const SizedBox(height: 3),
+                        const SizedBox(height: 4),
                         Text(
                           'Taille, parfum, décoration et message personnalisés.',
                           maxLines: 2,
@@ -760,7 +767,7 @@ class CakeBuilderCallout extends StatelessWidget {
                             color: AppColors.secondaryText,
                           ),
                         ),
-                        const SizedBox(height: AppSpacing.s + 2),
+                        const SizedBox(height: AppSpacing.s),
                         Row(
                           children: [
                             Flexible(
@@ -838,8 +845,12 @@ class _ProductCarousel extends StatelessWidget {
                 const SizedBox(width: AppSpacing.s + 4),
             itemBuilder: (context, i) => ProductTile(
               product: products[i],
-              onTap: () =>
-                  context.push('${AppRoutes.product}/${products[i].id}'),
+              // The row title keeps the tag unique when a dish sits in two rows.
+              heroTag: '$title-${products[i].id}',
+              onTap: () => context.push(
+                '${AppRoutes.product}/${products[i].id}',
+                extra: '$title-${products[i].id}',
+              ),
               onAdd: () => QuickAddSheet.show(context, products[i]),
               onFavorite: () => toggleFavoriteOrSignIn(context, products[i]),
             ),
@@ -862,7 +873,7 @@ class _HomeSkeleton extends StatelessWidget {
         const SkeletonBox(
           width: double.infinity,
           height: 228,
-          radius: AppRadius.lg + 4,
+          radius: AppRadius.xl,
         ),
         const SizedBox(height: AppSpacing.l),
         const SkeletonBox(width: 120, height: 18),

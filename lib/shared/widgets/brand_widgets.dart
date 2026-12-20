@@ -170,7 +170,7 @@ class SummaryRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
           Expanded(
@@ -185,7 +185,7 @@ class SummaryRow extends StatelessWidget {
             value,
             style: emphasize
                 ? t.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w700,
                     color: valueColor,
                   )
                 : t.bodyMedium?.copyWith(
@@ -229,7 +229,7 @@ class AppMenuTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.md),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
           child: Row(
             children: [
               Container(
@@ -244,11 +244,11 @@ class AppMenuTile extends StatelessWidget {
                 ),
                 child: Icon(
                   icon,
-                  size: 19,
+                  size: 18,
                   color: iconColor ?? AppColors.primaryDeep,
                 ),
               ),
-              const SizedBox(width: AppSpacing.m - 2),
+              const SizedBox(width: AppSpacing.s + 4),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -267,7 +267,7 @@ class AppMenuTile extends StatelessWidget {
                           const SizedBox(width: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
+                              horizontal: 8,
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
@@ -388,7 +388,7 @@ class HomeSearchField extends StatelessWidget {
   const HomeSearchField({
     super.key,
     required this.onTap,
-    this.hint = 'Rechercher un plat, une base, une sauce…',
+    this.hint = 'Rechercher un plat',
   });
   final VoidCallback onTap;
   final String hint;
@@ -407,11 +407,11 @@ class HomeSearchField extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 52),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
               children: [
                 const Icon(Icons.search, color: AppColors.primaryDeep),
-                const SizedBox(width: AppSpacing.s + 2),
+                const SizedBox(width: AppSpacing.s),
                 Expanded(
                   child: Text(
                     hint,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -245,6 +246,38 @@ void main() {
     await tester.tap(find.text('Voir'));
     await tester.pumpAndSettle();
     expect(visibleUri(router).path, AppRoutes.cart);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Explorer keeps a long one-word category name whole', (
+    tester,
+  ) async {
+    await mountApp(tester, AppRoutes.explore);
+    tester.view.physicalSize = const Size(320, 1000);
+    await tester.pumpAndSettle();
+    final name = find.text('Accompagnements');
+    await tester.ensureVisible(name);
+    final paragraph = tester.renderObject<RenderParagraph>(name);
+    // One line, neither broken mid-word nor cut with an ellipsis.
+    expect(paragraph.size.height, lessThan(30));
+    expect(paragraph.didExceedMaxLines, isFalse);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a catalogue card opens its dish page with the photo flight', (
+    tester,
+  ) async {
+    final router = await mountApp(tester, AppRoutes.catalog);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Burger Express'));
+    await tester.pumpAndSettle();
+    expect(visibleUri(router).path, '${AppRoutes.product}/p_burger_express');
+    // The card and the page share one tag: no clash, no orphan.
+    expect(
+      tester.widget<Hero>(find.byType(Hero).last).tag,
+      'catalogue-p_burger_express',
+    );
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });

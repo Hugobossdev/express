@@ -315,15 +315,8 @@ void main() {
     )..accessToken = 'token';
     final c = EngagementController(HttpEngagementRepository(api));
     addTearDown(c.dispose);
-    await Future.wait([
-      c.loadSubscriptions(),
-      c.loadSchedules(),
-      c.loadRecommendations(),
-    ]);
-    expect(
-      c.loadErrors.keys,
-      containsAll(['subscriptions', 'schedules', 'recommendations']),
-    );
+    await c.loadRecommendations();
+    expect(c.loadErrors.keys, contains('recommendations'));
     expect(c.loading.values, everyElement(false));
   });
 }

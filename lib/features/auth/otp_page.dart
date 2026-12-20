@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/state/catalog_controller.dart';
-import '../../core/state/engagement_controller.dart';
 import '../../core/state/session_controller.dart';
 import '../../core/validation/auth_error_message.dart';
 import '../../nav.dart';
@@ -78,9 +77,6 @@ class _OtpPageState extends State<OtpPage> {
       HapticFeedback.lightImpact();
       await context.read<CatalogController>().refreshFavorites();
       if (!mounted) return;
-      final engagement = context.read<EngagementController>();
-      engagement.loadLoyalty();
-      engagement.loadNotifications();
       if (!mounted) return;
       context.go(
         context.read<SessionController>().needsProfile

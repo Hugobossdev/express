@@ -313,7 +313,7 @@ class _BuilderViewState extends State<_BuilderView> {
                   header: true,
                   child: Text('Variante', style: t.titleLarge),
                 ),
-                const SizedBox(height: AppSpacing.s + 2),
+                const SizedBox(height: AppSpacing.s),
                 for (final variant in b.product.variants)
                   Padding(
                     padding: const EdgeInsets.only(bottom: AppSpacing.s),
@@ -425,7 +425,7 @@ class _BuilderViewState extends State<_BuilderView> {
               child: missing == null
                   ? const SizedBox(width: double.infinity)
                   : Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.s + 2),
+                      padding: const EdgeInsets.only(bottom: AppSpacing.s),
                       child: Semantics(
                         liveRegion: true,
                         button: true,

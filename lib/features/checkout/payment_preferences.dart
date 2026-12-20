@@ -30,4 +30,13 @@ class PaymentPreferences {
       if (phone != null) await prefs.setString(_phoneKey, phone);
     } catch (_) {}
   }
+
+  /// Sign-out: the next account on a shared device must not see this number.
+  static Future<void> clear() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_channelKey);
+      await prefs.remove(_phoneKey);
+    } catch (_) {}
+  }
 }

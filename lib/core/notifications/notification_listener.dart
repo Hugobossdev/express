@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../../nav.dart';
 import '../state/engagement_controller.dart';
+import '../state/order_controller.dart';
 import '../state/session_controller.dart';
 import 'notification_models.dart';
 import 'notification_parser.dart';
@@ -29,7 +30,7 @@ class NotificationListener extends StatefulWidget {
 class _NotificationListenerState extends State<NotificationListener> {
   StreamSubscription<ParsedNotification>? _subscription;
   SessionController? _session;
-  ParsedNotification? _pending;
+  bool _wasAuthenticated = false;
   final Set<String> _seen = {};
 
   @override
@@ -61,6 +62,8 @@ class _NotificationListenerState extends State<NotificationListener> {
         }
       }
       widget.service.attachRouter(AppRouter.router);
+      // A click kept before the sign-in that rebuilt this listener.
+      _flush();
     });
   }
 
@@ -71,6 +74,7 @@ class _NotificationListenerState extends State<NotificationListener> {
     if (identical(session, _session)) return;
     _session?.removeListener(_routeChanged);
     _session = session;
+    _wasAuthenticated = session.isAuthenticated;
     session.addListener(_routeChanged);
   }
 
@@ -80,6 +84,18 @@ class _NotificationListenerState extends State<NotificationListener> {
     if (id != null && !_seen.add(id)) return;
     if (_seen.length > 100) _seen.remove(_seen.first);
     unawaited(context.read<EngagementController>().loadNotifications());
+    // A push is a hint, never the status: re-read the order from the server so
+    // every screen (list, banner, tracking) shows the real state.
+    final orderId = notification.orderId;
+    if (orderId != null) {
+      unawaited(
+        context
+                .read<OrderController?>()
+                ?.refreshOrder(orderId)
+                .catchError((Object _) {}) ??
+            Future<void>.value(),
+      );
+    }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('${notification.title}\n${notification.body}'),
@@ -93,7 +109,7 @@ class _NotificationListenerState extends State<NotificationListener> {
 
   void _opened(ParsedNotification notification) {
     if (!mounted) return;
-    _pending = notification;
+    widget.service.pendingOpen = notification;
     if (_session?.isAuthenticated != true) {
       AppRouter.router.go(AppRoutes.login);
       return;
@@ -102,13 +118,20 @@ class _NotificationListenerState extends State<NotificationListener> {
   }
 
   void _routeChanged() {
+    // A click kept for a profile or OTP step belongs to the account that is
+    // leaving: it must not open for the next one.
+    final authenticated = _session?.isAuthenticated == true;
+    if (_wasAuthenticated && !authenticated) {
+      widget.service.pendingOpen = null;
+    }
+    _wasAuthenticated = authenticated;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _flush();
     });
   }
 
   void _flush() {
-    final notification = _pending;
+    final notification = widget.service.pendingOpen;
     if (notification == null ||
         _session?.isAuthenticated != true ||
         _session!.needsProfile) {
@@ -124,7 +147,7 @@ class _NotificationListenerState extends State<NotificationListener> {
     ].contains(path)) {
       return;
     }
-    _pending = null;
+    widget.service.pendingOpen = null;
     final engagement = context.read<EngagementController>();
     final id = notification.notificationId;
     if (id != null) {

@@ -165,30 +165,6 @@ const kCashOnDelivery = 'cash';
 /// Label of a cash-on-delivery order, as built from the Core API order.
 const kCashOnDeliveryLabel = 'Espèces à la livraison';
 
-sealed class PaymentLaunch {
-  const PaymentLaunch();
-}
-
-class RedirectPayment extends PaymentLaunch {
-  const RedirectPayment(
-    this.url, {
-    this.environment = PaymentEnvironment.unknown,
-  });
-  final Uri url;
-  final PaymentEnvironment environment;
-}
-
-class SimulationPayment extends PaymentLaunch {
-  const SimulationPayment({
-    required this.id,
-    required this.amount,
-    required this.currency,
-  });
-  final String id;
-  final int amount;
-  final String currency;
-}
-
 /// A session-local financial attempt. Its wire payload is immutable until resolved.
 class OrderCreationAttempt {
   OrderCreationAttempt({

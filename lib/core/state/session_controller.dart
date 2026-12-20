@@ -49,7 +49,11 @@ class SessionController extends ChangeNotifier {
       notifyListeners();
     } catch (error) {
       // A rejected session already ended through onSessionExpired; any other
-      // failure leaves the customer signed out for this launch only.
+      // failure leaves the customer signed out for this launch only: the
+      // tokens leave memory too, or guest screens would act on the account.
+      if (generation == revision && !isAuthenticated) {
+        persistence.suspendTokens();
+      }
       if (kDebugMode) debugPrint('Stored session not resumed: $error');
       return;
     }
@@ -365,7 +369,9 @@ class SessionController extends ChangeNotifier {
     // Hide data at once; the device deletion needs the access token, so the
     // server session is revoked only after it (bounded: the stored refresh
     // token is forgotten by logout, so it must not wait on a slow network).
+    // The token leaves the client first: guest screens must not act with it.
     final revokePush = _notificationTokens?.unregister();
+    _auth.detachSession();
     expireSession(message: null);
     try {
       await revokePush?.timeout(const Duration(seconds: 5));

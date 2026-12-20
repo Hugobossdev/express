@@ -17,6 +17,25 @@ import 'package:miadounou/core/models/order_models.dart';
 
 import 'package:miadounou/theme.dart';
 
+/// Courier moves shorter than this are GPS noise, not a direction.
+const _headingMinMeters = 15.0;
+
+/// Direction from [from] to [to] in degrees clockwise from north, or null
+/// when the two real positions are too close to tell a direction.
+double? courierBearing(LatLng from, LatLng to) {
+  const distance = Distance();
+  if (distance.as(LengthUnit.Meter, from, to) < _headingMinMeters) return null;
+  return (distance.bearing(from, to) + 360) % 360;
+}
+
+/// "à l'instant" / "il y a 40 s" / "il y a 3 min" for a GPS fix.
+String courierFixAge(DateTime recordedAt, DateTime now) {
+  final seconds = now.difference(recordedAt).inSeconds;
+  if (seconds < 15) return 'Position du livreur relevée à l’instant';
+  if (seconds < 60) return 'Position du livreur relevée il y a $seconds s';
+  return 'Position du livreur relevée il y a ${seconds ~/ 60} min';
+}
+
 class DeliveryMap extends StatefulWidget {
   final CustomerOrder order;
 
@@ -45,6 +64,30 @@ class _DeliveryMapState extends State<DeliveryMap> with WidgetsBindingObserver {
   int _generation = 0;
 
   DateTime? _lastAttempt;
+
+  /// Last position that set the heading, and the heading itself: both come
+  /// from real fixes only, and reset when the courier position goes away.
+  LatLng? _anchor;
+  double? _heading;
+
+  void _trackHeading() {
+    final courier = _courier;
+    if (courier == null) {
+      _anchor = null;
+      _heading = null;
+      return;
+    }
+    final anchor = _anchor;
+    if (anchor == null) {
+      _anchor = courier;
+      return;
+    }
+    final bearing = courierBearing(anchor, courier);
+    if (bearing != null) {
+      _heading = bearing;
+      _anchor = courier;
+    }
+  }
 
   LatLng? _valid(double? lat, double? lng) =>
       lat != null &&
@@ -77,6 +120,7 @@ class _DeliveryMapState extends State<DeliveryMap> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _trackHeading();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(_refreshRoute());
@@ -87,6 +131,7 @@ class _DeliveryMapState extends State<DeliveryMap> with WidgetsBindingObserver {
 
       setState(() {
         if (_courier == null) _route = null;
+        _trackHeading();
       });
 
       unawaited(_refreshRoute());
@@ -102,7 +147,12 @@ class _DeliveryMapState extends State<DeliveryMap> with WidgetsBindingObserver {
       _route = null;
     }
 
-    if (oldWidget.order.id != widget.order.id) _lastAttempt = null;
+    if (oldWidget.order.id != widget.order.id) {
+      _lastAttempt = null;
+      _anchor = null;
+      _heading = null;
+    }
+    _trackHeading();
 
     unawaited(_refreshRoute());
   }
@@ -185,7 +235,11 @@ class _DeliveryMapState extends State<DeliveryMap> with WidgetsBindingObserver {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(Icons.map_outlined, size: 20, color: AppColors.primaryDeep),
+            const Icon(
+              Icons.map_outlined,
+              size: 20,
+              color: AppColors.primaryDeep,
+            ),
             const SizedBox(width: AppSpacing.s + 4),
             Expanded(
               child: Text(
@@ -214,6 +268,7 @@ class _DeliveryMapState extends State<DeliveryMap> with WidgetsBindingObserver {
               zoom: 14,
               destination: destination,
               courier: courier,
+              courierHeading: _heading,
               routePoints: route?.points ?? const [],
               onReady: () => _mapReady = true,
             ),
@@ -221,7 +276,11 @@ class _DeliveryMapState extends State<DeliveryMap> with WidgetsBindingObserver {
         ),
         Row(
           children: [
-            Expanded(child: Text('Position récente du livreur')),
+            Expanded(
+              child: Text(
+                courierFixAge(widget.position!.recordedAt!, DateTime.now()),
+              ),
+            ),
             IconButton(
               tooltip: 'Recentrer',
               onPressed: () => _mapReady ? _map.move(center, 14) : null,

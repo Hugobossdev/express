@@ -39,11 +39,24 @@ class _PrivacyActions extends StatelessWidget {
     final accepted = await confirmDialog(
       context,
       title: 'Demander la suppression du compte ?',
-      message: 'Une demande sera transmise à l’assistance et traitée sous 30 jours. Ton compte restera actif pendant son traitement. L’équipe confirmera les données supprimées et celles conservées pour les opérations en cours et les obligations applicables.',
+      message: 'Tous tes appareils seront déconnectés immédiatement et tu ne pourras plus te connecter à ce compte. Tes données personnelles (nom, téléphone, e-mail, adresses, photo, appareils, préférences) seront anonymisées sous 30 jours. Tes commandes et paiements sont conservés pour les obligations comptables.',
       confirmLabel: 'Envoyer la demande',
       destructive: true,
     );
-    if (accepted && context.mounted) await controller.requestDeletion();
+    if (!accepted || !context.mounted) return;
+    final session = context.read<SessionController>();
+    final messenger = ScaffoldMessenger.of(context);
+    await controller.requestDeletion();
+    if (controller.deletionTicketId == null) return;
+    // Le serveur a déjà révoqué toutes les sessions : on termine celle-ci localement.
+    messenger.showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Demande enregistrée : tes appareils sont déconnectés. Tes données personnelles seront anonymisées sous 30 jours.',
+        ),
+      ),
+    );
+    await session.signOut();
   }
 
   @override
@@ -90,17 +103,6 @@ class _PrivacyActions extends StatelessWidget {
           icon: const Icon(Icons.delete_outline, color: AppColors.danger),
           label: const Text('Demander la suppression de mon compte'),
         ),
-        if (controller.deletionTicketId != null) ...[
-          const Text(
-            'Demande enregistrée. Le compte n’est pas encore supprimé.',
-          ),
-          TextButton(
-            onPressed: () => context.push(
-              '${AppRoutes.ticket}/${controller.deletionTicketId}',
-            ),
-            child: const Text('Suivre ma demande'),
-          ),
-        ],
         if (controller.busy) const Center(child: CircularProgressIndicator()),
         if (controller.error != null)
           Text(
