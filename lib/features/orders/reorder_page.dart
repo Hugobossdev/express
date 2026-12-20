@@ -117,7 +117,7 @@ class _ReorderPageState extends State<ReorderPage> {
                           Text(
                             Formatters.price(o.total),
                             style: t.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w900,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ],
@@ -129,7 +129,7 @@ class _ReorderPageState extends State<ReorderPage> {
                           color: AppColors.secondaryText,
                         ),
                       ),
-                      const SizedBox(height: AppSpacing.s + 2),
+                      const SizedBox(height: AppSpacing.s),
                       Row(
                         children: [
                           ...o.items
@@ -159,7 +159,7 @@ class _ReorderPageState extends State<ReorderPage> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: AppSpacing.s + 2),
+                      const SizedBox(height: AppSpacing.s),
                       ElevatedButton.icon(
                         onPressed: () => _reorder(o),
                         icon: const Icon(Icons.replay, size: 18),

@@ -74,7 +74,7 @@ class ChoiceTile extends StatelessWidget {
                 constraints: const BoxConstraints(minHeight: 52),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
+                    horizontal: 12,
                     vertical: 10,
                   ),
                   child: Row(
@@ -131,7 +131,7 @@ class ChoiceTile extends StatelessWidget {
               alignment: Alignment.topCenter,
               child: selected
                   ? Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                       child: details,
                     )
                   : const SizedBox(width: double.infinity),

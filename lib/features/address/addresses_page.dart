@@ -177,7 +177,7 @@ class AddressesPage extends StatelessWidget {
       bottomNavigationBar: StickyActionBar(
         child: ElevatedButton.icon(
           onPressed: () => context.push(AppRoutes.addressEdit),
-          icon: const Icon(Icons.add_location_alt_outlined, size: 19),
+          icon: const Icon(Icons.add_location_alt_outlined, size: 18),
           label: const Text('Ajouter une adresse'),
         ),
       ),

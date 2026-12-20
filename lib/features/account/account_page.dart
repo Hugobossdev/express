@@ -283,7 +283,7 @@ class _ProfileHeader extends StatelessWidget {
                         ),
                       ),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -325,7 +325,7 @@ class _ProfileHeader extends StatelessWidget {
             const SizedBox(height: AppSpacing.m),
             ElevatedButton.icon(
               onPressed: () => context.push(AppRoutes.login),
-              icon: const Icon(Icons.phone_iphone, size: 19),
+              icon: const Icon(Icons.phone_iphone, size: 18),
               label: const Text('Se connecter'),
             ),
           ],
@@ -350,7 +350,7 @@ class _StatTile extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     return AppCard(
       onTap: onTap,
-      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

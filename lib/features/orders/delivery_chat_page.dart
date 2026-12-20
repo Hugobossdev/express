@@ -350,7 +350,7 @@ class _Bubble extends StatelessWidget {
         alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
         child: Container(
           constraints: const BoxConstraints(maxWidth: 300),
-          margin: const EdgeInsets.only(bottom: AppSpacing.s + 2),
+          margin: const EdgeInsets.only(bottom: AppSpacing.s),
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: mine ? AppColors.action : AppColors.white,

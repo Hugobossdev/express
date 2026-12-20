@@ -122,7 +122,7 @@ class _CatalogPageState extends State<CatalogPage> {
   }) => FilterChip(
     avatar: Icon(
       icon,
-      size: 17,
+      size: 18,
       color: selected ? Colors.white : AppColors.secondaryText,
     ),
     label: Text(label),
@@ -199,7 +199,7 @@ class _CatalogPageState extends State<CatalogPage> {
                   ActionChip(
                     avatar: const Icon(
                       Icons.swap_vert,
-                      size: 17,
+                      size: 18,
                       color: AppColors.ink,
                     ),
                     label: Text(_sortLabel(_sort)),
@@ -318,8 +318,11 @@ class _CatalogPageState extends State<CatalogPage> {
                           index: i,
                           child: ProductListCard(
                             product: p,
-                            onTap: () =>
-                                context.push('${AppRoutes.product}/${p.id}'),
+                            heroTag: 'catalogue-${p.id}',
+                            onTap: () => context.push(
+                              '${AppRoutes.product}/${p.id}',
+                              extra: 'catalogue-${p.id}',
+                            ),
                             onAdd: () => QuickAddSheet.show(context, p),
                           ),
                         );

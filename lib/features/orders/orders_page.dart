@@ -424,7 +424,7 @@ class OrderCard extends StatelessWidget {
             ],
           ),
           if (order.simulatedPayment) ...[
-            const SizedBox(height: AppSpacing.s + 2),
+            const SizedBox(height: AppSpacing.s),
             Row(
               children: [
                 const Icon(
@@ -454,7 +454,7 @@ class OrderCard extends StatelessWidget {
                     Formatters.price(order.total),
                     maxLines: 1,
                     style: t.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w700,
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
@@ -480,7 +480,7 @@ class OrderCard extends StatelessWidget {
                 TextButton.icon(
                   onPressed: () =>
                       context.push('${AppRoutes.orderDetail}/${order.id}'),
-                  icon: const Icon(Icons.receipt_outlined, size: 17),
+                  icon: const Icon(Icons.receipt_outlined, size: 18),
                   label: const Text('Facture'),
                 ),
             ],
@@ -579,7 +579,7 @@ class OrderStatusPill extends StatelessWidget {
       ExpressTone.problem => AppColors.danger,
     };
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(AppRadius.pill),
