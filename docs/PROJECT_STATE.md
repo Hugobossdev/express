@@ -2472,3 +2472,11 @@ Validation complémentaire : compilation Web réussie dans express/build/web-tra
 - Vérifié à l'œil : captures de test 390 × 844 de l'accueil et de la fiche (données de démonstration).
 - Non fait : bol détouré qui déborde de la bannière (pas d'image détourée) ; bannière, catégories, panier, commandes et compte laissés tels quels.
 - Non vérifié : le vol de la photo en mouvement, navigateur et téléphone réels, photos distantes du catalogue de production. Non commité, non déployé.
+
+## 2026-12-20 — Express : passe « apple-design », l'étape en cours qui bat
+- Périmètre : CLIENT (mouvement et retour tactile uniquement ; thème, routes, API et règles métier inchangés).
+- Constat (revue HIG : `motion.md`, `playing-haptics.md`, `feedback.md`, `branding.md`) : l'app est déjà animée (entrées de sections, vol de la photo, prix et quantités qui roulent, transitions, coche de confirmation, vibration au changement de statut). Deux états vivants restaient figés : l'étape « En cours » du suivi, identique entre deux lectures du serveur, et le cœur des favoris, qui sautait sans retour tactile alors que l'ajout au panier en a un.
+- Fait : widget `Ripple` (`lib/shared/widgets/motion.dart`), deux anneaux orange qui quittent le disque puis s'effacent en 1,4 s, sans boucle, muet si « réduire les animations » ; dans `OrderTimeline`, l'étape en cours le joue quand elle devient active et à chaque lecture réussie du serveur (`beat` = `lastSuccessfulRead`) ; `HapticFeedback.lightImpact()` au basculement d'un favori (`toggleFavoriteOrSignIn`).
+- Écarté : étirement de la photo de la fiche au tirage (la courbe blanche du bas se déformerait avec le zoom) ; parallaxe de la bannière (la photo n'a pas de marge à droite) ; défilement automatique de la bannière (contraire au contrôle laissé à la personne).
+- Tests : `flutter test` complet 627 réussis, 4 ignorés ; nouveau `test/ripple_test.dart` (joue, se repose, rejoue ; immobile si inactif ou animations réduites) ; `flutter analyze` sans erreur ni avertissement. Les 24 captures de `express-traceability-fixes-20261103` réécrites par la suite ont été restaurées.
+- Non vérifié : l'onde en mouvement à l'œil (ni navigateur ni téléphone), la vibration sur appareil réel. Non commité, non déployé.

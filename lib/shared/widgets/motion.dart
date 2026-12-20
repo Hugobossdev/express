@@ -127,6 +127,93 @@ class PopIn extends StatelessWidget {
   );
 }
 
+/// Two rings leave [child] and fade: "this is the live one". Played when
+/// [active] turns true and each time [trigger] changes (a fresh server read),
+/// then it rests: nothing loops. Silent with "reduce motion" on.
+class Ripple extends StatefulWidget {
+  const Ripple({
+    super.key,
+    required this.child,
+    required this.color,
+    this.active = true,
+    this.trigger,
+  });
+  final Widget child;
+  final Color color;
+  final bool active;
+  final Object? trigger;
+
+  @override
+  State<Ripple> createState() => _RippleState();
+}
+
+class _RippleState extends State<Ripple> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  );
+  bool _started = false;
+
+  void _play() {
+    if (widget.active && !MediaQuery.disableAnimationsOf(context)) {
+      _c.forward(from: 0);
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_started) {
+      _started = true;
+      _play();
+    }
+  }
+
+  @override
+  void didUpdateWidget(Ripple old) {
+    super.didUpdateWidget(old);
+    if (!old.active || old.trigger != widget.trigger) _play();
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _RipplePainter(_c, widget.color),
+    child: widget.child,
+  );
+}
+
+class _RipplePainter extends CustomPainter {
+  _RipplePainter(this.animation, this.color) : super(repaint: animation);
+  final Animation<double> animation;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // The second ring leaves a beat after the first.
+    for (final delay in const [0.0, 0.3]) {
+      final p = ((animation.value - delay) / 0.7).clamp(0.0, 1.0);
+      if (p == 0 || p == 1) continue;
+      canvas.drawCircle(
+        size.center(Offset.zero),
+        size.shortestSide / 2 + 10 * AppMotion.enter.transform(p),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..color = color.withValues(alpha: 0.5 * (1 - p)),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RipplePainter old) => old.color != color;
+}
+
 /// Route transition for pushed detail screens: the new page fades in while
 /// rising a few pixels (a vertical shared-axis feel), and leaves the same way.
 /// With "reduce motion" on, only the fade remains.
