@@ -207,7 +207,7 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
     }
 
     final liveTracking = controller.tracking[widget.orderId];
-    // Server-computed status (EXPRESS status manager); local derivation only in demo.
+    // Server-computed status (EXPRESS status manager).
     final status = expressCustomerStatus(order, liveTracking);
     final step = expressStepIndex(status);
     if (_lastStatus != null && _lastStatus != status) {
@@ -367,7 +367,7 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
             const SizedBox(height: AppSpacing.l),
             // The headline above already names the status.
             Text('Progression', style: t.titleMedium),
-            const SizedBox(height: AppSpacing.s + 2),
+            const SizedBox(height: AppSpacing.s),
             OrderTimeline(
               currentStep: step,
               cancelled: status == 'cancelled',
@@ -419,7 +419,7 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
               ),
             ],
             if (courierAssigned) const SizedBox(height: AppSpacing.m),
-            // Code de remise : seulement pendant la livraison (après retrait), jamais en démonstration.
+            // Code de remise : seulement pendant la livraison (après retrait).
             if ((status == 'picked_up' || status == 'on_the_way') &&
                 context.read<HttpApiClient?>() != null) ...[
               DeliveryProofCard(
@@ -430,12 +430,12 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
             ],
             if (liveTracking != null && liveTracking.timeline.isNotEmpty) ...[
               Text('Chronologie', style: t.titleMedium),
-              const SizedBox(height: AppSpacing.s + 2),
+              const SizedBox(height: AppSpacing.s),
               OrderChronology(events: liveTracking.timeline),
               const SizedBox(height: AppSpacing.l),
             ],
             Text('Récapitulatif', style: t.titleMedium),
-            const SizedBox(height: AppSpacing.s + 2),
+            const SizedBox(height: AppSpacing.s),
             AppCard(
               child: Column(
                 children: [
@@ -588,7 +588,6 @@ class _StatusHero extends StatelessWidget {
               style: t.titleLarge?.copyWith(
                 fontSize: 24,
                 height: 1.15,
-                fontWeight: FontWeight.w800,
                 color: problem ? AppColors.danger : AppColors.primaryDeep,
               ),
             ),
@@ -779,12 +778,12 @@ class OrderTimeline extends StatelessWidget {
                       ),
                   ],
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Padding(
                     padding: EdgeInsets.only(
                       top: 5,
-                      bottom: last ? 0 : AppSpacing.m + 2,
+                      bottom: last ? 0 : AppSpacing.m,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -893,7 +892,7 @@ class OrderChronology extends StatelessWidget {
         children: [
           for (final event in events)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 5),
+              padding: const EdgeInsets.symmetric(vertical: 4),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -1038,7 +1037,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                     ],
                   ),
                 ),
-                const SizedBox(height: AppSpacing.s + 2),
+                const SizedBox(height: AppSpacing.s),
                 Text(
                   'Commande n° ${Formatters.shortId(order.id)}',
                   maxLines: 2,
@@ -1073,7 +1072,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
             ElevatedButton.icon(
               onPressed: () =>
                   context.push('${AppRoutes.tracking}/${order.id}'),
-              icon: const Icon(Icons.delivery_dining_outlined, size: 19),
+              icon: const Icon(Icons.delivery_dining_outlined, size: 18),
               label: const Text('Suivre la commande'),
             ),
             const SizedBox(height: AppSpacing.s),
@@ -1082,7 +1081,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
           const SizedBox(height: AppSpacing.m),
           if (order.items.isNotEmpty) ...[
             Text('Articles', style: t.titleMedium),
-            const SizedBox(height: AppSpacing.s + 2),
+            const SizedBox(height: AppSpacing.s),
             AppCard(
               child: Column(
                 children: [
@@ -1136,7 +1135,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
             const SizedBox(height: AppSpacing.m),
           ],
           Text('Facture', style: t.titleMedium),
-          const SizedBox(height: AppSpacing.s + 2),
+          const SizedBox(height: AppSpacing.s),
           AppCard(
             child: Column(
               children: [
@@ -1175,7 +1174,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
           ),
           const SizedBox(height: AppSpacing.m),
           Text('Livraison', style: t.titleMedium),
-          const SizedBox(height: AppSpacing.s + 2),
+          const SizedBox(height: AppSpacing.s),
           AppCard(
             child: Column(
               children: [
@@ -1239,7 +1238,7 @@ class _PaidBanner extends StatelessWidget {
               duration: reduce
                   ? Duration.zero
                   : const Duration(milliseconds: 420),
-              curve: Curves.easeOutBack,
+              curve: AppMotion.enter,
               builder: (_, scale, child) =>
                   Transform.scale(scale: scale, child: child),
               child: Container(
@@ -1256,7 +1255,7 @@ class _PaidBanner extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

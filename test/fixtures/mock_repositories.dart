@@ -143,7 +143,9 @@ class MockCartRepository implements CartRepository {
   Future<CartSnapshot> reorder(String orderId) async =>
       throw MockApiException('La reprise fidèle nécessite le serveur.');
   @override
-  List<CartItem> takeGuestItems() => const [];
+  Future<List<CartItem>> takeGuestItems() async => const [];
+  @override
+  Future<void> clearGuestStore() async {}
   @override
   void resetLocal() {
     _items = [];
@@ -187,11 +189,6 @@ class MockOrderRepository implements OrderRepository {
   @override
   Future<OrderPageResult<CustomerOrder>> fetchPage({String? before}) async =>
       OrderPageResult(before == null ? await fetchOrders() : []);
-
-  @override
-  Future<PaymentLaunch> resumePayment(String orderId) async {
-    throw MockApiException('Aucun paiement réel en démonstration.');
-  }
 
   @override
   Future<CustomerOrder> cancelOrder(String orderId, String reason) async {
@@ -273,7 +270,7 @@ class MockOrderRepository implements OrderRepository {
           OrderItem(
             id: 'oi_3',
             productName: 'Burger Express',
-            imageAsset: AppImages.burger,
+            imageAsset: AppImages.skewers,
             details: 'Pain brioché • Double steak • Cheddar • BBQ fumée',
             unitPrice: 6700,
             quantity: 1,
@@ -281,7 +278,7 @@ class MockOrderRepository implements OrderRepository {
           OrderItem(
             id: 'oi_4',
             productName: 'Frites maison',
-            imageAsset: AppImages.fries,
+            imageAsset: AppImages.plantain,
             details: 'Grande portion',
             unitPrice: 2300,
             quantity: 1,
@@ -473,6 +470,9 @@ class MockAuthRepository implements AuthRepository {
     await Future<void>.delayed(_kShortDelay);
     return user;
   }
+
+  @override
+  void detachSession() {}
 
   @override
   Future<void> logout() async {}
@@ -689,6 +689,14 @@ class MockSupportRepository implements SupportRepository {
   }
 
   @override
+  Future<SupportTicket> fetchTicket(String id) async {
+    _seed();
+    final index = _tickets.indexWhere((t) => t.id == id);
+    if (index == -1) throw MockApiException('Ticket introuvable.');
+    return _tickets[index];
+  }
+
+  @override
   Future<SupportTicket> addMessage(String ticketId, String body) async {
     await Future<void>.delayed(const Duration(milliseconds: 300));
     final index = _tickets.indexWhere((t) => t.id == ticketId);
@@ -819,99 +827,6 @@ class MockEngagementRepository
       freeDelivery: true,
     );
   }
-
-  @override
-  Future<List<MealSchedule>> fetchSchedules() async => const [];
-
-  @override
-  Future<MealSchedule> createSchedule({
-    required String name,
-    required int dayOfWeek,
-    required String time,
-    List<ScheduledMealItem> items = const [],
-  }) async {
-    return MealSchedule(
-      id: 'demo-schedule-${DateTime.now().microsecondsSinceEpoch}',
-      name: name,
-      dayOfWeek: dayOfWeek,
-      time: time,
-      timezone: 'Africa/Abidjan',
-      enabled: true,
-      items: items,
-      automaticOrderingAvailable: false,
-    );
-  }
-
-  @override
-  Future<MealSchedule> updateSchedule(String id, {bool? enabled}) async {
-    return MealSchedule(
-      id: id,
-      name: 'Repas démo',
-      dayOfWeek: 1,
-      time: '12:30',
-      timezone: 'Africa/Abidjan',
-      enabled: enabled ?? true,
-      items: const [],
-      automaticOrderingAvailable: false,
-    );
-  }
-
-  @override
-  Future<void> deleteSchedule(String id) async {}
-
-  @override
-  Future<List<SubscriptionPlan>> fetchSubscriptionPlans() async => const [
-    SubscriptionPlan(
-      code: 'ESSENTIEL',
-      name: 'Essentiel',
-      price: 8500,
-      mealsPerWeek: 2,
-      currency: 'XOF',
-      billingPeriod: 'WEEK',
-      paymentIntegrationAvailable: false,
-    ),
-    SubscriptionPlan(
-      code: 'CONFORT',
-      name: 'Confort',
-      price: 19500,
-      mealsPerWeek: 5,
-      currency: 'XOF',
-      billingPeriod: 'WEEK',
-      paymentIntegrationAvailable: false,
-    ),
-    SubscriptionPlan(
-      code: 'TRIBU',
-      name: 'Tribu',
-      price: 36000,
-      mealsPerWeek: 10,
-      currency: 'XOF',
-      billingPeriod: 'WEEK',
-      paymentIntegrationAvailable: false,
-    ),
-  ];
-
-  @override
-  Future<List<MealSubscription>> fetchSubscriptions() async => const [];
-
-  @override
-  Future<MealSubscription> createSubscription(String plan) async {
-    return MealSubscription(
-      id: 'demo-subscription',
-      plan: plan,
-      status: 'PENDING_PAYMENT',
-      price: 0,
-      mealsPerWeek: 0,
-      createdAt: DateTime.now(),
-    );
-  }
-
-  @override
-  Future<MealSubscription> pauseSubscription(String id) =>
-      createSubscription('ESSENTIEL');
-
-  @override
-  Future<MealSubscription> cancelSubscription(String id) =>
-      createSubscription('ESSENTIEL');
 
   @override
   Future<List<Product>> fetchRecommendations({

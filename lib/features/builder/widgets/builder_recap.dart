@@ -35,7 +35,7 @@ class CompositionDetails extends StatelessWidget {
     final muted = t.labelMedium?.copyWith(color: AppColors.secondaryText);
     final tabular = const [FontFeature.tabularFigures()];
     Widget line(String label, String value, {bool strong = false}) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -268,7 +268,7 @@ class CompositionStrip extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

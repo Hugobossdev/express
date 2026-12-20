@@ -68,7 +68,7 @@ class _Mark extends StatelessWidget {
     height: 24,
     decoration: BoxDecoration(
       shape: single ? BoxShape.circle : BoxShape.rectangle,
-      borderRadius: single ? null : BorderRadius.circular(7),
+      borderRadius: single ? null : BorderRadius.circular(6),
       color: selected ? AppColors.primaryDeep : AppColors.white,
       border: Border.all(
         color: selected ? AppColors.primaryDeep : AppColors.secondaryText,
@@ -95,7 +95,7 @@ class _Meta extends StatelessWidget {
       children: [
         if (s.option.allergens.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.only(top: 3),
+            padding: const EdgeInsets.only(top: 4),
             child: Row(
               children: [
                 const Icon(
@@ -117,7 +117,7 @@ class _Meta extends StatelessWidget {
           ),
         if (problem != null)
           Padding(
-            padding: const EdgeInsets.only(top: 3),
+            padding: const EdgeInsets.only(top: 4),
             child: Text(
               problem,
               maxLines: 2,
@@ -324,7 +324,7 @@ class OptionRow extends StatelessWidget {
                           ],
                         ),
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 8),
                       if (counted)
                         OptionQuantityControl(state: s)
                       else
@@ -464,7 +464,7 @@ class OptionChip extends StatelessWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 48),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [

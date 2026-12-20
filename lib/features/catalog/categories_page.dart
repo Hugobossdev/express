@@ -98,8 +98,11 @@ class CategoriesPage extends StatelessWidget {
                       padding: const EdgeInsets.only(bottom: AppSpacing.s + 4),
                       child: ProductListCard(
                         product: p,
-                        onTap: () =>
-                            context.push('${AppRoutes.product}/${p.id}'),
+                        heroTag: 'explorer-${p.id}',
+                        onTap: () => context.push(
+                          '${AppRoutes.product}/${p.id}',
+                          extra: 'explorer-${p.id}',
+                        ),
                         onAdd: () => QuickAddSheet.show(context, p),
                       ),
                     ),
@@ -172,14 +175,29 @@ class _CategoryTile extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        category.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: t.titleSmall?.copyWith(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
+                      // Two lines for a name of several words; a single long
+                      // word shrinks instead of breaking mid-word.
+                      LayoutBuilder(
+                        builder: (context, box) => FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxWidth: category.name.trim().contains(' ')
+                                  ? box.maxWidth
+                                  : double.infinity,
+                            ),
+                            child: Text(
+                              category.name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: t.titleSmall?.copyWith(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                       Text(

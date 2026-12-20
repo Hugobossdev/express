@@ -24,7 +24,7 @@ class BuilderStep {
 /// - min/max selections per group (single => radio behaviour)
 /// - unavailable options cannot be picked
 /// - incompatibilities (both directions) disable conflicting options
-/// - price recomputed on every change (demo only; backend stays authoritative)
+/// - price recomputed on every change (indicative only; backend stays authoritative)
 class FoodBuilderController extends ChangeNotifier {
   FoodBuilderController(
     this.product, {

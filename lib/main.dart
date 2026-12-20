@@ -31,6 +31,7 @@ import 'theme.dart';
 import 'shared/widgets/brand_widgets.dart';
 import 'shared/widgets/network_banner.dart';
 import 'core/state/recent_searches.dart';
+import 'features/checkout/payment_preferences.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -82,7 +83,8 @@ class _MiadounouAppState extends State<MiadounouApp> {
   late final FavoritesRepository favoritesRepo;
   late final SessionController session;
   late final GoRouter router;
-  List<CartItem> _guestForScope = const [];
+  late final MapsRepository mapsRepo = HttpMapsRepository(api);
+  Future<List<CartItem>> _guestForScope = Future.value(const []);
   @override
   void initState() {
     super.initState();
@@ -112,11 +114,14 @@ class _MiadounouAppState extends State<MiadounouApp> {
       if (authRepo is HttpAuthRepository) {
         (authRepo as HttpAuthRepository).clearPrivateCache();
       }
-      _guestForScope = authenticated ? cartRepo.takeGuestItems() : const [];
+      _guestForScope = authenticated
+          ? cartRepo.takeGuestItems()
+          : Future.value(const []);
       if (!authenticated) {
         cartRepo.resetLocal();
         // Search terms can be personal: they do not survive a sign-out.
         RecentSearches.clear();
+        PaymentPreferences.clear();
       }
     };
     router = AppRouter.createRouter(session: session);
@@ -136,9 +141,11 @@ class _MiadounouAppState extends State<MiadounouApp> {
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider.value(
     value: session,
-    child: Consumer<SessionController>(
-      builder: (context, current, _) => _SessionData(
-        key: ValueKey(current.revision),
+    // Seule la frontière d'identité reconstruit l'arbre privé.
+    child: Selector<SessionController, int>(
+      selector: (_, current) => current.revision,
+      builder: (context, revision, _) => _SessionData(
+        key: ValueKey(revision),
         app: this,
         guestItems: _guestForScope,
       ),
@@ -151,7 +158,7 @@ class _MiadounouAppState extends State<MiadounouApp> {
 class _SessionData extends StatelessWidget {
   const _SessionData({super.key, required this.app, required this.guestItems});
   final _MiadounouAppState app;
-  final List<CartItem> guestItems;
+  final Future<List<CartItem>> guestItems;
   @override
   Widget build(BuildContext context) {
     final api = app.api,
@@ -167,7 +174,7 @@ class _SessionData extends StatelessWidget {
       providers: [
         Provider<HttpApiClient>.value(value: api),
         Provider(create: (_) => ReviewsRepository(api)),
-        Provider<MapsRepository>.value(value: HttpMapsRepository(api)),
+        Provider<MapsRepository>.value(value: app.mapsRepo),
         Provider<CatalogRepository>.value(value: catalogRepo),
         Provider<PricingRepository>.value(value: pricingRepo),
         Provider<CartRepository>.value(value: cartRepo),
@@ -182,9 +189,11 @@ class _SessionData extends StatelessWidget {
               CatalogController(catalogRepo, favorites: favoritesRepo),
         ),
         ChangeNotifierProvider(
-          create: (_) =>
-              CartController(cart: cartRepo, pricing: pricingRepo)
-                ..init(guestItems: guestItems),
+          create: (_) {
+            final cart = CartController(cart: cartRepo, pricing: pricingRepo);
+            guestItems.then((guest) => cart.init(guestItems: guest));
+            return cart;
+          },
         ),
         Provider<NotificationService>.value(
           value: app.widget.notificationService,
@@ -195,7 +204,7 @@ class _SessionData extends StatelessWidget {
           create: (_) => EngagementController(engagementRepo),
         ),
       ],
-      child: _DeliveryContext(
+      child: DeliveryContext(
         child: MaterialApp.router(
           title: 'MIADOUNOU EXPRESS',
           locale: const Locale('fr'),
@@ -219,17 +228,19 @@ class _SessionData extends StatelessWidget {
 }
 
 /// Rebind public data without discarding private cart lines or manufacturing a scope.
-class _DeliveryContext extends StatefulWidget {
-  const _DeliveryContext({required this.child});
+@visibleForTesting
+class DeliveryContext extends StatefulWidget {
+  const DeliveryContext({required this.child});
   final Widget child;
   @override
-  State<_DeliveryContext> createState() => _DeliveryContextState();
+  State<DeliveryContext> createState() => DeliveryContextState();
 }
 
-class _DeliveryContextState extends State<_DeliveryContext>
+class DeliveryContextState extends State<DeliveryContext>
     with WidgetsBindingObserver {
   SessionController? _session;
   CatalogController? _catalog;
+  String? _loadedFor;
   void _syncCatalog() {
     if (mounted) {
       context.read<CartController>().setAdditionsAllowed(_catalog!.canOrder);
@@ -256,9 +267,22 @@ class _DeliveryContextState extends State<_DeliveryContext>
     });
   }
 
+  /// Session restaurée ou OTP : charge une seule fois commandes, fidélité et notifications.
+  void _loadAccountData(SessionController session) {
+    final userId = session.isAuthenticated ? session.user?.id : null;
+    if (userId == _loadedFor) return;
+    _loadedFor = userId;
+    if (userId == null) return;
+    final engagement = context.read<EngagementController>();
+    unawaited(context.read<OrderController>().load());
+    unawaited(engagement.loadLoyalty());
+    unawaited(engagement.loadNotifications());
+  }
+
   void _sync() {
     if (!mounted) return;
     final session = _session!;
+    _loadAccountData(session);
     if (session.zonesLoading && session.zonesLastSuccessfulRead == null) return;
     final available = session.zone.orderable;
     final verified = session.zonesError == null;

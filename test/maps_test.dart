@@ -6,6 +6,7 @@ import 'package:http/testing.dart';
 import 'package:miadounou/core/repositories/http_api_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:miadounou/core/maps/maps_repository.dart';
+import 'fixtures/unavailable_maps_repository.dart';
 
 void main() {
   test('Only URL-safe keys and region codes can activate Google Maps', () {

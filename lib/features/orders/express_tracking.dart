@@ -14,7 +14,7 @@ const List<(String, String)> kExpressSteps = [
 ];
 
 /// Server status first (fresh tracking, then order), local derivation only
-/// when the server did not send one (demo data, older API).
+/// when the server did not send one (older API).
 String expressCustomerStatus(CustomerOrder order, TrackingSnapshot? tracking) {
   final server = tracking?.customerStatus ?? order.customerStatus;
   if (server != null && server.isNotEmpty) return server;

@@ -124,7 +124,7 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
               Expanded(child: Text('Mes réclamations', style: t.titleMedium)),
               TextButton.icon(
                 onPressed: () => context.push(AppRoutes.claim),
-                icon: const Icon(Icons.add, size: 17),
+                icon: const Icon(Icons.add, size: 18),
                 label: const Text('Nouvelle'),
               ),
             ],
@@ -171,7 +171,7 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
                               overflow: TextOverflow.ellipsis,
                               style: t.titleSmall?.copyWith(fontSize: 14),
                             ),
-                            const SizedBox(height: 3),
+                            const SizedBox(height: 4),
                             Text(
                               'Ticket n° ${Formatters.shortId(ticket.id)} · ${Formatters.dateTime(ticket.updatedAt)}',
                               style: t.labelSmall?.copyWith(
@@ -231,7 +231,7 @@ class TicketStatusPill extends StatelessWidget {
       TicketStatus.resolved => AppColors.success,
     };
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(AppRadius.pill),
@@ -406,7 +406,15 @@ class _TicketPageState extends State<TicketPage> {
         return;
       }
       final c = context.read<SupportController>();
-      if (c.state == LoadState.idle) c.load();
+      () async {
+        if (c.state == LoadState.idle) await c.load();
+        if (!mounted || c.byId(widget.ticketId) == null) return;
+        try {
+          await c.loadTicket(widget.ticketId);
+        } catch (e) {
+          debugPrint('loadTicket failed: $e');
+        }
+      }();
     });
   }
 
@@ -508,7 +516,7 @@ class _TicketPageState extends State<TicketPage> {
                           : Alignment.centerLeft,
                       child: Container(
                         constraints: const BoxConstraints(maxWidth: 300),
-                        margin: const EdgeInsets.only(bottom: AppSpacing.s + 2),
+                        margin: const EdgeInsets.only(bottom: AppSpacing.s),
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
                           color: m.fromUser

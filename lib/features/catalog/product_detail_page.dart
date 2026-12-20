@@ -23,8 +23,11 @@ import '../../core/validation/user_error_message.dart';
 
 /// EX-12 / EX-13 — Fiche produit détaillée avec variantes.
 class ProductDetailPage extends StatefulWidget {
-  const ProductDetailPage({super.key, required this.productId});
+  const ProductDetailPage({super.key, required this.productId, this.heroTag});
   final String productId;
+
+  /// Tag of the card photo that opened this page (see [ProductPhotoHero]).
+  final Object? heroTag;
 
   @override
   State<ProductDetailPage> createState() => _ProductDetailPageState();
@@ -191,10 +194,13 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 children: [
                   Opacity(
                     opacity: product.available ? 1 : 0.6,
-                    child: FoodImage(
-                      asset: product.imageAsset,
-                      width: MediaQuery.sizeOf(context).width,
-                      radius: 0,
+                    child: ProductPhotoHero(
+                      tag: widget.heroTag,
+                      child: FoodImage(
+                        asset: product.imageAsset,
+                        width: MediaQuery.sizeOf(context).width,
+                        radius: 0,
+                      ),
                     ),
                   ),
                   // The page rises over the photo as a rounded sheet.
@@ -207,7 +213,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       decoration: BoxDecoration(
                         color: AppColors.background,
                         borderRadius: BorderRadius.vertical(
-                          top: Radius.circular(24),
+                          top: Radius.circular(AppRadius.xl),
                         ),
                       ),
                     ),
@@ -216,8 +222,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                     Center(
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 18,
-                          vertical: 10,
+                          horizontal: 16,
+                          vertical: 8,
                         ),
                         decoration: BoxDecoration(
                           color: AppColors.text,
@@ -252,7 +258,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                         children: [
                           if (product.badge != ProductBadge.none)
                             Padding(
-                              padding: const EdgeInsets.only(bottom: 10),
+                              padding: const EdgeInsets.only(bottom: 8),
                               child: ProductBadgeChip(badge: product.badge),
                             ),
                           Text(
@@ -272,6 +278,26 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                                 ),
                               ),
                             ),
+                          // The price reads before the options; it rolls
+                          // when a variant changes it.
+                          Padding(
+                            padding: const EdgeInsets.only(top: AppSpacing.s),
+                            child: RollingAmount(
+                              value: _unitPrice(product),
+                              child: Text(
+                                product.configurable || product.isCake
+                                    ? 'dès ${Formatters.price(product.basePrice)}'
+                                    : Formatters.price(_unitPrice(product)),
+                                style: t.titleLarge?.copyWith(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w700,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
                           if (product.imageAsset.isEmpty)
                             Padding(
                               padding: const EdgeInsets.only(top: 6),
@@ -342,7 +368,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Text('Variantes', style: sectionTitle),
-                            const SizedBox(height: AppSpacing.s + 2),
+                            const SizedBox(height: AppSpacing.s),
                             for (final v in product.variants)
                               Padding(
                                 padding: const EdgeInsets.only(bottom: 8),
@@ -391,7 +417,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                                   Container(
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 12,
-                                      vertical: 7,
+                                      vertical: 8,
                                     ),
                                     decoration: BoxDecoration(
                                       color: AppColors.white,
@@ -421,7 +447,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                         title: 'Allergènes',
                         tone: AppNoticeTone.warning,
                         icon: Icons.warning_amber,
-                        message: product.allergens.join(', '),
+                        message: product.allergensNotice,
                       ),
                     if (!product.configurable) ...[
                       const SizedBox(height: AppSpacing.l),
@@ -486,7 +512,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                               ),
                             )
                           : null,
-                      icon: const Icon(Icons.tune, size: 19),
+                      icon: const Icon(Icons.tune, size: 18),
                       label: Text(
                         product.isCake ? 'Demander un devis' : 'Personnaliser',
                       ),
@@ -512,15 +538,18 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       ),
                       // One line at any width: the label shrinks rather
                       // than splitting the amount in two.
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          !product.available
-                              ? 'Indisponible'
-                              : _adding
-                              ? 'Ajout en cours…'
-                              : 'Ajouter · ${Formatters.price(_unitPrice(product) * _quantity)}',
-                          maxLines: 1,
+                      child: RollingAmount(
+                        value: _unitPrice(product) * _quantity,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            !product.available
+                                ? 'Indisponible'
+                                : _adding
+                                ? 'Ajout en cours…'
+                                : 'Ajouter · ${Formatters.price(_unitPrice(product) * _quantity)}',
+                            maxLines: 1,
+                          ),
                         ),
                       ),
                     ),
@@ -612,7 +641,7 @@ class _MetaPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
     decoration: BoxDecoration(
       color: AppColors.surfaceSoft,
       borderRadius: BorderRadius.circular(AppRadius.pill),
@@ -621,7 +650,7 @@ class _MetaPill extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(icon, size: 14, color: AppColors.primaryDark),
-        const SizedBox(width: 5),
+        const SizedBox(width: 4),
         Flexible(
           child: Text(
             label,
@@ -662,7 +691,7 @@ class _GlassIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(3),
+    padding: const EdgeInsets.all(4),
     child: Tooltip(
       message: label,
       child: Semantics(
@@ -681,7 +710,7 @@ class _GlassIconButton extends StatelessWidget {
               // A favourite being added or removed pops in place.
               child: AnimatedSwitcher(
                 duration: AppMotion.base,
-                switchInCurve: Curves.easeOutBack,
+                switchInCurve: AppMotion.enter,
                 transitionBuilder: (child, animation) =>
                     ScaleTransition(scale: animation, child: child),
                 child: Icon(

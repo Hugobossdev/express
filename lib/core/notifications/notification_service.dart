@@ -98,6 +98,10 @@ class NotificationService {
 
   void Function(ParsedNotification)? onOpen;
 
+  /// Click waiting for a sign-in or profile step. Kept here because the
+  /// listener is rebuilt at every session boundary.
+  ParsedNotification? pendingOpen;
+
   void open(ParsedNotification notification) => _open(notification);
 
   void _open(ParsedNotification notification) {

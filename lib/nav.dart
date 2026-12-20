@@ -158,7 +158,10 @@ class AppRouter {
       refreshListenable: session,
       redirect: (context, state) {
         if (session == null) return null;
-        if (session.isAuthenticated && state.uri.path == AppRoutes.otp) {
+        // Login too: a stored session can finish restoring while it is shown.
+        if (session.isAuthenticated &&
+            (state.uri.path == AppRoutes.otp ||
+                state.uri.path == AppRoutes.login)) {
           return session.needsProfile
               ? AppRoutes.signup
               : session.takeReturnLocation();
@@ -304,7 +307,11 @@ class AppRouter {
           path: '${AppRoutes.product}/:id',
           name: 'product',
           pageBuilder: (c, s) => _risePage(
-            ProductDetailPage(productId: s.pathParameters['id'] ?? ''),
+            ProductDetailPage(
+              productId: s.pathParameters['id'] ?? '',
+              // Set by the card that opened the page; absent on a deep link.
+              heroTag: s.extra is String ? s.extra : null,
+            ),
             s,
           ),
         ),

@@ -36,10 +36,10 @@ class PaymentMethodPicker extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Text('Moyen de paiement', style: Theme.of(context).textTheme.titleMedium),
-      const SizedBox(height: AppSpacing.s + 2),
+      const SizedBox(height: AppSpacing.s),
       for (final c in channels)
         Padding(
-          padding: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.only(bottom: 8),
           child: ChoiceTile(
             key: ValueKey('pay-${c.id}'),
             title: c.label,

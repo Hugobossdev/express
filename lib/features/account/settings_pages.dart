@@ -253,7 +253,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                           ),
                           child: Icon(
                             _iconFor(n.type),
-                            size: 19,
+                            size: 18,
                             color: AppColors.ink,
                           ),
                         ),
