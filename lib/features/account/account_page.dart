@@ -9,6 +9,7 @@ import 'package:miadounou/core/state/catalog_controller.dart';
 import 'package:miadounou/core/state/engagement_controller.dart';
 import 'package:miadounou/core/state/order_controller.dart';
 import 'package:miadounou/core/state/session_controller.dart';
+import 'package:miadounou/core/utils/formatters.dart';
 import 'package:miadounou/nav.dart';
 import 'package:miadounou/shared/widgets/brand_widgets.dart';
 import 'package:miadounou/shared/widgets/motion.dart';
@@ -53,7 +54,9 @@ class AccountPage extends StatelessWidget {
                 children: [
                   Expanded(
                     child: _StatTile(
-                      value: '${orders.orders.length}',
+                      value: orders.listLastSuccessfulRead == null
+                          ? '—'
+                          : '${orders.orders.length}',
                       label: 'Commandes',
                       onTap: () => context.go(AppRoutes.orders),
                     ),
@@ -69,7 +72,9 @@ class AccountPage extends StatelessWidget {
                   const SizedBox(width: AppSpacing.s + 4),
                   Expanded(
                     child: _StatTile(
-                      value: '${loyalty?.points ?? 0}',
+                      value: loyalty == null
+                          ? '—'
+                          : Formatters.groupedNumber(loyalty.points),
                       label: 'Points',
                       onTap: () => context.push(AppRoutes.rewards),
                     ),
@@ -112,7 +117,8 @@ class AccountPage extends StatelessWidget {
                   title: 'Fidélité et récompenses',
                   subtitle: switch (loyalty?.points ?? 0) {
                     final points && < 2 => '$points point cumulé',
-                    final points => '$points points cumulés',
+                    final points =>
+                      '${Formatters.groupedNumber(points)} points cumulés',
                   },
                   onTap: () => context.push(AppRoutes.rewards),
                 ),
@@ -277,7 +283,7 @@ class _ProfileHeader extends StatelessWidget {
                         ),
                       ),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -319,7 +325,7 @@ class _ProfileHeader extends StatelessWidget {
             const SizedBox(height: AppSpacing.m),
             ElevatedButton.icon(
               onPressed: () => context.push(AppRoutes.login),
-              icon: const Icon(Icons.phone_iphone, size: 19),
+              icon: const Icon(Icons.phone_iphone, size: 18),
               label: const Text('Se connecter'),
             ),
           ],
@@ -344,7 +350,7 @@ class _StatTile extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     return AppCard(
       onTap: onTap,
-      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

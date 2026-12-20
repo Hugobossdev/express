@@ -23,6 +23,10 @@ class AppColors {
   /// (5.8:1 with white, 5.3:1 on cream, 4.8:1 on peach).
   static const Color action = Color(0xFFB83A00);
 
+  /// Rouge du logo (#DC0217): the brand name beside the mark only
+  /// (4.7:1 on cream).
+  static const Color brandRed = Color(0xFFDC0217);
+
   /// Kept for existing references; resolves to the accessible ink.
   static const Color primaryDark = action;
 
@@ -84,13 +88,14 @@ class AppRadius {
   static const double sm = 12;
   static const double md = 16;
   static const double lg = 20;
+  static const double xl = 24;
   static const double pill = 999;
 }
 
 class AppShadows {
   static List<BoxShadow> get soft => [
     BoxShadow(
-      color: AppColors.primaryDeep.withValues(alpha: 0.06),
+      color: AppColors.text.withValues(alpha: 0.05),
       blurRadius: 16,
       offset: const Offset(0, 4),
     ),
@@ -136,12 +141,12 @@ TextTheme _buildTextTheme() {
       .copyWith(
         displayLarge: s(base.displayLarge, 48, 1.1, FontWeight.w600, -1.2),
         displayMedium: s(base.displayMedium, 40, 1.1, FontWeight.w600, -1),
-        displaySmall: s(base.displaySmall, 34, 1.15, FontWeight.w700, -0.8),
+        displaySmall: s(base.displaySmall, 34, 1.15, FontWeight.w600, -0.8),
         headlineLarge: s(base.headlineLarge, 30, 1.2, FontWeight.w600, -0.6),
-        headlineMedium: s(base.headlineMedium, 28, 1.2, FontWeight.w800, -0.6),
-        headlineSmall: s(base.headlineSmall, 26, 1.2, FontWeight.w800, -0.6),
-        titleLarge: s(base.titleLarge, 20, 1.25, FontWeight.w800, -0.4),
-        titleMedium: s(base.titleMedium, 17, 1.3, FontWeight.w700),
+        headlineMedium: s(base.headlineMedium, 28, 1.2, FontWeight.w600, -0.6),
+        headlineSmall: s(base.headlineSmall, 26, 1.2, FontWeight.w600, -0.6),
+        titleLarge: s(base.titleLarge, 20, 1.25, FontWeight.w600, -0.4),
+        titleMedium: s(base.titleMedium, 17, 1.3, FontWeight.w600),
         titleSmall: s(base.titleSmall, 15, 1.3, FontWeight.w600),
         bodyLarge: s(base.bodyLarge, 16, 1.5, FontWeight.w500),
         bodyMedium: s(base.bodyMedium, 15, 1.45, FontWeight.w500),
@@ -198,7 +203,7 @@ final ThemeData lightTheme = ThemeData(
     centerTitle: null,
     titleTextStyle: GoogleFonts.manrope(
       fontSize: 18,
-      fontWeight: FontWeight.w700,
+      fontWeight: FontWeight.w600,
       color: AppColors.text,
       letterSpacing: -0.3,
     ),
@@ -290,7 +295,7 @@ final ThemeData lightTheme = ThemeData(
           : Colors.transparent,
     ),
     side: const BorderSide(color: AppColors.secondaryText, width: 1.6),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
   ),
   switchTheme: SwitchThemeData(
     thumbColor: WidgetStateProperty.resolveWith(
@@ -405,7 +410,7 @@ final ThemeData lightTheme = ThemeData(
     dragHandleSize: _apple ? const Size(36, 5) : null,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(
-        top: Radius.circular(_apple ? AppRadius.lg + 4 : AppRadius.lg),
+        top: Radius.circular(_apple ? AppRadius.xl : AppRadius.lg),
       ),
     ),
   ),

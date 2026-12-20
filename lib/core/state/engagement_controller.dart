@@ -34,9 +34,6 @@ class EngagementController extends ChangeNotifier {
   List<Coupon> coupons = [];
   String? loyaltyError;
 
-  List<MealSchedule> schedules = [];
-  List<SubscriptionPlan> subscriptionPlans = [];
-  List<MealSubscription> subscriptions = [];
   List<Product> recommendations = [];
   String? kitchenId;
   int _recommendationGeneration = 0;
@@ -134,8 +131,6 @@ class EngagementController extends ChangeNotifier {
   final Map<String, bool> loading = {};
   final Map<String, String?> loadErrors = {};
   final Map<String, int> _loads = {};
-  final Set<String> _mutations = {};
-  bool actionBusy(String id) => _mutations.contains(id);
   Future<void> _load<T>(
     String name,
     Future<T> Function() fetch,
@@ -159,90 +154,6 @@ class EngagementController extends ChangeNotifier {
         notifyListeners();
       }
     }
-  }
-
-  Future<void> _mutate(String id, Future<void> Function() action) async {
-    if (!_mutations.add(id)) return;
-    notifyListeners();
-    try {
-      await action();
-    } finally {
-      _mutations.remove(id);
-      notifyListeners();
-    }
-  }
-
-  Future<void> loadSchedules() =>
-      _load('schedules', _repo.fetchSchedules, (value) => schedules = value);
-
-  Future<MealSchedule> createSchedule({
-    required String name,
-    required int dayOfWeek,
-    required String time,
-  }) async {
-    final schedule = await _repo.createSchedule(
-      name: name,
-      dayOfWeek: dayOfWeek,
-      time: time,
-    );
-    schedules = [schedule, ...schedules];
-    notifyListeners();
-    return schedule;
-  }
-
-  Future<void> toggleSchedule(MealSchedule schedule, bool enabled) => _mutate(
-    schedule.id,
-    () async {
-      final updated = await _repo.updateSchedule(schedule.id, enabled: enabled);
-      schedules = schedules
-          .map((item) => item.id == updated.id ? updated : item)
-          .toList(growable: false);
-      notifyListeners();
-    },
-  );
-
-  Future<void> deleteSchedule(String id) async {
-    await _repo.deleteSchedule(id);
-    schedules = schedules
-        .where((item) => item.id != id)
-        .toList(growable: false);
-    notifyListeners();
-  }
-
-  Future<void> loadSubscriptions() => _load(
-    'subscriptions',
-    () => Future.wait([
-      _repo.fetchSubscriptionPlans(),
-      _repo.fetchSubscriptions(),
-    ]),
-    (value) {
-      subscriptionPlans = value[0] as List<SubscriptionPlan>;
-      subscriptions = value[1] as List<MealSubscription>;
-    },
-  );
-
-  Future<MealSubscription> createSubscription(String plan) async {
-    final subscription = await _repo.createSubscription(plan);
-    subscriptions = [subscription, ...subscriptions];
-    notifyListeners();
-    return subscription;
-  }
-
-  Future<void> pauseSubscription(String id) => _mutate(id, () async {
-    final updated = await _repo.pauseSubscription(id);
-    _replaceSubscription(updated);
-  });
-
-  Future<void> cancelSubscription(String id) async {
-    final updated = await _repo.cancelSubscription(id);
-    _replaceSubscription(updated);
-  }
-
-  void _replaceSubscription(MealSubscription updated) {
-    subscriptions = subscriptions
-        .map((item) => item.id == updated.id ? updated : item)
-        .toList(growable: false);
-    notifyListeners();
   }
 
   Future<void> loadRecommendations({int? budget, String? tag}) async {

@@ -8,4 +8,5 @@ abstract final class NotificationConstants {
   static const openPromotion = 'OPEN_PROMOTION';
   static const openReward = 'OPEN_REWARD';
   static const openSupport = 'OPEN_SUPPORT';
+  static const openCakeQuote = 'OPEN_CAKE_QUOTE';
 }

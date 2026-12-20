@@ -37,7 +37,10 @@ abstract class CartRepository {
   Future<CartSnapshot> loadSnapshot();
   Future<CartSnapshot> saveSnapshot(List<CartItem> items);
   Future<CartSnapshot> reorder(String orderId);
-  List<CartItem> takeGuestItems();
+  Future<List<CartItem>> takeGuestItems();
+
+  /// Efface la copie disque du panier invité (choix résolu et panier enregistré).
+  Future<void> clearGuestStore();
   void resetLocal();
 }
 
@@ -51,7 +54,6 @@ abstract class OrderRepository {
   });
   Future<CustomerOrder?> fetchOrder(String orderId);
   Future<TrackingSnapshot> fetchTracking(String orderId);
-  Future<PaymentLaunch> resumePayment(String orderId);
   Future<PaymentOptions> fetchPaymentOptions();
 
   /// Server-side check of the latest payment attempt; never starts a payment.
@@ -85,6 +87,10 @@ abstract class AuthRepository {
   Future<bool> verifyOtp(String phone, String code);
   Future<AppUser?> fetchCurrentUser();
   Future<AppUser> saveProfile(AppUser user);
+
+  /// Takes the session out of memory at once (sign-out); [logout] can still
+  /// revoke it on the server afterwards.
+  void detachSession();
   Future<void> logout();
 
   /// Sends a code to a new phone ([channel] `sms`) or e-mail of the account.
@@ -132,6 +138,7 @@ abstract class SupportRepository {
     String body, {
     String? orderId,
   });
+  Future<SupportTicket> fetchTicket(String id);
   Future<SupportTicket> addMessage(String ticketId, String body);
   Future<SupportTicket> updateStatus(String ticketId, TicketStatus status);
 }
@@ -148,20 +155,6 @@ abstract class EngagementRepository {
   Future<List<LoyaltyEntry>> fetchLoyaltyEntries();
   Future<List<Coupon>> fetchCoupons();
   Future<Coupon> redeemReward(String rewardCode);
-  Future<List<MealSchedule>> fetchSchedules();
-  Future<MealSchedule> createSchedule({
-    required String name,
-    required int dayOfWeek,
-    required String time,
-    List<ScheduledMealItem> items = const [],
-  });
-  Future<MealSchedule> updateSchedule(String id, {bool? enabled});
-  Future<void> deleteSchedule(String id);
-  Future<List<SubscriptionPlan>> fetchSubscriptionPlans();
-  Future<List<MealSubscription>> fetchSubscriptions();
-  Future<MealSubscription> createSubscription(String plan);
-  Future<MealSubscription> pauseSubscription(String id);
-  Future<MealSubscription> cancelSubscription(String id);
   Future<List<Product>> fetchRecommendations({
     int? budget,
     String? tag,

@@ -95,6 +95,7 @@ class NotificationTokenService {
         'DELETE',
         '/devices/current',
         authenticated: true,
+        signingOut: true,
         body: {
           'installationId': installationId,
           'appType': NotificationConstants.app,

@@ -52,9 +52,6 @@ class OrderController extends ChangeNotifier {
     }
   }
 
-  Future<PaymentLaunch> resumePayment(String id) =>
-      _action(id, () => _repo.resumePayment(id));
-
   Future<void> cancelOrder(String id, String reason) => _action(id, () async {
     final cancelled = await _repo.cancelOrder(id, reason);
     orders = [
@@ -67,6 +64,15 @@ class OrderController extends ChangeNotifier {
   List<CustomerOrder> get active =>
       orders.where((o) => !o.isTerminated).toList();
   List<CustomerOrder> get past => orders.where((o) => o.isTerminated).toList();
+
+  /// A response that left the server before the one already shown (slow list
+  /// read racing a refresh) must not roll the order back to an older state.
+  CustomerOrder _newest(CustomerOrder incoming) {
+    final current = byId(incoming.id);
+    return current != null && incoming.updatedAt.isBefore(current.updatedAt)
+        ? current
+        : incoming;
+  }
 
   CustomerOrder? byId(String id) {
     for (final o in orders) {
@@ -83,7 +89,7 @@ class OrderController extends ChangeNotifier {
     try {
       final page = await _repo.fetchPage();
       if (_disposed || generation != _loadGeneration) return;
-      orders = page.items;
+      orders = [for (final order in page.items) _newest(order)];
       nextCursor = page.nextCursor;
       listLastSuccessfulRead = DateTime.now();
       for (final order in page.items) {
@@ -180,7 +186,7 @@ class OrderController extends ChangeNotifier {
         if (index == -1) {
           orders = [...orders, refreshed];
         } else {
-          orders[index] = refreshed;
+          orders[index] = _newest(refreshed);
         }
         lastSuccessfulRead[orderId] = DateTime.now();
         refreshErrors.remove(orderId);
@@ -205,8 +211,10 @@ class OrderController extends ChangeNotifier {
       notifyListeners();
     } catch (e) {
       if (_disposed) return;
-      tracking.remove(orderId);
-      trackingErrors[orderId] = 'Position non actualisée. Réessaie.';
+      // Keep the last snapshot (courier, timeline, delay): the page dates it
+      // and the map drops positions older than 5 minutes on its own.
+      trackingErrors[orderId] =
+          'Les dernières informations reçues restent affichées.';
       notifyListeners();
       debugPrint('OrderController.refreshTracking failed: $e');
     }

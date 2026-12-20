@@ -96,6 +96,7 @@ class HttpApiClient {
     bool authenticated = false,
     String? idempotencyKey,
     bool retryAfterRefresh = true,
+    bool signingOut = false,
   }) async {
     final generation = _sessionGeneration;
     final accessAtStart = accessToken;
@@ -105,6 +106,7 @@ class HttpApiClient {
       body: body,
       authenticated: authenticated,
       idempotencyKey: idempotencyKey,
+      signingOut: signingOut,
     );
 
     if (authenticated && generation != _sessionGeneration) {
@@ -137,6 +139,7 @@ class HttpApiClient {
         authenticated: authenticated,
         idempotencyKey: idempotencyKey,
         retryAfterRefresh: false,
+        signingOut: signingOut,
       );
     }
 
@@ -154,6 +157,7 @@ class HttpApiClient {
 
   void setTokens(Map<String, dynamic> json) {
     _storeTokens(json);
+    _signOutToken = null;
     _sessionGeneration++;
     _sessionChanges.add(_sessionGeneration);
     _refreshing = null;
@@ -181,7 +185,19 @@ class HttpApiClient {
     _refreshing = null;
     accessToken = null;
     refreshToken = null;
+    _signOutToken = null;
     if (forgetStored) onRefreshTokenChanged?.call(null);
+  }
+
+  String? _signOutToken;
+
+  /// Sign-out: the session leaves memory at once, so no guest request can
+  /// carry the departing account's token. Only the revocation requests sent
+  /// with `signingOut` (device, then server session) still use it.
+  void detachSession() {
+    final token = accessToken;
+    clearTokens();
+    _signOutToken = token;
   }
 
   /// Resumes a session from a stored refresh token by asking for new tokens.
@@ -241,13 +257,14 @@ class HttpApiClient {
     required bool authenticated,
     String? idempotencyKey,
     Duration? timeout,
+    bool signingOut = false,
   }) async {
     final headers = <String, String>{
       'Accept': 'application/json',
       'Content-Type': 'application/json',
     };
     if (authenticated) {
-      final token = accessToken;
+      final token = accessToken ?? (signingOut ? _signOutToken : null);
       if (token != null) headers['Authorization'] = 'Bearer $token';
     }
     if (idempotencyKey != null) headers['Idempotency-Key'] = idempotencyKey;

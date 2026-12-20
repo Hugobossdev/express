@@ -225,27 +225,6 @@ class HttpMapsRepository implements MapsRepository {
   }
 }
 
-// Explicit demo fallback: never fake Google Maps results or call paid APIs in demo mode.
-class UnavailableMapsRepository implements MapsRepository {
-  Never _unavailable() => throw const ApiException(
-    'Recherche Google Maps indisponible en mode démonstration.',
-  );
-  @override
-  Future<List<PlaceSuggestion>> search(String input, String token) async =>
-      _unavailable();
-  @override
-  Future<MapPlace> place(String id, String token) async => _unavailable();
-  @override
-  Future<MapPlace> reverse(LatLng point) async => _unavailable();
-  @override
-  Future<MapCoverage> coverage(LatLng point) async =>
-      const MapCoverage(false, []);
-  @override
-  Future<DeliveryRoute?> route(String orderId) async => null;
-  @override
-  Future<DeliveryAreas> areas() async => DeliveryAreas.empty;
-}
-
 String newMapSearchSession() {
   final random = Random.secure();
   final bytes = List<int>.generate(16, (_) => random.nextInt(256));

@@ -22,6 +22,7 @@ import 'features/builder/cake_builder_page.dart';
 import 'features/catalog/product_detail_page.dart';
 import 'features/checkout/checkout_page.dart';
 import 'features/checkout/payment_page.dart';
+import 'features/orders/delivery_chat_page.dart';
 import 'features/orders/order_tracking_page.dart';
 import 'features/orders/reorder_page.dart';
 import 'features/support/support_pages.dart';
@@ -157,7 +158,10 @@ class AppRouter {
       refreshListenable: session,
       redirect: (context, state) {
         if (session == null) return null;
-        if (session.isAuthenticated && state.uri.path == AppRoutes.otp) {
+        // Login too: a stored session can finish restoring while it is shown.
+        if (session.isAuthenticated &&
+            (state.uri.path == AppRoutes.otp ||
+                state.uri.path == AppRoutes.login)) {
           return session.needsProfile
               ? AppRoutes.signup
               : session.takeReturnLocation();
@@ -303,7 +307,11 @@ class AppRouter {
           path: '${AppRoutes.product}/:id',
           name: 'product',
           pageBuilder: (c, s) => _risePage(
-            ProductDetailPage(productId: s.pathParameters['id'] ?? ''),
+            ProductDetailPage(
+              productId: s.pathParameters['id'] ?? '',
+              // Set by the card that opened the page; absent on a deep link.
+              heroTag: s.extra is String ? s.extra : null,
+            ),
             s,
           ),
         ),
@@ -384,6 +392,12 @@ class AppRouter {
           name: 'tracking',
           builder: (c, s) =>
               OrderTrackingPage(orderId: s.pathParameters['id'] ?? ''),
+        ),
+        GoRoute(
+          path: '${AppRoutes.tracking}/:id/messages',
+          name: 'deliveryMessages',
+          builder: (c, s) =>
+              DeliveryChatPage(orderId: s.pathParameters['id'] ?? ''),
         ),
         GoRoute(
           path: '${AppRoutes.orderDetail}/:id',

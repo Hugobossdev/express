@@ -187,11 +187,7 @@ class _ContactChangePageState extends State<ContactChangePage> {
                                   labelText: 'Indicatif',
                                 ),
                                 items: [
-                                  for (final code in const [
-                                    '+225',
-                                    '+228',
-                                    '+229',
-                                  ])
+                                  for (final code in kSupportedDialCodes)
                                     DropdownMenuItem(
                                       value: code,
                                       child: Text(code),

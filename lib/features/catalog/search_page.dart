@@ -140,7 +140,7 @@ class _SearchPageState extends State<SearchPage> {
             onChanged: _onChanged,
             onSubmitted: _search,
             decoration: InputDecoration(
-              hintText: 'Rechercher un plat, une base, une sauce…',
+              hintText: 'Rechercher un plat',
               prefixIcon: const Icon(
                 Icons.search,
                 size: 20,
@@ -149,7 +149,7 @@ class _SearchPageState extends State<SearchPage> {
               // Same pill as the search entry that opened this page.
               border: _pill(AppColors.border),
               enabledBorder: _pill(AppColors.border),
-              focusedBorder: _pill(AppColors.action, 1.6),
+              focusedBorder: _pill(AppColors.primaryDeep, 1.6),
               contentPadding: const EdgeInsets.symmetric(
                 vertical: 4,
                 horizontal: 12,
@@ -356,8 +356,10 @@ class _SearchPageState extends State<SearchPage> {
                           index: i - 1,
                           child: ProductListCard(
                             product: product,
+                            heroTag: 'recherche-${product.id}',
                             onTap: () => context.push(
                               '${AppRoutes.product}/${product.id}',
+                              extra: 'recherche-${product.id}',
                             ),
                             onAdd: () => QuickAddSheet.show(context, product),
                           ),

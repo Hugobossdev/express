@@ -4,7 +4,9 @@ import 'catalog_decoder.dart';
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../utils/formatters.dart';
 import '../data/app_images.dart';
@@ -263,7 +265,10 @@ class HttpCatalogRepository implements CatalogRepository {
     return Category(
       id: ApiValues.text(json['id'], 'identifiant catégorie'),
       name: name,
-      imageAsset: _imageForCategory(json['slug'] as String?, name),
+      imageAsset: _string(
+        json['imageUrl'],
+        fallback: _imageForCategory(json['slug'] as String?, name),
+      ),
       tagline: '',
       slug: _string(json['slug']),
     );
@@ -287,6 +292,8 @@ class HttpCatalogRepository implements CatalogRepository {
       case 'desserts':
       case 'cat_cakes':
         return AppImages.cake;
+      case 'cat_bowls':
+        return AppImages.salad;
       case 'accompagnements':
       case 'accompagnements-africains':
       case 'sides':
@@ -295,8 +302,6 @@ class HttpCatalogRepository implements CatalogRepository {
         return AppImages.stew;
       case 'braises-et-alloco':
         return AppImages.fish;
-      case 'cat_bowls':
-        return AppImages.salad;
       default:
         return AppImages.jollof;
     }
@@ -339,33 +344,27 @@ class HttpAuthRepository implements AuthRepository {
 
   @override
   Future<Map<String, dynamic>> exportAccountData() async {
-    final profile = await _api.get('/me', authenticated: true);
-    if (profile is! Map<String, dynamic>) {
-      throw const ApiException('Profil invalide pour l’export.');
-    }
     final data = <String, dynamic>{
-      'formatVersion': 1,
+      'formatVersion': 2,
       'generatedAt': DateTime.now().toUtc().toIso8601String(),
-      'scope': 'Profil, adresses, commandes, favoris, fidélité, assistance, planifications et abonnements. Export paginé sans instantané transactionnel global.',
-      'profile': {
-        for (final key in [
-          'id',
-          'phone',
-          'email',
-          'displayName',
-          'language',
-          'notificationPreferences',
-        ])
-          key: profile[key],
-      },
+      'scope': 'Profil, adresses, commandes, paiements, favoris, fidélité, assistance, messages de livraison, devis gâteau, photos, consentements, notifications, appareils, sessions, planifications, abonnements et avis. Export paginé sans instantané transactionnel global.',
     };
     for (final section in [
+      'profile',
       'addresses',
       'orders',
+      'payments',
       'favorites',
       'loyalty',
       'tickets',
       'messages',
+      'delivery-messages',
+      'cake-quotes',
+      'files',
+      'consents',
+      'notifications',
+      'devices',
+      'sessions',
       'schedules',
       'subscriptions',
       'reviews',
@@ -536,11 +535,19 @@ class HttpAuthRepository implements AuthRepository {
   }
 
   @override
+  void detachSession() => _api.detachSession();
+
+  @override
   Future<void> logout() async {
     final attempt = ++_authenticationAttempt;
     _challengeId = null;
     _destination = null;
-    final request = _api.post('/auth/logout', authenticated: true);
+    final request = _api.request(
+      'POST',
+      '/auth/logout',
+      authenticated: true,
+      signingOut: true,
+    );
     if (attempt == _authenticationAttempt) _api.clearTokens();
     try {
       await request;
@@ -875,6 +882,8 @@ class HttpCartRepository implements CartRepository {
   HttpCartRepository(this._api);
   final HttpApiClient _api;
   List<CartItem> _guestItems = [];
+  static const _guestKey = 'cart.guest';
+  Future<void>? _restoring;
   String? _updatedAt;
   bool _loaded = false;
   String? _pendingBody, _pendingKey;
@@ -889,16 +898,56 @@ class HttpCartRepository implements CartRepository {
     return _write(_pendingPath!, _pendingPayload!, post: _pendingPost);
   }
 
+  /// Panier invité gardé sur l'appareil (comme `RecentSearches`) ; un
+  /// stockage indisponible ou corrompu donne un panier vide, sans erreur.
+  Future<void> _restoreGuest() => _restoring ??= _readGuest();
+
+  Future<void> _readGuest() async {
+    try {
+      final raw = (await SharedPreferences.getInstance()).getString(_guestKey);
+      if (raw == null || _guestItems.isNotEmpty) return;
+      _guestItems = (jsonDecode(raw) as List)
+          .map((line) => CartItem.fromJson(line as Map<String, dynamic>))
+          .toList();
+    } catch (_) {
+      _guestItems = [];
+    }
+  }
+
+  Future<void> _storeGuest(List<CartItem> items) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (items.isEmpty) {
+        await prefs.remove(_guestKey);
+      } else {
+        await prefs.setString(
+          _guestKey,
+          jsonEncode(items.map((i) => i.toJson()).toList()),
+        );
+      }
+    } catch (error) {
+      if (kDebugMode) debugPrint('Panier invité non enregistré : $error');
+    }
+  }
+
+  /// Ne touche pas au disque : la copie reste jusqu'à `clearGuestStore`, une
+  /// fois le choix fusion/compte résolu et le panier enregistré côté serveur.
   @override
-  List<CartItem> takeGuestItems() {
+  Future<List<CartItem>> takeGuestItems() async {
+    await _restoreGuest();
     final result = _guestItems;
     _guestItems = [];
     return result;
   }
 
   @override
+  Future<void> clearGuestStore() => _storeGuest(const []);
+
+  @override
   void resetLocal() {
     _guestItems = [];
+    _restoring = Future.value();
+    _storeGuest(const []);
     _updatedAt = null;
     _loaded = false;
     _pendingBody = null;
@@ -929,7 +978,10 @@ class HttpCartRepository implements CartRepository {
 
   @override
   Future<CartSnapshot> loadSnapshot() async {
-    if (_api.accessToken == null) return CartSnapshot(List.of(_guestItems));
+    if (_api.accessToken == null) {
+      await _restoreGuest();
+      return CartSnapshot(List.of(_guestItems));
+    }
     if (hasPendingMutation) {
       throw const ApiException("Vérifie d’abord l’enregistrement en attente.");
     }
@@ -983,6 +1035,8 @@ class HttpCartRepository implements CartRepository {
   Future<CartSnapshot> saveSnapshot(List<CartItem> items) async {
     if (_api.accessToken == null) {
       _guestItems = List.of(items);
+      _restoring ??= Future.value();
+      await _storeGuest(items);
       return CartSnapshot(List.of(items));
     }
     final generation = _api.sessionGeneration;
@@ -1054,7 +1108,7 @@ class HttpSupportRepository implements SupportRepository {
       idempotencyKey: HttpApiClient.newIdempotencyKey(),
       body: {'body': body},
     );
-    return _getTicket(ticketId);
+    return fetchTicket(ticketId);
   }
 
   @override
@@ -1073,12 +1127,30 @@ class HttpSupportRepository implements SupportRepository {
     return _ticketFromJson(payload);
   }
 
-  Future<SupportTicket> _getTicket(String id) async {
+  @override
+  Future<SupportTicket> fetchTicket(String id) async {
     final payload = await _api.get('/support/tickets/$id', authenticated: true);
     if (payload is! Map<String, dynamic>) {
       throw const ApiException('Ticket introuvable dans la réponse serveur.');
     }
-    return _ticketFromJson(payload);
+    final ticket = _ticketFromJson(payload);
+    // Le serveur renvoie les messages du plus récent au plus ancien (pagination par curseur).
+    final messages = <SupportMessage>[];
+    String? cursor;
+    var pages = 0;
+    do {
+      final page = await _api.get(
+        '/support/tickets/$id/messages?limit=100'
+        '${cursor == null ? '' : '&cursor=$cursor'}',
+        authenticated: true,
+      );
+      if (page is! Map<String, dynamic>) {
+        throw const ApiException('Messages de ticket invalides.');
+      }
+      messages.addAll(_list(page['items']).map(_messageFromJson));
+      cursor = page['nextCursor'] as String?;
+    } while (cursor != null && ++pages < 10);
+    return ticket.copyWith(messages: messages.reversed.toList(growable: false));
   }
 
   SupportTicket _ticketFromJson(dynamic value) {
@@ -1138,7 +1210,6 @@ class HttpOrderRepository implements OrderRepository {
   }
 
   final Map<String, ({String key, String outcome})> _simulationAttempts = {};
-  final Map<String, String> _paymentKeys = {};
   // One key per unanswered attempt: a lost response replays the same attempt,
   // an answered one (paid, failed…) lets the next tap start a new attempt.
   final Map<String, ({String fingerprint, String key})> _channelKeys = {};
@@ -1150,7 +1221,6 @@ class HttpOrderRepository implements OrderRepository {
     _creationAttempt = null;
     _creating = false;
     _simulationAttempts.clear();
-    _paymentKeys.clear();
     _channelKeys.clear();
     _latestAttempts.clear();
     _cancelKeys.clear();
@@ -1314,51 +1384,6 @@ class HttpOrderRepository implements OrderRepository {
       authenticated: true,
       idempotencyKey: attempt.key,
       body: {'outcome': attempt.outcome},
-    );
-  }
-
-  @override
-  Future<PaymentLaunch> resumePayment(String orderId) async {
-    final intent = await _api.post(
-      '/payment-intents',
-      authenticated: true,
-      idempotencyKey: _paymentKeys.putIfAbsent(
-        orderId,
-        HttpApiClient.newIdempotencyKey,
-      ),
-      body: {'orderId': orderId},
-    );
-    if (intent is Map<String, dynamic> &&
-        intent['mock'] == true &&
-        intent['provider'] == 'mock' &&
-        intent['id'] is String &&
-        (intent['id'] as String).isNotEmpty &&
-        intent['amount'] is int &&
-        (intent['amount'] as int) >= 0 &&
-        intent['currency'] == 'XOF') {
-      return SimulationPayment(
-        id: intent['id'] as String,
-        amount: intent['amount'] as int,
-        currency: 'XOF',
-      );
-    }
-    final uri = Uri.tryParse(
-      intent is Map<String, dynamic> ? '${intent['checkoutUrl'] ?? ''}' : '',
-    );
-    if (intent is! Map<String, dynamic> ||
-        intent['mock'] == true ||
-        intent['provider'] != 'saspay' ||
-        uri == null ||
-        uri.scheme != 'https' ||
-        uri.host.isEmpty ||
-        uri.userInfo.isNotEmpty) {
-      throw const ApiException(
-        'Le paiement sécurisé est indisponible. Réessaie plus tard.',
-      );
-    }
-    return RedirectPayment(
-      uri,
-      environment: _paymentEnvironment(intent['environment']),
     );
   }
 
@@ -1595,6 +1620,12 @@ class HttpOrderRepository implements OrderRepository {
     final courier = payload['courier'] is Map<String, dynamic>
         ? payload['courier'] as Map<String, dynamic>
         : null;
+    final estimate = payload['estimate'] is Map<String, dynamic>
+        ? payload['estimate'] as Map<String, dynamic>
+        : const <String, dynamic>{};
+    final delivery = payload['delivery'] is Map<String, dynamic>
+        ? payload['delivery'] as Map<String, dynamic>
+        : const <String, dynamic>{};
     final timeline = <TrackingEvent>[
       if (payload['timeline'] is List)
         for (final raw in payload['timeline'] as List)
@@ -1617,18 +1648,12 @@ class HttpOrderRepository implements OrderRepository {
       failureReason: payload['failureReason'] as String?,
       courierFirstName: courier?['firstName'] as String?,
       courierVehicleType: courier?['vehicleType'] as String?,
+      estimatedReadyAt: DateTime.tryParse('${estimate['readyAt'] ?? ''}'),
+      estimatedDeliveryAt: DateTime.tryParse('${estimate['deliveryAt'] ?? ''}'),
+      readyAtEstimated: estimate['readyAtEstimated'] == true,
+      deliveredAt: DateTime.tryParse('${delivery['deliveredAt'] ?? ''}'),
       timeline: timeline,
-      late:
-          payload['events'] is List &&
-          (payload['events'] as List).any(
-            (e) =>
-                e is Map &&
-                const {
-                  'order.acceptance_late',
-                  'order.preparation_late',
-                  'order.delivery_late',
-                }.contains(e['type']),
-          ),
+      late: payload['late'] == true,
     );
   }
 
@@ -1814,21 +1839,34 @@ class HttpEngagementRepository
     // call a protected endpoint for a guest session: an empty collection is
     // the correct public-state representation and avoids a spurious 401.
     if (_api.accessToken == null) return const [];
-    final payload = await _api.get(
-      '/me/favorites?limit=100',
-      authenticated: true,
-    );
-    final items = payload is Map<String, dynamic> ? payload['items'] : payload;
-    return _list(items)
-        .map((value) {
-          final json = value as Map<String, dynamic>;
-          final product = json['product'];
-          if (product is Map<String, dynamic> && product['id'] is String) {
-            return product['id'] as String;
-          }
-          return json['productId'] as String;
-        })
-        .toList(growable: false);
+    final ids = <String>[];
+    String? cursor;
+    do {
+      final payload = await _api.get(
+        '/me/favorites?limit=100${cursor == null ? '' : '&cursor=${Uri.encodeQueryComponent(cursor)}'}',
+        authenticated: true,
+      );
+      final items = payload is Map<String, dynamic>
+          ? payload['items']
+          : payload;
+      for (final value in _list(items)) {
+        final json = value as Map<String, dynamic>;
+        final product = json['product'];
+        ids.add(
+          product is Map<String, dynamic> && product['id'] is String
+              ? product['id'] as String
+              : json['productId'] as String,
+        );
+      }
+      final next = payload is Map<String, dynamic>
+          ? payload['nextCursor']
+          : null;
+      if (next is String && next == cursor) {
+        throw const ApiException('Pagination des favoris invalide.');
+      }
+      cursor = next is String ? next : null;
+    } while (cursor != null);
+    return ids;
   }
 
   @override
@@ -1969,110 +2007,16 @@ class HttpEngagementRepository
     if (payload is! Map<String, dynamic>) {
       throw const ApiException('Coupon fidélité invalide.');
     }
+    final coupon = payload['coupon'];
+    if (coupon is! Map<String, dynamic>) {
+      throw const ApiException('Coupon fidélité invalide.');
+    }
     return Coupon(
-      code: _string(payload['code']),
-      label: 'Livraison offerte',
-      freeDelivery: payload['freeDelivery'] as bool? ?? true,
+      code: _string(coupon['code']),
+      label: _string(coupon['label'], fallback: 'Livraison offerte'),
+      freeDelivery: coupon['freeDelivery'] as bool? ?? true,
+      expiresAt: DateTime.tryParse(_string(coupon['expiresAt'])),
     );
-  }
-
-  @override
-  Future<List<MealSchedule>> fetchSchedules() async {
-    final payload = await _api.get('/schedules?limit=100', authenticated: true);
-    final items = payload is Map<String, dynamic> ? payload['items'] : payload;
-    return _list(items).map(_scheduleFromJson).toList(growable: false);
-  }
-
-  @override
-  Future<MealSchedule> createSchedule({
-    required String name,
-    required int dayOfWeek,
-    required String time,
-    List<ScheduledMealItem> items = const [],
-  }) async {
-    final payload = await _api.post(
-      '/schedules',
-      authenticated: true,
-      idempotencyKey: HttpApiClient.newIdempotencyKey(),
-      body: {
-        'name': name,
-        'dayOfWeek': dayOfWeek,
-        'time': time,
-        'timezone': 'Africa/Abidjan',
-        'enabled': true,
-        'items': items
-            .map(
-              (item) => {
-                'productId': item.productId,
-                'quantity': item.quantity,
-              },
-            )
-            .toList(growable: false),
-      },
-    );
-    return _scheduleFromJson(payload);
-  }
-
-  @override
-  Future<MealSchedule> updateSchedule(String id, {bool? enabled}) async {
-    final payload = await _api.patch(
-      '/schedules/$id/enabled',
-      authenticated: true,
-      body: {'enabled': enabled ?? true},
-    );
-    return _scheduleFromJson(payload);
-  }
-
-  @override
-  Future<void> deleteSchedule(String id) async {
-    await _api.delete('/schedules/$id');
-  }
-
-  @override
-  Future<List<SubscriptionPlan>> fetchSubscriptionPlans() async {
-    final payload = await _api.get('/subscriptions/plans');
-    return _list(payload)
-        .map(_subscriptionPlanFromJson)
-        .toList(growable: false);
-  }
-
-  @override
-  Future<List<MealSubscription>> fetchSubscriptions() async {
-    final payload = await _api.get(
-      '/subscriptions?limit=100',
-      authenticated: true,
-    );
-    final items = payload is Map<String, dynamic> ? payload['items'] : payload;
-    return _list(items).map(_subscriptionFromJson).toList(growable: false);
-  }
-
-  @override
-  Future<MealSubscription> createSubscription(String plan) async {
-    final payload = await _api.post(
-      '/subscriptions',
-      authenticated: true,
-      idempotencyKey: HttpApiClient.newIdempotencyKey(),
-      body: {'plan': plan},
-    );
-    return _subscriptionFromJson(payload);
-  }
-
-  @override
-  Future<MealSubscription> pauseSubscription(String id) async {
-    final payload = await _api.post(
-      '/subscriptions/$id/pause',
-      authenticated: true,
-    );
-    return _subscriptionFromJson(payload);
-  }
-
-  @override
-  Future<MealSubscription> cancelSubscription(String id) async {
-    final payload = await _api.post(
-      '/subscriptions/$id/cancel',
-      authenticated: true,
-    );
-    return _subscriptionFromJson(payload);
   }
 
   @override
@@ -2095,56 +2039,6 @@ class HttpEngagementRepository
       items,
       'recommandations',
     ).map(_assistantProductFromJson).toList(growable: false);
-  }
-
-  MealSchedule _scheduleFromJson(dynamic value) {
-    final json = value as Map<String, dynamic>;
-    return MealSchedule(
-      id: _string(json['id']),
-      name: _string(json['name'], fallback: 'Repas programmé'),
-      dayOfWeek: _int(json['dayOfWeek'], fallback: 1),
-      time: _string(json['time'], fallback: '12:30'),
-      timezone: _string(json['timezone'], fallback: 'Africa/Abidjan'),
-      enabled: json['enabled'] as bool? ?? true,
-      items: _list(json['items'])
-          .whereType<Map<String, dynamic>>()
-          .map(
-            (item) => ScheduledMealItem(
-              productId: _string(item['productId']),
-              quantity: _int(item['quantity'], fallback: 1),
-            ),
-          )
-          .toList(growable: false),
-      automaticOrderingAvailable:
-          json['automaticOrderingAvailable'] as bool? ?? false,
-    );
-  }
-
-  SubscriptionPlan _subscriptionPlanFromJson(dynamic value) {
-    final json = value as Map<String, dynamic>;
-    return SubscriptionPlan(
-      code: _string(json['code']),
-      name: _string(json['name'], fallback: 'Formule'),
-      price: _int(json['price']),
-      mealsPerWeek: _int(json['mealsPerWeek']),
-      currency: _string(json['currency'], fallback: 'XOF'),
-      billingPeriod: _string(json['billingPeriod'], fallback: 'WEEK'),
-      paymentIntegrationAvailable:
-          json['paymentIntegrationAvailable'] as bool? ?? false,
-    );
-  }
-
-  MealSubscription _subscriptionFromJson(dynamic value) {
-    final json = value as Map<String, dynamic>;
-    return MealSubscription(
-      id: _string(json['id']),
-      plan: _string(json['plan']),
-      status: _string(json['status'], fallback: 'PENDING_PAYMENT'),
-      price: _int(json['price']),
-      mealsPerWeek: _int(json['mealsPerWeek']),
-      createdAt:
-          DateTime.tryParse(_string(json['createdAt'])) ?? DateTime.now(),
-    );
   }
 
   Product _assistantProductFromJson(dynamic value) =>

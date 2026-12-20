@@ -15,6 +15,10 @@ abstract class SessionPersistence {
   /// now holds fresh tokens. A rejected token is forgotten; a network failure
   /// keeps it so the next launch can try again.
   Future<bool> restoreTokens();
+
+  /// Takes the restored tokens out of memory for this launch; the stored
+  /// session stays for the next one.
+  void suspendTokens();
 }
 
 class StoredSession implements SessionPersistence {
@@ -63,6 +67,9 @@ class StoredSession implements SessionPersistence {
       if (kDebugMode) debugPrint('Onboarding flag not saved: $error');
     }
   }
+
+  @override
+  void suspendTokens() => _api.clearTokens(forgetStored: false);
 
   @override
   Future<bool> restoreTokens() async {

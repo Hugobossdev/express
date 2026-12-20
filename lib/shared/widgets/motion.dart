@@ -120,7 +120,7 @@ class PopIn extends StatelessWidget {
       end: 1,
     ),
     duration: AppMotion.base,
-    curve: Curves.easeOutBack,
+    curve: AppMotion.enter,
     builder: (context, scale, child) =>
         Transform.scale(scale: scale, child: child),
     child: child,
@@ -176,7 +176,7 @@ Widget fadeThroughTransition(
 }
 
 /// Press feedback for tappable cards: the card eases down to 97 % while a
-/// finger is on it and springs back on release. It only listens to the
+/// finger is on it and eases back on release. It only listens to the
 /// pointer, so the card's own tap handling is untouched.
 class PressableScale extends StatefulWidget {
   const PressableScale({super.key, required this.child, this.enabled = true});
@@ -205,7 +205,7 @@ class _PressableScaleState extends State<PressableScale> {
       child: AnimatedScale(
         scale: _down && !reduce ? 0.97 : 1,
         duration: _down ? AppMotion.fast : AppMotion.base,
-        curve: _down ? AppMotion.enter : Curves.easeOutBack,
+        curve: AppMotion.enter,
         child: widget.child,
       ),
     );

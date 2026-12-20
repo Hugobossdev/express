@@ -107,7 +107,7 @@ class _DeliveryProofCardState extends State<DeliveryProofCard> {
         children: [
           Row(
             children: [
-              const Icon(Icons.verified_user_outlined, color: AppColors.action),
+              const Icon(Icons.verified_user_outlined, color: AppColors.primaryDeep),
               const SizedBox(width: AppSpacing.s),
               Expanded(child: Text('Code de remise', style: t.titleMedium)),
             ],

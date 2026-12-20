@@ -237,7 +237,7 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
                 const SizedBox(height: AppSpacing.m),
                 AppNotice(
                   title: 'Allergènes',
-                  message: p.allergens.join(', '),
+                  message: p.allergensNotice,
                   tone: AppNoticeTone.warning,
                   icon: Icons.warning_amber,
                 ),

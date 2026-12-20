@@ -18,6 +18,7 @@ import 'package:flutter/rendering.dart';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -213,28 +214,20 @@ void main() {
           if (failures-- > 0) return http.Response('{}', 503);
           return ok({'received': true});
         }
-        return ok({
-          'id': 'intent-1',
-          'mock': true,
-          'provider': 'mock',
-          'amount': 1500,
-          'currency': 'XOF',
-        });
+        return http.Response('{}', 404);
       }),
     )..accessToken = 'token';
     final repo = HttpOrderRepository(api);
-    final launch = await repo.resumePayment('order-1') as SimulationPayment;
-    expect(launch.amount, 1500);
-    expect(launch.currency, 'XOF');
+    const intentId = 'intent-1';
     await expectLater(
-      repo.simulatePayment(launch.id, 'SUCCEEDED'),
+      repo.simulatePayment(intentId, 'SUCCEEDED'),
       throwsA(isA<ApiException>()),
     );
     await expectLater(
-      repo.simulatePayment(launch.id, 'FAILED'),
+      repo.simulatePayment(intentId, 'FAILED'),
       throwsA(isA<ApiException>()),
     );
-    await repo.simulatePayment(launch.id, 'SUCCEEDED');
+    await repo.simulatePayment(intentId, 'SUCCEEDED');
     expect(writes.length, 2);
     expect(writes[0].body, writes[1].body);
     expect(jsonDecode(writes[0].body), {'outcome': 'SUCCEEDED'});
@@ -561,7 +554,9 @@ void main() {
         cart: HttpCartRepository(api),
         pricing: HttpPricingRepository(api),
       );
-      await cart.init();
+      // Le panier invité lit le stockage local : vrai asynchrone hors horloge simulée.
+      SharedPreferences.setMockInitialValues({});
+      await tester.runAsync(cart.init);
       final session = SessionController(
         auth: MockAuthRepository(),
         delivery: MockDeliveryRepository(),

@@ -139,7 +139,7 @@ class _SplashPageState extends State<SplashPage>
                       to: 0.80,
                       child: const BrandLogo(size: 56, showTagline: false),
                     ),
-                    const SizedBox(height: AppSpacing.m - 2),
+                    const SizedBox(height: AppSpacing.s + 4),
                     _rise(
                       from: 0.58,
                       to: 0.96,
@@ -235,7 +235,7 @@ class _PlateStage extends StatelessWidget {
                 scale: _part(
                   0.32 + i * 0.11,
                   0.62 + i * 0.11,
-                  Curves.easeOutBack,
+                  Curves.easeOutCubic,
                 ),
                 child: _Disc(asset: _sides[i].$1, size: _side, rim: 4),
               ),

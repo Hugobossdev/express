@@ -6,6 +6,7 @@ import 'package:miadounou/core/repositories/http_api_client.dart';
 import 'package:miadounou/core/state/cart_controller.dart';
 import 'package:miadounou/core/state/catalog_controller.dart';
 import 'package:miadounou/core/state/engagement_controller.dart';
+import 'package:miadounou/core/utils/formatters.dart';
 import 'package:miadounou/nav.dart';
 import 'package:miadounou/shared/widgets/app_state_views.dart';
 import 'package:miadounou/shared/widgets/brand_widgets.dart';
@@ -52,7 +53,7 @@ class RewardsPage extends StatelessWidget {
           // Same warm gradient as the home banner, kept on its two darkest
           // oranges so the white text reads at 4.5:1 or more everywhere.
           ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadius.lg + 4),
+            borderRadius: BorderRadius.circular(AppRadius.xl),
             child: Container(
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
@@ -86,7 +87,9 @@ class RewardsPage extends StatelessWidget {
                         const SizedBox(height: 4),
                         // Unknown until the server answers: no invented zero.
                         Text(
-                          account == null ? '—' : '$points',
+                          account == null
+                              ? '—'
+                              : Formatters.groupedNumber(points),
                           style: t.displaySmall?.copyWith(
                             color: AppColors.white,
                             fontSize: 44,
@@ -173,7 +176,7 @@ class RewardsPage extends StatelessWidget {
                         ),
                         const SizedBox(width: AppSpacing.s),
                         Text(
-                          '${reward.points} pts',
+                          '${Formatters.groupedNumber(reward.points)} pts',
                           style: t.labelLarge?.copyWith(
                             color: AppColors.action,
                             fontFeatures: const [FontFeature.tabularFigures()],
@@ -181,21 +184,23 @@ class RewardsPage extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: AppSpacing.s + 2),
+                    const SizedBox(height: AppSpacing.s),
                     ClipRRect(
                       borderRadius: BorderRadius.circular(AppRadius.pill),
                       child: LinearProgressIndicator(
                         value: progress,
                         minHeight: 7,
                         backgroundColor: AppColors.border,
-                        color: unlocked ? AppColors.success : AppColors.primaryDeep,
+                        color: unlocked
+                            ? AppColors.success
+                            : AppColors.primaryDeep,
                       ),
                     ),
                     const SizedBox(height: 6),
                     Text(
                       unlocked
                           ? 'Seuil atteint'
-                          : 'Encore ${reward.points - points} point${reward.points - points > 1 ? 's' : ''}',
+                          : 'Encore ${Formatters.groupedNumber(reward.points - points)} point${reward.points - points > 1 ? 's' : ''}',
                       style: t.labelSmall?.copyWith(
                         color: AppColors.secondaryText,
                       ),

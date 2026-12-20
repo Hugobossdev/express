@@ -123,7 +123,7 @@ class _RuleLine extends StatelessWidget {
                 : const Duration(milliseconds: 180),
             child: Container(
               key: ValueKey(status),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
                 color: ok
                     ? AppColors.success.withValues(alpha: 0.1)
@@ -136,9 +136,9 @@ class _RuleLine extends StatelessWidget {
                   Icon(
                     ok ? Icons.check_circle : Icons.radio_button_unchecked,
                     size: 14,
-                    color: ok ? AppColors.success : AppColors.action,
+                    color: ok ? AppColors.success : AppColors.primaryDeep,
                   ),
-                  const SizedBox(width: 5),
+                  const SizedBox(width: 4),
                   Text(
                     status,
                     style: t.labelSmall?.copyWith(color: AppColors.text),

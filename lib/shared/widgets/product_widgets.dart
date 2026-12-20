@@ -145,7 +145,7 @@ class ProductBadgeChip extends StatelessWidget {
       ProductBadge.none => ('', AppColors.ink),
     };
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: color,
         borderRadius: BorderRadius.circular(AppRadius.pill),
@@ -164,6 +164,22 @@ class ProductBadgeChip extends StatelessWidget {
   }
 }
 
+/// The dish photo flies from a card to its page. [tag] is unique per list
+/// (a dish can sit in two rows of one screen); null: no flight.
+class ProductPhotoHero extends StatelessWidget {
+  const ProductPhotoHero({super.key, required this.tag, required this.child});
+  final Object? tag;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => tag == null
+      ? child
+      : HeroMode(
+          enabled: !MediaQuery.disableAnimationsOf(context),
+          child: Hero(tag: tag!, child: child),
+        );
+}
+
 /// A product photo with its badge and, when relevant, the sold-out veil.
 class _ProductPhoto extends StatelessWidget {
   const _ProductPhoto({
@@ -173,9 +189,15 @@ class _ProductPhoto extends StatelessWidget {
     required this.radius,
     this.decodeWidth,
     this.badgeRightInset = 8,
+    this.heroTag,
+    this.showPrepTime = false,
   });
   final Product product;
   final double width;
+  final Object? heroTag;
+
+  /// Preparation time as a pill on the photo (cards with no meta line).
+  final bool showPrepTime;
 
   /// Room kept free on the right of the badge (for an overlaid control).
   final double badgeRightInset;
@@ -193,11 +215,14 @@ class _ProductPhoto extends StatelessWidget {
     // label alone.
     final photo = Opacity(
       opacity: product.available ? 1 : 0.55,
-      child: FoodImage(
-        asset: product.listImage,
-        width: width.isFinite ? width : decodeWidth,
-        height: height,
-        radius: radius,
+      child: ProductPhotoHero(
+        tag: heroTag,
+        child: FoodImage(
+          asset: product.listImage,
+          width: width.isFinite ? width : decodeWidth,
+          height: height,
+          radius: radius,
+        ),
       ),
     );
     return Stack(
@@ -222,6 +247,35 @@ class _ProductPhoto extends StatelessWidget {
           child: ProductBadgeChip(badge: product.badge),
         ),
       ),
+    if (showPrepTime && product.available)
+      Positioned(
+        left: 8,
+        bottom: 8,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            color: AppColors.white,
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.schedule, size: 14, color: AppColors.text),
+              const SizedBox(width: 4),
+              Text(
+                '${product.prepMinutes} min',
+                semanticsLabel: 'Préparation ${product.prepMinutes} minutes',
+                maxLines: 1,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: AppColors.text,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     if (!product.available)
       Positioned(
         left: 8,
@@ -230,7 +284,7 @@ class _ProductPhoto extends StatelessWidget {
         child: Align(
           alignment: Alignment.bottomLeft,
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
               color: AppColors.text,
               borderRadius: BorderRadius.circular(AppRadius.pill),
@@ -296,8 +350,9 @@ class _Price extends StatelessWidget {
             ? 'dès ${Formatters.price(product.basePrice)}'
             : Formatters.price(product.basePrice),
         maxLines: 1,
+        // 700: the strongest figure of a card (DESIGN.md).
         style: style?.copyWith(
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w700,
           fontFeatures: const [FontFeature.tabularFigures()],
         ),
       ),
@@ -307,7 +362,7 @@ class _Price extends StatelessWidget {
 
 bool _canAdd(BuildContext context, Product product) =>
     product.available &&
-    (context.watch<CatalogController?>()?.canOrder ?? true);
+    context.select<CatalogController?, bool>((c) => c?.canOrder ?? true);
 
 /// Product row of the catalogue, search and favourites lists.
 class ProductListCard extends StatelessWidget {
@@ -316,10 +371,14 @@ class ProductListCard extends StatelessWidget {
     required this.product,
     required this.onTap,
     required this.onAdd,
+    this.heroTag,
   });
   final Product product;
   final VoidCallback onTap;
   final VoidCallback onAdd;
+
+  /// See [ProductPhotoHero].
+  final Object? heroTag;
 
   @override
   Widget build(BuildContext context) {
@@ -352,10 +411,11 @@ class ProductListCard extends StatelessWidget {
                         width: photoWidth,
                         height: null,
                         radius: AppRadius.md,
+                        heroTag: heroTag,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 14),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -372,7 +432,7 @@ class ProductListCard extends StatelessWidget {
                           ),
                         ),
                         if (product.shortDescription.isNotEmpty) ...[
-                          const SizedBox(height: 3),
+                          const SizedBox(height: 4),
                           Text(
                             product.shortDescription,
                             maxLines: 2,
@@ -442,6 +502,7 @@ class ProductTile extends StatelessWidget {
     required this.onTap,
     required this.onAdd,
     this.onFavorite,
+    this.heroTag,
   });
   final Product product;
   final VoidCallback onTap;
@@ -450,8 +511,11 @@ class ProductTile extends StatelessWidget {
   /// Shows a heart on the photo when set.
   final VoidCallback? onFavorite;
 
+  /// See [ProductPhotoHero].
+  final Object? heroTag;
+
   static const double width = 196;
-  static const double _photoHeight = 128;
+  static const double _photoHeight = 148;
 
   /// Height a row of tiles needs for [products] at the current text size:
   /// the tallest card decides, so verified products leave no empty band.
@@ -503,6 +567,8 @@ class ProductTile extends StatelessWidget {
                           height: _photoHeight,
                           radius: 0,
                           badgeRightInset: onFavorite == null ? 8 : 52,
+                          heroTag: heroTag,
+                          showPrepTime: true,
                         ),
                         if (onFavorite != null)
                           Positioned(
@@ -587,8 +653,9 @@ class FavoriteButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final on =
-        context.watch<CatalogController?>()?.isFavorite(product.id) ?? false;
+    final on = context.select<CatalogController?, bool>(
+      (c) => c?.isFavorite(product.id) ?? false,
+    );
     final label = on
         ? 'Retirer ${product.name} des favoris'
         : 'Ajouter ${product.name} aux favoris';
@@ -1004,7 +1071,7 @@ class _StepIcon extends StatelessWidget {
               ),
               child: Icon(
                 icon,
-                size: 17,
+                size: 18,
                 color: onTap == null ? AppColors.border : AppColors.text,
               ),
             ),

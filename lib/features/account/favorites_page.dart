@@ -76,7 +76,11 @@ class FavoritesPage extends StatelessWidget {
                     index: i - 1,
                     child: ProductListCard(
                       product: p,
-                      onTap: () => context.push('${AppRoutes.product}/${p.id}'),
+                      heroTag: 'favoris-${p.id}',
+                      onTap: () => context.push(
+                        '${AppRoutes.product}/${p.id}',
+                        extra: 'favoris-${p.id}',
+                      ),
                       onAdd: () => QuickAddSheet.show(context, p),
                     ),
                   );

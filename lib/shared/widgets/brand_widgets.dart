@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../core/data/app_images.dart';
 import '../../theme.dart';
 import 'motion.dart';
 
-/// Miadounou wordmark with the orange bag mark, as in the home header.
+/// Miadounou name beside the logo mark, as in the home header.
 class BrandLogo extends StatelessWidget {
   const BrandLogo({
     super.key,
@@ -21,23 +22,12 @@ class BrandLogo extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
+        // The name beside it is the readable label.
+        Image.asset(
+          AppImages.logoMark,
           width: size,
           height: size,
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [AppColors.primaryLight, AppColors.primaryDeep],
-            ),
-            borderRadius: BorderRadius.circular(size * 0.32),
-            boxShadow: AppShadows.soft,
-          ),
-          child: Icon(
-            Icons.shopping_bag,
-            color: Colors.white,
-            size: size * 0.6,
-          ),
+          excludeFromSemantics: true,
         ),
         SizedBox(width: compact ? 8 : 12),
         Column(
@@ -51,8 +41,7 @@ class BrandLogo extends StatelessWidget {
                 fontWeight: FontWeight.w800,
                 letterSpacing: -0.4,
                 height: 1.05,
-                // Deep orange (3.5:1 on cream) only at large-text size.
-                color: compact ? AppColors.action : AppColors.primaryDeep,
+                color: AppColors.brandRed,
               ),
             ),
             Row(
@@ -181,7 +170,7 @@ class SummaryRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
           Expanded(
@@ -196,7 +185,7 @@ class SummaryRow extends StatelessWidget {
             value,
             style: emphasize
                 ? t.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w700,
                     color: valueColor,
                   )
                 : t.bodyMedium?.copyWith(
@@ -240,24 +229,26 @@ class AppMenuTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.md),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
           child: Row(
             children: [
               Container(
                 width: 38,
                 height: 38,
-                // Quiet by default; a caller's colour (e.g. danger) keeps its tint.
+                // Peach chip, deep-orange glyph (3.2:1); a caller's colour
+                // (e.g. danger) keeps its own tint.
                 decoration: BoxDecoration(
-                  color: iconColor?.withValues(alpha: 0.10),
+                  color: iconColor?.withValues(alpha: 0.10) ??
+                      AppColors.surfaceSoft,
                   borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
                 child: Icon(
                   icon,
-                  size: 19,
-                  color: iconColor ?? AppColors.secondaryText,
+                  size: 18,
+                  color: iconColor ?? AppColors.primaryDeep,
                 ),
               ),
-              const SizedBox(width: AppSpacing.m - 2),
+              const SizedBox(width: AppSpacing.s + 4),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -276,7 +267,7 @@ class AppMenuTile extends StatelessWidget {
                           const SizedBox(width: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
+                              horizontal: 8,
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
@@ -397,7 +388,7 @@ class HomeSearchField extends StatelessWidget {
   const HomeSearchField({
     super.key,
     required this.onTap,
-    this.hint = 'Rechercher un plat, une base, une sauce…',
+    this.hint = 'Rechercher un plat',
   });
   final VoidCallback onTap;
   final String hint;
@@ -416,11 +407,11 @@ class HomeSearchField extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 52),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
               children: [
                 const Icon(Icons.search, color: AppColors.primaryDeep),
-                const SizedBox(width: AppSpacing.s + 2),
+                const SizedBox(width: AppSpacing.s),
                 Expanded(
                   child: Text(
                     hint,

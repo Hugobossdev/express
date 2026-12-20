@@ -12,7 +12,7 @@
 
 	<key>NSLocationWhenInUseUsageDescription</key>
 
-	<string>Votre position est utilisée à votre demande pour choisir votre adresse de livraison.</string>
+	<string>Ta position sert, à ta demande, à choisir ton adresse de livraison.</string>
 
 	<key>CFBundleDevelopmentRegion</key>
 

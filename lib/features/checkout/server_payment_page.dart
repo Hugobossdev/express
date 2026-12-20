@@ -65,6 +65,8 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
   bool _polling = false;
   DateTime? _pollUntil;
   bool _pollExpired = false;
+  // L'opérateur n'a jamais répondu à la dernière tentative : le serveur refuse toute nouvelle tentative.
+  bool _paymentUncertain = false;
 
   bool get _uncertain =>
       _repository.creationAttempt != null &&
@@ -128,6 +130,7 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
       _order = null;
       _outcome = null;
       _attempt = null;
+      _paymentUncertain = false;
       _load();
     }
   }
@@ -199,14 +202,25 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
       unawaited(_applyPreferences());
       if (mounted && _terminal) _stopPolling();
     } catch (e) {
-      if (mounted) {
+      if (mounted && !_explainUncertain(e)) {
         _error = e is ApiException
-            ? e.message
+            ? apiErrorMessage(e)
             : 'Chargement impossible. Réessaie.';
       }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  /// PAY-07 : l'opérateur n'a pas répondu à cette tentative. Le serveur refuse
+  /// un second push (double débit) : on l'explique au lieu d'attendre.
+  bool _explainUncertain(Object e) {
+    if (e is! ApiException || e.code != 'PAYMENT_UNCERTAIN') return false;
+    _stopPolling();
+    _attempt = null;
+    _paymentUncertain = true;
+    _error = apiErrorMessage(e);
+    return true;
   }
 
   /// A rebuilt page resumes the session's latest attempt (waiting state).
@@ -359,12 +373,15 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
       ? apiErrorMessage(e)
       : 'Création non confirmée. Réessaie.';
 
+  /// A 409 on creation (stock, capacity, coupon, expiry) means the quote no
+  /// longer matches the server. Account limits carry their own code and are
+  /// not solved by a new quote.
   static bool _quoteRejected(Object error) =>
       error is ApiException &&
       error.statusCode == 409 &&
-      (error.code == 'QUOTE_EXPIRED' ||
-          // shortcut: pre-code backend text, drop once Render runs this release.
-          error.message.contains('Quote used or expired'));
+      (error.code == null ||
+          error.code == 'CONFLICT' ||
+          error.code == 'QUOTE_EXPIRED');
 
   String? _validate() {
     final channel = _channel;
@@ -441,19 +458,25 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
     } catch (e) {
       if (!mounted) return;
       if (_order == null && !_uncertain && _quoteRejected(e)) {
-        // The server refused an expired quote: price again, then let the
-        // customer check the new total and confirm a second time.
+        // The server refused this quote: price again (the new quote carries
+        // the real stock and capacity), then let the customer check the new
+        // total and confirm a second time.
         final cart = context.read<CartController>();
+        final reason = apiErrorMessage(e as ApiException);
         await cart.refreshQuote();
         _error = cart.readyToPay
-            ? 'Le devis avait expiré. Les montants ont été recalculés : vérifie le total puis confirme à nouveau.'
-            : (cart.quoteError ?? CartController.quoteExpiredMessage);
+            ? '$reason Les montants ont été recalculés : vérifie le total puis confirme à nouveau.'
+            : (cart.quoteError ?? reason);
       } else if (_order == null) {
         _error = _creationError(e);
-      } else {
+      } else if (!_explainUncertain(e)) {
         _error = e is ApiException
-            ? e.message
+            ? apiErrorMessage(e)
             : 'Résultat non confirmé. Vérifie la commande avant de réessayer.';
+        // PAY-06 : la demande précédente attend encore sur le téléphone : on la suit de nouveau.
+        if (e is ApiException && e.code == 'PAYMENT_ATTEMPT_IN_PROGRESS') {
+          _restoreAttempt(_order!, true);
+        }
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -549,8 +572,9 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
         if (refresh.orderConfirmed || refresh.orderCancelled) {
           await _syncOrder(orderId);
         }
-      } catch (_) {
+      } catch (e) {
         // Weak network: the next tick or the manual check retries.
+        if (mounted) setState(() => _explainUncertain(e));
       } finally {
         _polling = false;
       }
@@ -581,6 +605,7 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
     final disabled = _busy || _loading;
     final choosing =
         !_uncertain &&
+        !_paymentUncertain &&
         !_terminal &&
         !_waitingPhone &&
         !_cardSimulation &&

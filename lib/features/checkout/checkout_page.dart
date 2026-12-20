@@ -207,7 +207,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                         if (scheduled) cart.setRequestedTime(null);
                       },
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
                     ChoiceTile(
                       title: 'À une date souhaitée',
                       subtitle: scheduled
@@ -382,7 +382,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                               Icons.edit_note,
                               color: AppColors.action,
                             ),
-                            const SizedBox(width: 10),
+                            const SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 cart.orderInstructions,
@@ -507,7 +507,7 @@ class _SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.s + 2),
+      padding: const EdgeInsets.only(bottom: AppSpacing.s),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.baseline,
         textBaseline: TextBaseline.alphabetic,
@@ -537,6 +537,6 @@ class _IconDisc extends StatelessWidget {
       color: AppColors.surfaceSoft,
       shape: BoxShape.circle,
     ),
-    child: Icon(icon, size: 22, color: AppColors.action),
+    child: Icon(icon, size: 22, color: AppColors.primaryDeep),
   );
 }
