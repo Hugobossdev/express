@@ -6,6 +6,7 @@ import 'data_notices.dart';
 import 'motion.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/config/app_environment.dart';
 import '../../core/models/catalog_models.dart';
@@ -714,6 +715,8 @@ void toggleFavoriteOrSignIn(BuildContext context, Product product) {
     context.push(AppRoutes.login);
     return;
   }
+  // A light tap with the heart's pop.
+  HapticFeedback.lightImpact();
   context.read<CatalogController>().toggleFavorite(product.id);
 }
 

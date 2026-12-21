@@ -370,6 +370,7 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
             const SizedBox(height: AppSpacing.s),
             OrderTimeline(
               currentStep: step,
+              beat: lastRead,
               cancelled: status == 'cancelled',
               // A failed cash order is cancelled at once: show why, not the
               // generic cancellation.
@@ -683,11 +684,16 @@ class OrderTimeline extends StatelessWidget {
   const OrderTimeline({
     super.key,
     required this.currentStep,
+    this.beat,
     this.cancelled = false,
     this.failed = false,
     this.failureMessage = '',
   });
   final int currentStep;
+
+  /// Changes on each successful server read: the current step ripples once,
+  /// so the page shows it is still listening to the kitchen.
+  final Object? beat;
   final bool cancelled;
   final bool failed;
   final String failureMessage;
@@ -737,34 +743,39 @@ class OrderTimeline extends StatelessWidget {
                   children: [
                     // Done: filled with a check. Current: outlined, with
                     // its pictogram. Upcoming: grey.
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 260),
-                      width: 34,
-                      height: 34,
-                      decoration: BoxDecoration(
-                        color: done
-                            ? AppColors.primary
-                            : active
-                            ? AppColors.surfaceSoft
-                            : AppColors.white,
-                        shape: BoxShape.circle,
-                        border: Border.all(
+                    Ripple(
+                      active: active,
+                      trigger: beat,
+                      color: AppColors.primary,
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 260),
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
                           color: done
                               ? AppColors.primary
                               : active
-                              ? AppColors.action
-                              : AppColors.border,
-                          width: 2,
+                              ? AppColors.surfaceSoft
+                              : AppColors.white,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: done
+                                ? AppColors.primary
+                                : active
+                                ? AppColors.action
+                                : AppColors.border,
+                            width: 2,
+                          ),
                         ),
-                      ),
-                      child: Icon(
-                        done ? Icons.check : _icons[i],
-                        size: 18,
-                        color: done
-                            ? AppColors.white
-                            : active
-                            ? AppColors.action
-                            : AppColors.secondaryText,
+                        child: Icon(
+                          done ? Icons.check : _icons[i],
+                          size: 18,
+                          color: done
+                              ? AppColors.white
+                              : active
+                              ? AppColors.action
+                              : AppColors.secondaryText,
+                        ),
                       ),
                     ),
                     if (!last)
