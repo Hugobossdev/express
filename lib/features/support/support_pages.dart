@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'package:miadounou/core/models/order_models.dart';
 import 'package:miadounou/core/state/catalog_controller.dart';
@@ -40,7 +41,10 @@ List<({String question, String answer})> get kFaq => [
 
 /// EX-31 — Centre d'aide.
 class HelpCenterPage extends StatefulWidget {
-  const HelpCenterPage({super.key});
+  const HelpCenterPage({super.key, this.launch});
+
+  /// Opens a contact link; tests replace it.
+  final Future<bool> Function(Uri)? launch;
 
   @override
   State<HelpCenterPage> createState() => _HelpCenterPageState();
@@ -51,12 +55,29 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || (!context.read<SessionController>().isAuthenticated)) {
-        return;
-      }
+      if (!mounted) return;
       final c = context.read<SupportController>();
+      // Public contact details: loaded for signed-out customers too.
+      if (c.contact == null) c.loadContact();
+      if (!context.read<SessionController>().isAuthenticated) return;
       if (c.state == LoadState.idle) c.load();
     });
+  }
+
+  Future<void> _open(Uri uri) async {
+    final launch =
+        widget.launch ??
+        (Uri u) => launchUrl(u, mode: LaunchMode.externalApplication);
+    var opened = false;
+    try {
+      opened = await launch(uri);
+    } catch (e) {
+      debugPrint('HelpCenterPage._open failed: $e');
+    }
+    if (opened || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Impossible d’ouvrir l’application.')),
+    );
   }
 
   @override
@@ -64,6 +85,8 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
     final support = context.watch<SupportController>();
     final authenticated = context.watch<SessionController>().isAuthenticated;
     final t = Theme.of(context).textTheme;
+    final phone = support.contact?.phone;
+    final email = support.contact?.email;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -206,6 +229,39 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
                           color: AppColors.secondaryText,
                         ),
                       ),
+                      if (phone != null || email != null) ...[
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          children: [
+                            if (phone != null) ...[
+                              OutlinedButton(
+                                key: const Key('help-call'),
+                                onPressed: () =>
+                                    _open(Uri(scheme: 'tel', path: phone)),
+                                child: const Text('Appeler'),
+                              ),
+                              OutlinedButton(
+                                key: const Key('help-whatsapp'),
+                                onPressed: () => _open(
+                                  Uri.https(
+                                    'wa.me',
+                                    '/${phone.replaceAll(RegExp(r'\D'), '')}',
+                                  ),
+                                ),
+                                child: const Text('WhatsApp'),
+                              ),
+                            ],
+                            if (email != null)
+                              OutlinedButton(
+                                key: const Key('help-email'),
+                                onPressed: () =>
+                                    _open(Uri(scheme: 'mailto', path: email)),
+                                child: const Text('E-mail'),
+                              ),
+                          ],
+                        ),
+                      ],
                     ],
                   ),
                 ),

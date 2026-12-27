@@ -1069,6 +1069,14 @@ class HttpSupportRepository implements SupportRepository {
   final HttpApiClient _api;
 
   @override
+  Future<BusinessContact> fetchBusinessContact() async {
+    final payload = await _api.get('/catalog/business');
+    return BusinessContact.fromJson(
+      payload is Map<String, dynamic> ? payload : const {},
+    );
+  }
+
+  @override
   Future<List<SupportTicket>> fetchTickets() async {
     final payload = await _api.get(
       '/support/tickets?limit=100',

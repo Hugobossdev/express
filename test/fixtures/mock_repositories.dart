@@ -644,6 +644,10 @@ class MockSupportRepository implements SupportRepository {
   }
 
   @override
+  Future<BusinessContact> fetchBusinessContact() async =>
+      const BusinessContact();
+
+  @override
   Future<List<SupportTicket>> fetchTickets() async {
     await Future<void>.delayed(_kShortDelay);
     _guardOffline();
