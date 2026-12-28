@@ -141,6 +141,7 @@ abstract class SupportRepository {
   Future<SupportTicket> fetchTicket(String id);
   Future<SupportTicket> addMessage(String ticketId, String body);
   Future<SupportTicket> updateStatus(String ticketId, TicketStatus status);
+  Future<BusinessContact> fetchBusinessContact();
 }
 
 abstract class EngagementRepository {

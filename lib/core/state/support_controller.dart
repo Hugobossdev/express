@@ -25,6 +25,18 @@ class SupportController extends ChangeNotifier {
   String? error;
   List<SupportTicket> tickets = [];
 
+  /// Null until loaded, and after a failure: the help card then stays as is.
+  BusinessContact? contact;
+
+  Future<void> loadContact() async {
+    try {
+      contact = await _repo.fetchBusinessContact();
+      notifyListeners();
+    } catch (e) {
+      debugPrint('SupportController.loadContact failed: $e');
+    }
+  }
+
   SupportTicket? byId(String id) {
     for (final t in tickets) {
       if (t.id == id) return t;

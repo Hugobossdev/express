@@ -678,6 +678,23 @@ class SupportMessage {
   });
 }
 
+/// Public contact details of the business, shown in the help centre.
+@immutable
+class BusinessContact {
+  const BusinessContact({this.phone, this.email});
+  final String? phone;
+  final String? email;
+
+  factory BusinessContact.fromJson(Map<String, dynamic> json) {
+    String? text(Object? v) =>
+        v is String && v.trim().isNotEmpty ? v.trim() : null;
+    return BusinessContact(
+      phone: text(json['phone']),
+      email: text(json['email']),
+    );
+  }
+}
+
 @immutable
 class SupportTicket {
   final String id;

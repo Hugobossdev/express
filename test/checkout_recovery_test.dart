@@ -453,7 +453,8 @@ void main() {
     final api = HttpApiClient(
       baseUrl: 'https://example.test',
       client: MockClient((r) async {
-        calls++;
+        // The public contact read is allowed; only private requests count.
+        if (!r.url.path.endsWith('/catalog/business')) calls++;
         return http.Response('{}', 401);
       }),
     );
