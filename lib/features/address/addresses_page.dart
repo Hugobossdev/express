@@ -21,7 +21,18 @@ import '../../core/validation/user_error_message.dart';
 
 /// EX-19 — Liste et sélection des adresses de livraison.
 class AddressesPage extends StatelessWidget {
-  const AddressesPage({super.key});
+  const AddressesPage({super.key, this.picking = false});
+
+  /// Opened by the checkout: choosing or adding an address goes back to it.
+  final bool picking;
+
+  void _done(BuildContext context) =>
+      context.canPop() ? context.pop() : context.go(AppRoutes.checkout);
+
+  Future<void> _add(BuildContext context) async {
+    final saved = await context.push<bool>(AppRoutes.addressEdit);
+    if (picking && saved == true && context.mounted) _done(context);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -54,7 +65,7 @@ class AddressesPage extends StatelessWidget {
               title: 'Aucune adresse enregistrée',
               message: 'Ajoute une adresse pour commencer à commander.',
               actionLabel: 'Ajouter une adresse',
-              onAction: () => context.push(AppRoutes.addressEdit),
+              onAction: () => _add(context),
             )
           : ListView(
               padding: const EdgeInsets.all(AppSpacing.m),
@@ -73,6 +84,7 @@ class AddressesPage extends StatelessWidget {
                         if (zone != null) {
                           context.read<CartController>().setZone(zone);
                         }
+                        if (picking) _done(context);
                       },
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -176,7 +188,7 @@ class AddressesPage extends StatelessWidget {
             ),
       bottomNavigationBar: StickyActionBar(
         child: ElevatedButton.icon(
-          onPressed: () => context.push(AppRoutes.addressEdit),
+          onPressed: () => _add(context),
           icon: const Icon(Icons.add_location_alt_outlined, size: 18),
           label: const Text('Ajouter une adresse'),
         ),
@@ -248,8 +260,13 @@ class _AddressEditPageState extends State<AddressEditPage> {
     context.read<MapsRepository>().areas().then((areas) {
       if (mounted) setState(() => _pinZoneIds = areas.zoneIds);
     }, onError: (_) {}); // Unknown perimeters: the server still checks on save.
-    final zones = context.read<SessionController>().allZones;
-    if (zones.isNotEmpty) _zoneId = zones.first.id;
+    final session = context.read<SessionController>();
+    final zones = session.allZones;
+    if (zones.isNotEmpty) {
+      _zoneId = zones.any((z) => z.id == session.zone.id)
+          ? session.zone.id
+          : zones.first.id;
+    }
     final id = widget.addressId;
     if (id != null) {
       final found = context
@@ -281,6 +298,16 @@ class _AddressEditPageState extends State<AddressEditPage> {
     super.dispose();
   }
 
+  /// The map fills an empty field, or one it filled itself; never what the
+  /// customer typed.
+  final _fromMap = <TextEditingController, String>{};
+  void _suggest(TextEditingController field, String value) {
+    if (value.isEmpty) return;
+    if (field.text.trim().isNotEmpty && field.text != _fromMap[field]) return;
+    field.text = value;
+    _fromMap[field] = value;
+  }
+
   Future<void> _pickLocation() async {
     final result = await showModalBottomSheet<AddressMapSelection>(
       context: context,
@@ -294,14 +321,15 @@ class _AddressEditPageState extends State<AddressEditPage> {
     if (result == null || !mounted) return;
     setState(() {
       _point = result.place.point;
-      if (result.place.address.isNotEmpty) _line1.text = result.place.address;
-      if (result.place.district.isNotEmpty) {
-        _district.text = result.place.district;
-      }
+      _suggest(_line1, result.place.address);
+      _suggest(_district, result.place.district);
       _coveredZoneIds = result.coverage.configured
           ? result.coverage.zoneIds
           : null;
-      if (_coveredZoneIds?.isNotEmpty == true) _zoneId = _coveredZoneIds!.first;
+      final covered = _coveredZoneIds;
+      if (covered != null && covered.isNotEmpty && !covered.contains(_zoneId)) {
+        _zoneId = covered.first;
+      }
     });
   }
 
@@ -350,6 +378,8 @@ class _AddressEditPageState extends State<AddressEditPage> {
       await context.read<SessionController>().saveAddress(address);
       if (!mounted) return;
       final savedAddress = context.read<SessionController>().selectedAddress;
+      // Saving again from this page edits this address, it adds no other one.
+      _existing = savedAddress;
       context.read<CartController>().setAddress(savedAddress);
       context.read<CartController>().setZone(zone);
       if (!zone.served) {
@@ -357,7 +387,7 @@ class _AddressEditPageState extends State<AddressEditPage> {
           '${AppRoutes.zoneUnavailable}?zone=${Uri.encodeComponent(zone.name)}',
         );
       } else {
-        context.canPop() ? context.pop() : context.go(AppRoutes.addresses);
+        context.canPop() ? context.pop(true) : context.go(AppRoutes.addresses);
       }
     } catch (e) {
       if (!mounted) return;

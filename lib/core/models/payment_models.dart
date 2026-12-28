@@ -8,6 +8,7 @@ class PaymentOptions {
     required this.mode,
     this.environment = PaymentEnvironment.unknown,
     this.cashOnDelivery = false,
+    this.minimumAmount = 0,
     this.channels = const [],
   });
   final String provider;
@@ -16,6 +17,9 @@ class PaymentOptions {
 
   /// Cash on delivery allowed by the server configuration (EXPRESS).
   final bool cashOnDelivery;
+
+  /// Smallest total (FCFA) the online provider accepts; cash has no minimum.
+  final int minimumAmount;
 
   /// Online channels really served by the Core API, in display order.
   final List<PaymentChannel> channels;

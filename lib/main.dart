@@ -109,7 +109,7 @@ class _MiadounouAppState extends State<MiadounouApp> {
     );
     session.onSessionChanged = (authenticated) {
       if (orderRepo is HttpOrderRepository) {
-        (orderRepo as HttpOrderRepository).resetLocal();
+        (orderRepo as HttpOrderRepository).resetLocal(signedIn: authenticated);
       }
       if (authRepo is HttpAuthRepository) {
         (authRepo as HttpAuthRepository).clearPrivateCache();
@@ -294,6 +294,12 @@ class DeliveryContextState extends State<DeliveryContext>
       available: available && verified,
       zoneId: session.zone.id,
     );
+    // The cart never keeps an address the customer deleted or replaced.
+    final cart = context.read<CartController>();
+    if (cart.addressId != null &&
+        cart.addressId != session.selectedAddress?.id) {
+      unawaited(cart.setAddress(session.selectedAddress));
+    }
     context.read<EngagementController>().setKitchen(session.zone.kitchenId);
   }
 

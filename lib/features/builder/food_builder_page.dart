@@ -6,12 +6,12 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import 'package:miadounou/core/models/cart_models.dart';
-import 'package:miadounou/core/repositories/http_api_client.dart';
 import 'package:miadounou/core/repositories/repositories.dart';
 import 'package:miadounou/core/state/cart_controller.dart';
 import 'package:miadounou/core/state/session_controller.dart';
 import 'package:miadounou/core/state/catalog_controller.dart';
 import 'package:miadounou/core/utils/formatters.dart';
+import 'package:miadounou/core/validation/user_error_message.dart';
 import 'package:miadounou/features/builder/food_builder_controller.dart';
 import 'package:miadounou/nav.dart';
 import 'package:miadounou/shared/widgets/app_state_views.dart';
@@ -154,10 +154,10 @@ class _BuilderViewState extends State<_BuilderView> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            error is ApiException &&
-                    (error.statusCode == 400 || error.statusCode == 409)
-                ? 'Cette composition n’est plus valide (option modifiée ou indisponible). Vérifie tes choix.'
-                : 'Impossible de valider la composition. Réessaie dans un instant.',
+            userErrorMessage(
+              error,
+              fallback: 'Impossible de valider la composition. Réessaie dans un instant.',
+            ),
           ),
         ),
       );

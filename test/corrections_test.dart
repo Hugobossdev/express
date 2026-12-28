@@ -153,7 +153,10 @@ void main() {
       final first = c.setRequestedTime(DateTime.utc(2026, 11, 2));
       expect(c.readyToPay, false);
       expect(c.quote.quoteId, isNull);
+      // Both requests must be in flight: changes made together ask only once.
+      await Future<void>.delayed(Duration.zero);
       final second = c.setRequestedTime(DateTime.utc(2026, 11, 3));
+      await Future<void>.delayed(Duration.zero);
       p.calls[1].complete(
         PriceQuote(
           quoteId: 'latest',

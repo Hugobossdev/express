@@ -270,7 +270,7 @@ class _AddressMapPickerState extends State<AddressMapPicker> {
             if (!_areas.isEmpty)
               Text(
                 'Zones livrées en surbrillance (tracés © contributeurs OpenStreetMap).'
-                '${_areas.zonesWithoutArea > 0 ? ' ${_areas.zonesWithoutArea} zone(s) desservie(s) sans contour restent sélectionnables dans le formulaire.' : ''}',
+                '${_areas.zonesWithoutArea > 0 ? ' D’autres zones livrées ne sont pas dessinées : choisis-les dans le formulaire.' : ''}',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             if (_coverage?.configured == false)

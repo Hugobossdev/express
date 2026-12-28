@@ -59,12 +59,14 @@ class CartController extends ChangeNotifier {
     if (hasPendingMutation || busy) {
       throw const ApiException('Vérifie d’abord le panier en attente.');
     }
+    // A line recomposed since the attempt is a new wish: it stays.
     final quantities = {
-      for (final item in orderedItems) item.id: item.quantity,
+      for (final item in orderedItems) (item.id, item.details): item.quantity,
     };
     final remaining = <CartItem>[];
     for (final item in _items) {
-      final quantity = item.quantity - (quantities[item.id] ?? 0);
+      final quantity =
+          item.quantity - (quantities[(item.id, item.summaryLine)] ?? 0);
       if (quantity > 0) remaining.add(item.copyWith(quantity: quantity));
     }
     _pendingConsumption = orderId;
@@ -125,10 +127,13 @@ class CartController extends ChangeNotifier {
         contextZoneId == zoneId) {
       return;
     }
+    // A zone that is only unverified (network cut) keeps the chosen address.
+    if (contextKitchenId != kitchenId || contextZoneId != zoneId) {
+      addressId = null;
+    }
     contextKitchenId = kitchenId;
     contextZoneId = zoneId;
     contextAvailable = available;
-    addressId = null;
     _invalidate();
     unawaited(refreshQuote());
   }
@@ -403,6 +408,13 @@ class CartController extends ChangeNotifier {
         'Actualise le catalogue et vérifie la zone avant d’ajouter un article.',
       );
     }
+    // The account cart must be read first, or this save would replace it.
+    if (!initialized) await reload();
+    if (!initialized) {
+      throw ApiException(
+        syncError ?? 'Ton panier se charge. Réessaie dans un instant.',
+      );
+    }
     if (needsChoice) {
       throw const ApiException('Choisis d’abord le panier à conserver.');
     }
@@ -543,11 +555,19 @@ class CartController extends ChangeNotifier {
     quoteLoading = true;
     notifyListeners();
     try {
-      if (!contextAvailable || hasIncompatibleItems) {
+      if (!contextAvailable) {
+        throw const ApiException(
+          'Zone de livraison non vérifiée ou indisponible. Vérifie ta connexion ou choisis une autre zone.',
+        );
+      }
+      if (hasIncompatibleItems) {
         throw const ApiException(
           'Le panier contient des articles non livrables dans la zone sélectionnée.',
         );
       }
+      // Address, zone and time set together ask for one quote, not one each.
+      await Future<void>.value();
+      if (_disposed || generation != _quoteGeneration) return;
       final result = await _requestQuote(coupon);
       if (!_disposed && generation == _quoteGeneration) {
         _applyQuote(result, generation);

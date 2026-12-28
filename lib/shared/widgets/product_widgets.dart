@@ -701,7 +701,10 @@ class FavoriteButton extends StatelessWidget {
 }
 
 /// Toggles [product] in the favourites, or sends a guest to sign in first.
-void toggleFavoriteOrSignIn(BuildContext context, Product product) {
+Future<void> toggleFavoriteOrSignIn(
+  BuildContext context,
+  Product product,
+) async {
   final session = context.read<SessionController>();
   if (!session.isAuthenticated) {
     session.returnLocation = '${AppRoutes.product}/${product.id}';
@@ -717,7 +720,13 @@ void toggleFavoriteOrSignIn(BuildContext context, Product product) {
   }
   // A light tap with the heart's pop.
   HapticFeedback.lightImpact();
-  context.read<CatalogController>().toggleFavorite(product.id);
+  final refused = await context.read<CatalogController>().toggleFavorite(
+    product.id,
+  );
+  if (refused == null || !context.mounted) return;
+  ScaffoldMessenger.of(
+    context,
+  ).showSnackBar(SnackBar(content: Text('Favori non enregistré : $refused')));
 }
 
 /// Round "add" control. The disc is [size] wide; the touch target is always

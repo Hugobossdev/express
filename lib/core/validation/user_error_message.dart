@@ -27,8 +27,7 @@ const _checkoutRefusals = {
   'Kitchen at capacity':
       'La cuisine est complète pour le moment. Réessaie dans quelques minutes.',
   'Kitchen unavailable': 'La cuisine est indisponible pour le moment.',
-  'Kitchen or zone unavailable':
-      'La cuisine ou la zone de livraison n’est plus disponible pour le moment.',
+  'Kitchen or zone unavailable': 'La cuisine ou la zone de livraison n’est plus disponible pour le moment.',
   'Address zone is not served': 'Cette adresse n’est plus desservie.',
   'Product not found': 'Un article de ton panier n’est plus au catalogue.',
   'Product is not served by this kitchen':
@@ -44,6 +43,24 @@ const _checkoutRefusals = {
   'Coupon no longer valid': 'Ton code promotionnel n’est plus valable.',
   'Coupon changed': 'Ton code promotionnel vient d’être modifié ou utilisé.',
   'Quote used or expired': 'Le devis avait expiré.',
+  'Address not found': 'Cette adresse n’existe plus. Choisis-en une autre ou ajoute-la à nouveau.',
+  'Coupon invalid or exhausted':
+      'Ce code promotionnel n’est pas valable ou a atteint sa limite.',
+  'Product unavailable':
+      'Un article de ton panier n’est plus disponible pour le moment.',
+  'Variant unavailable or belongs to another product':
+      'Le format choisi n’est plus disponible. Choisis-en un autre.',
+  'Modifier unavailable or unknown':
+      'Une option choisie n’est plus disponible. Vérifie tes choix.',
+  'Incompatible modifiers':
+      'Deux options choisies ne vont pas ensemble. Vérifie tes choix.',
+  'Invalid modifiers': 'Une option choisie a changé. Vérifie ta composition.',
+  'Unknown modifier group':
+      'Une option choisie a changé. Vérifie ta composition.',
+  'Invalid removals':
+      'Un ingrédient à retirer a changé. Vérifie ta composition.',
+  'Unknown removal':
+      'Un ingrédient à retirer a changé. Vérifie ta composition.',
   'Quote not found':
       'Devis introuvable. Recalcule-le dans le panier avant de payer.',
 };
@@ -61,8 +78,12 @@ String apiErrorMessage(ApiException error) => switch (error.code) {
   _ when (error.statusCode ?? 0) >= 500 =>
     'Service momentanément indisponible. Réessaie dans quelques minutes.',
   'QUOTE_EXPIRED' => 'Le devis avait expiré.',
-  _ when RegExp(r'^Payment method \S+ is not configured$')
-      .hasMatch(error.message) =>
+  _
+      when RegExp(r'^Payment method \S+ is not configured$')
+          .hasMatch(error.message) =>
     'Ce moyen de paiement n’est pas disponible. Choisis-en un autre.',
+  _ when error.message.startsWith('Requested time must allow') => 'Ce créneau est trop proche ou trop lointain pour la cuisine. Choisis une autre date ou une autre heure.',
+  _ when error.message.startsWith('Selection count invalid') =>
+    'Il manque un choix, ou il y en a trop. Vérifie ta composition.',
   _ => _checkoutRefusals[error.message] ?? error.message,
 };

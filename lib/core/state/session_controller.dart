@@ -233,7 +233,11 @@ class SessionController extends ChangeNotifier {
           etaMinutes: 0,
         );
       } else {
-        _zones = zones;
+        // Zones the customer can order from come first on every screen.
+        _zones = [
+          ...zones.where((z) => z.orderable),
+          ...zones.where((z) => !z.orderable),
+        ];
         DeliveryZone? byId(String? id) =>
             id == null ? null : _zones.where((z) => z.id == id).firstOrNull;
         // Keep the customer's zone; after a failed first load the current
