@@ -1,0 +1,11 @@
+# En-têtes Cloudflare (Workers Assets) : copiés dans build/web par flutter build web.
+# CSP compatible Flutter Web (CanvasKit : wasm + workers blob ; Firebase et CanvasKit depuis www.gstatic.com).
+# connect-src blob: data: : image_picker relit la photo choisie par une requête sur son URL blob.
+# Les quatre sha256 : scripts en ligne injectés par firebase_core_web (core et messaging, avec et sans Trusted Types).
+# shortcut: ils changent avec la version de firebase_core_web ; test/web_headers_test.dart échoue alors et affiche les nouveaux.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://www.gstatic.com 'sha256-lxybZtu/9pEo9t2cXF8OdVCueZV6paBpNEQpBgqbYWA=' 'sha256-bg0RZnlP7E2FBULYu/3VqhDJAnYR/1x9uaAZaijU0Tk=' 'sha256-H7FMwi34s+0cL1aaST8JVUkK06/RtDCYPSROevd8UvE=' 'sha256-tiTEi8O9q70xwvkcLT7kHisoAuFU4TzECQWdY6oKiGQ='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com https://www.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https: wss: blob: data:; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
