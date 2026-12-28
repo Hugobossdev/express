@@ -19,6 +19,7 @@ import '../../core/models/catalog_models.dart';
 import '../../core/models/order_models.dart' show Address;
 import '../../core/models/modifier_choices.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/validation/user_error_message.dart';
 
 // Dark coral keeps small action labels legible on the existing light surfaces.
 class _CakeSurface extends StatelessWidget {
@@ -290,6 +291,40 @@ class _CakeRequestPageState extends State<CakeRequestPage> {
   ModifierChoices choices = ModifierChoices(const []);
   Map<String, Set<String>> get selected => choices.selected;
   String? productId, addressId, variantId, error, cursor;
+
+  /// Group (or [_dateField]) the message in [error] is about: it is shown there.
+  static const _dateField = 'date';
+  String? errorField;
+  final _fieldKeys = <String, GlobalKey>{};
+  GlobalKey _keyOf(String field) =>
+      _fieldKeys.putIfAbsent(field, GlobalKey.new);
+
+  void _refuse(String message, {String? field}) {
+    setState(() {
+      error = message;
+      errorField = field;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _fieldKeys[field]?.currentContext;
+      if (target != null && target.mounted) {
+        Scrollable.ensureVisible(target, alignment: .1);
+      }
+    });
+  }
+
+  Widget _message() => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 6),
+    child: Semantics(
+      liveRegion: true,
+      child: Text(error!, style: const TextStyle(color: AppColors.danger)),
+    ),
+  );
+
+  /// The message goes once the choice it asked for has been made.
+  void _choose(String field, VoidCallback change) => setState(() {
+    change();
+    if (errorField == field) error = errorField = null;
+  });
   DateTime? requested;
   bool busy = true, more = false;
   Map<String, dynamic>? pending;
@@ -319,6 +354,7 @@ class _CakeRequestPageState extends State<CakeRequestPage> {
     )..applyDefaults();
     requested = null;
     error = null;
+    errorField = null;
   }
 
   @override
@@ -471,8 +507,9 @@ class _CakeRequestPageState extends State<CakeRequestPage> {
     final earliest = policy.earliest(now, prepMinutes);
     final latest = policy.latest(now);
     if (earliest.isAfter(latest)) {
-      setState(
-        () => error = 'Aucune date possible avec les délais de ce gâteau.',
+      _refuse(
+        'Aucune date possible avec les délais de ce gâteau.',
+        field: _dateField,
       );
       return;
     }
@@ -491,7 +528,8 @@ class _CakeRequestPageState extends State<CakeRequestPage> {
       initialTime: const TimeOfDay(hour: 14, minute: 0),
     );
     if (mounted && time != null) {
-      setState(
+      _choose(
+        _dateField,
         () => requested = DateTime(
           date.year,
           date.month,
@@ -506,7 +544,11 @@ class _CakeRequestPageState extends State<CakeRequestPage> {
   Future<void> submit() async {
     if (!current || busy) return;
     if (pending == null) {
-      if (!form.currentState!.validate()) return;
+      final refused = form.currentState!.validateGranularly();
+      if (refused.isNotEmpty) {
+        Scrollable.ensureVisible(refused.first.context, alignment: .1);
+        return;
+      }
       if (product?['available'] != true) {
         setState(() => error = 'Ce gâteau est momentanément indisponible.');
         return;
@@ -516,9 +558,11 @@ class _CakeRequestPageState extends State<CakeRequestPage> {
         final minimum = (group['min'] as num?)?.toInt() ?? 0;
         final maximum = (group['max'] as num?)?.toInt() ?? 100;
         if (count < minimum || count > maximum) {
-          setState(
-            () => error =
-                '${group['title']} : sélectionne de $minimum à $maximum choix.',
+          _refuse(
+            maximum == 1
+                ? 'Choisis une option.'
+                : 'Sélectionne de $minimum à $maximum choix.',
+            field: '${group['id']}',
           );
           return;
         }
@@ -530,13 +574,16 @@ class _CakeRequestPageState extends State<CakeRequestPage> {
         return;
       }
       if (requested == null) {
-        setState(() => error = 'Choisis une date et une heure de livraison.');
+        _refuse(
+          'Choisis une date et une heure de livraison.',
+          field: _dateField,
+        );
         return;
       }
       if (!policy.allows(requested!, DateTime.now(), prepMinutes)) {
-        setState(
-          () => error =
-              'La date doit respecter le délai minimal et les ${policy.maximumAdvanceDays} jours d’anticipation maximum.',
+        _refuse(
+          'La date doit respecter le délai minimal et les ${policy.maximumAdvanceDays} jours d’anticipation maximum.',
+          field: _dateField,
         );
         return;
       }
@@ -566,6 +613,7 @@ class _CakeRequestPageState extends State<CakeRequestPage> {
     setState(() {
       busy = true;
       error = null;
+      errorField = null;
     });
     try {
       await CakeQuotesRepository(widget.api)
@@ -574,7 +622,7 @@ class _CakeRequestPageState extends State<CakeRequestPage> {
     } on ApiException catch (e) {
       if (current) {
         setState(() {
-          error = e.message;
+          error = apiErrorMessage(e);
           if (e.statusCode != null &&
               e.statusCode! >= 400 &&
               e.statusCode! < 500 &&
@@ -595,6 +643,11 @@ class _CakeRequestPageState extends State<CakeRequestPage> {
     } finally {
       if (mounted) setState(() => busy = false);
     }
+  }
+
+  Widget? _blocked(ModifierGroup group, ModifierOption option) {
+    final reason = choices.blockedReason(group, option);
+    return reason == null ? null : Text(reason);
   }
 
   @override
@@ -618,7 +671,7 @@ class _CakeRequestPageState extends State<CakeRequestPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (busy) const LinearProgressIndicator(),
-                if (error != null)
+                if (error != null && errorField == null)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: Semantics(liveRegion: true, child: Text(error!)),
@@ -707,25 +760,61 @@ class _CakeRequestPageState extends State<CakeRequestPage> {
                   for (final group in choices.groups) ...[
                     const SizedBox(height: 20),
                     Text(
-                      '${group.title} · ${group.min} à ${group.max} choix',
+                      key: _keyOf(group.id),
+                      group.selection == ModifierSelection.single
+                          ? '${group.title} · ${group.min == 0 ? 'un choix, facultatif' : 'un choix'}'
+                          : '${group.title} · ${group.min} à ${group.max} choix',
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
-                    for (final option in group.options)
-                      CheckboxListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(option.label),
-                        subtitle: choices.blockedReason(group, option) == null
-                            ? null
-                            : Text(choices.blockedReason(group, option)!),
-                        value: choices.contains(group.id, option.id),
-                        onChanged:
-                            locked ||
-                                choices.blockedReason(group, option) != null
-                            ? null
-                            : (v) => setState(() {
-                                choices.toggle(group, option);
-                              }),
-                      ),
+                    if (errorField == group.id) _message(),
+                    if (group.selection == ModifierSelection.single)
+                      RadioGroup<String>(
+                        groupValue: choices.inGroup(group.id).firstOrNull,
+                        onChanged: (id) {
+                          final changed =
+                              id ?? choices.inGroup(group.id).firstOrNull;
+                          final option = group.options
+                              .where((o) => o.id == changed)
+                              .firstOrNull;
+                          if (option == null) return;
+                          _choose(
+                            group.id,
+                            () => choices.toggle(group, option),
+                          );
+                        },
+                        child: Column(
+                          children: [
+                            for (final option in group.options)
+                              RadioListTile<String>(
+                                contentPadding: EdgeInsets.zero,
+                                value: option.id,
+                                toggleable: group.min == 0,
+                                enabled:
+                                    !locked &&
+                                    choices.blockedReason(group, option) ==
+                                        null,
+                                title: Text(option.label),
+                                subtitle: _blocked(group, option),
+                              ),
+                          ],
+                        ),
+                      )
+                    else
+                      for (final option in group.options)
+                        CheckboxListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(option.label),
+                          subtitle: _blocked(group, option),
+                          value: choices.contains(group.id, option.id),
+                          onChanged:
+                              locked ||
+                                  choices.blockedReason(group, option) != null
+                              ? null
+                              : (v) => _choose(
+                                  group.id,
+                                  () => choices.toggle(group, option),
+                                ),
+                        ),
                   ],
                 ],
                 const SizedBox(height: 16),
@@ -779,7 +868,9 @@ class _CakeRequestPageState extends State<CakeRequestPage> {
                           photoError = null;
                         }),
                 ),
+                if (errorField == _dateField) _message(),
                 OutlinedButton.icon(
+                  key: _keyOf(_dateField),
                   onPressed: locked || p == null ? null : chooseDate,
                   icon: const Icon(Icons.event),
                   label: Text(
@@ -918,7 +1009,7 @@ class _CakeQuotePageState extends State<CakeQuotePage> {
     } on ApiException catch (e) {
       if (current) {
         setState(() {
-          error = e.message;
+          error = apiErrorMessage(e);
           if (e.statusCode != null &&
               e.statusCode! >= 400 &&
               e.statusCode! < 500 &&

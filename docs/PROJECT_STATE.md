@@ -1,5 +1,19 @@
 > Référence actuelle — 17 octobre 2026 : Admin officiel Flutter Web/Dart dans admin/, Core API NestJS commun. admin-web/ est retiré ; les mentions antérieures de prototype Flutter et de cible Next.js sont historiques et remplacées par ADR 0002. Voir docs/testing/ADMIN_FLUTTER_CONNECTION_2026-10-17.md pour le raccordement actuel.
 
+# Panier, adresse, paiement et devis — 2026-12-28
+
+- Date : 2026-12-28.
+- Périmètre : Express CLIENT.
+- Objectif du lot : corriger les défauts de la recette du 20 décembre et de l’audit du 28.
+- Fonctionnalités réellement terminées : un seul devis par choix d’adresse ; adresse gardée après une coupure ; retour au paiement ; minimum et devis expiré expliqués ; reprise d’une commande sans réponse ; erreurs en français près du champ.
+- Fichiers modifiés : panier, catalogue, session, adresses, code de connexion, constructeurs, paiement, suivi, navigation et leurs tests.
+- API / tables / événements modifiés : lecture du minimum de paiement renvoyé par le Core API.
+- Tests effectués et résultats : `flutter test` 653 réussis, 4 ignorés ; analyse sans erreur ni avertissement ; builds web et APK de test réussis.
+- Tests non effectués : téléphone réel, API en ligne.
+- Décisions prises : commande bloquée tant que la zone n’est pas vérifiée, sans perdre l’adresse.
+- Incohérences / risques connus : le minimum n’est annoncé qu’après le déploiement du backend.
+- Prochaine tâche recommandée : déployer après le backend, puis rejouer la commande standard.
+
 # Accueil et barre de navigation alignés sur la maquette du propriétaire — 2026-12-03
 
 - Périmètre : Express CLIENT (accueil, barre d'onglets). Aucun backend ni contrat modifié.

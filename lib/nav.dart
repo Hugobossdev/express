@@ -162,9 +162,14 @@ class AppRouter {
         if (session.isAuthenticated &&
             (state.uri.path == AppRoutes.otp ||
                 state.uri.path == AppRoutes.login)) {
-          return session.needsProfile
-              ? AppRoutes.signup
-              : session.takeReturnLocation();
+          if (session.needsProfile) return AppRoutes.signup;
+          // Every session change of this sign-in runs this again before the
+          // page moves: forget the requested page only once the frame is drawn.
+          final target = session.returnLocation;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (session.returnLocation == target) session.returnLocation = null;
+          });
+          return target ?? AppRoutes.home;
         }
         final private = [
           AppRoutes.orders,
@@ -336,7 +341,8 @@ class AppRouter {
         GoRoute(
           path: AppRoutes.addresses,
           name: 'addresses',
-          builder: (c, s) => const AddressesPage(),
+          builder: (c, s) =>
+              AddressesPage(picking: s.uri.queryParameters['choix'] == '1'),
         ),
         GoRoute(
           path: AppRoutes.addressEdit,

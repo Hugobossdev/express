@@ -57,9 +57,22 @@ class _CheckoutPageState extends State<CheckoutPage> {
       builder: (_, child) => AccessibleActions(child: child!),
     );
     if (!mounted || time == null) return;
-    await context.read<CartController>().setRequestedTime(
-      DateTime(date.year, date.month, date.day, time.hour, time.minute),
+    final slot = DateTime(
+      date.year,
+      date.month,
+      date.day,
+      time.hour,
+      time.minute,
     );
+    if (!slot.isAfter(DateTime.now())) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Cette heure est déjà passée. Choisis-en une autre.'),
+        ),
+      );
+      return;
+    }
+    await context.read<CartController>().setRequestedTime(slot);
   }
 
   @override
@@ -134,7 +147,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   children: [
                     const _SectionTitle('Adresse de livraison'),
                     AppCard(
-                      onTap: () => context.push(AppRoutes.addresses),
+                      onTap: () =>
+                          context.push('${AppRoutes.addresses}?choix=1'),
                       child: Row(
                         children: [
                           const _IconDisc(Icons.location_on_outlined),
@@ -444,7 +458,10 @@ class _CheckoutPageState extends State<CheckoutPage> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          'Total',
+                          // Without a server quote the fees are missing.
+                          cart.quote.quoteId == null
+                              ? 'Total indicatif'
+                              : 'Total confirmé',
                           style: t.labelMedium?.copyWith(
                             color: AppColors.secondaryText,
                           ),

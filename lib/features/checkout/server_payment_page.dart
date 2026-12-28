@@ -399,6 +399,10 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
     return null;
   }
 
+  /// The provider refuses a smaller amount: said before the attempt, not after.
+  bool _belowMinimum(int total) =>
+      _channel != null && total < (_options?.minimumAmount ?? 0);
+
   bool get _formReady {
     final channel = _channel;
     if (_selected == null) return false;
@@ -723,6 +727,39 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
                         : () => _dialUssd(_channel!.ussd!),
                   ),
                 ],
+                if (choosing && _belowMinimum(total)) ...[
+                  const SizedBox(height: AppSpacing.m),
+                  AppNotice(
+                    tone: AppNoticeTone.warning,
+                    message:
+                        'Le paiement en ligne commence à ${Formatters.price(_options!.minimumAmount)}. ${_cashAllowed ? 'Ajoute un article ou choisis le paiement à la livraison.' : 'Ajoute un article à ton panier.'}',
+                  ),
+                ],
+                if (choosing &&
+                    _order == null &&
+                    _error == null &&
+                    !cart.quoteLoading &&
+                    !cart.readyToPay) ...[
+                  const SizedBox(height: AppSpacing.m),
+                  Semantics(
+                    liveRegion: true,
+                    child: AppNotice(
+                      tone: AppNoticeTone.warning,
+                      message:
+                          cart.quoteError ??
+                          cart.syncError ??
+                          'Le devis reste à confirmer avant de payer.',
+                    ),
+                  ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: disabled ? null : cart.refreshQuote,
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Recalculer le devis'),
+                    ),
+                  ),
+                ],
                 if (_order == null &&
                     !_uncertain &&
                     _options != null &&
@@ -943,6 +980,7 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
     final ready =
         choosing &&
         _formReady &&
+        !_belowMinimum(total) &&
         (_order != null || (_options != null && cart.readyToPay));
     return [
       ElevatedButton(

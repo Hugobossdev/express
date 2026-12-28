@@ -357,7 +357,8 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
               ),
             ],
             // Without a position the map card already says when it will show.
-            if (liveTracking?.hasCourierPosition == true) ...[
+            if (liveTracking?.hasCourierPosition == true &&
+                !positionIsStale(liveTracking?.recordedAt)) ...[
               const SizedBox(height: AppSpacing.s),
               const AppNotice(
                 icon: Icons.info_outline,

@@ -127,7 +127,9 @@ class CatalogController extends ChangeNotifier {
   int get unavailableFavoritesCount =>
       _favorites.length - favoriteProducts.length;
 
-  Future<void> toggleFavorite(String productId) async {
+  /// Returns what to tell the customer when the change was refused. It is not a
+  /// catalogue [error]: ordering must stay possible.
+  Future<String?> toggleFavorite(String productId) async {
     final wasFavorite = _favorites.contains(productId);
     if (wasFavorite) {
       _favorites.remove(productId);
@@ -141,14 +143,15 @@ class CatalogController extends ChangeNotifier {
       } else {
         await _favoritesRepo?.add(productId);
       }
+      return null;
     } catch (e) {
       if (wasFavorite) {
         _favorites.add(productId);
       } else {
         _favorites.remove(productId);
       }
-      error = userErrorMessage(e);
       notifyListeners();
+      return userErrorMessage(e);
     }
   }
 
@@ -156,9 +159,10 @@ class CatalogController extends ChangeNotifier {
     final repo = _favoritesRepo;
     if (repo == null) return;
     try {
+      final saved = await repo.fetch();
       _favorites
         ..clear()
-        ..addAll(await repo.fetch());
+        ..addAll(saved);
       notifyListeners();
     } catch (e) {
       // A signed-out session has no favorite collection yet. Keep catalog

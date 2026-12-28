@@ -706,6 +706,10 @@ class HttpDeliveryRepository implements DeliveryRepository {
     return _list(payload).map(_addressFromJson).toList(growable: false);
   }
 
+  // An unanswered creation may have succeeded: the same address sent again
+  // reuses its key, so the server returns it instead of adding a second one.
+  ({String body, String key})? _newAddress;
+
   @override
   Future<Address> upsertAddress(Address address) async {
     final body = {
@@ -723,14 +727,23 @@ class HttpDeliveryRepository implements DeliveryRepository {
       },
     };
     final isExisting = RegExp(r'^[0-9a-fA-F-]{36}$').hasMatch(address.id);
-    final payload = isExisting
-        ? await _api.patch('/me/addresses/${address.id}', body: body)
-        : await _api.post(
-            '/me/addresses',
-            body: body,
-            authenticated: true,
-            idempotencyKey: HttpApiClient.newIdempotencyKey(),
-          );
+    final Object? payload;
+    if (isExisting) {
+      payload = await _api.patch('/me/addresses/${address.id}', body: body);
+    } else {
+      final encoded = jsonEncode(body);
+      final attempt = _newAddress?.body == encoded
+          ? _newAddress!
+          : (body: encoded, key: HttpApiClient.newIdempotencyKey());
+      _newAddress = attempt;
+      payload = await _api.post(
+        '/me/addresses',
+        body: body,
+        authenticated: true,
+        idempotencyKey: attempt.key,
+      );
+      _newAddress = null;
+    }
     if (payload is! Map<String, dynamic>) {
       throw const ApiException('Adresse invalide dans la réponse serveur.');
     }
@@ -1206,7 +1219,7 @@ class HttpOrderRepository implements OrderRepository {
   OrderCreationAttempt? get creationAttempt => _creationAttempt;
   @override
   void acknowledgeCartConsumption(String orderId) {
-    if (_creationAttempt?.order?.id == orderId) _creationAttempt = null;
+    if (_creationAttempt?.order?.id == orderId) _forgetCreation();
   }
 
   final Map<String, ({String key, String outcome})> _simulationAttempts = {};
@@ -1217,8 +1230,66 @@ class HttpOrderRepository implements OrderRepository {
   @override
   PaymentAttempt? latestAttempt(String orderId) => _latestAttempts[orderId];
   final Map<String, String> _cancelKeys = {};
-  void resetLocal() {
+
+  static const _creationKey = 'order.creation';
+
+  /// The attempt is also kept on the device: an app closed before the answer
+  /// must replay it, not order a second time. Best effort, like the guest cart.
+  Future<void> _storeCreation(OrderCreationAttempt? attempt) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (attempt == null) {
+        await prefs.remove(_creationKey);
+      } else {
+        await prefs.setString(
+          _creationKey,
+          jsonEncode({
+            'key': attempt.key,
+            'body': attempt.body,
+            'items': attempt.items.map((i) => i.toJson()).toList(),
+          }),
+        );
+      }
+    } catch (error) {
+      if (kDebugMode) debugPrint('Création non enregistrée : $error');
+    }
+  }
+
+  void _forgetCreation() {
     _creationAttempt = null;
+    unawaited(_storeCreation(null));
+  }
+
+  Future<void> _restoreCreation() async {
+    final generation = _api.sessionGeneration;
+    try {
+      final raw = (await SharedPreferences.getInstance()).getString(
+        _creationKey,
+      );
+      if (raw == null ||
+          _creating ||
+          _creationAttempt != null ||
+          generation != _api.sessionGeneration) {
+        return;
+      }
+      final saved = jsonDecode(raw) as Map<String, dynamic>;
+      _creationAttempt = OrderCreationAttempt(
+        key: saved['key'] as String,
+        body: saved['body'] as Map<String, dynamic>,
+        items: (saved['items'] as List)
+            .map((i) => OrderItem.fromJson(i as Map<String, dynamic>))
+            .toList(),
+      );
+    } catch (error) {
+      if (kDebugMode) debugPrint('Création non relue : $error');
+    }
+  }
+
+  /// Identity boundary. A signed-in customer finds back the creation left
+  /// unanswered on this device; signing out erases it.
+  void resetLocal({bool signedIn = false}) {
+    _creationAttempt = null;
+    unawaited(signedIn ? _restoreCreation() : _storeCreation(null));
     _creating = false;
     _simulationAttempts.clear();
     _channelKeys.clear();
@@ -1234,6 +1305,7 @@ class HttpOrderRepository implements OrderRepository {
     );
     if (value is Map<String, dynamic>) {
       final cash = value['cashOnDelivery'] == true;
+      final minimum = value['minimumAmount'];
       if (value['provider'] == 'mock' && value['mode'] == 'simulation') {
         return PaymentOptions(
           provider: 'mock',
@@ -1248,6 +1320,7 @@ class HttpOrderRepository implements OrderRepository {
           mode: PaymentMode.redirect,
           environment: _paymentEnvironment(value['environment']),
           cashOnDelivery: cash,
+          minimumAmount: minimum is int ? minimum : 0,
           channels: _channels(value['channels']),
         );
       }
@@ -1533,6 +1606,7 @@ class HttpOrderRepository implements OrderRepository {
         },
       );
       _creationAttempt = attempt;
+      unawaited(_storeCreation(attempt));
       return await _sendCreation(attempt);
     } finally {
       if (generation == _api.sessionGeneration) _creating = false;
@@ -1599,7 +1673,7 @@ class HttpOrderRepository implements OrderRepository {
           status != 408 &&
           status != 429 &&
           identical(_creationAttempt, attempt)) {
-        _creationAttempt = null;
+        _forgetCreation();
       }
       rethrow;
     }

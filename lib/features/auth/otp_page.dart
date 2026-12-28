@@ -76,8 +76,8 @@ class _OtpPageState extends State<OtpPage> {
     if (ok) {
       HapticFeedback.lightImpact();
       await context.read<CatalogController>().refreshFavorites();
-      if (!mounted) return;
-      if (!mounted) return;
+      // The router already left for the requested page: nothing to do here.
+      if (!mounted || ModalRoute.of(context)?.isCurrent == false) return;
       context.go(
         context.read<SessionController>().needsProfile
             ? AppRoutes.signup
