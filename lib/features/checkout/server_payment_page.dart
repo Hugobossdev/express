@@ -381,7 +381,9 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
       error.statusCode == 409 &&
       (error.code == null ||
           error.code == 'CONFLICT' ||
-          error.code == 'QUOTE_EXPIRED');
+          error.code == 'QUOTE_EXPIRED' ||
+          error.code == 'SLOT_FULL' ||
+          error.code == 'ORDER_TOO_LARGE_FOR_SLOT');
 
   String? _validate() {
     final channel = _channel;

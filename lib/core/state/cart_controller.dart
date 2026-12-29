@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import '../models/availability.dart';
 import '../models/cart_models.dart';
 import '../models/catalog_models.dart';
 import '../models/order_models.dart';
@@ -86,12 +87,58 @@ class CartController extends ChangeNotifier {
   bool couponLoading = false;
   Coupon? coupon;
   DeliveryZone? zone;
-  DateTime? requestedTime;
-  String? get deliverySlot {
-    final time = requestedTime?.toLocal();
-    if (time == null) return 'Au plus tôt';
-    String two(int n) => n.toString().padLeft(2, '0');
-    return '${two(time.day)}/${two(time.month)}/${time.year} à ${two(time.hour)}:${two(time.minute)}';
+
+  /// Chosen delivery window; null means as soon as possible.
+  DeliverySlot? slot;
+  DateTime? get requestedTime => slot?.startsAt;
+  String get deliverySlot {
+    final chosen = slot;
+    if (chosen == null) return 'Dès que possible';
+    final day = chosen.date.split('-').reversed.join('/');
+    return '$day, ${chosen.label}';
+  }
+
+  DeliveryAvailability? availability;
+  bool availabilityLoading = false;
+  String? availabilityError;
+  String? _availabilityDay;
+  int _availabilityGeneration = 0;
+
+  /// What was read no longer matches the basket or the address; an answer
+  /// still in flight is ignored.
+  void _forgetAvailability() {
+    _availabilityGeneration++;
+    availability = null;
+    availabilityLoading = false;
+    availabilityError = null;
+  }
+
+  /// Reads the windows of [date], or of the last day looked at.
+  Future<void> loadAvailability({String? date}) async {
+    final address = addressId;
+    if (address == null || isEmpty || busy) return;
+    final generation = ++_availabilityGeneration;
+    _availabilityDay = date ?? _availabilityDay;
+    availabilityLoading = true;
+    availabilityError = null;
+    notifyListeners();
+    try {
+      final result = await _pricing.availability(
+        items: List.of(_items),
+        addressId: address,
+        date: _availabilityDay,
+      );
+      if (generation != _availabilityGeneration) return;
+      availability = result;
+    } catch (e) {
+      if (generation != _availabilityGeneration) return;
+      availabilityError = userErrorMessage(
+        e,
+        fallback: 'Les créneaux n’ont pas pu être chargés. Réessaie.',
+      );
+    }
+    availabilityLoading = false;
+    notifyListeners();
   }
 
   String paymentMethodLabel = 'Paiement sécurisé';
@@ -130,6 +177,7 @@ class CartController extends ChangeNotifier {
     // A zone that is only unverified (network cut) keeps the chosen address.
     if (contextKitchenId != kitchenId || contextZoneId != zoneId) {
       addressId = null;
+      _resetSlot();
     }
     contextKitchenId = kitchenId;
     contextZoneId = zoneId;
@@ -302,7 +350,14 @@ class CartController extends ChangeNotifier {
     _expiry?.cancel();
     _quoteGeneration++;
     quote = _indicativeQuote;
+    _forgetAvailability();
     notifyListeners();
+  }
+
+  void _resetSlot() {
+    slot = null;
+    _availabilityDay = null;
+    _forgetAvailability();
   }
 
   Future<void> setZone(DeliveryZone? value) async {
@@ -311,12 +366,14 @@ class CartController extends ChangeNotifier {
   }
 
   Future<void> setAddress(Address? value) async {
+    // Another address may depend on another kitchen, hours and travel time.
+    if (addressId != value?.id) _resetSlot();
     addressId = value?.id;
     await refreshQuote();
   }
 
-  Future<void> setRequestedTime(DateTime? value) async {
-    requestedTime = value;
+  Future<void> setSlot(DeliverySlot? value) async {
+    slot = value;
     await refreshQuote();
   }
 
@@ -475,7 +532,7 @@ class CartController extends ChangeNotifier {
 
   void _resetOrderOptions() {
     coupon = null;
-    requestedTime = null;
+    _resetSlot();
     orderInstructions = '';
   }
 
@@ -595,6 +652,8 @@ class CartController extends ChangeNotifier {
         }
       }
       quoteError = _message(e);
+      // The windows on screen are out of date: they are read again.
+      if (e is ApiException && e.code == 'SLOT_FULL') _forgetAvailability();
     } finally {
       if (!_disposed && generation == _quoteGeneration) {
         quoteLoading = false;

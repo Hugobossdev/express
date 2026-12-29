@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../utils/formatters.dart';
 import '../data/app_images.dart';
+import '../models/availability.dart';
 import '../models/cart_models.dart';
 import '../models/catalog_models.dart';
 import '../models/engagement_models.dart';
@@ -823,8 +824,10 @@ class HttpPricingRepository implements PricingRepository {
       idempotencyKey: HttpApiClient.newIdempotencyKey(),
       body: {
         'addressId': addressId,
-        if (requestedTime != null)
+        if (requestedTime != null) ...{
           'requestedTime': requestedTime.toUtc().toIso8601String(),
+          'slot': true,
+        },
         'items': items.map(_lineJson).toList(growable: false),
         if (coupon != null && coupon.code.trim().isNotEmpty)
           'couponCode': coupon.code.trim().toUpperCase(),
@@ -867,6 +870,26 @@ class HttpPricingRepository implements PricingRepository {
       serverTotal: total,
     );
   }
+
+  @override
+  Future<DeliveryAvailability> availability({
+    required List<CartItem> items,
+    required String addressId,
+    String? date,
+  }) async => DeliveryAvailability.fromJson(
+    ApiValues.map(
+      await _api.post(
+        '/checkout/availability',
+        authenticated: true,
+        body: {
+          'addressId': addressId,
+          'date': ?date,
+          'items': items.map(_lineJson).toList(growable: false),
+        },
+      ),
+      'créneaux de livraison',
+    ),
+  );
 
   @override
   Future<Coupon?> validateCoupon(String code) async {
