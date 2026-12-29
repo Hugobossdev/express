@@ -29,6 +29,8 @@ class _Days extends SlotPricing {
     required List<CartItem> items,
     required String addressId,
     String? date,
+    DateTime? requestedTime,
+    String? couponCode,
   }) async {
     asked.add(date);
     final answer = date == null ? first : days[date];

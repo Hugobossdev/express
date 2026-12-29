@@ -95,6 +95,7 @@ class MockPricingRepository implements PricingRepository {
     String? addressId,
     Coupon? coupon,
     DateTime? requestedTime,
+    String? kitchenId,
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 180));
     final subtotal = items.fold<int>(0, (s, i) => s + i.lineTotal);
@@ -118,6 +119,8 @@ class MockPricingRepository implements PricingRepository {
     required List<CartItem> items,
     required String addressId,
     String? date,
+    DateTime? requestedTime,
+    String? couponCode,
   }) async => slotAvailability(date: date ?? '2026-12-29');
 
   @override

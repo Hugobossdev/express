@@ -25,14 +25,18 @@ abstract class PricingRepository {
     String? addressId,
     Coupon? coupon,
     DateTime? requestedTime,
+    String? kitchenId,
   });
 
   /// Delivery windows of the address's kitchen for this basket; [date] is
-  /// `YYYY-MM-DD`, or null for the first possible day.
+  /// `YYYY-MM-DD`, or null for the first possible day. When that kitchen cannot
+  /// serve [requestedTime] (null: now), another one may be offered.
   Future<DeliveryAvailability> availability({
     required List<CartItem> items,
     required String addressId,
     String? date,
+    DateTime? requestedTime,
+    String? couponCode,
   });
   Future<Coupon?> validateCoupon(String code);
   Future<void> validateCustomization(CartItem item);

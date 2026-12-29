@@ -54,6 +54,7 @@ class Prices extends MockPricingRepository {
     String? addressId,
     Coupon? coupon,
     DateTime? requestedTime,
+    String? kitchenId,
   }) {
     if (!delayed) {
       return Future.value(

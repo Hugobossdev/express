@@ -20,6 +20,7 @@ class _RefusingPricing extends MockPricingRepository {
     String? addressId,
     Coupon? coupon,
     DateTime? requestedTime,
+    String? kitchenId,
   }) async {
     if (refuseAll) {
       throw const ApiException(

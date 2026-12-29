@@ -75,6 +75,9 @@ class CustomerPreferences {
 @immutable
 class CartItem {
   final String? kitchenId;
+
+  /// Same dish across kitchens; null when it is linked to none.
+  final String? offerId;
   final DataProvenance provenance;
   final CustomerPreferences? preferences;
   final String id;
@@ -94,6 +97,7 @@ class CartItem {
 
   const CartItem({
     this.kitchenId,
+    this.offerId,
     this.provenance = const DataProvenance(),
     this.preferences,
     required this.id,
@@ -124,6 +128,7 @@ class CartItem {
 
   CartItem copyWith({int? quantity, String? note}) => CartItem(
     kitchenId: kitchenId,
+    offerId: offerId,
     provenance: provenance,
     preferences: preferences,
     id: id,
@@ -144,6 +149,7 @@ class CartItem {
 
   Map<String, dynamic> toJson() => {
     'kitchenId': kitchenId,
+    'offerId': offerId,
     'provenance': provenance.toJson(),
     if (preferences != null) 'preferences': preferences!.toJson(),
     'id': id,
@@ -164,6 +170,7 @@ class CartItem {
 
   factory CartItem.fromJson(Map<String, dynamic> json) => CartItem(
     kitchenId: json['kitchenId'] as String?,
+    offerId: json['offerId'] as String?,
     provenance: DataProvenance.fromJson(json['provenance']),
     preferences: json['preferences'] == null
         ? null
@@ -209,6 +216,7 @@ class CartItem {
     final allergens = <String>{...product.allergens};
     return CartItem(
       kitchenId: product.kitchenId,
+      offerId: product.offerId,
       provenance: product.provenance,
       id: id,
       productId: product.id,

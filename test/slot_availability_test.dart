@@ -34,6 +34,7 @@ class SlotPricing extends MockPricingRepository {
     String? addressId,
     Coupon? coupon,
     DateTime? requestedTime,
+    String? kitchenId,
   }) async {
     quotedTimes.add(requestedTime);
     if (refusal != null) throw refusal!;
@@ -51,6 +52,8 @@ class SlotPricing extends MockPricingRepository {
     required List<CartItem> items,
     required String addressId,
     String? date,
+    DateTime? requestedTime,
+    String? couponCode,
   }) {
     final reply = Completer<DeliveryAvailability>();
     availabilityCalls.add((addressId: addressId, date: date, reply: reply));

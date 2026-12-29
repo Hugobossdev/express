@@ -24,6 +24,78 @@ class DeliverySlot {
   String get label => '$startTime – $endTime';
 }
 
+/// Another kitchen able to serve the whole basket at the time asked. Never
+/// applied without the customer's agreement: its dishes and fees cost otherwise.
+class KitchenAlternative {
+  const KitchenAlternative({
+    required this.kitchenId,
+    required this.kitchenName,
+    required this.items,
+    required this.subtotal,
+    required this.deliveryFee,
+    required this.discount,
+    required this.total,
+    required this.date,
+    required this.estimatedTime,
+    this.slot,
+    this.currentSubtotal,
+    this.currentDeliveryFee,
+  });
+
+  final String kitchenId, kitchenName;
+  final List<({String name, int quantity, int lineTotal})> items;
+  final int subtotal, deliveryFee, discount, total;
+
+  /// The window asked, or null for as soon as possible.
+  final DeliverySlot? slot;
+  final String date, estimatedTime;
+
+  /// Same basket in the address's kitchen; null when it has no price there.
+  final int? currentSubtotal, currentDeliveryFee;
+
+  factory KitchenAlternative.fromJson(Map<String, dynamic> json) {
+    int amount(Object? value) => ApiValues.integer(value, 'autre cuisine');
+    String text(Object? value) => ApiValues.text(value, 'autre cuisine');
+    final date = text(json['date']);
+    final current = json['current'] == null
+        ? null
+        : ApiValues.map(json['current'], 'cuisine actuelle');
+    return KitchenAlternative(
+      kitchenId: text(json['kitchenId']),
+      kitchenName: text(json['kitchenName']),
+      items: [
+        for (final raw in ApiValues.list(json['items'], 'autre cuisine'))
+          () {
+            final line = ApiValues.map(raw, 'autre cuisine');
+            return (
+              name: text(line['name']),
+              quantity: amount(line['quantity']),
+              lineTotal: amount(line['lineTotal']),
+            );
+          }(),
+      ],
+      subtotal: amount(json['subtotal']),
+      deliveryFee: amount(json['deliveryFee']),
+      discount: amount(json['discount']),
+      total: amount(json['total']),
+      date: date,
+      estimatedTime: text(json['estimatedTime']),
+      slot: json['startsAt'] == null
+          ? null
+          : DeliverySlot(
+              startsAt: ApiValues.date(json['startsAt'], 'autre cuisine'),
+              date: date,
+              startTime: text(json['startTime']),
+              endTime: text(json['endTime']),
+            ),
+      currentSubtotal: current == null ? null : amount(current['subtotal']),
+      currentDeliveryFee: current == null
+          ? null
+          : amount(current['deliveryFee']),
+    );
+  }
+}
+
 /// What the kitchen can promise for this basket, address and day.
 class DeliveryAvailability {
   const DeliveryAvailability({
@@ -36,6 +108,7 @@ class DeliveryAvailability {
     this.asapTime,
     this.asapReason,
     this.blockedMessage,
+    this.alternative,
   });
 
   final String today, date, minDate, maxDate;
@@ -50,6 +123,8 @@ class DeliveryAvailability {
 
   /// The basket cannot be served at any time: what to tell the customer.
   final String? blockedMessage;
+
+  final KitchenAlternative? alternative;
 
   bool get asapAvailable => asapTime != null;
   bool get hasRoom => slots.any((slot) => !slot.full);
@@ -66,6 +141,11 @@ class DeliveryAvailability {
       minDate: ApiValues.text(json['minDate'], 'premier jour'),
       maxDate: ApiValues.text(json['maxDate'], 'dernier jour'),
       nextDate: json['nextDate'] as String?,
+      alternative: json['alternative'] == null
+          ? null
+          : KitchenAlternative.fromJson(
+              ApiValues.map(json['alternative'], 'autre cuisine'),
+            ),
       asapTime: ApiValues.boolean(asap['available'], 'livraison immédiate')
           ? ApiValues.text(asap['estimatedTime'], 'heure estimée')
           : null,

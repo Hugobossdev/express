@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 
 import 'package:miadounou/core/models/availability.dart';
 import 'package:miadounou/core/state/cart_controller.dart';
+import 'package:miadounou/core/utils/formatters.dart';
 import 'package:miadounou/shared/widgets/accessible_actions.dart';
 import 'package:miadounou/shared/widgets/app_state_views.dart';
+import 'package:miadounou/shared/widgets/brand_widgets.dart';
 import 'package:miadounou/shared/widgets/choice_tile.dart';
 import 'package:miadounou/theme.dart';
 
@@ -25,13 +27,16 @@ class SlotPicker extends StatelessWidget {
 
   /// Ordering now is impossible: only a window can be chosen.
   static bool asapRefused(CartController cart) =>
+      cart.accepted == null &&
       cart.availability != null &&
       !cart.availability!.asapAvailable &&
       cart.availability!.blockedMessage == null;
 
   /// Paying now would order "as soon as possible", not what is on screen.
   static bool missing(CartController cart, bool choosing) =>
-      cart.slot == null && (choosing || asapRefused(cart));
+      cart.accepted == null &&
+      cart.slot == null &&
+      (choosing || asapRefused(cart));
 
   static String _asapReason(String? reason) => switch (reason) {
     'KITCHEN_CLOSED' => 'Cuisine fermée pour le moment',
@@ -41,6 +46,7 @@ class SlotPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (cart.accepted != null) return _Accepted(cart: cart);
     final availability = cart.availability;
     if (availability == null &&
         !cart.availabilityLoading &&
@@ -59,12 +65,18 @@ class SlotPicker extends StatelessWidget {
     }
     final blocked = availability?.blockedMessage;
     if (blocked != null) {
-      // The quote is refused for the same reason and already says so.
-      if (cart.quoteError != null) return const SizedBox.shrink();
-      return AppNotice(
-        message: blocked,
-        tone: AppNoticeTone.warning,
-        icon: Icons.info_outline,
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // The quote is refused for the same reason and already says so.
+          if (cart.quoteError == null)
+            AppNotice(
+              message: blocked,
+              tone: AppNoticeTone.warning,
+              icon: Icons.info_outline,
+            ),
+          if (cart.alternative != null) _Alternative(cart: cart),
+        ],
       );
     }
     final refused = asapRefused(cart);
@@ -100,6 +112,20 @@ class SlotPicker extends StatelessWidget {
               ? null
               : _Windows(cart: cart, availability: availability),
         ),
+        if (cart.alternative != null)
+          _Alternative(cart: cart)
+        else if (cart.wanted != null &&
+            !cart.availabilityLoading &&
+            cart.availabilityError == null) ...[
+          const SizedBox(height: AppSpacing.s),
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              '${cart.wanted!.label} est complet. Choisis un autre horaire.',
+              style: t.bodyMedium,
+            ),
+          ),
+        ],
         if (cart.availabilityLoading) ...[
           const SizedBox(height: AppSpacing.s),
           LinearProgressIndicator(
@@ -134,6 +160,117 @@ class SlotPicker extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Another kitchen able to serve the same basket, with what it changes.
+class _Alternative extends StatelessWidget {
+  const _Alternative({required this.cart});
+  final CartController cart;
+
+  static String _price(int amount, int? before) =>
+      before == null || before == amount
+      ? Formatters.price(amount)
+      : '${Formatters.price(amount)} (${Formatters.priceDelta(amount - before)})';
+
+  @override
+  Widget build(BuildContext context) {
+    final offer = cart.alternative!;
+    final slot = offer.slot;
+    final t = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.m),
+      child: AppCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                '${offer.kitchenName} peut te livrer',
+                style: t.titleSmall,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              slot == null
+                  ? 'Arrivée vers ${offer.estimatedTime}'
+                  : '${cart.availability!.dayLabel(slot.date)}, ${slot.label}',
+              style: t.bodyMedium,
+            ),
+            const SizedBox(height: AppSpacing.s),
+            for (final item in offer.items)
+              SummaryRow(
+                label: '${item.quantity}× ${item.name}',
+                value: Formatters.price(item.lineTotal),
+              ),
+            const Divider(height: 18),
+            SummaryRow(
+              label: 'Sous-total',
+              value: _price(offer.subtotal, offer.currentSubtotal),
+            ),
+            SummaryRow(
+              label: 'Livraison',
+              value: _price(offer.deliveryFee, offer.currentDeliveryFee),
+            ),
+            if (offer.discount > 0)
+              SummaryRow(
+                label: 'Remise',
+                value: '- ${Formatters.price(offer.discount)}',
+                valueColor: AppColors.success,
+              ),
+            SummaryRow(
+              label: 'Nouveau total',
+              value: Formatters.price(offer.total),
+              emphasize: true,
+            ),
+            const SizedBox(height: AppSpacing.s),
+            ElevatedButton(
+              onPressed: cart.busy ? null : cart.acceptAlternative,
+              child: const Text(
+                'Accepter ce nouveau total',
+                textAlign: TextAlign.center,
+              ),
+            ),
+            TextButton(
+              onPressed: cart.busy ? null : cart.keepKitchen,
+              child: const Text('Garder ma cuisine'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The kitchen the customer agreed to, and the way back.
+class _Accepted extends StatelessWidget {
+  const _Accepted({required this.cart});
+  final CartController cart;
+
+  @override
+  Widget build(BuildContext context) {
+    final offer = cart.accepted!;
+    final t = Theme.of(context).textTheme;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Préparé par ${offer.kitchenName}', style: t.titleSmall),
+          const SizedBox(height: 2),
+          Text(
+            offer.slot == null
+                ? 'Dès que possible, arrivée vers ${offer.estimatedTime}'
+                : cart.deliverySlot,
+            style: t.bodyMedium,
+          ),
+          TextButton(
+            onPressed: cart.busy ? null : cart.keepKitchen,
+            child: const Text('Garder ma cuisine'),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -238,8 +375,11 @@ class _Windows extends StatelessWidget {
               ChoiceChip(
                 showCheckmark: false,
                 selected: cart.slot?.startsAt == slot.startsAt,
-                onSelected: slot.full || !ready
+                onSelected: !ready
                     ? null
+                    : slot.full
+                    // Another kitchen may still have room at that time.
+                    ? (_) => cart.loadAvailability(date: a.date, wanted: slot)
                     : (_) => cart.setSlot(slot),
                 label: slot.full
                     ? Column(

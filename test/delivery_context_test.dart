@@ -59,6 +59,7 @@ class _Pricing extends MockPricingRepository {
     String? addressId,
     Coupon? coupon,
     DateTime? requestedTime,
+    String? kitchenId,
   }) async {
     asked.add('${zone?.id}/$addressId');
     return const PriceQuote(subtotal: 0, deliveryFee: 0, serviceFee: 0);

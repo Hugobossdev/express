@@ -98,6 +98,43 @@ class CartController extends ChangeNotifier {
     return '$day, ${chosen.label}';
   }
 
+  /// Another kitchen the customer agreed to. The basket stays the one of the
+  /// address's kitchen: the server translates its lines in every quote.
+  KitchenAlternative? accepted;
+  KitchenAlternative? _offer;
+
+  /// Full window the customer touched: it is asked elsewhere, not selected.
+  DeliverySlot? wanted;
+
+  /// Another kitchen for what the customer wants now, not for an older choice.
+  KitchenAlternative? get alternative =>
+      _offer?.slot?.startsAt == (wanted ?? slot)?.startsAt ? _offer : null;
+
+  /// Lines at the price of the kitchen that will cook them.
+  List<CartItem> get quotedItems =>
+      accepted == null ? _items : quote.items ?? _items;
+
+  Future<void> acceptAlternative() async {
+    final offer = alternative;
+    if (offer == null || busy) return;
+    accepted = offer;
+    slot = offer.slot;
+    wanted = null;
+    _offer = null;
+    await refreshQuote();
+  }
+
+  /// Declines the offer, or goes back on an agreement: the offer then returns.
+  Future<void> keepKitchen() async {
+    final agreed = accepted;
+    _offer = agreed;
+    wanted = null;
+    if (agreed == null) return notifyListeners();
+    accepted = null;
+    slot = null;
+    await refreshQuote();
+  }
+
   DeliveryAvailability? availability;
   bool availabilityLoading = false;
   String? availabilityError;
@@ -109,16 +146,21 @@ class CartController extends ChangeNotifier {
   void _forgetAvailability() {
     _availabilityGeneration++;
     availability = null;
+    _offer = null;
+    wanted = null;
     availabilityLoading = false;
     availabilityError = null;
   }
 
-  /// Reads the windows of [date], or of the last day looked at.
-  Future<void> loadAvailability({String? date}) async {
+  /// Reads the windows of [date], or of the last day looked at. [wanted] is a
+  /// full window to look for in another kitchen.
+  Future<void> loadAvailability({String? date, DeliverySlot? wanted}) async {
     final address = addressId;
     if (address == null || isEmpty || busy) return;
     final generation = ++_availabilityGeneration;
     _availabilityDay = date ?? _availabilityDay;
+    this.wanted = wanted;
+    _offer = null;
     availabilityLoading = true;
     availabilityError = null;
     notifyListeners();
@@ -127,9 +169,12 @@ class CartController extends ChangeNotifier {
         items: List.of(_items),
         addressId: address,
         date: _availabilityDay,
+        requestedTime: (wanted ?? slot)?.startsAt,
+        couponCode: coupon?.code,
       );
       if (generation != _availabilityGeneration) return;
       availability = result;
+      _offer = result.alternative;
     } catch (e) {
       if (generation != _availabilityGeneration) return;
       availabilityError = userErrorMessage(
@@ -350,12 +395,14 @@ class CartController extends ChangeNotifier {
     _expiry?.cancel();
     _quoteGeneration++;
     quote = _indicativeQuote;
+    accepted = null;
     _forgetAvailability();
     notifyListeners();
   }
 
   void _resetSlot() {
     slot = null;
+    accepted = null;
     _availabilityDay = null;
     _forgetAvailability();
   }
@@ -374,6 +421,8 @@ class CartController extends ChangeNotifier {
 
   Future<void> setSlot(DeliverySlot? value) async {
     slot = value;
+    accepted = null;
+    wanted = null;
     await refreshQuote();
   }
 
@@ -413,7 +462,7 @@ class CartController extends ChangeNotifier {
   }
 
   /// Re-saves the cart for the current zone. Plain dishes that belong to another
-  /// kitchen are replaced by the same dish (same name) of the current kitchen
+  /// kitchen are replaced by the linked dish ([Product.offerId]) of the current one
   /// found in [catalog]. Returns how many items could not be matched and stay
   /// flagged: customised dishes, variants and dishes absent from this kitchen.
   Future<int> revalidateContext({List<Product> catalog = const []}) async {
@@ -431,7 +480,8 @@ class CartController extends ChangeNotifier {
           ? catalog
                 .where(
                   (p) =>
-                      p.name == item.productName &&
+                      item.offerId != null &&
+                      p.offerId == item.offerId &&
                       p.kitchenId == contextKitchenId &&
                       p.available &&
                       !p.configurable &&
@@ -652,8 +702,12 @@ class CartController extends ChangeNotifier {
         }
       }
       quoteError = _message(e);
+      final refused = e is ApiException && (e.statusCode ?? 500) < 500;
       // The windows on screen are out of date: they are read again.
-      if (e is ApiException && e.code == 'SLOT_FULL') _forgetAvailability();
+      if (refused && (accepted != null || e.code == 'SLOT_FULL')) {
+        accepted = null;
+        _forgetAvailability();
+      }
     } finally {
       if (!_disposed && generation == _quoteGeneration) {
         quoteLoading = false;
@@ -668,11 +722,14 @@ class CartController extends ChangeNotifier {
     addressId: addressId,
     coupon: withCoupon,
     requestedTime: requestedTime,
+    kitchenId: accepted?.kitchenId,
   );
 
   void _applyQuote(PriceQuote result, int generation) {
     quote = result;
-    if (result.items != null) _items = List.of(result.items!);
+    if (result.items != null && accepted == null) {
+      _items = List.of(result.items!);
+    }
     final validFor = result.validFor;
     _quoteValidity = validFor == null ? null : validFor - _quoteMargin;
     _quoteAge

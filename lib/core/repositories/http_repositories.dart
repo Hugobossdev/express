@@ -804,6 +804,7 @@ class HttpPricingRepository implements PricingRepository {
     String? addressId,
     Coupon? coupon,
     DateTime? requestedTime,
+    String? kitchenId,
   }) async {
     if (items.isEmpty) {
       return const PriceQuote(subtotal: 0, deliveryFee: 0, serviceFee: 0);
@@ -828,6 +829,7 @@ class HttpPricingRepository implements PricingRepository {
           'requestedTime': requestedTime.toUtc().toIso8601String(),
           'slot': true,
         },
+        'kitchenId': ?kitchenId,
         'items': items.map(_lineJson).toList(growable: false),
         if (coupon != null && coupon.code.trim().isNotEmpty)
           'couponCode': coupon.code.trim().toUpperCase(),
@@ -876,6 +878,8 @@ class HttpPricingRepository implements PricingRepository {
     required List<CartItem> items,
     required String addressId,
     String? date,
+    DateTime? requestedTime,
+    String? couponCode,
   }) async => DeliveryAvailability.fromJson(
     ApiValues.map(
       await _api.post(
@@ -884,6 +888,8 @@ class HttpPricingRepository implements PricingRepository {
         body: {
           'addressId': addressId,
           'date': ?date,
+          'requestedTime': ?requestedTime?.toUtc().toIso8601String(),
+          'couponCode': ?couponCode,
           'items': items.map(_lineJson).toList(growable: false),
         },
       ),

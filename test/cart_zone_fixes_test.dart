@@ -9,18 +9,20 @@ import 'package:miadounou/core/state/session_controller.dart';
 
 import 'fixtures/mock_repositories.dart';
 
-Product dish(String id, String name, String kitchen) => Product(
-  id: id,
-  name: name,
-  kitchenId: kitchen,
-  shortDescription: '',
-  description: '',
-  categoryId: 'c',
-  basePrice: 3500,
-  imageAsset: '',
-  createdAt: DateTime(2026),
-  updatedAt: DateTime(2026),
-);
+Product dish(String id, String name, String kitchen, {String? offer}) =>
+    Product(
+      id: id,
+      offerId: offer,
+      name: name,
+      kitchenId: kitchen,
+      shortDescription: '',
+      description: '',
+      categoryId: 'c',
+      basePrice: 3500,
+      imageAsset: '',
+      createdAt: DateTime(2026),
+      updatedAt: DateTime(2026),
+    );
 
 CartItem lineFor(Product p, {int quantity = 2, String? note}) =>
     CartItem.fromBuilder(
@@ -43,14 +45,18 @@ void main() {
         );
         await cart.init();
         cart.setDeliveryContext('kitchen-a', available: true, zoneId: 'za');
-        final old = dish('a1', 'Placali', 'kitchen-a');
+        final old = dish('a1', 'Placali', 'kitchen-a', offer: 'o1');
         await cart.addItem(lineFor(old, quantity: 2, note: 'sans piment'));
 
         cart.setDeliveryContext('kitchen-b', available: true, zoneId: 'zb');
         expect(cart.hasIncompatibleItems, isTrue);
 
         final left = await cart.revalidateContext(
-          catalog: [dish('b1', 'Placali', 'kitchen-b')],
+          // Un homonyme sans lien n’est pas le même plat ; le nom du plat lié peut changer.
+          catalog: [
+            dish('b0', 'Placali', 'kitchen-b'),
+            dish('b1', 'Placali royal', 'kitchen-b', offer: 'o1'),
+          ],
         );
 
         expect(left, 0);
@@ -74,8 +80,9 @@ void main() {
         await cart.addItem(lineFor(dish('a1', 'Placali', 'kitchen-a')));
         cart.setDeliveryContext('kitchen-b', available: true, zoneId: 'zb');
 
+        // Même nom, mais aucun lien : un autre plat.
         final left = await cart.revalidateContext(
-          catalog: [dish('b2', 'Autre plat', 'kitchen-b')],
+          catalog: [dish('b2', 'Placali', 'kitchen-b')],
         );
 
         expect(left, 1);
@@ -96,7 +103,7 @@ void main() {
     await cart.addItem(
       CartItem.fromBuilder(
         id: 'line-1',
-        product: dish('a1', 'Placali', 'kitchen-a'),
+        product: dish('a1', 'Placali', 'kitchen-a', offer: 'o1'),
         variant: null,
         modifiers: const [],
         quantity: 1,
@@ -106,7 +113,7 @@ void main() {
     cart.setDeliveryContext('kitchen-b', available: true, zoneId: 'zb');
 
     final left = await cart.revalidateContext(
-      catalog: [dish('b1', 'Placali', 'kitchen-b')],
+      catalog: [dish('b1', 'Placali', 'kitchen-b', offer: 'o1')],
     );
 
     expect(left, 1);

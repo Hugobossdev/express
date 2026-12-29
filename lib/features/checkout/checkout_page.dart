@@ -228,7 +228,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                     AppCard(
                       child: Column(
                         children: [
-                          for (final i in cart.items)
+                          for (final i in cart.quotedItems)
                             Padding(
                               padding: const EdgeInsets.only(bottom: 12),
                               child: Row(
