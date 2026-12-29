@@ -171,29 +171,34 @@ class SummaryRow extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
+      // The value goes to its own line when both do not fit (large text).
+      child: SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          children: [
+            Text(
               label,
               style: emphasize
                   ? t.titleMedium?.copyWith(fontWeight: FontWeight.w600)
                   : t.bodyMedium?.copyWith(color: AppColors.secondaryText),
             ),
-          ),
-          Text(
-            value,
-            style: emphasize
-                ? t.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: valueColor,
-                  )
-                : t.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: valueColor ?? AppColors.text,
-                  ),
-          ),
-        ],
+            Text(
+              value,
+              style: emphasize
+                  ? t.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: valueColor,
+                    )
+                  : t.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: valueColor ?? AppColors.text,
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }

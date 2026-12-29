@@ -1857,7 +1857,7 @@ class HttpOrderRepository implements OrderRepository {
       paymentStatus: _paymentStatus(json['paymentStatus']),
       productionStatus: _productionStatus(json['productionStatus']),
       deliveryStatus: _deliveryStatus(json['deliveryStatus']),
-      slot: _slotLabel(json['requestedAt']),
+      slot: json['slotLabel'] as String? ?? _slotLabel(json['requestedAt']),
       createdAt: ApiValues.date(json['createdAt'], 'création commande'),
       updatedAt: ApiValues.date(json['updatedAt'], 'modification commande'),
       paymentUrl: json['checkoutUrl'] as String?,
@@ -2176,8 +2176,9 @@ class HttpEngagementRepository
       value is String && value.isNotEmpty ? value : fallback;
 }
 
-/// The requested delivery time as the customer reads it ("10/11/2026 à 12h00",
-/// local time), or null for "as soon as possible".
+/// The requested delivery time when the server does not write it itself
+/// (`slotLabel`, in the kitchen's timezone): "10/11/2026 à 12h00", local time,
+/// or null for "as soon as possible".
 String? _slotLabel(dynamic requestedAt) {
   final at = requestedAt is String ? DateTime.tryParse(requestedAt) : null;
   return at == null ? null : Formatters.dateTime(at);
