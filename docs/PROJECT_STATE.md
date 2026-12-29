@@ -1,5 +1,19 @@
 > Référence actuelle — 17 octobre 2026 : Admin officiel Flutter Web/Dart dans admin/, Core API NestJS commun. admin-web/ est retiré ; les mentions antérieures de prototype Flutter et de cible Next.js sont historiques et remplacées par ADR 0002. Voir docs/testing/ADMIN_FLUTTER_CONNECTION_2026-10-17.md pour le raccordement actuel.
 
+# Créneaux selon la capacité et choix de la cuisine — 2026-12-29
+
+- Date : 2026-12-29.
+- Périmètre : Express CLIENT, branche locale `feat/lot1-creneaux-cuisine`.
+- Objectif du lot : montrer les plages réellement possibles et proposer une autre cuisine avec son nouveau total.
+- Fonctionnalités réellement terminées : « Dès que possible » ou plage de 30 minutes, aux heures de la cuisine ; plages relues à l'ouverture, au retour dans l'app, au devis expiré et après un refus ; carte « autre cuisine » avec prix, frais, écart, total et allergènes ; accord du client obligatoire.
+- Fichiers modifiés : `availability.dart`, `cart_controller.dart`, `slot_picker.dart` (nouveau), commande, panier, paiement, tests.
+- API / tables / événements modifiés : utilise `POST /checkout/availability`, `slot` et `kitchenId` du devis, `slotLabel` des commandes.
+- Tests effectués et résultats : `flutter test` 679 réussis, 4 ignorés ; analyse sans erreur ni avertissement.
+- Tests non effectués : téléphone réel, API en ligne, lecteur d'écran.
+- Décisions prises : le panier garde les plats de la cuisine de l'adresse, le serveur traduit les lignes.
+- Incohérences / risques connus : à publier après le backend. À 320 px et texte à 200 %, la carte d'adresse et les lignes d'articles débordent (défaut antérieur).
+- Prochaine tâche recommandée : dérouler la recette `docs/testing/RECETTE_LOT1_CRENEAUX_CUISINE.md` du dossier principal sur un téléphone.
+
 # Panier, adresse, paiement et devis — 2026-12-28
 
 - Date : 2026-12-28.
