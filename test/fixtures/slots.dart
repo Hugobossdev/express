@@ -6,7 +6,13 @@ Map<String, dynamic> alternativeJson({String? start}) => {
   'kitchenId': 'k2',
   'kitchenName': 'Cuisine B',
   'items': [
-    {'id': 'line', 'name': 'Attiéké', 'quantity': 1, 'lineTotal': 1400},
+    {
+      'id': 'line',
+      'name': 'Attiéké',
+      'quantity': 1,
+      'lineTotal': 1400,
+      'allergens': ['arachide'],
+    },
   ],
   'subtotal': 1400,
   'deliveryFee': 700,

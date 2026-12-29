@@ -373,17 +373,18 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
       ? apiErrorMessage(e)
       : 'Création non confirmée. Réessaie.';
 
-  /// A 409 on creation (stock, capacity, coupon, expiry) means the quote no
-  /// longer matches the server. Account limits carry their own code and are
+  /// A 409 on creation (stock, capacity, coupon, expiry) or a window now too
+  /// close means the quote no longer matches the server. Account limits carry their own code and are
   /// not solved by a new quote.
   static bool _quoteRejected(Object error) =>
       error is ApiException &&
-      error.statusCode == 409 &&
-      (error.code == null ||
-          error.code == 'CONFLICT' ||
-          error.code == 'QUOTE_EXPIRED' ||
-          error.code == 'SLOT_FULL' ||
-          error.code == 'ORDER_TOO_LARGE_FOR_SLOT');
+      (error.code == 'SLOT_TOO_SOON' ||
+          error.statusCode == 409 &&
+              (error.code == null ||
+                  error.code == 'CONFLICT' ||
+                  error.code == 'QUOTE_EXPIRED' ||
+                  error.code == 'SLOT_FULL' ||
+                  error.code == 'ORDER_TOO_LARGE_FOR_SLOT'));
 
   String? _validate() {
     final channel = _channel;

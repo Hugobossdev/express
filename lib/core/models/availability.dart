@@ -31,6 +31,7 @@ class KitchenAlternative {
     required this.kitchenId,
     required this.kitchenName,
     required this.items,
+    required this.allergens,
     required this.subtotal,
     required this.deliveryFee,
     required this.discount,
@@ -44,6 +45,7 @@ class KitchenAlternative {
 
   final String kitchenId, kitchenName;
   final List<({String name, int quantity, int lineTotal})> items;
+  final Set<String> allergens;
   final int subtotal, deliveryFee, discount, total;
 
   /// The window asked, or null for as soon as possible.
@@ -74,6 +76,14 @@ class KitchenAlternative {
             );
           }(),
       ],
+      allergens: {
+        for (final raw in ApiValues.list(json['items'], 'autre cuisine'))
+          for (final name in ApiValues.list(
+            ApiValues.map(raw, 'autre cuisine')['allergens'],
+            'allergènes',
+          ))
+            text(name),
+      },
       subtotal: amount(json['subtotal']),
       deliveryFee: amount(json['deliveryFee']),
       discount: amount(json['discount']),

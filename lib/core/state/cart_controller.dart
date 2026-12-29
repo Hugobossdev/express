@@ -141,9 +141,9 @@ class CartController extends ChangeNotifier {
   String? _availabilityDay;
   int _availabilityGeneration = 0;
 
-  /// What was read no longer matches the basket or the address; an answer
-  /// still in flight is ignored.
-  void _forgetAvailability() {
+  /// What was read no longer matches the basket, the address or the time of
+  /// day; an answer still in flight is ignored. The slot picker reads again.
+  void forgetAvailability() {
     _availabilityGeneration++;
     availability = null;
     _offer = null;
@@ -396,7 +396,7 @@ class CartController extends ChangeNotifier {
     _quoteGeneration++;
     quote = _indicativeQuote;
     accepted = null;
-    _forgetAvailability();
+    forgetAvailability();
     notifyListeners();
   }
 
@@ -404,7 +404,7 @@ class CartController extends ChangeNotifier {
     slot = null;
     accepted = null;
     _availabilityDay = null;
-    _forgetAvailability();
+    forgetAvailability();
   }
 
   Future<void> setZone(DeliveryZone? value) async {
@@ -647,8 +647,9 @@ class CartController extends ChangeNotifier {
     unawaited(refreshQuote());
   }
 
+  /// Those of the dishes really cooked: another kitchen has its own recipes.
   Set<String> get allergenWarnings =>
-      _items.expand((item) => item.allergens).toSet();
+      accepted?.allergens ?? _items.expand((item) => item.allergens).toSet();
   PriceQuote get _indicativeQuote => PriceQuote(
     subtotal: _items.fold(0, (sum, item) => sum + item.lineTotal),
     deliveryFee: 0,
@@ -704,9 +705,12 @@ class CartController extends ChangeNotifier {
       quoteError = _message(e);
       final refused = e is ApiException && (e.statusCode ?? 500) < 500;
       // The windows on screen are out of date: they are read again.
-      if (refused && (accepted != null || e.code == 'SLOT_FULL')) {
+      if (refused &&
+          (accepted != null ||
+              e.code == 'SLOT_FULL' ||
+              e.code == 'SLOT_TOO_SOON')) {
         accepted = null;
-        _forgetAvailability();
+        forgetAvailability();
       }
     } finally {
       if (!_disposed && generation == _quoteGeneration) {
@@ -744,6 +748,8 @@ class CartController extends ChangeNotifier {
         _expiry = Timer(delay, () {
           if (!_disposed && generation == _quoteGeneration) {
             quoteError = quoteExpiredMessage;
+            // Read at least as long ago as the quote.
+            forgetAvailability();
             notifyListeners();
           }
         });

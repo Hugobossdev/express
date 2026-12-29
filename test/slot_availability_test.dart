@@ -228,6 +228,21 @@ void main() {
     );
   });
 
+  test('créneau devenu trop proche : plages à relire', () async {
+    final (cart, pricing) = await ready();
+    unawaited(cart.loadAvailability());
+    pricing.availabilityCalls.single.reply.complete(slotAvailability());
+    await pumpEventQueue();
+    pricing.refusal = const ApiException(
+      'Requested time must allow',
+      statusCode: 400,
+      code: 'SLOT_TOO_SOON',
+    );
+    await cart.setSlot(cart.availability!.slots.first);
+    expect(cart.availability, isNull);
+    expect(cart.quoteError, contains('trop proche'));
+  });
+
   test('échec réseau : message et nouvel essai possible', () async {
     final (cart, pricing) = await ready();
     unawaited(cart.loadAvailability());

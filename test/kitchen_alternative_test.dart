@@ -163,6 +163,7 @@ void main() {
       expect(cart.items.single.productId, 'p');
       // Les prix affichés sont ceux du devis.
       expect(cart.quotedItems.single.lineTotal, 1400);
+      expect(cart.allergenWarnings, {'arachide'});
       // Un nouveau devis reste chez B, avec les plats du panier.
       await cart.refreshQuote();
       expect(pricing.quoted.last, (kitchen: 'k2', time: _full, product: 'p'));
@@ -273,12 +274,14 @@ void main() {
     );
     expect(find.textContaining('(+ 400'), findsOneWidget);
     expect(find.textContaining('(+ 200'), findsOneWidget);
+    expect(find.text('Allergènes chez Cuisine B : arachide'), findsOneWidget);
     await _tap(tester, 'Garder ma cuisine');
     expect(find.text('Cuisine B peut te livrer'), findsNothing);
     expect(cart.accepted, isNull);
     await _tap(tester, 'Complet');
     await _tap(tester, 'Accepter ce nouveau total');
     expect(find.text('Préparé par Cuisine B'), findsOneWidget);
+    expect(find.text('Allergènes chez Cuisine B : arachide'), findsOneWidget);
     expect(find.text('Dès que possible'), findsNothing);
     await _tap(tester, 'Garder ma cuisine');
     expect(find.text('Dès que possible'), findsOneWidget);

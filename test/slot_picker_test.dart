@@ -213,6 +213,41 @@ void main() {
     expect(dialog.lastDate, DateTime(2027, 6, 27));
   });
 
+  testWidgets('plages relues à l’ouverture, au retour et au devis expiré', (
+    tester,
+  ) async {
+    final pricing = _Days(slotAvailability(asapReason: 'KITCHEN_CLOSED'));
+    await _open(tester, pricing);
+    expect(find.text('Cuisine fermée pour le moment'), findsOneWidget);
+    pricing.first = slotAvailability(slots: ['13:30', '14:00']);
+    unawaited(
+      Navigator.of(tester.element(find.byType(CheckoutPage)))
+          .push(MaterialPageRoute<void>(builder: (_) => const CheckoutPage())),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Cuisine fermée pour le moment'), findsNothing);
+    expect(find.text('Arrivée vers 12:50'), findsOneWidget);
+    await tap(tester, find.text('Choisir un créneau'));
+    await tap(tester, chip('13:30 – 14:00'));
+    pricing.first = slotAvailability(slots: ['14:00']);
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pumpAndSettle();
+    expect(chip('13:30 – 14:00'), findsNothing);
+    pricing.first = slotAvailability(slots: ['14:30']);
+    await tester.pump(const Duration(minutes: 11));
+    await tester.pumpAndSettle();
+    expect(chip('14:30 – 15:00'), findsOneWidget);
+  });
+
   testWidgets('erreur de lecture : message et nouvel essai', (tester) async {
     final pricing = _Days(null);
     await _open(tester, pricing);

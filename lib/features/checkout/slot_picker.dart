@@ -205,6 +205,7 @@ class _Alternative extends StatelessWidget {
                 label: '${item.quantity}× ${item.name}',
                 value: Formatters.price(item.lineTotal),
               ),
+            _Allergens(offer),
             const Divider(height: 18),
             SummaryRow(
               label: 'Sous-total',
@@ -265,6 +266,7 @@ class _Accepted extends StatelessWidget {
                 : cart.deliverySlot,
             style: t.bodyMedium,
           ),
+          _Allergens(offer),
           TextButton(
             onPressed: cart.busy ? null : cart.keepKitchen,
             child: const Text('Garder ma cuisine'),
@@ -273,6 +275,23 @@ class _Accepted extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The other kitchen follows its own recipe: its allergens may differ.
+class _Allergens extends StatelessWidget {
+  const _Allergens(this.offer);
+  final KitchenAlternative offer;
+
+  @override
+  Widget build(BuildContext context) => offer.allergens.isEmpty
+      ? const SizedBox.shrink()
+      : Padding(
+          padding: const EdgeInsets.only(top: AppSpacing.s),
+          child: Text(
+            'Allergènes chez ${offer.kitchenName} : ${offer.allergens.join(', ')}',
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+        );
 }
 
 /// One day of windows, with the arrows and the calendar to change it.

@@ -29,6 +29,23 @@ class CheckoutPage extends StatefulWidget {
 
 class _CheckoutPageState extends State<CheckoutPage> {
   bool _choosingSlot = false;
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    // Hours read earlier may be past, or the kitchen open since.
+    final cart = context.read<CartController>()..forgetAvailability();
+    _lifecycle = AppLifecycleListener(
+      onResume: () => cart.loadAvailability(wanted: cart.wanted),
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
