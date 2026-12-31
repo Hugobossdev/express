@@ -11,6 +11,7 @@ import 'core/models/catalog_models.dart';
 import 'package:go_router/go_router.dart';
 
 import 'features/auth/otp_page.dart';
+import 'features/builder/compositions_page.dart';
 import 'features/builder/food_builder_page.dart';
 import 'features/account/favorites_page.dart';
 import 'features/account/rewards_page.dart';
@@ -64,6 +65,15 @@ class AppRoutes {
     ).toString();
   }
 
+  static String openComposition(String productId, String id) => Uri(
+    path: '$builder/$productId',
+    queryParameters: {'composition': id},
+  ).toString();
+
+  /// Back to the choices a guest wanted to save, once signed in.
+  static String resumeComposition(String productId) =>
+      '$builder/$productId?reprise=1';
+
   // Access & discovery
   static const String splash = '/'; // EX-01
   static const String onboarding = '/onboarding'; // EX-02
@@ -114,6 +124,7 @@ class AppRoutes {
   // P2
   static const String cakeBuilder = '/cake-builder'; // EX-15
   static const String favorites = '/favoris'; // EX-16
+  static const String compositions = '/compositions';
   static const String coupons = '/coupons'; // EX-18
   static const String reorder = '/recommander'; // EX-30
   static const String rewards = '/recompenses'; // EX-34
@@ -186,14 +197,17 @@ class AppRouter {
           AppRoutes.privacy,
           AppRoutes.profile,
           AppRoutes.favorites,
+          AppRoutes.compositions,
           AppRoutes.rewards,
           AppRoutes.coupons,
           AppRoutes.reorder,
           AppRoutes.cakeBuilder,
         ];
-        final protected = private.any(
-          (p) => state.uri.path == p || state.uri.path.startsWith('$p/'),
-        );
+        final protected =
+            state.uri.queryParameters.containsKey('composition') ||
+            private.any(
+              (p) => state.uri.path == p || state.uri.path.startsWith('$p/'),
+            );
         if (protected && !session.isAuthenticated) {
           session.returnLocation = state.uri.toString();
           return AppRoutes.login;
@@ -324,15 +338,7 @@ class AppRouter {
           path: '${AppRoutes.builder}/:id',
           name: 'builder',
           pageBuilder: (c, s) => _risePage(
-            FoodBuilderPage(
-              productId: s.pathParameters['id'] ?? '',
-              variantId: s.uri.queryParameters['variantId'],
-              cartItemId: s.uri.queryParameters['cartItemId'],
-              // A hand-edited link cannot ask for more than the stepper allows.
-              quantity:
-                  (int.tryParse(s.uri.queryParameters['quantity'] ?? '') ?? 1)
-                      .clamp(1, 20),
-            ),
+            FoodBuilderPage.fromRoute(s),
             s,
           ),
         ),
@@ -463,6 +469,11 @@ class AppRouter {
           path: AppRoutes.favorites,
           name: 'favorites',
           builder: (c, s) => const FavoritesPage(),
+        ),
+        GoRoute(
+          path: AppRoutes.compositions,
+          name: 'compositions',
+          builder: (c, s) => const CompositionsPage(),
         ),
         GoRoute(
           path: AppRoutes.coupons,

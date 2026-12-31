@@ -85,6 +85,7 @@ void main() {
       'schedules',
       'subscriptions',
       'reviews',
+      'compositions',
     ]);
     expect(data['profile'], [
       {'id': 'customer', 'email': 'demo@example.test'},

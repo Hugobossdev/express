@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../models/cart_models.dart';
 import '../models/order_models.dart';
 import '../repositories/repositories.dart';
 import '../validation/auth_error_message.dart';
@@ -71,6 +72,9 @@ class SessionController extends ChangeNotifier {
   int revision = 0;
   void Function(bool)? onSessionChanged;
   String? returnLocation;
+
+  /// Choices a guest asked to save: signing in rebuilds every other state.
+  CartItem? pendingComposition;
   String takeReturnLocation() {
     final value = returnLocation;
     returnLocation = null;
@@ -409,6 +413,7 @@ class SessionController extends ChangeNotifier {
     addressesLoading = false;
     addressesError = null;
     returnLocation = null;
+    pendingComposition = null;
     _boundary(false);
     authError = message;
     notifyListeners();

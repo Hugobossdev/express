@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import 'package:miadounou/core/models/cart_models.dart';
+import 'package:miadounou/core/repositories/compositions_repository.dart';
 import 'package:miadounou/core/repositories/repositories.dart';
 import 'package:miadounou/core/state/cart_controller.dart';
 import 'package:miadounou/core/state/session_controller.dart';
@@ -24,6 +25,7 @@ import 'package:miadounou/features/builder/widgets/builder_final_step.dart';
 import 'package:miadounou/features/builder/widgets/builder_group_section.dart';
 import 'package:miadounou/features/builder/widgets/builder_header.dart';
 import 'package:miadounou/features/builder/widgets/builder_recap.dart';
+import 'package:miadounou/features/builder/widgets/save_composition_button.dart';
 import 'package:miadounou/theme.dart';
 
 /// EX-14 — Food Builder. Multi-step configurator with live price recomputation.
@@ -34,10 +36,32 @@ class FoodBuilderPage extends StatelessWidget {
     this.quantity = 1,
     this.variantId,
     this.cartItemId,
+    this.compositionId,
+    this.resume = false,
   });
+
+  factory FoodBuilderPage.fromRoute(GoRouterState state) {
+    final query = state.uri.queryParameters;
+    return FoodBuilderPage(
+      productId: state.pathParameters['id'] ?? '',
+      variantId: query['variantId'],
+      cartItemId: query['cartItemId'],
+      compositionId: query['composition'],
+      resume: query['reprise'] == '1',
+      // A hand-edited link cannot ask for more than the stepper allows.
+      quantity: (int.tryParse(query['quantity'] ?? '') ?? 1).clamp(1, 20),
+    );
+  }
+
   final int quantity;
   final String productId;
   final String? variantId, cartItemId;
+
+  /// Opens this saved composition; the server says which dish it is here.
+  final String? compositionId;
+
+  /// Back from signing in: the choices kept by the session.
+  final bool resume;
 
   @override
   Widget build(BuildContext context) {
@@ -66,6 +90,13 @@ class FoodBuilderPage extends StatelessWidget {
         ),
       );
     }
+    if (compositionId case final id?) {
+      return _CompositionLoader(
+        key: ValueKey('$id:${catalog.kitchenId}'),
+        id: id,
+        kitchenId: catalog.kitchenId,
+      );
+    }
     if (product?.isCake == true) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (context.mounted) {
@@ -83,8 +114,14 @@ class FoodBuilderPage extends StatelessWidget {
                 (item) => item.id == cartItemId && item.productId == productId,
               )
               .firstOrNull;
+    final pending = resume
+        ? context.read<SessionController>().pendingComposition
+        : null;
+    final kept = pending?.productId == productId ? pending : null;
+    if (product == null && kept != null) return const _NotServedHere();
     if (product == null ||
         (cartItemId == null &&
+            kept == null &&
             product.modifierGroups.isEmpty &&
             product.variants.isEmpty &&
             product.removableIngredients.isEmpty) ||
@@ -110,20 +147,102 @@ class FoodBuilderPage extends StatelessWidget {
         product,
         variantId: variantId,
         initialItem: original,
-      )..setQuantity(original?.quantity ?? quantity),
+        savedItem: kept,
+      )..setQuantity((original ?? kept)?.quantity ?? quantity),
       child: const AccessibleActions(child: _BuilderView()),
     );
   }
 }
 
+/// Reads a saved composition in the dishes of the current kitchen, then opens
+/// it on its recap.
+class _CompositionLoader extends StatefulWidget {
+  const _CompositionLoader({
+    super.key,
+    required this.id,
+    required this.kitchenId,
+  });
+  final String id;
+  final String? kitchenId;
+  @override
+  State<_CompositionLoader> createState() => _CompositionLoaderState();
+}
+
+class _CompositionLoaderState extends State<_CompositionLoader> {
+  late Future<SavedComposition> _composition = _read();
+
+  Future<SavedComposition> _read() => context
+      .read<CompositionsRepository>()
+      .open(widget.id, kitchenId: widget.kitchenId);
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+    future: _composition,
+    builder: (context, snapshot) {
+      final saved = snapshot.data;
+      if (snapshot.connectionState != ConnectionState.done || saved == null) {
+        return Scaffold(
+          backgroundColor: AppColors.background,
+          appBar: AppBar(title: const Text('Ta composition')),
+          body:
+              snapshot.connectionState == ConnectionState.done &&
+                  snapshot.hasError
+              ? AppStateMessage(
+                  icon: Icons.wifi_off,
+                  title: 'Composition indisponible',
+                  message: userErrorMessage(snapshot.error!),
+                  actionLabel: 'Réessayer',
+                  onAction: () => setState(() {
+                    _composition = _read();
+                  }),
+                )
+              : const Padding(
+                  padding: EdgeInsets.all(AppSpacing.m),
+                  child: CatalogSkeleton(itemCount: 3),
+                ),
+        );
+      }
+      final product = context.read<CatalogController>().byId(
+        saved.item.productId,
+      );
+      if (!saved.served || product == null) return const _NotServedHere();
+      return ChangeNotifierProvider(
+        create: (_) => FoodBuilderController(product, savedItem: saved.item),
+        child: AccessibleActions(child: _BuilderView(composition: saved)),
+      );
+    },
+  );
+}
+
+class _NotServedHere extends StatelessWidget {
+  const _NotServedHere();
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: AppColors.background,
+    appBar: AppBar(title: const Text('Ta composition')),
+    body: AppStateMessage(
+      icon: Icons.location_off_outlined,
+      title: 'Plat indisponible ici',
+      message: 'Ce plat n’est pas proposé pour ton adresse. Tes compositions enregistrées sont conservées.',
+      actionLabel: 'Voir le catalogue',
+      onAction: () => context.go(AppRoutes.explore),
+    ),
+  );
+}
+
 class _BuilderView extends StatefulWidget {
-  const _BuilderView();
+  const _BuilderView({this.composition});
+  final SavedComposition? composition;
 
   @override
   State<_BuilderView> createState() => _BuilderViewState();
 }
 
 class _BuilderViewState extends State<_BuilderView> {
+  /// What the next save updates; follows each accepted version.
+  late SavedComposition? _composition = widget.composition;
+
   /// One key per group, so a missing choice can be scrolled into view.
   final _groupKeys = <String, GlobalKey>{};
   GlobalKey _keyOf(String groupId) =>
@@ -287,6 +406,16 @@ class _BuilderViewState extends State<_BuilderView> {
           onPressed: () =>
               context.canPop() ? context.pop() : context.go(AppRoutes.home),
         ),
+        actions: [
+          if (b.original == null &&
+              widget.composition == null &&
+              context.watch<SessionController>().isAuthenticated)
+            IconButton(
+              tooltip: 'Mes compositions',
+              icon: const Icon(Icons.bookmarks_outlined),
+              onPressed: () => context.push(AppRoutes.compositions),
+            ),
+        ],
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(50),
           child: Padding(
@@ -393,7 +522,18 @@ class _BuilderViewState extends State<_BuilderView> {
               if (step.groups.isEmpty)
                 EntranceItem(
                   index: 2,
-                  child: BuilderFinalStep(changesKey: _keyOf(_changes)),
+                  child: Column(
+                    children: [
+                      BuilderFinalStep(changesKey: _keyOf(_changes)),
+                      // A cart line has its own « Enregistrer » below.
+                      if (b.original == null)
+                        SaveCompositionButton(
+                          saved: _composition,
+                          onSaved: (saved) =>
+                              setState(() => _composition = saved),
+                        ),
+                    ],
+                  ),
                 )
               else
                 // A choice can reveal a group on this same step: it slides

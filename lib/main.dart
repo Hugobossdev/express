@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'core/session/session_persistence.dart';
 import 'core/repositories/reviews_repository.dart';
+import 'core/repositories/compositions_repository.dart';
 import 'core/maps/maps_repository.dart';
 import 'core/models/cart_models.dart';
 
@@ -174,6 +175,7 @@ class _SessionData extends StatelessWidget {
       providers: [
         Provider<HttpApiClient>.value(value: api),
         Provider(create: (_) => ReviewsRepository(api)),
+        Provider(create: (_) => CompositionsRepository(api)),
         Provider<MapsRepository>.value(value: app.mapsRepo),
         Provider<CatalogRepository>.value(value: catalogRepo),
         Provider<PricingRepository>.value(value: pricingRepo),

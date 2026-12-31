@@ -348,7 +348,7 @@ class HttpAuthRepository implements AuthRepository {
     final data = <String, dynamic>{
       'formatVersion': 2,
       'generatedAt': DateTime.now().toUtc().toIso8601String(),
-      'scope': 'Profil, adresses, commandes, paiements, favoris, fidélité, assistance, messages de livraison, devis gâteau, photos, consentements, notifications, appareils, sessions, planifications, abonnements et avis. Export paginé sans instantané transactionnel global.',
+      'scope': 'Profil, adresses, commandes, paiements, favoris, fidélité, assistance, messages de livraison, devis gâteau, photos, consentements, notifications, appareils, sessions, planifications, abonnements, avis et compositions. Export paginé sans instantané transactionnel global.',
     };
     for (final section in [
       'profile',
@@ -369,6 +369,7 @@ class HttpAuthRepository implements AuthRepository {
       'schedules',
       'subscriptions',
       'reviews',
+      'compositions',
     ]) {
       final rows = <dynamic>[];
       final cursors = <String>{};

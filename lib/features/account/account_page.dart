@@ -102,6 +102,11 @@ class AccountPage extends StatelessWidget {
                   onTap: () => context.push(AppRoutes.favorites),
                 ),
                 AppMenuTile(
+                  icon: Icons.bookmarks_outlined,
+                  title: 'Mes compositions',
+                  onTap: () => context.push(AppRoutes.compositions),
+                ),
+                AppMenuTile(
                   icon: Icons.replay_outlined,
                   title: 'Recommander un plat',
                   onTap: () => context.push(AppRoutes.reorder),

@@ -64,9 +64,17 @@ class BuilderProgress extends StatelessWidget {
         ),
         Row(
           children: [
-            Text(
-              'Étape ${current + 1} sur ${labels.length}',
-              style: t.labelMedium?.copyWith(color: AppColors.secondaryText),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 200),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  'Étape ${current + 1} sur ${labels.length}',
+                  style: t.labelMedium?.copyWith(
+                    color: AppColors.secondaryText,
+                  ),
+                ),
+              ),
             ),
             const SizedBox(width: AppSpacing.s),
             if (current + 1 < labels.length)
