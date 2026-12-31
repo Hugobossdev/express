@@ -115,6 +115,7 @@ Product decodeCatalogProduct(dynamic value) {
     kitchenId: j['kitchenId'] == null
         ? null
         : ApiValues.text(j['kitchenId'], 'cuisine'),
+    offerId: j['offerId'] as String?,
     provenance: DataProvenance.fromJson(metadata),
     shortDescription: j['description'] as String? ?? '',
     description: j['description'] as String? ?? '',

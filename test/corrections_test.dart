@@ -12,6 +12,7 @@ import 'package:miadounou/core/repositories/http_api_client.dart';
 import 'package:miadounou/core/repositories/http_repositories.dart';
 
 import 'fixtures/mock_repositories.dart';
+import 'fixtures/slots.dart';
 
 import 'package:miadounou/core/state/cart_controller.dart';
 import 'package:miadounou/core/state/order_controller.dart';
@@ -53,6 +54,7 @@ class Prices extends MockPricingRepository {
     String? addressId,
     Coupon? coupon,
     DateTime? requestedTime,
+    String? kitchenId,
   }) {
     if (!delayed) {
       return Future.value(
@@ -101,7 +103,9 @@ void main() {
       );
       addTearDown(c.dispose);
       await c.init();
-      await c.setRequestedTime(DateTime.now().add(const Duration(days: 2)));
+      await c.setSlot(
+        slotAt(DateTime.now().toUtc().add(const Duration(days: 2))),
+      );
       c.setOrderInstructions('Ancienne consigne');
       c.coupon = const Coupon(code: 'OLD', label: 'Ancien');
       await expectLater(c.reorder('old'), throwsA(isA<ApiException>()));
@@ -150,12 +154,12 @@ void main() {
       await c.init();
       expect(c.readyToPay, true);
       p.delayed = true;
-      final first = c.setRequestedTime(DateTime.utc(2026, 11, 2));
+      final first = c.setSlot(slotAt(DateTime.utc(2026, 11, 2)));
       expect(c.readyToPay, false);
       expect(c.quote.quoteId, isNull);
       // Both requests must be in flight: changes made together ask only once.
       await Future<void>.delayed(Duration.zero);
-      final second = c.setRequestedTime(DateTime.utc(2026, 11, 3));
+      final second = c.setSlot(slotAt(DateTime.utc(2026, 11, 3)));
       await Future<void>.delayed(Duration.zero);
       p.calls[1].complete(
         PriceQuote(

@@ -81,6 +81,7 @@ class Quotes extends MockPricingRepository {
     String? addressId,
     Coupon? coupon,
     DateTime? requestedTime,
+    String? kitchenId,
   }) async {
     if (fail) throw const ApiException('Devis indisponible.');
     return PriceQuote(

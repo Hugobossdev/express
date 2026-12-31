@@ -4,12 +4,15 @@ import 'package:miadounou/core/data/app_images.dart';
 
 import 'demo_catalog.dart';
 
+import 'package:miadounou/core/models/availability.dart';
 import 'package:miadounou/core/models/cart_models.dart';
 import 'package:miadounou/core/models/catalog_models.dart';
 import 'package:miadounou/core/models/engagement_models.dart';
 import 'package:miadounou/core/models/order_models.dart';
 import 'package:miadounou/core/repositories/http_api_client.dart';
 import 'package:miadounou/core/repositories/repositories.dart';
+
+import 'slots.dart';
 
 class MockFailureSwitches {
   static bool catalogFails = false;
@@ -92,6 +95,7 @@ class MockPricingRepository implements PricingRepository {
     String? addressId,
     Coupon? coupon,
     DateTime? requestedTime,
+    String? kitchenId,
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 180));
     final subtotal = items.fold<int>(0, (s, i) => s + i.lineTotal);
@@ -109,6 +113,15 @@ class MockPricingRepository implements PricingRepository {
       discount: discount.clamp(0, subtotal),
     );
   }
+
+  @override
+  Future<DeliveryAvailability> availability({
+    required List<CartItem> items,
+    required String addressId,
+    String? date,
+    DateTime? requestedTime,
+    String? couponCode,
+  }) async => slotAvailability(date: date ?? '2026-12-29');
 
   @override
   Future<Coupon?> validateCoupon(String code) async {

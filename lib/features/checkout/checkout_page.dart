@@ -5,6 +5,7 @@ import '../../shared/widgets/accessible_actions.dart';
 import 'package:flutter/material.dart';
 
 import '../cart/cart_sync_panel.dart';
+import 'slot_picker.dart';
 
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -15,7 +16,6 @@ import 'package:miadounou/core/utils/formatters.dart';
 import 'package:miadounou/nav.dart';
 import 'package:miadounou/shared/widgets/app_state_views.dart';
 import 'package:miadounou/shared/widgets/brand_widgets.dart';
-import 'package:miadounou/shared/widgets/choice_tile.dart';
 import 'package:miadounou/shared/widgets/motion.dart';
 import 'package:miadounou/shared/widgets/product_widgets.dart';
 import 'package:miadounou/theme.dart';
@@ -28,51 +28,23 @@ class CheckoutPage extends StatefulWidget {
 }
 
 class _CheckoutPageState extends State<CheckoutPage> {
-  Future<void> chooseTime() async {
-    final now = DateTime.now();
-    final selected = context.read<CartController>().requestedTime?.toLocal();
-    final first = DateUtils.dateOnly(now);
-    final last = DateUtils.dateOnly(now.add(const Duration(days: 180)));
-    final desired = DateUtils.dateOnly(
-      selected ?? now.add(const Duration(days: 1)),
+  bool _choosingSlot = false;
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    // Hours read earlier may be past, or the kitchen open since.
+    final cart = context.read<CartController>()..forgetAvailability();
+    _lifecycle = AppLifecycleListener(
+      onResume: () => cart.loadAvailability(wanted: cart.wanted),
     );
-    final initial = desired.isBefore(first)
-        ? first
-        : desired.isAfter(last)
-        ? last
-        : desired;
-    final date = await showDatePicker(
-      context: context,
-      initialDate: initial,
-      firstDate: first,
-      lastDate: last,
-      builder: (_, child) => AccessibleActions(child: child!),
-    );
-    if (!mounted || date == null) return;
-    final time = await showTimePicker(
-      context: context,
-      initialTime: selected == null
-          ? const TimeOfDay(hour: 12, minute: 0)
-          : TimeOfDay.fromDateTime(selected),
-      builder: (_, child) => AccessibleActions(child: child!),
-    );
-    if (!mounted || time == null) return;
-    final slot = DateTime(
-      date.year,
-      date.month,
-      date.day,
-      time.hour,
-      time.minute,
-    );
-    if (!slot.isAfter(DateTime.now())) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Cette heure est déjà passée. Choisis-en une autre.'),
-        ),
-      );
-      return;
-    }
-    await context.read<CartController>().setRequestedTime(slot);
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
   }
 
   @override
@@ -94,7 +66,9 @@ class _CheckoutPageState extends State<CheckoutPage> {
         if (context.mounted) context.read<CartController>().setAddress(address);
       });
     }
-    final canPay = cart.readyToPay && address != null && zoneServed;
+    final slotMissing = SlotPicker.missing(cart, _choosingSlot);
+    final canPay =
+        cart.readyToPay && address != null && zoneServed && !slotMissing;
     if (cart.needsChoice || cart.syncError != null || !cart.initialized) {
       return Scaffold(
         appBar: AppBar(title: const Text('Confirmer le panier')),
@@ -116,7 +90,6 @@ class _CheckoutPageState extends State<CheckoutPage> {
       );
     }
 
-    final scheduled = cart.requestedTime != null;
     // What still blocks the payment, said next to the action. The quote
     // being computed is short-lived: the button says it, nothing moves.
     final blocked = canPay || cart.quoteLoading
@@ -125,6 +98,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
         ? 'Sélectionne une adresse de livraison.'
         : !zoneServed
         ? 'Zone non desservie : choisis une autre adresse.'
+        : slotMissing
+        ? 'Choisis un créneau de livraison.'
         : 'Devis à confirmer : recalcule-le pour continuer.';
 
     return AccessibleActions(
@@ -212,40 +187,11 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const _SectionTitle('Créneau de livraison'),
-                    ChoiceTile(
-                      title: 'Au plus tôt',
-                      subtitle: 'Selon la disponibilité de la cuisine',
-                      selected: !scheduled,
-                      enabled: !cart.busy,
-                      onTap: () {
-                        if (scheduled) cart.setRequestedTime(null);
-                      },
-                    ),
-                    const SizedBox(height: 8),
-                    ChoiceTile(
-                      title: 'À une date souhaitée',
-                      subtitle: scheduled
-                          ? Formatters.dateTime(cart.requestedTime!.toLocal())
-                          : 'Choisis le jour et l’heure',
-                      selected: scheduled,
-                      enabled: !cart.busy,
-                      onTap: chooseTime,
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: TextButton.icon(
-                          onPressed: chooseTime,
-                          icon: const Icon(Icons.calendar_month),
-                          label: const Text('Modifier la date et l’heure'),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.s),
-                    Text(
-                      'Heures affichées selon l’heure de ton téléphone. La cuisine confirme le créneau au calcul du devis.',
-                      style: t.bodySmall?.copyWith(
-                        color: AppColors.secondaryText,
-                        height: 1.4,
-                      ),
+                    SlotPicker(
+                      cart: cart,
+                      choosing: _choosingSlot,
+                      onChoosing: (value) =>
+                          setState(() => _choosingSlot = value),
                     ),
                   ],
                 ),
@@ -259,7 +205,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   semanticsLabel: 'Calcul du devis',
                 ),
               ],
-              if (cart.quoteError != null) ...[
+              // Ordering now is refused and the slot section already says why.
+              if (cart.quoteError != null && !slotMissing) ...[
                 const SizedBox(height: AppSpacing.m),
                 AppNotice(
                   message: cart.quoteError!,
@@ -275,7 +222,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   icon: Icons.local_offer_outlined,
                 ),
               ],
-              if (!cart.quoteLoading && !cart.readyToPay)
+              if (!cart.quoteLoading && !cart.readyToPay && !slotMissing)
                 Align(
                   alignment: Alignment.centerLeft,
                   child: TextButton.icon(
@@ -298,7 +245,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                     AppCard(
                       child: Column(
                         children: [
-                          for (final i in cart.items)
+                          for (final i in cart.quotedItems)
                             Padding(
                               padding: const EdgeInsets.only(bottom: 12),
                               child: Row(

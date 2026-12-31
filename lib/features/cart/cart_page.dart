@@ -152,6 +152,11 @@ class CartPage extends StatelessWidget {
                                     ?.copyWith(fontWeight: FontWeight.w600),
                               ),
                               const SizedBox(height: AppSpacing.s),
+                              if (cart.accepted != null)
+                                SummaryRow(
+                                  label: 'Préparé par',
+                                  value: cart.accepted!.kitchenName,
+                                ),
                               SummaryRow(
                                 label: 'Sous-total',
                                 value: Formatters.price(cart.quote.subtotal),

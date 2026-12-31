@@ -77,6 +77,7 @@ String apiErrorMessage(ApiException error) => switch (error.code) {
   'PAYMENT_UNCERTAIN' => 'L’opérateur n’a pas répondu à la demande de paiement. Pour éviter un double débit, cette commande ne peut plus être payée : elle sera annulée à son échéance. Si ton compte a été débité, notre équipe vérifie et te rembourse.',
   _ when (error.statusCode ?? 0) >= 500 =>
     'Service momentanément indisponible. Réessaie dans quelques minutes.',
+  'SLOT_FULL' => 'Ce créneau vient d’être pris. Ton panier est conservé : choisis un autre horaire.',
   'QUOTE_EXPIRED' => 'Le devis avait expiré.',
   _
       when RegExp(r'^Payment method \S+ is not configured$')

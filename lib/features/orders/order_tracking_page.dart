@@ -471,7 +471,7 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
                   const Divider(height: 20),
                   SummaryRow(
                     label: 'Créneau',
-                    value: order.slot ?? 'Au plus tôt',
+                    value: order.slot ?? 'Dès que possible',
                   ),
                   SummaryRow(label: 'Adresse', value: order.address.label),
                   SummaryRow(
@@ -1194,7 +1194,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                 SummaryRow(label: 'Quartier', value: order.address.district),
                 SummaryRow(
                   label: 'Créneau',
-                  value: order.slot ?? 'Au plus tôt',
+                  value: order.slot ?? 'Dès que possible',
                 ),
               ],
             ),

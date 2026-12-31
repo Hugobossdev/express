@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../utils/formatters.dart';
 import '../data/app_images.dart';
+import '../models/availability.dart';
 import '../models/cart_models.dart';
 import '../models/catalog_models.dart';
 import '../models/engagement_models.dart';
@@ -803,6 +804,7 @@ class HttpPricingRepository implements PricingRepository {
     String? addressId,
     Coupon? coupon,
     DateTime? requestedTime,
+    String? kitchenId,
   }) async {
     if (items.isEmpty) {
       return const PriceQuote(subtotal: 0, deliveryFee: 0, serviceFee: 0);
@@ -823,8 +825,11 @@ class HttpPricingRepository implements PricingRepository {
       idempotencyKey: HttpApiClient.newIdempotencyKey(),
       body: {
         'addressId': addressId,
-        if (requestedTime != null)
+        if (requestedTime != null) ...{
           'requestedTime': requestedTime.toUtc().toIso8601String(),
+          'slot': true,
+        },
+        'kitchenId': ?kitchenId,
         'items': items.map(_lineJson).toList(growable: false),
         if (coupon != null && coupon.code.trim().isNotEmpty)
           'couponCode': coupon.code.trim().toUpperCase(),
@@ -867,6 +872,30 @@ class HttpPricingRepository implements PricingRepository {
       serverTotal: total,
     );
   }
+
+  @override
+  Future<DeliveryAvailability> availability({
+    required List<CartItem> items,
+    required String addressId,
+    String? date,
+    DateTime? requestedTime,
+    String? couponCode,
+  }) async => DeliveryAvailability.fromJson(
+    ApiValues.map(
+      await _api.post(
+        '/checkout/availability',
+        authenticated: true,
+        body: {
+          'addressId': addressId,
+          'date': ?date,
+          'requestedTime': ?requestedTime?.toUtc().toIso8601String(),
+          'couponCode': ?couponCode,
+          'items': items.map(_lineJson).toList(growable: false),
+        },
+      ),
+      'créneaux de livraison',
+    ),
+  );
 
   @override
   Future<Coupon?> validateCoupon(String code) async {
@@ -1834,7 +1863,7 @@ class HttpOrderRepository implements OrderRepository {
       paymentStatus: _paymentStatus(json['paymentStatus']),
       productionStatus: _productionStatus(json['productionStatus']),
       deliveryStatus: _deliveryStatus(json['deliveryStatus']),
-      slot: _slotLabel(json['requestedAt']),
+      slot: json['slotLabel'] as String? ?? _slotLabel(json['requestedAt']),
       createdAt: ApiValues.date(json['createdAt'], 'création commande'),
       updatedAt: ApiValues.date(json['updatedAt'], 'modification commande'),
       paymentUrl: json['checkoutUrl'] as String?,
@@ -2153,8 +2182,9 @@ class HttpEngagementRepository
       value is String && value.isNotEmpty ? value : fallback;
 }
 
-/// The requested delivery time as the customer reads it ("10/11/2026 à 12h00",
-/// local time), or null for "as soon as possible".
+/// The requested delivery time when the server does not write it itself
+/// (`slotLabel`, in the kitchen's timezone): "10/11/2026 à 12h00", local time,
+/// or null for "as soon as possible".
 String? _slotLabel(dynamic requestedAt) {
   final at = requestedAt is String ? DateTime.tryParse(requestedAt) : null;
   return at == null ? null : Formatters.dateTime(at);

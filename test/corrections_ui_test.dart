@@ -335,50 +335,24 @@ void main() {
       await capture(tester, key, 'cart-choice-${width.toInt()}');
       expect(tester.takeException(), isNull);
       await tester.runAsync(() => c.resolve(CartChoice.merge));
-      await tester.runAsync(() {
-        final now = DateTime.now();
-        return c.setRequestedTime(
-          DateTime(now.year, now.month, now.day + 2, 9, 30),
-        );
-      });
       await mount(const CheckoutPage());
       await capture(tester, key, 'checkout-${width.toInt()}');
       expect(tester.takeException(), isNull);
-      final selected = c.requestedTime!;
-      await tester.ensureVisible(find.text('Modifier la date et l’heure'));
-      await tester.tap(find.text('Modifier la date et l’heure'));
+      await tester.ensureVisible(find.text('Choisir un créneau'));
+      await tester.tap(find.text('Choisir un créneau'));
       await tester.pumpAndSettle();
-      expect(
-        DateUtils.isSameDay(
-          tester
-              .widget<DatePickerDialog>(find.byType(DatePickerDialog))
-              .initialDate,
-          selected,
-        ),
-        true,
-      );
-      await capture(tester, key, 'checkout-date-${width.toInt()}');
-      await tester.tap(find.text('OK'));
+      await tester.ensureVisible(find.text('13:00 – 13:30'));
+      await tester.tap(find.text('13:00 – 13:30'));
       await tester.pumpAndSettle();
-      expect(
-        tester
-            .widget<TimePickerDialog>(find.byType(TimePickerDialog))
-            .initialTime,
-        TimeOfDay.fromDateTime(selected),
-      );
       await capture(tester, key, 'checkout-time-${width.toInt()}');
-      final inputLabel = MaterialLocalizations.of(
-        tester.element(find.byType(TimePickerDialog)),
-      ).inputTimeModeButtonLabel;
-      await tester.tap(find.byTooltip(inputLabel));
+      expect(c.requestedTime, DateTime.utc(2026, 12, 29, 13));
+      await tester.ensureVisible(find.text('Aujourd’hui, mardi 29 décembre'));
+      await tester.tap(find.text('Aujourd’hui, mardi 29 décembre'));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField).at(0), '10');
-      await tester.enterText(find.byType(TextField).at(1), '45');
-      await tester.tap(find.text('OK'));
+      await capture(tester, key, 'checkout-date-${width.toInt()}');
+      await tester.tap(find.text('Annuler'));
       await tester.pumpAndSettle();
-      expect(DateUtils.isSameDay(c.requestedTime, selected), true);
-      expect(c.requestedTime!.hour, 10);
-      expect(c.requestedTime!.minute, 45);
+      expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       c.dispose();
       session.dispose();

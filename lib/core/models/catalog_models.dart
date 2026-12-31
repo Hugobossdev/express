@@ -245,6 +245,9 @@ class CakePolicy {
 @immutable
 class Product {
   final String? kitchenId;
+
+  /// Same dish across kitchens; null when it is linked to none.
+  final String? offerId;
   final DataProvenance provenance;
 
   /// Texte de l'alerte allergènes : une liste non vérifiée le dit clairement.
@@ -279,6 +282,7 @@ class Product {
 
   const Product({
     this.kitchenId,
+    this.offerId,
     this.provenance = const DataProvenance(),
     required this.id,
     required this.name,
@@ -305,6 +309,7 @@ class Product {
 
   Product copyWith({bool? available}) => Product(
     kitchenId: kitchenId,
+    offerId: offerId,
     provenance: provenance,
     id: id,
     name: name,
@@ -331,6 +336,7 @@ class Product {
 
   Map<String, dynamic> toJson() => {
     'kitchenId': kitchenId,
+    'offerId': offerId,
     'provenance': provenance.toJson(),
     'id': id,
     'name': name,
@@ -359,6 +365,7 @@ class Product {
 
   factory Product.fromJson(Map<String, dynamic> json) => Product(
     kitchenId: json['kitchenId'] as String?,
+    offerId: json['offerId'] as String?,
     provenance: DataProvenance.fromJson(json['provenance']),
     id: json['id'] as String,
     name: json['name'] as String,
