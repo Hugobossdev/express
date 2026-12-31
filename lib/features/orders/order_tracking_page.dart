@@ -480,7 +480,7 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
                   ),
                   SummaryRow(
                     label: 'Statut du paiement',
-                    value: order.paymentStatus.label,
+                    value: order.paymentStatusLabel,
                   ),
                   const Divider(height: 20),
                   SummaryRow(
@@ -1178,7 +1178,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                 const SizedBox(height: 6),
                 SummaryRow(
                   label: 'Statut du paiement',
-                  value: order.paymentStatus.label,
+                  value: order.paymentStatusLabel,
                 ),
                 SummaryRow(label: 'Paiement', value: order.paymentMethodLabel),
               ],

@@ -78,7 +78,9 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
       (_order?.paymentEnvironment ?? _options?.environment) ==
       PaymentEnvironment.test;
   bool get _onlineOrder =>
-      _order != null && _order!.paymentMethodLabel != kCashOnDeliveryLabel;
+      _order != null &&
+      _order!.paymentMethodLabel != kCashOnDeliveryLabel &&
+      !_order!.isFree;
   bool get _terminal =>
       _order != null &&
       (![
@@ -304,8 +306,9 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
   }
 
   /// Creates the order (checkout) or replays an uncertain creation.
-  /// Returns null when the customer must act first (error, cash redirect).
-  Future<CustomerOrder?> _createOrder({required bool cash}) async {
+  /// [method] defaults to the online provider. Returns null when nothing is
+  /// left to pay online (cash, 0 F): the tracking page is then open.
+  Future<CustomerOrder?> _createOrder({String? method}) async {
     CustomerOrder order;
     if (_repository.creationAttempt != null) {
       order = await _repository.retryOrderCreation();
@@ -324,7 +327,7 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
         deliveryFee: cart.quote.deliveryFee,
         serviceFee: cart.quote.serviceFee,
         discount: cart.quote.discount,
-        paymentMethodLabel: cash ? kCashOnDelivery : _options!.provider,
+        paymentMethodLabel: method ?? _options!.provider,
         quoteId: cart.quote.quoteId,
         instructions: cart.orderInstructions,
         slot: cart.deliverySlot,
@@ -333,8 +336,9 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
     if (!mounted) return null;
     _order = order;
     await _consumeCart(order);
-    // Cash on delivery: no online payment step, the order is already confirmed.
-    if (mounted && order.paymentMethodLabel == kCashOnDeliveryLabel) {
+    // Cash on delivery or 0 F: no online payment step, the order is already confirmed.
+    if (mounted &&
+        (order.isFree || order.paymentMethodLabel == kCashOnDeliveryLabel)) {
       context.go('${AppRoutes.tracking}/${Uri.encodeComponent(order.id)}');
       return null;
     }
@@ -359,7 +363,7 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
       _error = null;
     });
     try {
-      if (await _createOrder(cash: false) != null) _goCanonical();
+      if (await _createOrder() != null) _goCanonical();
     } catch (e) {
       if (mounted) _error = _creationError(e);
     } finally {
@@ -385,6 +389,14 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
                   error.code == 'QUOTE_EXPIRED' ||
                   error.code == 'SLOT_FULL' ||
                   error.code == 'ORDER_TOO_LARGE_FOR_SLOT'));
+
+  /// A confirmed quote of 0 F: there is no payment method to choose.
+  bool _free(CartController cart) =>
+      _order == null &&
+      !_uncertain &&
+      _options != null &&
+      cart.readyToPay &&
+      cart.quote.total == 0;
 
   String? _validate() {
     final channel = _channel;
@@ -420,7 +432,8 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
 
   Future<void> _payNow() async {
     if (_busy) return;
-    final invalid = _validate();
+    final free = _free(context.read<CartController>());
+    final invalid = free ? null : _validate();
     if (invalid != null) {
       setState(() => _error = invalid);
       return;
@@ -432,7 +445,13 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
     try {
       var order = _order;
       if (order == null) {
-        order = await _createOrder(cash: _selected == kCashOnDelivery);
+        order = await _createOrder(
+          method: free
+              ? kFreeOrder
+              : _selected == kCashOnDelivery
+              ? kCashOnDelivery
+              : null,
+        );
         if (order == null || !mounted) return;
       }
       final channel = _channel!;
@@ -610,7 +629,9 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
     final cart = context.watch<CartController>();
     final total = _order?.total ?? cart.quote.total;
     final disabled = _busy || _loading;
+    final free = _free(cart);
     final choosing =
+        !free &&
         !_uncertain &&
         !_paymentUncertain &&
         !_terminal &&
@@ -658,7 +679,14 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
                   _resultCard(),
                   const SizedBox(height: AppSpacing.s + 4),
                 ],
-                if (!_loading) _environmentNotice(),
+                if (free || _order?.isFree == true)
+                  const AppNotice(
+                    icon: Icons.local_offer_outlined,
+                    title: 'Rien à payer',
+                    message: 'Ta remise couvre toute la commande.',
+                  )
+                else if (!_loading)
+                  _environmentNotice(),
                 if (_error != null) ...[
                   const SizedBox(height: AppSpacing.s + 4),
                   Semantics(
@@ -764,6 +792,7 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
                   ),
                 ],
                 if (_order == null &&
+                    !free &&
                     !_uncertain &&
                     _options != null &&
                     _channels.isEmpty &&
@@ -896,6 +925,7 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
                 Semantics(
                   liveRegion: true,
                   child: Text(switch (status) {
+                    _ when _order!.isFree => '${_order!.paymentStatusLabel}.',
                     PaymentStatus.paid =>
                       _sandbox
                           ? 'Paiement de test confirmé, aucun débit réel.'
@@ -976,6 +1006,14 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
                   _attempt = null;
                 }),
           child: const Text('Changer de moyen de paiement'),
+        ),
+      ];
+    }
+    if (_free(cart)) {
+      return [
+        ElevatedButton(
+          onPressed: disabled ? null : _payNow,
+          child: const Text('Confirmer ma commande'),
         ),
       ];
     }

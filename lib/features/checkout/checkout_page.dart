@@ -445,6 +445,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
                         child: Text(
                           !canPay && cart.quoteLoading
                               ? 'Calcul du devis…'
+                              : canPay && cart.quote.total == 0
+                              ? 'Continuer'
                               : 'Choisir le paiement',
                           maxLines: 1,
                         ),

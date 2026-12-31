@@ -169,6 +169,12 @@ const kCashOnDelivery = 'cash';
 /// Label of a cash-on-delivery order, as built from the Core API order.
 const kCashOnDeliveryLabel = 'Espèces à la livraison';
 
+/// Wire value of an order whose total is 0: confirmed without any payment.
+const kFreeOrder = 'free';
+
+/// Label of a 0 F order, as built from the Core API order.
+const kFreeOrderLabel = 'Offert';
+
 /// A session-local financial attempt. Its wire payload is immutable until resolved.
 class OrderCreationAttempt {
   OrderCreationAttempt({

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import 'cart_models.dart';
 import 'catalog_models.dart';
+import 'payment_models.dart';
 
 /// A signed-in device of the customer, as listed by `GET /me/sessions`.
 @immutable
@@ -415,6 +416,15 @@ class CustomerOrder {
   int get total =>
       serverTotal ?? subtotal + deliveryFee + serviceFee - discount;
   int get itemCount => items.fold(0, (s, i) => s + i.quantity);
+
+  bool get isFree => paymentMethodLabel == kFreeOrderLabel;
+
+  /// Nothing was paid on a 0 F order, so nothing is refunded either.
+  String get paymentStatusLabel => switch (paymentStatus) {
+    PaymentStatus.paid when isFree => 'Rien à payer',
+    PaymentStatus.refunded when isFree => 'Annulée, rien à rembourser',
+    _ => paymentStatus.label,
+  };
 
   bool get isTerminated =>
       orderStatus == OrderStatus.completed ||

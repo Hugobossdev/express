@@ -1659,6 +1659,7 @@ class HttpOrderRepository implements OrderRepository {
       }
       return kCashOnDelivery;
     }
+    if (order.paymentMethodLabel == kFreeOrder) return kFreeOrder;
     if (!options.online) {
       throw const ApiException(
         'Le paiement en ligne est indisponible. Choisis le paiement à la livraison ou réessaie.',
@@ -1858,6 +1859,7 @@ class HttpOrderRepository implements OrderRepository {
         'mock' => 'Paiement simulé, aucun débit',
         'saspay' => _sasPayLabel(json),
         'cash' => kCashOnDeliveryLabel,
+        kFreeOrder => kFreeOrderLabel,
         _ => _string(json['paymentMethod'], fallback: 'Paiement'),
       },
       paymentStatus: _paymentStatus(json['paymentStatus']),
