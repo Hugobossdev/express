@@ -84,6 +84,15 @@ class FoodBuilderController extends ChangeNotifier {
       _instructions = saved?.instructions ?? source.note ?? '';
       if (saved != null) {
         _spiceLevel = saved.spiceLevel ?? 'Normal';
+        final group = product.modifierGroups
+            .where((g) => g.id == 'piment')
+            .firstOrNull;
+        // The dish now has its own spice choice: the saved level is not sent.
+        if (group != null && _spiceLevel != 'Normal') {
+          _spiceLevel == 'Sans piment' && group.min == 0
+              ? _lostRemovals.add('piment')
+              : _droppedChoices.add('Piment : $_spiceLevel');
+        }
         _preferences.addAll(saved.tags);
       }
     } else {
@@ -100,9 +109,7 @@ class FoodBuilderController extends ChangeNotifier {
         ? (savedItem == null ? fallback : null)
         : available.where((v) => v.id == wanted).firstOrNull ??
               (source == null ? fallback : null);
-    if (_variant == null && product.variants.isNotEmpty) {
-      lostVariant = source?.variantLabel;
-    }
+    if (_variant == null) lostVariant = source?.variantLabel;
     if (savedItem != null) {
       _stepIndex = totalSteps - 1;
       if (variantSatisfied &&

@@ -190,7 +190,9 @@ class CompositionChanges extends StatelessWidget {
       if (b.droppedChoices.isNotEmpty)
         'Ces choix ne sont plus proposés et ont été retirés : ${b.droppedChoices.join(', ')}.',
       if (b.lostVariant case final label?)
-        'La variante « $label » n’est plus disponible : choisis-en une autre.',
+        b.product.variants.isEmpty
+            ? 'La variante « $label » n’est plus proposée.'
+            : 'La variante « $label » n’est plus disponible : choisis-en une autre.',
       if (b.priceChange case final price?)
         'Enregistrée à ${Formatters.price(price.saved)}, aujourd’hui ${Formatters.price(price.today)} l’unité.',
     ];

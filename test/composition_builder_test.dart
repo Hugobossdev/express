@@ -236,6 +236,51 @@ void main() {
     },
   );
 
+  test('plus aucune variante : celle d’avant est nommée', () {
+    for (final variantId in ['large', null]) {
+      final b = FoodBuilderController(
+        _meal(variants: const []),
+        savedItem: CartItem.fromJson({
+          ..._saved().toJson(),
+          'variantId': variantId,
+        }),
+      );
+      expect(b.lostVariant, 'Grande');
+      expect(b.isComplete, isTrue);
+    }
+  });
+
+  test('niveau de piment repris par un groupe du plat : nommé', () {
+    FoodBuilderController reopen(String level, {required int min}) {
+      final before = FoodBuilderController(_meal(), variantId: 'large')
+        ..setSpiceLevel(level);
+      return FoodBuilderController(
+        _meal(
+          groups: [
+            _group('protéine', const [_beef, _chicken]),
+            _group(
+              'piment',
+              const [ModifierOption(id: 'fort', label: 'Fort')],
+              step: 2,
+              min: min,
+            ),
+          ],
+        ),
+        savedItem: before.buildCartItem(),
+      );
+    }
+
+    expect(reopen('Doux', min: 0).droppedChoices, ['Piment : Doux']);
+    // Un groupe obligatoire fait déjà rechoisir.
+    expect(reopen('Sans piment', min: 1).droppedChoices, [
+      'Piment : Sans piment',
+    ]);
+    final silent = reopen('Sans piment', min: 0);
+    expect(silent.lostRemovals, ['piment']);
+    expect(silent.isComplete, isFalse);
+    expect(reopen('Normal', min: 0).droppedChoices, isEmpty);
+  });
+
   test('article du panier : les défauts sont toujours remis', () {
     final b = FoodBuilderController(
       _meal(

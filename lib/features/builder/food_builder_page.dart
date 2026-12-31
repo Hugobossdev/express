@@ -66,7 +66,17 @@ class FoodBuilderPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final catalog = context.watch<CatalogController>();
-    final product = catalog.byId(productId);
+    final pending = resume
+        ? context.read<SessionController>().pendingComposition
+        : null;
+    final kept = pending?.productId == productId ? pending : null;
+    final product =
+        catalog.byId(productId) ??
+        (kept?.offerId == null
+            ? null
+            : catalog.products
+                  .where((p) => p.offerId == kept!.offerId)
+                  .firstOrNull);
 
     if (catalog.state == LoadState.loading || catalog.state == LoadState.idle) {
       return Scaffold(
@@ -114,11 +124,9 @@ class FoodBuilderPage extends StatelessWidget {
                 (item) => item.id == cartItemId && item.productId == productId,
               )
               .firstOrNull;
-    final pending = resume
-        ? context.read<SessionController>().pendingComposition
-        : null;
-    final kept = pending?.productId == productId ? pending : null;
-    if (product == null && kept != null) return const _NotServedHere();
+    if (product == null && kept != null) {
+      return const _NotServedHere(unsaved: true);
+    }
     if (product == null ||
         (cartItemId == null &&
             kept == null &&
@@ -215,7 +223,10 @@ class _CompositionLoaderState extends State<_CompositionLoader> {
 }
 
 class _NotServedHere extends StatelessWidget {
-  const _NotServedHere();
+  const _NotServedHere({this.unsaved = false});
+
+  /// Choices a guest had not saved yet.
+  final bool unsaved;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -224,9 +235,13 @@ class _NotServedHere extends StatelessWidget {
     body: AppStateMessage(
       icon: Icons.location_off_outlined,
       title: 'Plat indisponible ici',
-      message: 'Ce plat n’est pas proposé pour ton adresse. Tes compositions enregistrées sont conservées.',
-      actionLabel: 'Voir le catalogue',
-      onAction: () => context.go(AppRoutes.explore),
+      message: unsaved
+          ? 'Ce plat n’est pas proposé pour ton adresse. Ta composition n’a pas été enregistrée : choisis une autre adresse pour la retrouver.'
+          : 'Ce plat n’est pas proposé pour ton adresse. Tes compositions enregistrées sont conservées.',
+      actionLabel: unsaved ? 'Changer d’adresse' : 'Voir le catalogue',
+      onAction: () => unsaved
+          ? context.push('${AppRoutes.addresses}?choix=1')
+          : context.go(AppRoutes.explore),
     ),
   );
 }

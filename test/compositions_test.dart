@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -34,20 +35,24 @@ const _sauce = ModifierGroup(
   ],
 );
 
-final _meal = Product(
-  id: 'meal',
-  kitchenId: 'k1',
-  name: 'Garba royal',
-  shortDescription: '',
-  description: '',
-  categoryId: 'category',
-  basePrice: 3000,
-  imageAsset: '',
-  createdAt: DateTime(2026),
-  updatedAt: DateTime(2026),
-  configurable: true,
-  modifierGroups: const [_sauce],
-);
+Product _dish(String id, {String kitchen = 'k1', String? offer = 'garba'}) =>
+    Product(
+      id: id,
+      kitchenId: kitchen,
+      offerId: offer,
+      name: 'Garba royal',
+      shortDescription: '',
+      description: '',
+      categoryId: 'category',
+      basePrice: 3000,
+      imageAsset: '',
+      createdAt: DateTime(2026),
+      updatedAt: DateTime(2026),
+      configurable: true,
+      modifierGroups: const [_sauce],
+    );
+
+final _meal = _dish('meal');
 
 const _stale =
     'Cette composition a changé sur un autre appareil. Relis-la avant de la modifier.';
@@ -59,6 +64,7 @@ class _Server {
   final opened = <Uri>[];
   final failures = <int>[];
   bool served = true;
+  Completer<void>? gate;
   int _next = 0;
 
   Map<String, dynamic> add(String name, {Map<String, dynamic>? line}) {
@@ -117,7 +123,10 @@ class _Server {
   );
 
   Future<http.Response> call(http.Request r) async {
-    if (r.method != 'GET') writes.add(r);
+    if (r.method != 'GET') {
+      writes.add(r);
+      await gate?.future;
+    }
     if (failures.isNotEmpty) return _send('Panne', failures.removeAt(0));
     final id = r.url.pathSegments.last;
     final row = rows.where((row) => row['id'] == id).firstOrNull;
@@ -164,6 +173,7 @@ class _Bench {
     Size size = const Size(390, 2400),
     double scale = 1,
     List<Product>? products,
+    GoRouter? appRouter,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -176,25 +186,30 @@ class _Bench {
       cart: MockCartRepository(),
       pricing: f.ImmediatePrices(),
     );
-    router = GoRouter(
-      initialLocation: location,
-      routes: [
-        GoRoute(
-          path: '${AppRoutes.builder}/:id',
-          builder: (_, s) => FoodBuilderPage.fromRoute(s),
-        ),
-        GoRoute(
-          path: AppRoutes.compositions,
-          builder: (_, _) => const CompositionsPage(),
-        ),
-        GoRoute(path: AppRoutes.cart, builder: (_, _) => const Text('PANIER')),
-        GoRoute(
-          path: AppRoutes.login,
-          builder: (_, _) => const Text('CONNEXION'),
-        ),
-        GoRoute(path: '/accueil', builder: (_, _) => const Text('ACCUEIL')),
-      ],
-    );
+    router =
+        appRouter ??
+        GoRouter(
+          initialLocation: location,
+          routes: [
+            GoRoute(
+              path: '${AppRoutes.builder}/:id',
+              builder: (_, s) => FoodBuilderPage.fromRoute(s),
+            ),
+            GoRoute(
+              path: AppRoutes.compositions,
+              builder: (_, _) => const CompositionsPage(),
+            ),
+            GoRoute(
+              path: AppRoutes.cart,
+              builder: (_, _) => const Text('PANIER'),
+            ),
+            GoRoute(
+              path: AppRoutes.login,
+              builder: (_, _) => const Text('CONNEXION'),
+            ),
+            GoRoute(path: '/accueil', builder: (_, _) => const Text('ACCUEIL')),
+          ],
+        );
     await tester.pumpWidget(
       MultiProvider(
         key: UniqueKey(),
@@ -410,6 +425,76 @@ void main() {
     await _tap(tester, find.text('Enregistrer'));
     expect(bench.server.rows, hasLength(1));
     expect(bench.session.pendingComposition, isNull);
+  });
+
+  testWidgets('vrai routeur : la connexion ramène aux choix gardés', (
+    tester,
+  ) async {
+    final bench = _Bench();
+    bench.session.isAuthenticated = false;
+    await bench.open(tester, '/food-builder/meal');
+    await _compose(tester);
+    await _tap(tester, find.text('Enregistrer ma composition'));
+    bench.session
+      ..isAuthenticated = true
+      ..user = await MockAuthRepository().fetchCurrentUser();
+    await bench.open(
+      tester,
+      AppRoutes.login,
+      appRouter: AppRouter.createRouter(
+        session: bench.session,
+        initialLocation: AppRoutes.login,
+      ),
+    );
+    expect(bench.location, '/food-builder/meal');
+    expect(find.text('Vérifie ta composition'), findsOneWidget);
+    expect(find.text('Arachide'), findsOneWidget);
+  });
+
+  testWidgets('invité dont l’adresse dépend d’une autre cuisine', (
+    tester,
+  ) async {
+    for (final linked in [true, false]) {
+      final bench = _Bench();
+      bench.session.isAuthenticated = false;
+      await bench.open(tester, '/food-builder/meal');
+      await _compose(tester);
+      await _tap(tester, find.text('Enregistrer ma composition'));
+      bench.session.isAuthenticated = true;
+      await bench.open(
+        tester,
+        bench.session.returnLocation!,
+        products: [
+          _dish('twin', kitchen: 'k2', offer: linked ? 'garba' : null),
+        ],
+      );
+      if (linked) {
+        expect(find.text('Vérifie ta composition'), findsOneWidget);
+        await _tap(tester, find.text('Enregistrer ma composition'));
+        await _tap(tester, find.text('Enregistrer'));
+        expect(_body(bench.server.writes.single)['line']['productId'], 'twin');
+      } else {
+        expect(find.textContaining('n’a pas été enregistrée'), findsOneWidget);
+        expect(find.textContaining('sont conservées'), findsNothing);
+      }
+    }
+  });
+
+  testWidgets('la fenêtre du nom reste ouverte pendant l’envoi', (
+    tester,
+  ) async {
+    final bench = _Bench()..server.gate = Completer<void>();
+    await bench.open(tester, '/food-builder/meal');
+    await _compose(tester);
+    await _tap(tester, find.text('Enregistrer ma composition'));
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pump();
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Envoi…'), findsOneWidget);
+    bench.server.gate!.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Composition enregistrée.'), findsOneWidget);
   });
 
   testWidgets('320 px et texte à 200 % : liste et récapitulatif tiennent', (

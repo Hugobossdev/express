@@ -81,7 +81,11 @@ class _NameDialogState extends State<_NameDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  // Closing during a send would hide its result and invite a second copy.
+  Widget build(BuildContext context) =>
+      PopScope(canPop: !_sending, child: _dialog(context));
+
+  Widget _dialog(BuildContext context) => AlertDialog(
     scrollable: true,
     title: Text(widget.title),
     content: Column(

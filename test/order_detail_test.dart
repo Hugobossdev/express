@@ -89,8 +89,11 @@ void main() {
         'SUCCEEDED': 'Commande annulée. Ton remboursement est traité manuellement par notre équipe : le statut du paiement passera à « Remboursé » une fois effectué.',
         'PROCESSING': 'Commande annulée. Si ton compte a été débité, notre équipe vérifie et te rembourse.',
       };
-      for (final MapEntry(key: paymentStatus, value: message)
-          in cases.entries) {
+      for (final (paymentStatus, method, message) in [
+        for (final e in cases.entries) (e.key, 'saspay', e.value),
+        // Rien n'a été payé : rien à rembourser.
+        ('SUCCEEDED', 'free', 'Commande annulée.'),
+      ]) {
         var cancelled = false;
         final api = HttpApiClient(
           baseUrl: 'https://api.example.test/api/v1',
@@ -109,7 +112,7 @@ void main() {
                   'paymentStatus': cancelled && paymentStatus != 'SUCCEEDED'
                       ? 'CANCELED'
                       : paymentStatus,
-                  'paymentMethod': 'saspay',
+                  'paymentMethod': method,
                   'productionStatus': 'NOT_STARTED',
                   'deliveryStatus': 'UNASSIGNED',
                   'items': [],
@@ -136,6 +139,10 @@ void main() {
         await tester.scrollUntilVisible(cancel, 250);
         await tester.tap(cancel);
         await tester.pumpAndSettle();
+        expect(
+          find.textContaining('remboursement'),
+          method == 'free' ? findsNothing : findsWidgets,
+        );
         await tester.tap(find.text('Confirmer l’annulation'));
         await tester.pumpAndSettle();
         expect(cancelled, isTrue, reason: paymentStatus);

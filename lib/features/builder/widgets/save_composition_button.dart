@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import 'package:miadounou/core/models/cart_models.dart';
 import 'package:miadounou/core/repositories/compositions_repository.dart';
 import 'package:miadounou/core/state/session_controller.dart';
 import 'package:miadounou/core/validation/user_error_message.dart';
@@ -36,7 +37,12 @@ class _SaveCompositionButtonState extends State<SaveCompositionButton> {
     final item = b.buildCartItem();
     if (!session.isAuthenticated) {
       session
-        ..pendingComposition = item
+        // The account's address may belong to another kitchen: the shared
+        // offer finds the same dish there.
+        ..pendingComposition = CartItem.fromJson({
+          ...item.toJson(),
+          'offerId': b.product.offerId,
+        })
         ..returnLocation = AppRoutes.resumeComposition(b.product.id);
       say(
         'Connecte-toi pour enregistrer ta composition. Tes choix sont conservés.',
