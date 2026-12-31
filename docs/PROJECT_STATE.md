@@ -1,5 +1,19 @@
 > Référence actuelle — 17 octobre 2026 : Admin officiel Flutter Web/Dart dans admin/, Core API NestJS commun. admin-web/ est retiré ; les mentions antérieures de prototype Flutter et de cible Next.js sont historiques et remplacées par ADR 0002. Voir docs/testing/ADMIN_FLUTTER_CONNECTION_2026-10-17.md pour le raccordement actuel.
 
+# Notes par plat, compositions sauvegardées et coupons en % — 2026-12-31
+
+- Date : 2026-12-31.
+- Périmètre : Express CLIENT, branche locale `feat/lot2-notes-compositions-coupons`. Rien n'est poussé ni publié.
+- Objectif du lot : noter chaque plat livré, retrouver ses compositions, confirmer une commande à 0 F.
+- Fonctionnalités réellement terminées : « Noter ce plat » sur une commande livrée ; étoiles et avis sur la fiche ; « Enregistrer ma composition » au récapitulatif ; « Mes compositions » dans le compte et depuis le constructeur ; réouverture qui nomme tout ce qui a disparu et ne remplace rien ; « sans … » disparu à confirmer avant l'ajout ; choix d'un invité retrouvés après connexion ; « Confirmer ma commande » à 0 F.
+- Fichiers modifiés : `compositions_repository.dart`, `compositions_page.dart`, `save_composition_button.dart`, `composition_name_dialog.dart`, `dish_review_sheet.dart`, `dish_reviews_sheet.dart`, `rating_stars.dart` (nouveaux), constructeur, commandes, paiement, navigation, session, tests.
+- API / tables / événements modifiés : utilise les notes par plat, `/me/compositions`, `rating` et le moyen de paiement `free` du Core API.
+- Tests effectués et résultats : `flutter test` 715 réussis, 4 ignorés ; analyse sans erreur ni avertissement.
+- Tests non effectués : téléphone réel, navigateur, API en ligne, lecteur d'écran.
+- Décisions prises : le bouton d'enregistrement est absent quand on modifie un article du panier ; pas de fusion si la composition a changé sur un autre appareil.
+- Incohérences / risques connus : à publier après le backend. Une commande à 0 F ne se confirme pas si la liste des moyens de paiement ne charge pas.
+- Prochaine tâche recommandée : dérouler la recette `docs/testing/RECETTE_LOT2_NOTES_COMPOSITIONS_COUPONS.md` du dossier principal sur un téléphone.
+
 # Créneaux selon la capacité et choix de la cuisine — 2026-12-29
 
 - Date : 2026-12-29.
