@@ -285,6 +285,8 @@ void main() {
     expect(find.text('Dès que possible'), findsNothing);
     await _tap(tester, 'Garder ma cuisine');
     expect(find.text('Dès que possible'), findsOneWidget);
+    // Flutter 3.47 refuse une minuterie encore armée : le devis expire.
+    await tester.pump(const Duration(minutes: 10));
   });
 
   testWidgets('plage pleine sans autre cuisine : dit clairement', (

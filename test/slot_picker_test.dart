@@ -49,7 +49,6 @@ Future<CartController> _open(WidgetTester tester, _Days pricing) async {
   );
   final repo = MockCartRepository();
   final cart = CartController(cart: repo, pricing: pricing);
-  addTearDown(cart.dispose);
   addTearDown(session.dispose);
   await tester.runAsync(() async {
     await session.loadZones();
@@ -60,7 +59,8 @@ Future<CartController> _open(WidgetTester tester, _Days pricing) async {
   await tester.pumpWidget(
     MultiProvider(
       providers: [
-        ChangeNotifierProvider.value(value: cart),
+        // L’écran libère le panier, donc la minuterie du devis, avant le contrôle de Flutter 3.47.
+        ChangeNotifierProvider(create: (_) => cart),
         ChangeNotifierProvider.value(value: session),
       ],
       child: MaterialApp(
