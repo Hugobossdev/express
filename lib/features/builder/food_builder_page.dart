@@ -187,6 +187,24 @@ class _BuilderViewState extends State<_BuilderView> {
     context.go(AppRoutes.cart);
   }
 
+  static const _changes = '#changes';
+
+  void _scrollTo(String id) {
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _keyOf(id).currentContext;
+      if (target == null || !target.mounted) return;
+      Scrollable.ensureVisible(
+        target,
+        alignment: 0.05,
+        duration: reduce ? Duration.zero : AppMotion.base,
+        curve: AppMotion.enter,
+      );
+    });
+    // Nothing else may be redrawing: ask for the frame that scrolls.
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
   /// Leads to the first choice that still blocks: its step, then the group
   /// itself scrolled into view. Only moves; the engine decides validity.
   void _guide(FoodBuilderController b) {
@@ -199,19 +217,10 @@ class _BuilderViewState extends State<_BuilderView> {
       final g = s.groups.where((g) => !b.groupSatisfied(g)).firstOrNull;
       if (g == null) continue;
       if (s.index != b.stepIndex) b.goTo(s.index);
-      final reduce = MediaQuery.disableAnimationsOf(context);
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        final target = _keyOf(g.id).currentContext;
-        if (target == null || !target.mounted) return;
-        Scrollable.ensureVisible(
-          target,
-          alignment: 0.05,
-          duration: reduce ? Duration.zero : AppMotion.base,
-          curve: AppMotion.enter,
-        );
-      });
+      _scrollTo(g.id);
       return;
     }
+    if (b.needsRemovalConfirmation) _scrollTo(_changes);
   }
 
   @override
@@ -382,7 +391,10 @@ class _BuilderViewState extends State<_BuilderView> {
               ],
               if (noticeFirst) provenance,
               if (step.groups.isEmpty)
-                const EntranceItem(index: 2, child: BuilderFinalStep())
+                EntranceItem(
+                  index: 2,
+                  child: BuilderFinalStep(changesKey: _keyOf(_changes)),
+                )
               else
                 // A choice can reveal a group on this same step: it slides
                 // the content open instead of jumping.

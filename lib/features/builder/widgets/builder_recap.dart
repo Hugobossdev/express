@@ -130,6 +130,11 @@ class CompositionDetails extends StatelessWidget {
                       style: t.bodySmall?.copyWith(
                         color: AppColors.secondaryText,
                       ),
+                    )
+                  else if (!b.variantSatisfied)
+                    Text(
+                      'Variante à choisir',
+                      style: t.bodySmall?.copyWith(color: AppColors.danger),
                     ),
                 ],
               ),

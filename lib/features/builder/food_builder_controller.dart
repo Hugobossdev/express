@@ -30,10 +30,14 @@ class FoodBuilderController extends ChangeNotifier {
     this.product, {
     String? variantId,
     CartItem? initialItem,
-  }) : original = initialItem {
+    CartItem? savedItem,
+  }) : assert(initialItem == null || savedItem == null),
+       original = initialItem,
+       _source = initialItem ?? savedItem {
     _choices = ModifierChoices(product.modifierGroups);
-    if (initialItem != null) {
-      for (final modifier in initialItem.modifiers) {
+    final source = _source;
+    if (source != null) {
+      for (final modifier in source.modifiers) {
         final known = product.modifierGroups.any(
           (g) =>
               g.id == modifier.groupId &&
@@ -50,24 +54,34 @@ class FoodBuilderController extends ChangeNotifier {
           _choices.quantities[modifier.optionId] = modifier.quantity;
         }
       }
-      _removals.addAll(
-        initialItem.removals
-            .map((r) => r.id)
-            .where((id) => product.removableIngredients.any((r) => r.id == id)),
+      for (final removal in source.removals) {
+        product.removableIngredients.any((r) => r.id == removal.id)
+            ? _removals.add(removal.id)
+            : _lostRemovals.add(removal.label);
+      }
+      // Groups emptied by a catalog change get their defaults back in a cart
+      // line; a saved composition never receives a choice nobody made.
+      if (initialItem != null) {
+        final emptied = product.modifierGroups
+            .where(
+              (g) =>
+                  _choices.inGroup(g.id).isEmpty &&
+                  initialItem.modifiers.any((m) => m.groupId == g.id),
+            )
+            .map((g) => g.id)
+            .toSet();
+        if (emptied.isNotEmpty) _choices.applyDefaults(only: emptied);
+      }
+      // A choice left in a hidden group could be neither seen nor removed.
+      final hidden = _choices.pruneHidden();
+      _droppedChoices.addAll(
+        source.modifiers
+            .where((m) => hidden.contains(m.groupId))
+            .map((m) => m.optionLabel),
       );
-      // Groups emptied by a catalog change get their defaults back.
-      final emptied = product.modifierGroups
-          .where(
-            (g) =>
-                _choices.inGroup(g.id).isEmpty &&
-                initialItem.modifiers.any((m) => m.groupId == g.id),
-          )
-          .map((g) => g.id)
-          .toSet();
-      if (emptied.isNotEmpty) _choices.applyDefaults(only: emptied);
-      _quantity = initialItem.quantity;
-      final saved = initialItem.preferences;
-      _instructions = saved?.instructions ?? initialItem.note ?? '';
+      _quantity = source.quantity;
+      final saved = source.preferences;
+      _instructions = saved?.instructions ?? source.note ?? '';
       if (saved != null) {
         _spiceLevel = saved.spiceLevel ?? 'Normal';
         _preferences.addAll(saved.tags);
@@ -75,7 +89,7 @@ class FoodBuilderController extends ChangeNotifier {
     } else {
       _choices.applyDefaults();
     }
-    final wanted = initialItem?.variantId ?? variantId;
+    final wanted = source?.variantId ?? variantId;
     final available = product.variants.where((v) => v.available).toList();
     final fallback =
         available.where((v) => v.isDefault).firstOrNull ??
@@ -83,9 +97,43 @@ class FoodBuilderController extends ChangeNotifier {
     // A cart line keeps its (possibly exhausted) variant so the customer
     // re-chooses explicitly; a stale link falls back to the default.
     _variant = wanted == null
-        ? fallback
+        ? (savedItem == null ? fallback : null)
         : available.where((v) => v.id == wanted).firstOrNull ??
-              (initialItem == null ? fallback : null);
+              (source == null ? fallback : null);
+    if (_variant == null && product.variants.isNotEmpty) {
+      lostVariant = source?.variantLabel;
+    }
+    if (savedItem != null) {
+      _stepIndex = totalSteps - 1;
+      if (variantSatisfied &&
+          _choices.complete &&
+          savedItem.unitPrice != unitPrice) {
+        priceChange = (saved: savedItem.unitPrice, today: unitPrice);
+      }
+    }
+  }
+
+  /// The cart line or saved composition these choices come from.
+  final CartItem? _source;
+
+  /// Label of the saved variant that can no longer be ordered.
+  String? lostVariant;
+
+  /// Unit prices when the composition was saved and when it was opened;
+  /// null while they are equal or cannot be compared.
+  ({int saved, int today})? priceChange;
+
+  final List<String> _lostRemovals = [];
+  bool _removalsConfirmed = false;
+
+  /// Saved « Sans … » the kitchen no longer offers: the customer may receive
+  /// an ingredient they avoid, so they confirm having read it.
+  List<String> get lostRemovals => List.unmodifiable(_lostRemovals);
+  bool get needsRemovalConfirmation =>
+      _lostRemovals.isNotEmpty && !_removalsConfirmed;
+  void confirmLostRemovals() {
+    _removalsConfirmed = true;
+    notifyListeners();
   }
 
   final List<String> _droppedChoices = [];
@@ -99,7 +147,7 @@ class FoodBuilderController extends ChangeNotifier {
   late final ModifierChoices _choices;
   ProductVariant? _variant;
   ProductVariant? get variant => _variant;
-  bool get legacyNote => original != null && original!.preferences == null;
+  bool get legacyNote => _source != null && _source.preferences == null;
   bool get genericSpiceAllowed =>
       !legacyNote && !product.modifierGroups.any((g) => g.id == 'piment');
   bool get genericPreferencesAllowed => !legacyNote;
@@ -209,7 +257,10 @@ class FoodBuilderController extends ChangeNotifier {
 
   bool get canContinue => variantSatisfied && stepSatisfied(_stepIndex);
   bool get isComplete =>
-      product.available && variantSatisfied && _choices.complete;
+      product.available &&
+      variantSatisfied &&
+      _choices.complete &&
+      !needsRemovalConfirmation;
 
   List<String> get missingRequirements => [
     if (!product.available) 'Ce produit est momentanément indisponible.',
@@ -217,6 +268,8 @@ class FoodBuilderController extends ChangeNotifier {
     ...product.modifierGroups
         .where((g) => _choices.visible(g) && !groupSatisfied(g))
         .map(requirementOf),
+    if (needsRemovalConfirmation)
+      'Lis et confirme l’ingrédient qui ne peut plus être retiré.',
   ];
 
   /// What an unsatisfied group still needs, in the customer's words.
