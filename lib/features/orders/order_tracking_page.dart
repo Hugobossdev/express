@@ -28,6 +28,7 @@ import 'package:miadounou/theme.dart';
 import 'package:miadounou/features/orders/order_actions.dart';
 import 'package:miadounou/features/orders/express_tracking.dart';
 import 'package:miadounou/features/orders/delivery_proof_card.dart';
+import 'package:miadounou/features/orders/dish_review_sheet.dart';
 
 /// EX-26 / EX-27 — Suivi de commande.
 class OrderTrackingPage extends StatefulWidget {
@@ -1100,44 +1101,65 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                   for (final (index, i) in order.items.indexed)
                     Padding(
                       padding: EdgeInsets.only(top: index == 0 ? 0 : 12),
-                      child: Row(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          FoodImage(
-                            asset: i.imageAsset,
-                            width: 48,
-                            height: 48,
-                            radius: AppRadius.sm,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  '${i.quantity}× ${i.productName}',
-                                  style: t.titleSmall?.copyWith(fontSize: 14),
-                                ),
-                                if (i.details.isNotEmpty)
-                                  Text(
-                                    i.details,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: t.bodySmall?.copyWith(
-                                      color: AppColors.secondaryText,
+                          Row(
+                            children: [
+                              FoodImage(
+                                asset: i.imageAsset,
+                                width: 48,
+                                height: 48,
+                                radius: AppRadius.sm,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '${i.quantity}× ${i.productName}',
+                                      style: t.titleSmall?.copyWith(
+                                        fontSize: 14,
+                                      ),
                                     ),
+                                    if (i.details.isNotEmpty)
+                                      Text(
+                                        i.details,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: t.bodySmall?.copyWith(
+                                          color: AppColors.secondaryText,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.s),
+                              // Texte agrandi : le prix passe à la ligne au lieu de déborder.
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 110,
+                                ),
+                                child: Text(
+                                  Formatters.price(i.lineTotal),
+                                  textAlign: TextAlign.end,
+                                  style: t.labelLarge?.copyWith(
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
                                   ),
-                              ],
-                            ),
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: AppSpacing.s),
-                          Text(
-                            Formatters.price(i.lineTotal),
-                            style: t.labelLarge?.copyWith(
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
+                          if (i.reviewLabel case final label?)
+                            Text(label, style: t.bodySmall),
+                          if (i.reviewable ?? false)
+                            TextButton(
+                              onPressed: () => rateDish(context, order.id, i),
+                              child: const Text('Noter ce plat'),
                             ),
-                          ),
                         ],
                       ),
                     ),

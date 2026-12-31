@@ -116,6 +116,11 @@ Product decodeCatalogProduct(dynamic value) {
         ? null
         : ApiValues.text(j['kitchenId'], 'cuisine'),
     offerId: j['offerId'] as String?,
+    rating: switch (j['rating']) {
+      {'average': final num average, 'count': final int count} when count > 0 =>
+        ProductRating(average.toDouble(), count),
+      _ => null,
+    },
     provenance: DataProvenance.fromJson(metadata),
     shortDescription: j['description'] as String? ?? '',
     description: j['description'] as String? ?? '',

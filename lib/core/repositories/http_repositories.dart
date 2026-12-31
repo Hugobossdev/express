@@ -1813,6 +1813,14 @@ class HttpOrderRepository implements OrderRepository {
               item['removals'],
               RemovableIngredient.fromJson,
             ),
+            reviewable: item['reviewable'] as bool?,
+            review: switch (item['review']) {
+              {'rating': final int rating, 'status': final String status} => (
+                rating: rating,
+                status: status,
+              ),
+              _ => null,
+            },
           );
         })
         .toList(growable: false);

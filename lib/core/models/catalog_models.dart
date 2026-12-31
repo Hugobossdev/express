@@ -243,8 +243,20 @@ class CakePolicy {
 }
 
 @immutable
+class ProductRating {
+  const ProductRating(this.average, this.count);
+  final double average;
+  final int count;
+  String get label =>
+      '${average.toStringAsFixed(1).replaceAll('.', ',')} ($count avis)';
+}
+
+@immutable
 class Product {
   final String? kitchenId;
+
+  /// Notes publiées ; nul tant qu'il n'y en a aucune.
+  final ProductRating? rating;
 
   /// Same dish across kitchens; null when it is linked to none.
   final String? offerId;
@@ -282,6 +294,7 @@ class Product {
 
   const Product({
     this.kitchenId,
+    this.rating,
     this.offerId,
     this.provenance = const DataProvenance(),
     required this.id,
@@ -309,6 +322,7 @@ class Product {
 
   Product copyWith({bool? available}) => Product(
     kitchenId: kitchenId,
+    rating: rating,
     offerId: offerId,
     provenance: provenance,
     id: id,

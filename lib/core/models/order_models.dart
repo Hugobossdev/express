@@ -291,6 +291,21 @@ class OrderItem {
   final List<SelectedModifier> modifiers;
   final List<RemovableIngredient> removals;
 
+  /// Nul quand la réponse n'en dit rien (liste des commandes, ancien serveur).
+  final bool? reviewable;
+  final ({int rating, String status})? review;
+  String? get reviewLabel => switch (review) {
+    null => null,
+    final r =>
+      'Ta note : ${r.rating} sur 5${switch (r.status) {
+        'PENDING' => ', en attente',
+        'PUBLISHED' => ', publiée',
+        'REJECTED' => ', non publiée',
+        'HIDDEN' => ', masquée',
+        _ => '',
+      }}',
+  };
+
   const OrderItem({
     required this.id,
     required this.productName,
@@ -300,6 +315,8 @@ class OrderItem {
     required this.quantity,
     this.modifiers = const [],
     this.removals = const [],
+    this.reviewable,
+    this.review,
   });
 
   int get lineTotal => unitPrice * quantity;
