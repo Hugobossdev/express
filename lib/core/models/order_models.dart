@@ -291,6 +291,9 @@ class OrderItem {
   final List<SelectedModifier> modifiers;
   final List<RemovableIngredient> removals;
 
+  /// Commande de groupe : pour qui est ce plat.
+  final String? memberName;
+
   /// Nul quand la réponse n'en dit rien (liste des commandes, ancien serveur).
   final bool? reviewable;
   final ({int rating, String status})? review;
@@ -315,6 +318,7 @@ class OrderItem {
     required this.quantity,
     this.modifiers = const [],
     this.removals = const [],
+    this.memberName,
     this.reviewable,
     this.review,
   });

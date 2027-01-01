@@ -1104,6 +1104,23 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
+                          // Le serveur range les plats par personne.
+                          if (i.memberName case final name?
+                              when index == 0 ||
+                                  order.items[index - 1].memberName != name)
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: Semantics(
+                                  header: true,
+                                  child: Text(
+                                    'Pour $name',
+                                    style: t.titleSmall,
+                                  ),
+                                ),
+                              ),
+                            ),
                           Row(
                             children: [
                               FoodImage(

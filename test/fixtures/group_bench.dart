@@ -180,11 +180,15 @@ final _address = Address(
 );
 
 class ImmediateCart extends MockCartRepository {
+  int saves = 0;
   List<CartItem> items = const [];
   @override
   Future<List<CartItem>> load() async => items;
   @override
-  Future<void> save(List<CartItem> items) async => this.items = items;
+  Future<void> save(List<CartItem> items) async {
+    saves++;
+    this.items = items;
+  }
 }
 
 /// Le menu d'une cuisine, lu comme le fait le groupe.

@@ -28,8 +28,11 @@ import 'payment_preferences.dart';
 /// Money, Wave, card, and cash when allowed). Each tap on « Payer » is a new
 /// server attempt; a failed attempt keeps the order payable until it expires.
 class ServerPaymentPage extends StatefulWidget {
-  const ServerPaymentPage({super.key, this.orderId});
+  const ServerPaymentPage({super.key, this.orderId, this.groupId});
   final String? orderId;
+
+  /// Group paid here: the cart above this page then holds everyone's dishes.
+  final String? groupId;
 
   /// Interval of automatic checks while the customer validates on the phone.
   static Duration pollInterval = const Duration(seconds: 4);
@@ -314,14 +317,23 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
       order = await _repository.retryOrderCreation();
     } else {
       final cart = context.read<CartController>();
-      final address = context.read<SessionController>().selectedAddress;
+      final session = context.read<SessionController>();
+      final address =
+          session.addresses
+              .where((a) => widget.groupId != null && a.id == cart.addressId)
+              .firstOrNull ??
+          session.selectedAddress;
       if (_options == null || address == null || !cart.readyToPay) {
         throw const ApiException(
           'Recalcule le devis dans le panier avant de créer la commande.',
         );
       }
       order = await context.read<OrderController>().create(
-        items: cart.items.map(OrderItem.fromCartItem).toList(),
+        // Kept with the attempt to empty the personal cart: nothing to take
+        // from it for a group, even when checked later from another screen.
+        items: widget.groupId == null
+            ? cart.items.map(OrderItem.fromCartItem).toList()
+            : const [],
         address: address,
         subtotal: cart.quote.subtotal,
         deliveryFee: cart.quote.deliveryFee,
@@ -387,6 +399,7 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
               (error.code == null ||
                   error.code == 'CONFLICT' ||
                   error.code == 'QUOTE_EXPIRED' ||
+                  error.code == 'GROUP_QUOTE_STALE' ||
                   error.code == 'SLOT_FULL' ||
                   error.code == 'ORDER_TOO_LARGE_FOR_SLOT'));
 
@@ -827,8 +840,14 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
                   TextButton(
                     onPressed: disabled
                         ? null
-                        : () => context.go(AppRoutes.cart),
-                    child: const Text('Retour au panier'),
+                        : widget.groupId == null
+                        ? () => context.go(AppRoutes.cart)
+                        : () => Navigator.of(context).pop(),
+                    child: Text(
+                      widget.groupId == null
+                          ? 'Retour au panier'
+                          : 'Revoir la commande du groupe',
+                    ),
                   ),
                 ],
               ],

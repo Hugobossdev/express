@@ -51,7 +51,8 @@ class CartController extends ChangeNotifier {
     String orderId,
     List<OrderItem> orderedItems,
   ) async {
-    if (_consumedOrders.contains(orderId)) return;
+    // A group order is paid without anything taken from this cart.
+    if (orderedItems.isEmpty || _consumedOrders.contains(orderId)) return;
     if (_pendingConsumption == orderId && hasPendingMutation) {
       await retryPending();
       if (_consumedOrders.contains(orderId)) return;

@@ -17,6 +17,9 @@ enum GroupStatus {
 
   /// Il reste quelque chose à faire avant la commande : à montrer en haut du panier.
   bool get ongoing => index <= awaitingPayment.index;
+
+  /// L'organisateur peut verrouiller, ou renouveler son devis.
+  bool get payable => index <= locked.index;
 }
 
 GroupStatus groupStatusOf(Object? code) =>
@@ -133,10 +136,14 @@ class GroupQuote {
   GroupQuote.fromJson(Map<String, dynamic> j)
     : id = j['id'] as String,
       expiresAt = DateTime.parse(j['expiresAt'] as String),
+      validFor = Duration(seconds: j['validForSeconds'] as int),
       couponCode = j['couponCode'] as String?;
 
   final String id;
   final DateTime expiresAt;
+
+  /// Compté par le serveur : l'horloge du téléphone n'y change rien.
+  final Duration validFor;
   final String? couponCode;
 }
 

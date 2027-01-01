@@ -3,9 +3,11 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import 'package:miadounou/core/models/group_order.dart';
+import 'package:miadounou/core/repositories/http_api_client.dart';
 import 'package:miadounou/core/state/group_controller.dart';
 import 'package:miadounou/core/utils/formatters.dart';
 import 'package:miadounou/features/builder/widgets/composition_name_dialog.dart';
+import 'package:miadounou/features/orders/express_tracking.dart';
 import 'package:miadounou/nav.dart';
 import 'package:miadounou/shared/widgets/accessible_actions.dart';
 import 'package:miadounou/shared/widgets/app_back_button.dart';
@@ -43,6 +45,7 @@ class GroupPage extends StatelessWidget {
               _GroupMenu(group: group, editable: editable),
           ],
         ),
+        bottomNavigationBar: _ownerAction(context, group),
         body: RefreshIndicator(
           onRefresh: controller.refresh,
           child: ListView(
@@ -66,7 +69,11 @@ class GroupPage extends StatelessWidget {
                 ...group.members.where((member) => !member.isMe),
               ])
                 _gap(
-                  _MemberCard(group: group, member: member, editable: editable),
+                  GroupMemberCard(
+                    group: group,
+                    member: member,
+                    editable: editable,
+                  ),
                 ),
               if (editable && room != null && portions > room)
                 _gap(
@@ -77,36 +84,9 @@ class GroupPage extends StatelessWidget {
                   ),
                 ),
               if (totals != null)
-                AppCard(
-                  child: Column(
-                    children: [
-                      SummaryRow(
-                        label: 'Articles',
-                        value: Formatters.price(totals.subtotal),
-                      ),
-                      SummaryRow(
-                        label: 'Livraison',
-                        value: Formatters.price(totals.deliveryFee),
-                      ),
-                      if (totals.serviceFee > 0)
-                        SummaryRow(
-                          label: 'Emballage',
-                          value: Formatters.price(totals.serviceFee),
-                        ),
-                      if (totals.discount > 0)
-                        SummaryRow(
-                          label: 'Remise',
-                          value: '- ${Formatters.price(totals.discount)}',
-                          valueColor: AppColors.success,
-                        ),
-                      const Divider(height: 22),
-                      SummaryRow(
-                        label: editable ? 'Total indicatif' : 'Total',
-                        value: Formatters.price(totals.total),
-                        emphasize: true,
-                      ),
-                    ],
-                  ),
+                GroupTotalsCard(
+                  totals: totals,
+                  label: editable ? 'Total indicatif' : 'Total',
                 ),
             ],
           ),
@@ -114,6 +94,149 @@ class GroupPage extends StatelessWidget {
       ),
     );
   }
+}
+
+/// La suite pour l'organisateur, selon l'état du groupe.
+Widget? _ownerAction(BuildContext context, GroupOrder group) {
+  if (!group.isOwner) return null;
+  void checkout() => context.push('${AppRoutes.group}/${group.id}/commander');
+  final orderId = group.orderId;
+  final (String, VoidCallback)? action = switch (group.status) {
+    GroupStatus.open || GroupStatus.addsClosed
+        when group.members.any((member) => member.lines.isNotEmpty) =>
+      (
+        'Verrouiller et commander',
+        () async {
+          if (await _readyToLock(context, group)) checkout();
+        },
+      ),
+    GroupStatus.locked => ('Continuer la commande', checkout),
+    GroupStatus.awaitingPayment when orderId != null => (
+      'Payer la commande',
+      () => context.push('${AppRoutes.payment}?commande=$orderId'),
+    ),
+    GroupStatus.ordered when orderId != null => (
+      'Suivre la commande',
+      () => context.push('${AppRoutes.tracking}/$orderId'),
+    ),
+    GroupStatus.canceled when group.canResume => (
+      'Reprendre le groupe',
+      () async {
+        final controller = context.read<GroupController>();
+        if (await sendToGroup(context, controller.reopen) == null) checkout();
+      },
+    ),
+    _ => null,
+  };
+  if (action == null) return null;
+  return StickyActionBar(
+    child: ElevatedButton(
+      onPressed: context.watch<GroupController>().busy ? null : action.$2,
+      child: Text(action.$1, textAlign: TextAlign.center),
+    ),
+  );
+}
+
+/// Les plats de ceux qui n'ont pas terminé sont gardés : l'organisateur le sait avant.
+Future<bool> _readyToLock(BuildContext context, GroupOrder group) async {
+  final others = group.members.where((member) => !member.isMe);
+  final warnings = [
+    for (final member in others)
+      if (member.lines.isEmpty)
+        '${member.name} n’a aucun plat.'
+      else if (!member.done)
+        '${member.name} n’a pas terminé : ses plats actuels sont gardés.',
+  ];
+  return warnings.isEmpty ||
+      await confirmDialog(
+            context,
+            title: 'Verrouiller maintenant ?',
+            message: [
+              ...warnings,
+              'Ensuite, plus personne ne peut ajouter ni modifier un plat.',
+            ].join('\n'),
+            confirmLabel: 'Verrouiller',
+            cancelLabel: 'Attendre',
+          ) &&
+          context.mounted;
+}
+
+Future<void> _reopen(BuildContext context) async {
+  final controller = context.read<GroupController>();
+  final yes = await confirmDialog(
+    context,
+    title: 'Rouvrir les ajouts ?',
+    message: 'Chacun pourra de nouveau modifier ses plats. Le devis en cours sera abandonné.',
+    confirmLabel: 'Rouvrir',
+  );
+  if (!yes || !context.mounted) return;
+  final refusal = await sendToGroup(context, controller.reopen);
+  if (refusal is! ApiException ||
+      refusal.code != 'GROUP_DEADLINE_REQUIRED' ||
+      !context.mounted) {
+    return;
+  }
+  int? minutes = 30;
+  final chosen = await showDialog<int>(
+    context: context,
+    builder: (dialog) => AlertDialog(
+      title: const Text('Nouvelle heure limite'),
+      content: DeadlineField(
+        label: 'Fin des ajouts dans',
+        value: minutes,
+        onChanged: (value) => minutes = value,
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialog),
+          child: const Text('Annuler'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(dialog, minutes),
+          child: const Text('Rouvrir'),
+        ),
+      ],
+    ),
+  );
+  if (chosen == null || !context.mounted) return;
+  await sendToGroup(context, () => controller.reopen(expiresInMinutes: chosen));
+}
+
+/// Ce que le groupe coûte, selon le serveur.
+class GroupTotalsCard extends StatelessWidget {
+  const GroupTotalsCard({super.key, required this.totals, required this.label});
+  final GroupTotals totals;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => AppCard(
+    child: Column(
+      children: [
+        SummaryRow(label: 'Articles', value: Formatters.price(totals.subtotal)),
+        SummaryRow(
+          label: 'Livraison',
+          value: Formatters.price(totals.deliveryFee),
+        ),
+        if (totals.serviceFee > 0)
+          SummaryRow(
+            label: 'Emballage',
+            value: Formatters.price(totals.serviceFee),
+          ),
+        if (totals.discount > 0)
+          SummaryRow(
+            label: 'Remise',
+            value: '- ${Formatters.price(totals.discount)}',
+            valueColor: AppColors.success,
+          ),
+        const Divider(height: 22),
+        SummaryRow(
+          label: label,
+          value: Formatters.price(totals.total),
+          emphasize: true,
+        ),
+      ],
+    ),
+  );
 }
 
 Widget _gap(Widget child) => Padding(
@@ -144,9 +267,15 @@ class _GroupHeader extends StatelessWidget {
         owner
             ? 'La commande attend ton paiement.'
             : 'La commande attend le paiement de l’organisateur.',
-      GroupStatus.ordered => 'C’est commandé.',
+      GroupStatus.ordered => [
+        'C’est commandé.',
+        if (group.orderStep case final step?) '${expressStatusLabel(step)}.',
+      ].join(' '),
       GroupStatus.expired => 'Ce groupe a expiré. Rien n’a été commandé.',
-      GroupStatus.canceled => 'Ce groupe est annulé.',
+      GroupStatus.canceled =>
+        group.canResume
+            ? 'La commande n’a pas abouti. Tu peux la reprendre avec les mêmes plats.'
+            : 'Ce groupe est annulé.',
       GroupStatus.unknown =>
         'Mets l’application à jour pour voir l’état de ce groupe.',
     };
@@ -303,6 +432,11 @@ class _GroupMenu extends StatelessWidget {
           value: () => context.push('${AppRoutes.group}/${group.id}/modifier'),
           child: const Text('Modifier le groupe'),
         ),
+      if (group.status == GroupStatus.locked)
+        PopupMenuItem(
+          value: () => _reopen(context),
+          child: const Text('Rouvrir les ajouts'),
+        ),
       group.isOwner
           ? PopupMenuItem(
               value: () => _confirmed(
@@ -323,11 +457,12 @@ class _GroupMenu extends StatelessWidget {
   );
 }
 
-class _MemberCard extends StatelessWidget {
-  const _MemberCard({
+class GroupMemberCard extends StatelessWidget {
+  const GroupMemberCard({
+    super.key,
     required this.group,
     required this.member,
-    required this.editable,
+    this.editable = false,
   });
   final GroupOrder group;
   final GroupMember member;
@@ -336,7 +471,7 @@ class _MemberCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final open = group.status == GroupStatus.open;
+    final open = editable && group.status == GroupStatus.open;
     final name = member.isMe ? '${member.name} (toi)' : member.name;
     final state = member.lines.isEmpty
         ? 'aucun plat'

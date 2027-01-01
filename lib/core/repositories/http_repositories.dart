@@ -1817,6 +1817,7 @@ class HttpOrderRepository implements OrderRepository {
               item['removals'],
               RemovableIngredient.fromJson,
             ),
+            memberName: item['memberName'] as String?,
             reviewable: item['reviewable'] as bool?,
             review: switch (item['review']) {
               {'rating': final int rating, 'status': final String status} => (

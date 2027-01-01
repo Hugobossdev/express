@@ -36,6 +36,7 @@ import 'features/catalog/categories_page.dart';
 import 'features/catalog/search_page.dart';
 import 'features/groups/create_group_page.dart';
 import 'features/groups/edit_group_page.dart';
+import 'features/groups/group_checkout_page.dart';
 import 'features/groups/group_menu_page.dart';
 import 'features/groups/group_page.dart';
 import 'features/groups/group_scope.dart';
@@ -529,6 +530,11 @@ class AppRouter {
                 productId: s.pathParameters['productId']!,
                 lineId: s.uri.queryParameters['ligne'],
               ),
+            ),
+            GoRoute(
+              path: '${AppRoutes.group}/:id/commander',
+              name: 'groupCheckout',
+              builder: (c, s) => const GroupCheckoutPage(),
             ),
             GoRoute(
               path: '${AppRoutes.group}/:id/modifier',
