@@ -1,5 +1,19 @@
 > Référence actuelle — 17 octobre 2026 : Admin officiel Flutter Web/Dart dans admin/, Core API NestJS commun. admin-web/ est retiré ; les mentions antérieures de prototype Flutter et de cible Next.js sont historiques et remplacées par ADR 0002. Voir docs/testing/ADMIN_FLUTTER_CONNECTION_2026-10-17.md pour le raccordement actuel.
 
+# Commandes de groupe et panier partagé — 2027-01-01
+
+- Date : 2027-01-01.
+- Périmètre : Express CLIENT, branche locale `feat/lot3-commandes-de-groupe`. Rien n'est poussé ni publié.
+- Objectif du lot : commander à plusieurs depuis plusieurs téléphones et payer une fois.
+- Fonctionnalités réellement terminées : créer un groupe depuis le panier ; inviter par lien, WhatsApp ou code ; rejoindre ; ajouter, composer et modifier ses plats ; suivre les ajouts en direct ; verrouiller, choisir la plage, entrer un coupon, payer ; rouvrir ou reprendre ; prénoms dans le détail de la commande. Le panier personnel n'est jamais modifié.
+- Fichiers modifiés : `lib/features/groups/`, `group_order.dart`, `groups_repository.dart`, `group_*.dart` de `core/state` (nouveaux), constructeur, ajout rapide, panier, compte, paiement, suivi, navigation, tests.
+- API / tables / événements modifiés : utilise `/group-orders` et l'événement de groupe du Core API.
+- Tests effectués et résultats : `flutter test` 779 réussis, 4 ignorés ; analyse sans erreur ni avertissement.
+- Tests non effectués : téléphone réel, navigateur, API en ligne, lecteur d'écran.
+- Décisions prises : « Mes compositions » est masqué dans un groupe ; l'heure limite se choisit en durée.
+- Incohérences / risques connus : à publier après le backend. Ouvrir directement l'adresse de commande d'un groupe ouvert le verrouille sans avertir.
+- Prochaine tâche recommandée : dérouler la recette `docs/testing/RECETTE_LOT3_COMMANDES_DE_GROUPE.md` du dossier principal sur trois téléphones.
+
 # Notes par plat, compositions sauvegardées et coupons en % — 2026-12-31
 
 - Date : 2026-12-31.
