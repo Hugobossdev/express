@@ -370,6 +370,9 @@ class HttpAuthRepository implements AuthRepository {
       'subscriptions',
       'reviews',
       'compositions',
+      'groups',
+      'group-memberships',
+      'group-lines',
     ]) {
       final rows = <dynamic>[];
       final cursors = <String>{};

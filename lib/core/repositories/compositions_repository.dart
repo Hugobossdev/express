@@ -33,12 +33,43 @@ bool unconfirmed(Object error) {
   return status < 400 || status >= 500 || status == 408;
 }
 
-class CompositionsRepository {
-  CompositionsRepository(this._api);
+/// Un envoi resté sans réponse repart avec la même clé s'il a le même contenu : jamais de doublon.
+class RetriedWrites {
+  RetriedWrites(this._api);
   final HttpApiClient _api;
-
-  /// L'envoi resté sans réponse : le même contenu repart avec la même clé.
   ({String request, String key})? _pending;
+
+  Future<dynamic> send(
+    String method,
+    String path, [
+    Map<String, dynamic>? body,
+  ]) async {
+    final request = '$method $path ${jsonEncode(body)}';
+    final attempt = _pending?.request == request
+        ? _pending!
+        : (request: request, key: HttpApiClient.newIdempotencyKey());
+    _pending = attempt;
+    try {
+      final data = await _api.request(
+        method,
+        path,
+        body: body,
+        authenticated: true,
+        idempotencyKey: attempt.key,
+      );
+      _pending = null;
+      return data;
+    } catch (error) {
+      if (!unconfirmed(error)) _pending = null;
+      rethrow;
+    }
+  }
+}
+
+class CompositionsRepository {
+  CompositionsRepository(this._api) : _writes = RetriedWrites(_api);
+  final HttpApiClient _api;
+  final RetriedWrites _writes;
 
   Future<List<SavedComposition>> list() async {
     final data = await _api.get('/me/compositions', authenticated: true) as Map;
@@ -87,27 +118,7 @@ class CompositionsRepository {
     String method,
     String path,
     Map<String, dynamic> body,
-  ) async {
-    final request = '$method $path ${jsonEncode(body)}';
-    final attempt = _pending?.request == request
-        ? _pending!
-        : (request: request, key: HttpApiClient.newIdempotencyKey());
-    _pending = attempt;
-    try {
-      final data = await _api.request(
-        method,
-        path,
-        body: body,
-        authenticated: true,
-        idempotencyKey: attempt.key,
-      );
-      _pending = null;
-      return _parse(data);
-    } catch (error) {
-      if (!unconfirmed(error)) _pending = null;
-      rethrow;
-    }
-  }
+  ) async => _parse(await _writes.send(method, path, body));
 
   SavedComposition _parse(Object? row) =>
       SavedComposition.fromJson(Map<String, dynamic>.from(row as Map));

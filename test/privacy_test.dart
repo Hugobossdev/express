@@ -86,6 +86,9 @@ void main() {
       'subscriptions',
       'reviews',
       'compositions',
+      'groups',
+      'group-memberships',
+      'group-lines',
     ]);
     expect(data['profile'], [
       {'id': 'customer', 'email': 'demo@example.test'},

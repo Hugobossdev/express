@@ -3,6 +3,8 @@ import 'package:socket_io_client/socket_io_client.dart' as io;
 import '../repositories/http_api_client.dart';
 
 /// Events invalidate the view; REST remains the authority for statuses and GPS.
+/// `.group` follows a shared group instead of an order: the server already
+/// addresses its members personally, so there is nothing to subscribe to.
 class OrderRealtime {
   OrderRealtime(
     this.api,
@@ -10,7 +12,15 @@ class OrderRealtime {
     required this.onChanged,
     required this.onConnection,
     this.socketFactory = io.io,
-  });
+  }) : _key = 'orderId';
+  OrderRealtime.group(
+    this.api,
+    this.orderId, {
+    required this.onChanged,
+    required this.onConnection,
+    this.socketFactory = io.io,
+  }) : _key = 'groupId';
+  final String _key;
   final io.Socket Function(String, Map<String, dynamic>) socketFactory;
   final HttpApiClient api;
   final String orderId;
@@ -46,6 +56,11 @@ class OrderRealtime {
     bool current() => !_disposed && !_paused && identical(_socket, socket);
     socket.onConnect((_) {
       if (!current()) return;
+      if (_key == 'groupId') {
+        onConnection(true);
+        onChanged();
+        return;
+      }
       socket.emitWithAck(
         'subscribe',
         {'orderId': orderId},
@@ -60,7 +75,7 @@ class OrderRealtime {
       );
     });
     socket.on('state.changed', (value) {
-      if (current() && value is Map && value['orderId'] == orderId) onChanged();
+      if (current() && value is Map && value[_key] == orderId) onChanged();
     });
     socket.onDisconnect((_) {
       if (current()) onConnection(false);
