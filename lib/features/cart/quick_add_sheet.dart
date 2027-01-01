@@ -10,6 +10,7 @@ import '../../core/models/cart_models.dart';
 import '../../core/models/catalog_models.dart';
 import '../../core/models/modifier_choices.dart';
 import '../../core/state/cart_controller.dart';
+import '../../core/state/group_controller.dart';
 import '../../core/utils/formatters.dart';
 import '../../nav.dart';
 
@@ -19,6 +20,7 @@ import '../../shared/widgets/app_state_views.dart';
 import '../../shared/widgets/product_widgets.dart';
 import '../../theme.dart';
 import '../../core/validation/user_error_message.dart';
+import '../groups/group_scope.dart';
 
 /// Quick add bottom sheet (EX-13 variantes) for non-configurable products.
 /// Configurable products are routed to the Food Builder instead.
@@ -44,7 +46,12 @@ class QuickAddSheet extends StatefulWidget {
     if (product.isCake ||
         product.configurable ||
         _requiredVisibleByDefault(product)) {
-      context.push(AppRoutes.configure(product));
+      final group = context.read<GroupController?>();
+      context.push(
+        group == null
+            ? AppRoutes.configure(product)
+            : AppRoutes.groupDish(group.id, product.id),
+      );
       return;
     }
     await showModalBottomSheet<void>(
@@ -98,6 +105,14 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
       quantity: _quantity,
       note: _note.text.trim().isEmpty ? null : _note.text.trim(),
     );
+    final group = context.read<GroupController?>();
+    if (group != null) {
+      final added = await addToGroup(context, group, item);
+      if (!mounted) return;
+      setState(() => _adding = false);
+      if (added) Navigator.of(context).pop();
+      return;
+    }
     try {
       await context.read<CartController>().addItem(item);
       HapticFeedback.lightImpact();
@@ -266,7 +281,11 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
                         !(context.watch<CatalogController?>()?.canOrder ?? true)
                     ? null
                     : _add,
-                child: const Text('Ajouter au panier'),
+                child: Text(
+                  context.read<GroupController?>() == null
+                      ? 'Ajouter au panier'
+                      : 'Ajouter au groupe',
+                ),
               ),
               if (p.variants.isNotEmpty && _variant == null)
                 const Text('Aucune variante disponible pour le moment.'),

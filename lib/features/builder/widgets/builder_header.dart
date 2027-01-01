@@ -195,11 +195,13 @@ class _Meta extends StatelessWidget {
     children: [
       Icon(icon, size: 16, color: AppColors.primaryDeep),
       const SizedBox(width: 4),
-      Text(
-        label,
-        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-          color: AppColors.text,
-          fontFeatures: const [FontFeature.tabularFigures()],
+      Flexible(
+        child: Text(
+          label,
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+            color: AppColors.text,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
         ),
       ),
     ],

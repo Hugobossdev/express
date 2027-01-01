@@ -6,14 +6,18 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import 'package:miadounou/core/models/cart_models.dart';
+import 'package:miadounou/core/models/group_order.dart';
 import 'package:miadounou/core/repositories/compositions_repository.dart';
+import 'package:miadounou/core/repositories/http_api_client.dart';
 import 'package:miadounou/core/repositories/repositories.dart';
 import 'package:miadounou/core/state/cart_controller.dart';
+import 'package:miadounou/core/state/group_controller.dart';
 import 'package:miadounou/core/state/session_controller.dart';
 import 'package:miadounou/core/state/catalog_controller.dart';
 import 'package:miadounou/core/utils/formatters.dart';
 import 'package:miadounou/core/validation/user_error_message.dart';
 import 'package:miadounou/features/builder/food_builder_controller.dart';
+import 'package:miadounou/features/groups/group_scope.dart';
 import 'package:miadounou/nav.dart';
 import 'package:miadounou/shared/widgets/app_state_views.dart';
 import 'package:miadounou/shared/widgets/accessible_actions.dart';
@@ -37,6 +41,7 @@ class FoodBuilderPage extends StatelessWidget {
     this.variantId,
     this.cartItemId,
     this.compositionId,
+    this.groupLineId,
     this.resume = false,
   });
 
@@ -59,6 +64,9 @@ class FoodBuilderPage extends StatelessWidget {
 
   /// Opens this saved composition; the server says which dish it is here.
   final String? compositionId;
+
+  /// Inside a group: the customer's own line to change.
+  final String? groupLineId;
 
   /// Back from signing in: the choices kept by the session.
   final bool resume;
@@ -115,7 +123,15 @@ class FoodBuilderPage extends StatelessWidget {
       });
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
-    final CartItem? original = cartItemId == null
+    // Inside a group, dishes go to the group and never to the personal cart.
+    final group = context.watch<GroupController?>();
+    final line = group?.group?.me.lines
+        .where((line) => line.id == groupLineId)
+        .firstOrNull;
+    final editing = cartItemId != null || groupLineId != null;
+    final CartItem? original = groupLineId != null
+        ? line?.item
+        : cartItemId == null
         ? null
         : context
               .read<CartController>()
@@ -128,36 +144,40 @@ class FoodBuilderPage extends StatelessWidget {
       return const _NotServedHere(unsaved: true);
     }
     if (product == null ||
-        (cartItemId == null &&
+        (!editing &&
             kept == null &&
             product.modifierGroups.isEmpty &&
             product.variants.isEmpty &&
             product.removableIngredients.isEmpty) ||
-        (cartItemId != null && original == null)) {
+        (editing && original == null)) {
       return Scaffold(
         backgroundColor: AppColors.background,
         appBar: AppBar(title: const Text('Compose ton plat')),
         body: AppStateMessage(
           icon: Icons.tune,
           title: 'Composition indisponible',
-          message: cartItemId != null
-              ? 'Cet article a changé. Rouvre-le depuis le panier.'
+          message: editing
+              ? 'Cet article a changé. Rouvre-le depuis le ${group == null ? 'panier' : 'groupe'}.'
               : 'Ce plat ne propose pas de personnalisation.',
-          actionLabel: 'Voir le catalogue',
-          onAction: () => context.go(AppRoutes.explore),
+          actionLabel: group == null ? 'Voir le catalogue' : 'Voir le groupe',
+          onAction: () => context.go(
+            group == null
+                ? AppRoutes.explore
+                : '${AppRoutes.group}/${group.id}',
+          ),
         ),
       );
     }
 
     return ChangeNotifierProvider(
-      key: ValueKey('$productId:$variantId:$cartItemId'),
+      key: ValueKey('$productId:$variantId:$cartItemId:$groupLineId'),
       create: (_) => FoodBuilderController(
         product,
         variantId: variantId,
         initialItem: original,
         savedItem: kept,
       )..setQuantity((original ?? kept)?.quantity ?? quantity),
-      child: const AccessibleActions(child: _BuilderView()),
+      child: AccessibleActions(child: _BuilderView(groupLine: line)),
     );
   }
 }
@@ -247,8 +267,9 @@ class _NotServedHere extends StatelessWidget {
 }
 
 class _BuilderView extends StatefulWidget {
-  const _BuilderView({this.composition});
+  const _BuilderView({this.composition, this.groupLine});
   final SavedComposition? composition;
+  final GroupLine? groupLine;
 
   @override
   State<_BuilderView> createState() => _BuilderViewState();
@@ -258,12 +279,56 @@ class _BuilderViewState extends State<_BuilderView> {
   /// What the next save updates; follows each accepted version.
   late SavedComposition? _composition = widget.composition;
 
+  /// The line as it was opened: a change made meanwhile on another device must
+  /// be refused, not silently replaced.
+  late final GroupLine? _groupLine;
+
+  @override
+  void initState() {
+    super.initState();
+    _groupLine = widget.groupLine;
+  }
+
+  Future<void> _sendToGroup(
+    GroupController group,
+    FoodBuilderController b,
+  ) async {
+    if (b.submitting || !b.isComplete) return;
+    b.setSubmitting(true);
+    final item = b.buildCartItem();
+    final line = _groupLine;
+    final Object? refusal;
+    if (line == null) {
+      final added = await addToGroup(context, group, item);
+      refusal = added ? null : false;
+    } else {
+      refusal = await sendToGroup(
+        context,
+        () => group.update(line, item),
+        done: 'Plat modifié',
+      );
+    }
+    if (!mounted) return;
+    b.setSubmitting(false);
+    // A line changed elsewhere is read again in the group; any other refusal
+    // leaves the choices on screen.
+    final changed =
+        refusal is ApiException &&
+        const {'GROUP_LINE_CHANGED', 'GROUP_LINE_GONE'}.contains(refusal.code);
+    if (refusal != null && !changed) return;
+    context.canPop()
+        ? context.pop()
+        : context.go('${AppRoutes.group}/${group.id}');
+  }
+
   /// One key per group, so a missing choice can be scrolled into view.
   final _groupKeys = <String, GlobalKey>{};
   GlobalKey _keyOf(String groupId) =>
       _groupKeys.putIfAbsent(groupId, GlobalKey.new);
 
   Future<void> _addToCart(BuildContext context, FoodBuilderController b) async {
+    final group = context.read<GroupController?>();
+    if (group != null) return _sendToGroup(group, b);
     if (b.submitting ||
         !b.isComplete ||
         !context.read<CatalogController>().canOrder) {
@@ -361,6 +426,7 @@ class _BuilderViewState extends State<_BuilderView> {
   Widget build(BuildContext context) {
     final b = context.watch<FoodBuilderController>();
     final t = Theme.of(context).textTheme;
+    final group = context.watch<GroupController?>();
     final steps = b.steps;
     final step = steps[b.stepIndex];
     final first = b.stepIndex == 0;
@@ -403,7 +469,7 @@ class _BuilderViewState extends State<_BuilderView> {
         ? 'Enregistrement…'
         : b.isComplete
         ? (b.original == null
-              ? 'Ajouter au panier'
+              ? (group == null ? 'Ajouter au panier' : 'Ajouter au groupe')
               : 'Enregistrer la composition')
         : b.product.available
         ? 'Compléter mes choix'
@@ -422,7 +488,8 @@ class _BuilderViewState extends State<_BuilderView> {
               context.canPop() ? context.pop() : context.go(AppRoutes.home),
         ),
         actions: [
-          if (b.original == null &&
+          if (group == null &&
+              b.original == null &&
               widget.composition == null &&
               context.watch<SessionController>().isAuthenticated)
             IconButton(
@@ -454,6 +521,13 @@ class _BuilderViewState extends State<_BuilderView> {
               AppSpacing.xl,
             ),
             children: [
+              if (group?.group case final shared?) ...[
+                AppNotice(
+                  icon: Icons.groups_outlined,
+                  message: 'Pour le groupe « ${shared.name} »',
+                ),
+                const SizedBox(height: AppSpacing.m),
+              ],
               if (first) ...[
                 const EntranceItem(index: 0, child: ProductHero()),
                 const SizedBox(height: AppSpacing.l),
@@ -541,7 +615,7 @@ class _BuilderViewState extends State<_BuilderView> {
                     children: [
                       BuilderFinalStep(changesKey: _keyOf(_changes)),
                       // A cart line has its own « Enregistrer » below.
-                      if (b.original == null)
+                      if (group == null && b.original == null)
                         SaveCompositionButton(
                           saved: _composition,
                           onSaved: (saved) =>

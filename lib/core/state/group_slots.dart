@@ -34,12 +34,8 @@ class HeldCart implements CartRepository {
 /// Les plages possibles pour ces plats, dans la cuisine de l'adresse. Aucun devis :
 /// une heure de groupe est une proposition.
 class GroupSlots extends CartController {
-  GroupSlots({
-    required List<CartItem> items,
-    required super.pricing,
-    DeliverySlot? initial,
-  }) : super(cart: HeldCart(items)) {
-    slot = initial;
+  GroupSlots({required List<CartItem> items, required super.pricing})
+    : super(cart: HeldCart(items)) {
     init();
   }
 

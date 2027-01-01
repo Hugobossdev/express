@@ -70,7 +70,7 @@ class _CompositionsPageState extends State<CompositionsPage> {
   }
 
   Future<String?> _rename(SavedComposition saved) async {
-    final renamed = await askCompositionName(
+    final renamed = await askName(
       context,
       title: 'Renommer la composition',
       name: saved.name,

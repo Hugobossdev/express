@@ -5,20 +5,30 @@ import 'package:miadounou/core/repositories/http_api_client.dart';
 import 'package:miadounou/core/validation/user_error_message.dart';
 import 'package:miadounou/theme.dart';
 
-/// Demande un nom et l'envoie. Rend la composition gardée par le serveur, ou
-/// `null` si le client renonce. Un refus 409 ferme la fenêtre et remonte.
-Future<SavedComposition?> askCompositionName(
+/// Demande un nom et l'envoie. Rend ce que rend [send], ou `null` si le client
+/// renonce. Un refus 409 ferme la fenêtre et remonte.
+Future<T?> askName<T extends Object>(
   BuildContext context, {
   required String title,
   required String name,
-  required Future<SavedComposition> Function(String name) send,
+  required Future<T> Function(String name) send,
+  String label = 'Nom',
+  int max = 60,
+  String rule = 'Donne-lui un nom de 1 à 60 caractères.',
 }) async {
   final result = await showDialog<Object>(
     context: context,
-    builder: (_) => _NameDialog(title: title, name: name, send: send),
+    builder: (_) => _NameDialog(
+      title: title,
+      name: name,
+      send: send,
+      label: label,
+      max: max,
+      rule: rule,
+    ),
   );
   if (result is ApiException) throw result;
-  return result as SavedComposition?;
+  return result as T?;
 }
 
 class _NameDialog extends StatefulWidget {
@@ -26,15 +36,19 @@ class _NameDialog extends StatefulWidget {
     required this.title,
     required this.name,
     required this.send,
+    required this.label,
+    required this.max,
+    required this.rule,
   });
-  final String title, name;
-  final Future<SavedComposition> Function(String name) send;
+  final String title, name, label, rule;
+  final int max;
+  final Future<Object> Function(String name) send;
   @override
   State<_NameDialog> createState() => _NameDialogState();
 }
 
 class _NameDialogState extends State<_NameDialog> {
-  static const _max = 60;
+  late final _max = widget.max;
   late final _name = TextEditingController(
     text: String.fromCharCodes(widget.name.runes.take(_max)),
   );
@@ -55,7 +69,7 @@ class _NameDialogState extends State<_NameDialog> {
     final name = _name.text.trim();
     // Comme le serveur : des points de code, pas des unités UTF-16.
     if (name.isEmpty || name.runes.length > _max) {
-      setState(() => _error = 'Donne-lui un nom de 1 à 60 caractères.');
+      setState(() => _error = widget.rule);
       return;
     }
     setState(() {
@@ -99,7 +113,7 @@ class _NameDialogState extends State<_NameDialog> {
           textCapitalization: TextCapitalization.sentences,
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => _send(),
-          decoration: const InputDecoration(labelText: 'Nom'),
+          decoration: InputDecoration(labelText: widget.label),
         ),
         if (_error != null)
           Semantics(

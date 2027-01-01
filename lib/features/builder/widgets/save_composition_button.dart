@@ -55,7 +55,7 @@ class _SaveCompositionButtonState extends State<SaveCompositionButton> {
     setState(() => _busy = true);
     try {
       final result = saved == null
-          ? await askCompositionName(
+          ? await askName(
               context,
               title: 'Nomme ta composition',
               name: b.product.name,

@@ -151,40 +151,9 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  AppCard(
+                  GroupAddressCard(
+                    address: address,
                     onTap: () => context.push('${AppRoutes.addresses}?choix=1'),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.location_on_outlined,
-                          color: AppColors.action,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                address?.label ?? 'Aucune adresse sélectionnée',
-                                style: t.titleSmall,
-                              ),
-                              Text(
-                                address == null
-                                    ? 'Choisis où livrer le groupe.'
-                                    : '${address.line1}, ${address.district}. Le groupe ne verra que « ${address.district} ».',
-                                style: t.bodySmall?.copyWith(
-                                  color: AppColors.secondaryText,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const Icon(
-                          Icons.chevron_right,
-                          color: AppColors.action,
-                        ),
-                      ],
-                    ),
                   ),
                   const SizedBox(height: AppSpacing.m),
                   DeadlineField(

@@ -35,7 +35,10 @@ import 'features/catalog/catalog_page.dart';
 import 'features/catalog/categories_page.dart';
 import 'features/catalog/search_page.dart';
 import 'features/groups/create_group_page.dart';
+import 'features/groups/edit_group_page.dart';
+import 'features/groups/group_menu_page.dart';
 import 'features/groups/group_page.dart';
+import 'features/groups/group_scope.dart';
 import 'features/groups/join_group_page.dart';
 import 'features/groups/my_groups_page.dart';
 import 'features/home/home_page.dart';
@@ -133,6 +136,8 @@ class AppRoutes {
   static const String group = '/groupe';
   static const String groupNew = '$group/nouveau';
   static const String groupJoin = '$group/rejoindre';
+  static String groupDish(String groupId, String productId, {String? lineId}) =>
+      '$group/$groupId/plat/$productId${lineId == null ? '' : '?ligne=$lineId'}';
   static const String coupons = '/coupons'; // EX-18
   static const String reorder = '/recommander'; // EX-30
   static const String rewards = '/recompenses'; // EX-34
@@ -500,10 +505,37 @@ class AppRouter {
             return JoinGroupPage(key: ValueKey(code), code: code);
           },
         ),
-        GoRoute(
-          path: '${AppRoutes.group}/:id',
-          name: 'group',
-          builder: (c, s) => GroupPage(groupId: s.pathParameters['id']!),
+        // Le groupe et le menu de sa cuisine, partagés par ses écrans.
+        ShellRoute(
+          builder: (c, s, child) {
+            final id = s.pathParameters['id']!;
+            return GroupScope(key: ValueKey(id), groupId: id, child: child);
+          },
+          routes: [
+            GoRoute(
+              path: '${AppRoutes.group}/:id',
+              name: 'group',
+              builder: (c, s) => const GroupPage(),
+            ),
+            GoRoute(
+              path: '${AppRoutes.group}/:id/plats',
+              name: 'groupMenu',
+              builder: (c, s) => const GroupMenuPage(),
+            ),
+            GoRoute(
+              path: '${AppRoutes.group}/:id/plat/:productId',
+              name: 'groupDish',
+              builder: (c, s) => GroupDishPage(
+                productId: s.pathParameters['productId']!,
+                lineId: s.uri.queryParameters['ligne'],
+              ),
+            ),
+            GoRoute(
+              path: '${AppRoutes.group}/:id/modifier',
+              name: 'groupEdit',
+              builder: (c, s) => const EditGroupPage(),
+            ),
+          ],
         ),
         GoRoute(
           path: AppRoutes.coupons,

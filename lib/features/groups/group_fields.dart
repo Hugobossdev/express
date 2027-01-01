@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+import 'package:miadounou/core/models/order_models.dart';
+import 'package:miadounou/shared/widgets/brand_widgets.dart';
+import 'package:miadounou/theme.dart';
+
 const maxGroupName = 60, maxMemberName = 40;
 const groupNameRule = 'Donne un nom de 1 à 60 caractères.';
 const memberNameRule = 'Indique un prénom de 1 à 40 caractères.';
@@ -78,4 +82,47 @@ class DeadlineField extends StatelessWidget {
     ],
     onChanged: onChanged,
   );
+}
+
+class GroupAddressCard extends StatelessWidget {
+  const GroupAddressCard({
+    super.key,
+    required this.address,
+    required this.onTap,
+  });
+  final Address? address;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final chosen = address;
+    return AppCard(
+      onTap: onTap,
+      child: Row(
+        children: [
+          const Icon(Icons.location_on_outlined, color: AppColors.action),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  chosen?.label ?? 'Aucune adresse sélectionnée',
+                  style: t.titleSmall,
+                ),
+                Text(
+                  chosen == null
+                      ? 'Choisis où livrer le groupe.'
+                      : '${chosen.line1}, ${chosen.district}. Le groupe ne verra que « ${chosen.district} ».',
+                  style: t.bodySmall?.copyWith(color: AppColors.secondaryText),
+                ),
+              ],
+            ),
+          ),
+          const Icon(Icons.chevron_right, color: AppColors.action),
+        ],
+      ),
+    );
+  }
 }
