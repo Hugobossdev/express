@@ -411,6 +411,38 @@ void main() {
     ]);
   });
 
+  testWidgets('rouvrir quand la plage est passée : dès que possible', (
+    tester,
+  ) async {
+    final till = Till(lunch(status: 'LOCKED', orderId: null));
+    await till.bench.open(tester, '/groupe/g1');
+    final refusals = ['GROUP_DEADLINE_REQUIRED', 'GROUP_DEADLINE_AFTER_SLOT'];
+    final usual = till.bench.server.answer;
+    till.bench.server.answer = (r) =>
+        r.url.path.endsWith('/reopen') && refusals.isNotEmpty
+        ? reply('Refus', 400, refusals.removeAt(0))
+        : usual(r);
+    await tapOn(tester, find.byTooltip('Options du groupe'));
+    await tapOn(tester, 'Rouvrir les ajouts');
+    await tapOn(tester, 'Rouvrir');
+    expect(find.textContaining('dès que possible'), findsNothing);
+    await tapOn(tester, 'Rouvrir');
+    expect(find.textContaining('dès que possible'), findsOneWidget);
+    await tapOn(tester, 'Rouvrir');
+    expect(
+      [
+        for (final r in till.bench.server.writes)
+          if (r.url.path.endsWith('/reopen')) jsonDecode(r.body),
+      ],
+      [
+        <String, dynamic>{},
+        {'expiresInMinutes': 30},
+        {'expiresInMinutes': 30, 'requestedTime': null},
+      ],
+    );
+    expect(find.byType(AlertDialog), findsNothing);
+  });
+
   testWidgets('commande abandonnée : reprendre, puis commander de nouveau', (
     tester,
   ) async {

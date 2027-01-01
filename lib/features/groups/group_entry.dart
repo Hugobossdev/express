@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:miadounou/core/models/group_order.dart';
 import 'package:miadounou/core/state/group_list_controller.dart';
 import 'package:miadounou/nav.dart';
+import 'package:miadounou/shared/widgets/app_state_views.dart';
 import 'package:miadounou/shared/widgets/brand_widgets.dart';
 import 'package:miadounou/theme.dart';
 
@@ -13,11 +14,14 @@ import 'package:miadounou/theme.dart';
 class GroupEntry extends StatelessWidget {
   const GroupEntry({super.key});
 
+  static bool _nothing(GroupListController groups) =>
+      !groups.enabled && !groups.unread && groups.ongoing.isEmpty;
+
   /// Au-dessus du panier vide, qui reste centré quand il n'y a rien à montrer.
   static Widget above(Widget message) => Builder(
     builder: (context) {
       final groups = context.watch<GroupListController?>();
-      if (groups == null || !groups.enabled && groups.ongoing.isEmpty) {
+      if (groups == null || _nothing(groups)) {
         return message;
       }
       return ListView(
@@ -30,7 +34,7 @@ class GroupEntry extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final groups = context.watch<GroupListController?>();
-    if (groups == null || !groups.enabled && groups.ongoing.isEmpty) {
+    if (groups == null || _nothing(groups)) {
       return const SizedBox.shrink();
     }
     return Padding(
@@ -43,6 +47,14 @@ class GroupEntry extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: AppSpacing.s),
               child: GroupTile(group: group),
             ),
+          if (groups.unread) ...[
+            AppNotice(
+              tone: AppNoticeTone.warning,
+              title: 'Groupes indisponibles',
+              message: groups.error!,
+            ),
+            TextButton(onPressed: groups.load, child: const Text('Réessayer')),
+          ],
           if (groups.enabled)
             Wrap(
               spacing: AppSpacing.s,

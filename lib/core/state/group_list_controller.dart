@@ -25,8 +25,11 @@ class GroupListController extends ChangeNotifier {
       if (group.status.ongoing) group,
   ];
 
+  /// Jamais lus à cause d'une panne : le dire, un groupe attend peut-être.
+  bool get unread => items == null && error != null;
+
   /// Option fermée et aucun groupe : rien à proposer.
-  bool get visible => enabled || (items?.isNotEmpty ?? false);
+  bool get visible => enabled || unread || (items?.isNotEmpty ?? false);
 
   Future<void> load() => _read(null);
   Future<void> more() => _read(_cursor);

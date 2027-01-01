@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import 'package:miadounou/core/models/group_order.dart';
+import 'package:miadounou/core/repositories/groups_repository.dart';
 import 'package:miadounou/core/repositories/http_api_client.dart';
 import 'package:miadounou/core/state/group_controller.dart';
 import 'package:miadounou/core/utils/formatters.dart';
@@ -170,36 +171,78 @@ Future<void> _reopen(BuildContext context) async {
     confirmLabel: 'Rouvrir',
   );
   if (!yes || !context.mounted) return;
-  final refusal = await sendToGroup(context, controller.reopen);
-  if (refusal is! ApiException ||
-      refusal.code != 'GROUP_DEADLINE_REQUIRED' ||
-      !context.mounted) {
-    return;
-  }
+  var refusal = await sendToGroup(context, controller.reopen);
   int? minutes = 30;
-  final chosen = await showDialog<int>(
-    context: context,
-    builder: (dialog) => AlertDialog(
-      title: const Text('Nouvelle heure limite'),
-      content: DeadlineField(
-        label: 'Fin des ajouts dans',
-        value: minutes,
-        onChanged: (value) => minutes = value,
+  var asap = false;
+  // Le serveur dit ce qui ne va plus : l'heure limite, puis peut-être la plage.
+  while (refusal is ApiException) {
+    if (_slotGone.contains(refusal.code)) {
+      asap = true;
+    } else if (refusal.code != 'GROUP_DEADLINE_REQUIRED') {
+      return;
+    }
+    if (!context.mounted) return;
+    minutes = await showDialog<int>(
+      context: context,
+      builder: (_) => _NewDeadline(minutes: minutes!, asap: asap),
+    );
+    if (minutes == null || !context.mounted) return;
+    refusal = await sendToGroup(
+      context,
+      () => controller.reopen(
+        expiresInMinutes: minutes,
+        slot: asap ? const GroupSlot(null) : null,
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(dialog),
-          child: const Text('Annuler'),
-        ),
-        TextButton(
-          onPressed: () => Navigator.pop(dialog, minutes),
-          child: const Text('Rouvrir'),
+    );
+  }
+}
+
+const _slotGone = {'GROUP_DEADLINE_AFTER_SLOT', 'SLOT_TOO_SOON'};
+
+class _NewDeadline extends StatefulWidget {
+  const _NewDeadline({required this.minutes, required this.asap});
+  final int minutes;
+
+  /// La plage du groupe est trop proche ou passée.
+  final bool asap;
+  @override
+  State<_NewDeadline> createState() => _NewDeadlineState();
+}
+
+class _NewDeadlineState extends State<_NewDeadline> {
+  late int? _minutes = widget.minutes;
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
+    title: const Text('Nouvelle heure limite'),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (widget.asap) ...[
+          const Text(
+            'L’heure de livraison prévue est trop proche ou passée. Le groupe passera en livraison dès que possible ; tu pourras choisir une autre heure dans « Modifier le groupe ».',
+          ),
+          const SizedBox(height: AppSpacing.m),
+        ],
+        DeadlineField(
+          label: 'Fin des ajouts dans',
+          value: _minutes,
+          onChanged: (value) => _minutes = value,
         ),
       ],
     ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Annuler'),
+      ),
+      TextButton(
+        onPressed: () => Navigator.pop(context, _minutes),
+        child: const Text('Rouvrir'),
+      ),
+    ],
   );
-  if (chosen == null || !context.mounted) return;
-  await sendToGroup(context, () => controller.reopen(expiresInMinutes: chosen));
 }
 
 /// Ce que le groupe coûte, selon le serveur.

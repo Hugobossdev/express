@@ -374,4 +374,26 @@ void main() {
       expect(tester.takeException(), isNull, reason: '$location, en bas');
     }
   });
+
+  testWidgets('une lecture ratée ne fait pas disparaître les groupes', (
+    tester,
+  ) async {
+    for (final (page, full) in [
+      (AppRoutes.cart, false),
+      (AppRoutes.cart, true),
+      (AppRoutes.account, false),
+    ]) {
+      final bench = GroupBench()..groups = [summary('g1', 'Midi bureau')];
+      bench.server.next.add((_) => reply('Panne', 503));
+      await bench.open(tester, page, items: [if (full) cartLine(dish('meal'))]);
+      if (page == AppRoutes.account) {
+        await tapOn(tester, 'Mes groupes');
+      } else {
+        expect(find.text('Midi bureau'), findsNothing);
+        await tapOn(tester, 'Réessayer');
+      }
+      expect(find.text('Midi bureau'), findsOneWidget, reason: '$page $full');
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+  });
 }
