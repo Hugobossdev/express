@@ -21,6 +21,7 @@ import 'core/repositories/repositories.dart';
 import 'core/state/cart_controller.dart';
 import 'core/state/catalog_controller.dart';
 import 'core/state/engagement_controller.dart';
+import 'core/state/group_list_controller.dart';
 import 'core/state/order_controller.dart';
 import 'core/state/session_controller.dart';
 import 'core/state/support_controller.dart';
@@ -86,6 +87,7 @@ class _MiadounouAppState extends State<MiadounouApp> {
   late final SessionController session;
   late final GoRouter router;
   late final MapsRepository mapsRepo = HttpMapsRepository(api);
+  late final groupsRepo = GroupsRepository(api);
   Future<List<CartItem>> _guestForScope = Future.value(const []);
   @override
   void initState() {
@@ -177,7 +179,10 @@ class _SessionData extends StatelessWidget {
         Provider<HttpApiClient>.value(value: api),
         Provider(create: (_) => ReviewsRepository(api)),
         Provider(create: (_) => CompositionsRepository(api)),
-        Provider(create: (_) => GroupsRepository(api)),
+        Provider.value(value: app.groupsRepo),
+        ChangeNotifierProvider(
+          create: (_) => GroupListController(app.groupsRepo),
+        ),
         Provider<MapsRepository>.value(value: app.mapsRepo),
         Provider<CatalogRepository>.value(value: catalogRepo),
         Provider<PricingRepository>.value(value: pricingRepo),

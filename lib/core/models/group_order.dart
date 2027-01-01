@@ -1,24 +1,22 @@
 import 'cart_models.dart';
 
 enum GroupStatus {
-  open('OPEN'),
-  addsClosed('ADDS_CLOSED'),
-  locked('LOCKED'),
-  awaitingPayment('AWAITING_PAYMENT'),
-  ordered('ORDERED'),
-  expired('EXPIRED'),
-  canceled('CANCELED'),
-  closed('CLOSED'),
+  open('OPEN', 'Ouvert'),
+  addsClosed('ADDS_CLOSED', 'Ajouts terminés'),
+  locked('LOCKED', 'Verrouillé'),
+  awaitingPayment('AWAITING_PAYMENT', 'En attente de paiement'),
+  ordered('ORDERED', 'Commandé'),
+  expired('EXPIRED', 'Expiré'),
+  canceled('CANCELED', 'Annulé'),
 
   /// État ajouté par un serveur plus récent : on montre le groupe, sans action.
-  unknown('');
+  unknown('', 'État non reconnu');
 
-  const GroupStatus(this.code);
-  final String code;
+  const GroupStatus(this.code, this.label);
+  final String code, label;
 
-  /// Encore vivant : à montrer en haut du panier.
-  bool get ongoing =>
-      const {open, addsClosed, locked, awaitingPayment, ordered}.contains(this);
+  /// Il reste quelque chose à faire avant la commande : à montrer en haut du panier.
+  bool get ongoing => index <= awaitingPayment.index;
 }
 
 GroupStatus groupStatusOf(Object? code) =>

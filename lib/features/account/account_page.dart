@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import 'package:miadounou/core/repositories/http_api_client.dart';
 import 'package:miadounou/core/state/catalog_controller.dart';
+import 'package:miadounou/core/state/group_list_controller.dart';
 import 'package:miadounou/core/state/engagement_controller.dart';
 import 'package:miadounou/core/state/order_controller.dart';
 import 'package:miadounou/core/state/session_controller.dart';
@@ -106,6 +107,12 @@ class AccountPage extends StatelessWidget {
                   title: 'Mes compositions',
                   onTap: () => context.push(AppRoutes.compositions),
                 ),
+                if (context.watch<GroupListController?>()?.visible == true)
+                  AppMenuTile(
+                    icon: Icons.groups_outlined,
+                    title: 'Mes groupes',
+                    onTap: () => context.push(AppRoutes.groups),
+                  ),
                 AppMenuTile(
                   icon: Icons.replay_outlined,
                   title: 'Recommander un plat',

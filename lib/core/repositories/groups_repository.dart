@@ -16,6 +16,8 @@ class GroupsRepository {
   final HttpApiClient _api;
   final RetriedWrites _writes;
 
+  bool get signedIn => _api.accessToken != null;
+
   /// Change avec le compte connecté.
   int get session => _api.sessionGeneration;
 

@@ -1,6 +1,7 @@
 import 'package:miadounou/shared/widgets/confirm_dialog.dart';
 
 import '../checkout/order_creation_notice.dart';
+import '../groups/group_entry.dart';
 import 'cart_sync_panel.dart';
 
 import 'package:flutter/material.dart';
@@ -53,12 +54,14 @@ class CartPage extends StatelessWidget {
                 !cart.initialized || cart.needsChoice || cart.syncError != null
                 ? const SingleChildScrollView(child: CartSyncPanel())
                 : cart.isEmpty
-                ? AppStateMessage(
-                    icon: Icons.shopping_bag_outlined,
-                    title: 'Ton panier est vide',
-                    message: 'Ajoute des plats depuis l\'accueil ou compose ton repas sur mesure.',
-                    actionLabel: 'Découvrir le menu',
-                    onAction: () => context.go(AppRoutes.home),
+                ? GroupEntry.above(
+                    AppStateMessage(
+                      icon: Icons.shopping_bag_outlined,
+                      title: 'Ton panier est vide',
+                      message: 'Ajoute des plats depuis l\'accueil ou compose ton repas sur mesure.',
+                      actionLabel: 'Découvrir le menu',
+                      onAction: () => context.go(AppRoutes.home),
+                    ),
                   )
                 : EntranceGroup(
                     child: ListView(
@@ -70,6 +73,7 @@ class CartPage extends StatelessWidget {
                       ),
                       children: [
                         if (cart.busy) const LinearProgressIndicator(),
+                        const GroupEntry(),
                         if (cart.quoteError != null) ...[
                           AppNotice(
                             tone: AppNoticeTone.warning,

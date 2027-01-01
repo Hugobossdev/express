@@ -34,6 +34,10 @@ import 'features/account/account_page.dart';
 import 'features/catalog/catalog_page.dart';
 import 'features/catalog/categories_page.dart';
 import 'features/catalog/search_page.dart';
+import 'features/groups/create_group_page.dart';
+import 'features/groups/group_page.dart';
+import 'features/groups/join_group_page.dart';
+import 'features/groups/my_groups_page.dart';
 import 'features/home/home_page.dart';
 import 'features/orders/orders_page.dart';
 import 'features/shell/app_shell.dart';
@@ -125,6 +129,10 @@ class AppRoutes {
   static const String cakeBuilder = '/cake-builder'; // EX-15
   static const String favorites = '/favoris'; // EX-16
   static const String compositions = '/compositions';
+  static const String groups = '/groupes';
+  static const String group = '/groupe';
+  static const String groupNew = '$group/nouveau';
+  static const String groupJoin = '$group/rejoindre';
   static const String coupons = '/coupons'; // EX-18
   static const String reorder = '/recommander'; // EX-30
   static const String rewards = '/recompenses'; // EX-34
@@ -198,6 +206,8 @@ class AppRouter {
           AppRoutes.profile,
           AppRoutes.favorites,
           AppRoutes.compositions,
+          AppRoutes.groups,
+          AppRoutes.group,
           AppRoutes.rewards,
           AppRoutes.coupons,
           AppRoutes.reorder,
@@ -337,10 +347,7 @@ class AppRouter {
         GoRoute(
           path: '${AppRoutes.builder}/:id',
           name: 'builder',
-          pageBuilder: (c, s) => _risePage(
-            FoodBuilderPage.fromRoute(s),
-            s,
-          ),
+          pageBuilder: (c, s) => _risePage(FoodBuilderPage.fromRoute(s), s),
         ),
 
         // Addresses & checkout
@@ -474,6 +481,29 @@ class AppRouter {
           path: AppRoutes.compositions,
           name: 'compositions',
           builder: (c, s) => const CompositionsPage(),
+        ),
+        GoRoute(
+          path: AppRoutes.groups,
+          name: 'groups',
+          builder: (c, s) => const MyGroupsPage(),
+        ),
+        GoRoute(
+          path: AppRoutes.groupNew,
+          name: 'groupNew',
+          builder: (c, s) => const CreateGroupPage(),
+        ),
+        GoRoute(
+          path: AppRoutes.groupJoin,
+          name: 'groupJoin',
+          builder: (c, s) {
+            final code = s.uri.queryParameters['code'];
+            return JoinGroupPage(key: ValueKey(code), code: code);
+          },
+        ),
+        GoRoute(
+          path: '${AppRoutes.group}/:id',
+          name: 'group',
+          builder: (c, s) => GroupPage(groupId: s.pathParameters['id']!),
         ),
         GoRoute(
           path: AppRoutes.coupons,
