@@ -56,6 +56,7 @@ class _Quotes extends MockPricingRepository {
     Coupon? coupon,
     DateTime? requestedTime,
     String? kitchenId,
+    int? includedMeals,
   }) async => PriceQuote(
     quoteId: 'quote-${++calls}',
     expiresAt: DateTime.now().add(const Duration(minutes: 10)),

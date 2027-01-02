@@ -470,16 +470,27 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
                       value: '- ${Formatters.price(order.discount)}',
                       valueColor: AppColors.success,
                     ),
+                  if (order.coveredAmount > 0)
+                    SummaryRow(
+                      label: 'Couvert par l’abonnement',
+                      value: '- ${Formatters.price(order.coveredAmount)}',
+                      valueColor: AppColors.success,
+                    ),
+                  if (order.includedMeals case final meals?
+                      when meals.returned > 0)
+                    SummaryRow(
+                      label: 'Abonnement',
+                      value: meals.returned == 1
+                          ? '1 repas rendu'
+                          : '${meals.returned} repas rendus',
+                    ),
                   const Divider(height: 20),
                   SummaryRow(
                     label: 'Créneau',
                     value: order.slot ?? 'Dès que possible',
                   ),
                   SummaryRow(label: 'Adresse', value: order.address.label),
-                  SummaryRow(
-                    label: 'Paiement',
-                    value: order.paymentMethodLabel,
-                  ),
+                  SummaryRow(label: 'Paiement', value: order.paymentLabel),
                   SummaryRow(
                     label: 'Statut du paiement',
                     value: order.paymentStatusLabel,
@@ -1209,6 +1220,20 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                     value: '- ${Formatters.price(order.discount)}',
                     valueColor: AppColors.success,
                   ),
+                if (order.coveredAmount > 0)
+                  SummaryRow(
+                    label: 'Couvert par l’abonnement',
+                    value: '- ${Formatters.price(order.coveredAmount)}',
+                    valueColor: AppColors.success,
+                  ),
+                if (order.includedMeals case final meals?
+                    when meals.returned > 0)
+                  SummaryRow(
+                    label: 'Abonnement',
+                    value: meals.returned == 1
+                        ? '1 repas rendu'
+                        : '${meals.returned} repas rendus',
+                  ),
                 const Divider(height: 20),
                 SummaryRow(
                   label: 'Total',
@@ -1220,7 +1245,12 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                   label: 'Statut du paiement',
                   value: order.paymentStatusLabel,
                 ),
-                SummaryRow(label: 'Paiement', value: order.paymentMethodLabel),
+                SummaryRow(label: 'Paiement', value: order.paymentLabel),
+                if (order.automatic)
+                  const SummaryRow(
+                    label: 'Commande automatique',
+                    value: 'Selon ton accord',
+                  ),
               ],
             ),
           ),

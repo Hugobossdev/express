@@ -43,6 +43,8 @@ import 'features/groups/group_scope.dart';
 import 'features/groups/join_group_page.dart';
 import 'features/groups/my_groups_page.dart';
 import 'features/catalog/kitchen_menu_page.dart';
+import 'features/meals/automation_page.dart';
+import 'features/meals/meal_checkout_page.dart';
 import 'features/meals/meal_edit_page.dart';
 import 'features/meals/meal_scope.dart';
 import 'features/meals/week_page.dart';
@@ -147,6 +149,10 @@ class AppRoutes {
   static const String mealMenu = '$mealEdit/plats';
   static String mealDish(String productId, {String? lineId}) =>
       '$mealEdit/plat/$productId${lineId == null ? '' : '?ligne=$lineId'}';
+  static String mealOrder(String scheduleId, String monday) =>
+      '$mealWeek/commander?serie=$scheduleId&semaine=$monday';
+  static String mealAutomation(String scheduleId) =>
+      '$mealWeek/automatique?serie=$scheduleId';
   static String mealIn(String scheduleId, String monday) =>
       '$mealEdit?serie=$scheduleId&semaine=$monday';
   static const String subscription = '/abonnement';
@@ -566,6 +572,20 @@ class AppRouter {
           path: AppRoutes.mealWeek,
           name: 'mealWeek',
           builder: (c, s) => const WeekPage(),
+        ),
+        GoRoute(
+          path: '${AppRoutes.mealWeek}/commander',
+          name: 'mealOrder',
+          builder: (c, s) => MealCheckoutPage(
+            scheduleId: s.uri.queryParameters['serie'] ?? '',
+            monday: s.uri.queryParameters['semaine'] ?? '',
+          ),
+        ),
+        GoRoute(
+          path: '${AppRoutes.mealWeek}/automatique',
+          name: 'mealAutomation',
+          builder: (c, s) =>
+              AutomationPage(scheduleId: s.uri.queryParameters['serie'] ?? ''),
         ),
         GoRoute(
           path: AppRoutes.subscription,

@@ -26,6 +26,9 @@ abstract class PricingRepository {
     Coupon? coupon,
     DateTime? requestedTime,
     String? kitchenId,
+
+    /// Repas de l'abonnement à employer ; null : le plus possible.
+    int? includedMeals,
   });
 
   /// Delivery windows of the address's kitchen for this basket; [date] is

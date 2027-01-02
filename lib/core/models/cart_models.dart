@@ -296,12 +296,33 @@ class Coupon {
 }
 
 @immutable
+/// Ce que l'abonnement peut couvrir dans ce panier, et ce qui est employé.
+class IncludedMeals {
+  IncludedMeals.fromJson(Map<String, dynamic> json)
+    : available = json['available'] as int,
+      max = json['max'] as int,
+      used = json['used'] as int,
+      deliveryIncluded = json['deliveryIncluded'] as bool,
+      reason = (json['reason'] as Map?)?['message'] as String?;
+  final int available, max, used;
+  final bool deliveryIncluded;
+
+  /// Pourquoi aucun repas ne s'applique ici.
+  final String? reason;
+}
+
 class PriceQuote {
   final int? serverTotal;
   final int subtotal;
   final int deliveryFee;
   final int serviceFee;
   final int discount;
+
+  /// Part des plats payée par l'abonnement : ni une remise, ni un paiement.
+  final int coveredAmount;
+
+  /// Nul : aucun abonnement à employer.
+  final IncludedMeals? includedMeals;
   final String? quoteId;
   final DateTime? expiresAt;
 
@@ -316,6 +337,8 @@ class PriceQuote {
     required this.deliveryFee,
     required this.serviceFee,
     this.discount = 0,
+    this.coveredAmount = 0,
+    this.includedMeals,
     this.quoteId,
     this.expiresAt,
     this.validFor,
@@ -324,7 +347,10 @@ class PriceQuote {
 
   int get total =>
       serverTotal ??
-      (subtotal + deliveryFee + serviceFee - discount).clamp(0, 1 << 31);
+      (subtotal + deliveryFee + serviceFee - discount - coveredAmount).clamp(
+        0,
+        1 << 31,
+      );
 }
 
 /// Confirmed server cart. A null timestamp represents a cart not created yet.

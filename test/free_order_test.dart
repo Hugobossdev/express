@@ -35,6 +35,7 @@ class _Pricing extends MockPricingRepository {
     Coupon? coupon,
     DateTime? requestedTime,
     String? kitchenId,
+    int? includedMeals,
   }) async => PriceQuote(
     subtotal: 1000,
     deliveryFee: 0,

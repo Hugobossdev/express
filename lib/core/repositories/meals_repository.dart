@@ -1,4 +1,5 @@
 import '../models/cart_models.dart';
+import '../models/meal_automation.dart';
 import '../models/meal_week.dart';
 import 'compositions_repository.dart';
 import 'http_api_client.dart';
@@ -119,6 +120,55 @@ class MealsRepository {
       for (final item in data['items'] as List) CopiedMeal.fromJson(_map(item)),
     ];
   }
+
+  /// Le devis ordinaire de ce repas : ses plats, son adresse et sa plage, sans le panier.
+  Future<PriceQuote> quote(
+    PlannedMeal meal, {
+    String? couponCode,
+    int? includedMeals,
+  }) async {
+    final data = _map(
+      await _api.post(
+        '/schedules/${meal.scheduleId}/weeks/${meal.monday}/quote',
+        authenticated: true,
+        idempotencyKey: HttpApiClient.newIdempotencyKey(),
+        body: {
+          'couponCode': ?couponCode,
+          'includedMeals': includedMeals ?? 'auto',
+        },
+      ),
+    );
+    final read = _map(_map(data['snapshot'])['meal']);
+    if (read['version'] != meal.version ||
+        read['weekVersion'] != meal.weekVersion) {
+      throw const ApiException(
+        'Ce repas a changé. Reviens à ta semaine pour le relire.',
+        statusCode: 409,
+        code: 'MEAL_CHANGED',
+      );
+    }
+    return HttpPricingRepository.quoteFromJson(data);
+  }
+
+  Future<MealAutomation> automation(String scheduleId) async =>
+      MealAutomation.fromJson(
+        _map(
+          await _api.get(
+            '/schedules/$scheduleId/automation',
+            authenticated: true,
+          ),
+        ),
+      );
+
+  /// L'accord porte sur ce qui vient d'être lu.
+  Future<void> allow(MealAutomation read) => _writes.send(
+    'POST',
+    '/schedules/${read.scheduleId}/automation',
+    {'version': read.version, 'accept': true},
+  );
+
+  Future<void> revoke(String scheduleId) =>
+      _writes.send('DELETE', '/schedules/$scheduleId/automation');
 
   Future<void> remove(PlannedMeal meal) async {
     try {

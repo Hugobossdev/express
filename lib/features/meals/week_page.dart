@@ -204,7 +204,7 @@ class _WeekPageState extends State<WeekPage> {
             if (meal.date == day)
               Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.s),
-                child: _card(context, controller, meal),
+                child: _card(context, controller, meal, week.automationEnabled),
               ),
         ],
         if (days.isNotEmpty) ...[
@@ -246,90 +246,135 @@ class _WeekPageState extends State<WeekPage> {
     BuildContext context,
     MealWeekController controller,
     PlannedMeal meal,
+    bool automation,
   ) {
     final t = Theme.of(context).textTheme;
     final quiet = t.bodySmall?.copyWith(color: AppColors.secondaryText);
     final estimate = meal.estimate;
-    final actions = _actions(context, controller, meal);
-    return AppCard(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: MergeSemantics(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+    final actions = _actions(context, controller, meal, automation);
+    final alone = _automation(meal);
+    final card = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: MergeSemantics(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  [meal.slotLabel, ?meal.addressLabel].join(' · '),
+                  style: t.bodyMedium,
+                ),
+                Text(meal.name, style: t.titleSmall),
+                for (final dish in meal.items)
                   Text(
-                    [meal.slotLabel, ?meal.addressLabel].join(' · '),
+                    [
+                      '${dish.quantity} × ${dish.name}',
+                      if (dish.details.isNotEmpty) dish.details,
+                    ].join(' · '),
                     style: t.bodyMedium,
                   ),
-                  Text(meal.name, style: t.titleSmall),
-                  for (final dish in meal.items)
-                    Text(
-                      [
-                        '${dish.quantity} × ${dish.name}',
-                        if (dish.details.isNotEmpty) dish.details,
-                      ].join(' · '),
-                      style: t.bodyMedium,
-                    ),
-                  const SizedBox(height: 4),
-                  Text(
-                    meal.state.label,
-                    style: t.labelLarge?.copyWith(
-                      color: switch (meal.state) {
-                        MealState.toConfirm => AppColors.warning,
-                        MealState.planned ||
-                        MealState.ordered => AppColors.success,
-                        _ => AppColors.secondaryText,
-                      },
-                    ),
+                const SizedBox(height: 4),
+                Text(
+                  meal.state.label,
+                  style: t.labelLarge?.copyWith(
+                    color: switch (meal.state) {
+                      MealState.toConfirm => AppColors.warning,
+                      MealState.planned ||
+                      MealState.ordered => AppColors.success,
+                      _ => AppColors.secondaryText,
+                    },
                   ),
-                  if (meal.reason != null)
-                    Text(meal.reason!, style: t.bodySmall),
-                  if (estimate != null)
-                    Text(
-                      [
-                        'Estimation : ${Formatters.price(estimate.total)}',
-                        if (estimate.covered > 0)
-                          '${Formatters.price(estimate.covered)} couverts par l’abonnement',
-                      ].join(', dont '),
-                      style: quiet,
-                    ),
-                  if (meal.recurring)
-                    Text(
-                      [
-                        meal.endsOn == null
-                            ? 'Chaque semaine'
-                            : 'Chaque semaine jusqu’au ${Formatters.day(meal.endsOn!)}',
-                        if (meal.changed) 'modifié cette semaine',
-                      ].join(' · '),
-                      style: quiet,
-                    ),
-                ],
-              ),
-            ),
-          ),
-          if (actions.isNotEmpty)
-            PopupMenuButton<VoidCallback>(
-              enabled: !controller.busy,
-              tooltip: 'Actions pour ${meal.name}',
-              icon: const Icon(Icons.more_vert, color: AppColors.secondaryText),
-              onSelected: (action) => action(),
-              itemBuilder: (_) => [
-                for (final (label, action) in actions)
-                  PopupMenuItem(value: action, child: Text(label)),
+                ),
+                if (meal.reason != null) Text(meal.reason!, style: t.bodySmall),
+                if (estimate != null)
+                  Text(
+                    [
+                      'Estimation : ${Formatters.price(estimate.total)}',
+                      if (estimate.covered > 0)
+                        '${Formatters.price(estimate.covered)} couverts par l’abonnement',
+                    ].join(', dont '),
+                    style: quiet,
+                  ),
+                if (meal.orderable && (estimate?.covered ?? 0) > 0)
+                  Text(
+                    '${Formatters.price(estimate!.total - estimate.covered)} à payer',
+                    style: t.bodyMedium,
+                  ),
+                if (alone != null) Text(alone, style: t.bodySmall),
+                if (meal.recurring)
+                  Text(
+                    [
+                      meal.endsOn == null
+                          ? 'Chaque semaine'
+                          : 'Chaque semaine jusqu’au ${Formatters.day(meal.endsOn!)}',
+                      if (meal.changed) 'modifié cette semaine',
+                    ].join(' · '),
+                    style: quiet,
+                  ),
               ],
             ),
-        ],
-      ),
+          ),
+        ),
+        if (actions.isNotEmpty)
+          PopupMenuButton<VoidCallback>(
+            enabled: !controller.busy,
+            tooltip: 'Actions pour ${meal.name}',
+            icon: const Icon(Icons.more_vert, color: AppColors.secondaryText),
+            onSelected: (action) => action(),
+            itemBuilder: (_) => [
+              for (final (label, action) in actions)
+                PopupMenuItem(value: action, child: Text(label)),
+            ],
+          ),
+      ],
+    );
+    return AppCard(
+      child: !meal.orderable
+          ? card
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                card,
+                const SizedBox(height: AppSpacing.s),
+                OutlinedButton(
+                  onPressed: controller.busy
+                      ? null
+                      : () async {
+                          await context.push(
+                            AppRoutes.mealOrder(meal.scheduleId, meal.monday),
+                          );
+                          // Revenu sans commander : le repas a pu changer ailleurs.
+                          controller.retry();
+                        },
+                  child: Semantics(
+                    label: 'Commander ${meal.name}',
+                    excludeSemantics: true,
+                    child: const Text('Commander'),
+                  ),
+                ),
+              ],
+            ),
     );
   }
+
+  /// Ce que l'accord de la série fait de cette semaine.
+  static String? _automation(PlannedMeal meal) => switch (meal.automation) {
+    'TO_CONFIRM' => 'Commande automatique à confirmer',
+    'STOPPED' => 'Commande automatique arrêtée',
+    'ON' when meal.automatic => 'Commande automatique la veille',
+    'ON'
+        when meal.state == MealState.planned ||
+            meal.state == MealState.toConfirm =>
+      'À commander toi-même cette semaine',
+    _ => null,
+  };
 
   List<(String, VoidCallback)> _actions(
     BuildContext context,
     MealWeekController controller,
     PlannedMeal meal,
+    bool automation,
   ) => [
     if (meal.orderId case final id?)
       ('Voir la commande', () => context.push('${AppRoutes.orderDetail}/$id')),
@@ -370,6 +415,12 @@ class _WeekPageState extends State<WeekPage> {
             () => controller.update(meal, const MealChanges(), enabled: false),
             'Repas suspendu. Rien ne sera prévu avant la reprise.',
           ),
+        ),
+      if (meal.recurring &&
+          (automation || const ['ON', 'TO_CONFIRM'].contains(meal.automation)))
+        (
+          'Commande automatique',
+          () => context.push(AppRoutes.mealAutomation(meal.scheduleId)),
         ),
       ('Supprimer', () => _remove(meal)),
     ],

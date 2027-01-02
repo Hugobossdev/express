@@ -104,11 +104,13 @@ Map<String, dynamic> weekJson({
   String? previous = '2026-12-28',
   String? next = nextMonday,
   bool enabled = true,
+  bool automation = false,
   List<Map<String, dynamic>> meals = const [],
   int total = 0,
   int covered = 0,
 }) => {
   'enabled': enabled,
+  'automationEnabled': automation,
   'monday': week,
   'previous': previous,
   'next': next,
@@ -125,6 +127,9 @@ class MealRoutes {
   List<String> times = ['12:00', '12:30', '19:00'];
   List<Map<String, dynamic>> copied = [];
 
+  /// L'accord de la série, tel qu'il est relu après chaque écriture.
+  Map<String, dynamic>? automation;
+
   http.Response call(http.Request r) {
     final path = r.url.path.replaceFirst('/api/v1/schedules', '');
     if (path == '/week') {
@@ -138,6 +143,7 @@ class MealRoutes {
         'times': times,
       });
     }
+    if (path.endsWith('/automation')) return reply(automation);
     if (path == '/copy') return reply({'items': copied});
     if (r.method == 'DELETE') return reply({'deleted': true});
     return reply(mealJson('new'));

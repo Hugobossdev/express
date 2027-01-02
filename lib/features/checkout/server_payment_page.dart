@@ -29,11 +29,8 @@ import 'payment_waiting_cards.dart';
 /// Money, Wave, card, and cash when allowed). Each tap on « Payer » is a new
 /// server attempt; a failed attempt keeps the order payable until it expires.
 class ServerPaymentPage extends StatefulWidget {
-  const ServerPaymentPage({super.key, this.orderId, this.groupId});
+  const ServerPaymentPage({super.key, this.orderId});
   final String? orderId;
-
-  /// Group paid here: the cart above this page then holds everyone's dishes.
-  final String? groupId;
 
   /// Interval of automatic checks while the customer validates on the phone.
   static Duration pollInterval = const Duration(seconds: 4);
@@ -321,7 +318,7 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
       final session = context.read<SessionController>();
       final address =
           session.addresses
-              .where((a) => widget.groupId != null && a.id == cart.addressId)
+              .where((a) => cart.heldLabel != null && a.id == cart.addressId)
               .firstOrNull ??
           session.selectedAddress;
       if (_options == null || address == null || !cart.readyToPay) {
@@ -331,8 +328,8 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
       }
       order = await context.read<OrderController>().create(
         // Kept with the attempt to empty the personal cart: nothing to take
-        // from it for a group, even when checked later from another screen.
-        items: widget.groupId == null
+        // from it for dishes held elsewhere, even when checked from another screen.
+        items: cart.heldLabel == null
             ? cart.items.map(OrderItem.fromCartItem).toList()
             : const [],
         address: address,
@@ -401,6 +398,7 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
                   error.code == 'CONFLICT' ||
                   error.code == 'QUOTE_EXPIRED' ||
                   error.code == 'GROUP_QUOTE_STALE' ||
+                  error.code == 'INCLUDED_MEALS_CHANGED' ||
                   error.code == 'SLOT_FULL' ||
                   error.code == 'ORDER_TOO_LARGE_FOR_SLOT'));
 
@@ -423,6 +421,19 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
   /// The provider refuses a smaller amount: said before the attempt, not after.
   bool _belowMinimum(int total) =>
       _channel != null && total < (_options?.minimumAmount ?? 0);
+
+  /// What the customer can change here to pay another way or another amount.
+  String _belowMinimumChoices(CartController cart) {
+    final choices = [
+      if (_order == null && cart.heldLabel == null) 'ajoute un article',
+      if (_order == null && cart.quote.coveredAmount > 0)
+        'utilise un repas inclus de moins',
+      if (_cashAllowed) 'choisis le paiement à la livraison',
+    ].join(' ou ');
+    return choices.isEmpty
+        ? ''
+        : '${choices[0].toUpperCase()}${choices.substring(1)}.';
+  }
 
   bool get _formReady {
     final channel = _channel;
@@ -686,10 +697,13 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
                   const SizedBox(height: AppSpacing.s + 4),
                 ],
                 if (free || _order?.isFree == true)
-                  const AppNotice(
+                  AppNotice(
                     icon: Icons.local_offer_outlined,
                     title: 'Rien à payer',
-                    message: 'Ta remise couvre toute la commande.',
+                    message:
+                        (_order?.coveredAmount ?? cart.quote.coveredAmount) > 0
+                        ? 'Tes repas inclus couvrent toute la commande.'
+                        : 'Ta remise couvre toute la commande.',
                   )
                 else if (!_loading)
                   _environmentNotice(),
@@ -769,7 +783,7 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
                   AppNotice(
                     tone: AppNoticeTone.warning,
                     message:
-                        'Le paiement en ligne commence à ${Formatters.price(_options!.minimumAmount)}. ${_cashAllowed ? 'Ajoute un article ou choisis le paiement à la livraison.' : 'Ajoute un article à ton panier.'}',
+                        'Le paiement en ligne commence à ${Formatters.price(_options!.minimumAmount)}. ${_belowMinimumChoices(cart)}',
                   ),
                 ],
                 if (choosing &&
@@ -833,14 +847,10 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
                   TextButton(
                     onPressed: disabled
                         ? null
-                        : widget.groupId == null
+                        : cart.heldLabel == null
                         ? () => context.go(AppRoutes.cart)
                         : () => Navigator.of(context).pop(),
-                    child: Text(
-                      widget.groupId == null
-                          ? 'Retour au panier'
-                          : 'Revoir la commande du groupe',
-                    ),
+                    child: Text(cart.heldLabel ?? 'Retour au panier'),
                   ),
                 ],
               ],

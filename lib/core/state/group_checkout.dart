@@ -48,6 +48,9 @@ class GroupCheckout extends CartController {
       ? _label ?? super.deliverySlot
       : super.deliverySlot;
 
+  @override
+  String get heldLabel => 'Revoir la commande du groupe';
+
   /// Tout le monde a choisi dans le menu d'une cuisine : pas d'autre à proposer.
   @override
   KitchenAlternative? get alternative => null;
@@ -76,6 +79,7 @@ class _GroupPricing implements PricingRepository {
     Coupon? coupon,
     DateTime? requestedTime,
     String? kitchenId,
+    int? includedMeals,
   }) {
     final sent = _previous.then((_) => _lock(requestedTime, coupon?.code));
     _previous = sent.then((_) {}, onError: (_) {});

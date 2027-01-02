@@ -367,7 +367,10 @@ class HttpAuthRepository implements AuthRepository {
       'devices',
       'sessions',
       'schedules',
+      'meal-weeks',
       'subscriptions',
+      'subscription-periods',
+      'included-meals',
       'reviews',
       'compositions',
       'groups',
@@ -810,6 +813,7 @@ class HttpPricingRepository implements PricingRepository {
     Coupon? coupon,
     DateTime? requestedTime,
     String? kitchenId,
+    int? includedMeals,
   }) async {
     if (items.isEmpty) {
       return const PriceQuote(subtotal: 0, deliveryFee: 0, serviceFee: 0);
@@ -838,8 +842,13 @@ class HttpPricingRepository implements PricingRepository {
         'items': items.map(_lineJson).toList(growable: false),
         if (coupon != null && coupon.code.trim().isNotEmpty)
           'couponCode': coupon.code.trim().toUpperCase(),
+        'includedMeals': includedMeals ?? 'auto',
       },
     );
+    return quoteFromJson(payload);
+  }
+
+  static PriceQuote quoteFromJson(dynamic payload) {
     if (payload is! Map<String, dynamic>) {
       throw const ApiException('Devis invalide dans la réponse serveur.');
     }
@@ -853,8 +862,13 @@ class HttpPricingRepository implements PricingRepository {
       'service devis',
     );
     final discount = ApiValues.integer(payload['discount'], 'remise devis');
+    final covered = ApiValues.integer(
+      payload['coveredAmount'] ?? 0,
+      'repas inclus devis',
+    );
+    final meals = payload['includedMeals'];
     final total = ApiValues.integer(payload['total'], 'total devis');
-    if (total != subtotal + deliveryFee + serviceFee - discount) {
+    if (total != subtotal + deliveryFee + serviceFee - discount - covered) {
       throw const ApiException('Montants du devis incohérents. Réessaie.');
     }
     final expiresAt = ApiValues.date(payload['expiresAt'], 'expiration devis');
@@ -874,6 +888,10 @@ class HttpPricingRepository implements PricingRepository {
       deliveryFee: deliveryFee,
       serviceFee: serviceFee,
       discount: discount,
+      coveredAmount: covered,
+      includedMeals: meals is Map<String, dynamic>
+          ? IncludedMeals.fromJson(meals)
+          : null,
       serverTotal: total,
     );
   }
@@ -1787,8 +1805,12 @@ class HttpOrderRepository implements OrderRepository {
       'frais de service',
     );
     final discount = ApiValues.integer(json['discount'], 'remise');
+    final covered = ApiValues.integer(
+      json['coveredAmount'] ?? 0,
+      'repas inclus',
+    );
     final total = ApiValues.integer(json['total'], 'total commande');
-    if (total != subtotal + deliveryFee + serviceFee - discount) {
+    if (total != subtotal + deliveryFee + serviceFee - discount - covered) {
       throw const ApiException(
         'Les montants de la commande sont incohérents. Réessaie ou contacte le support.',
       );
@@ -1875,6 +1897,15 @@ class HttpOrderRepository implements OrderRepository {
       deliveryFee: deliveryFee,
       serviceFee: serviceFee,
       discount: discount,
+      coveredAmount: covered,
+      automatic: json['automatic'] == true,
+      includedMeals: switch (json['includedMeals']) {
+        {'quantity': final int quantity, 'returned': final int returned} => (
+          quantity: quantity,
+          returned: returned,
+        ),
+        _ => null,
+      },
       simulatedPayment: json['paymentMethod'] == 'mock',
       paymentEnvironment: _paymentEnvironment(json['paymentEnvironment']),
       paymentMethodLabel: switch (json['paymentMethod']) {

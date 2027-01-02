@@ -80,11 +80,11 @@ class _GroupCheckoutPageState extends State<GroupCheckoutPage> {
     );
   }
 
-  void _pay(CartController cart, String groupId) => Navigator.of(context).push(
+  void _pay(CartController cart) => Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (_) => ChangeNotifierProvider<CartController>.value(
         value: cart,
-        child: ServerPaymentPage(groupId: groupId),
+        child: const ServerPaymentPage(),
       ),
     ),
   );
@@ -196,7 +196,7 @@ class _GroupCheckoutPageState extends State<GroupCheckoutPage> {
                   child: const Text('Revoir les plats'),
                 )
               : ElevatedButton(
-                  onPressed: canPay ? () => _pay(cart, group.id) : null,
+                  onPressed: canPay ? () => _pay(cart) : null,
                   child: Text(
                     cart.quoteLoading
                         ? 'Calcul du devis…'

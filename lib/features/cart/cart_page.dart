@@ -194,6 +194,13 @@ class CartPage extends StatelessWidget {
                                       '- ${Formatters.price(cart.quote.discount)}',
                                   valueColor: AppColors.success,
                                 ),
+                              if (cart.quote.coveredAmount > 0)
+                                SummaryRow(
+                                  label: 'Couvert par l’abonnement',
+                                  value:
+                                      '- ${Formatters.price(cart.quote.coveredAmount)}',
+                                  valueColor: AppColors.success,
+                                ),
                               const Divider(height: 22),
                               SummaryRow(
                                 label: cart.quote.quoteId == null
@@ -595,45 +602,51 @@ class _CouponFieldState extends State<CouponField> {
       );
     }
 
+    final field = TextField(
+      controller: _controller,
+      textCapitalization: TextCapitalization.characters,
+      decoration: const InputDecoration(
+        hintText: 'Code promo',
+        prefixIcon: Icon(
+          Icons.local_offer_outlined,
+          color: AppColors.secondaryText,
+        ),
+      ),
+    );
+    final apply = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 54),
+      child: OutlinedButton(
+        style: OutlinedButton.styleFrom(minimumSize: const Size(0, 54)),
+        onPressed: cart.couponLoading
+            ? null
+            : () =>
+                  context.read<CartController>().applyCoupon(_controller.text),
+        child: cart.couponLoading
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Text('Appliquer'),
+      ),
+    );
+    // En grand texte, le bouton passe sous le champ.
+    final large = MediaQuery.textScalerOf(context).scale(1) > 1.5;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _controller,
-                textCapitalization: TextCapitalization.characters,
-                decoration: const InputDecoration(
-                  hintText: 'Code promo',
-                  prefixIcon: Icon(
-                    Icons.local_offer_outlined,
-                    color: AppColors.secondaryText,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.s),
-            SizedBox(
-              height: 54,
-              child: OutlinedButton(
-                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 54)),
-                onPressed: cart.couponLoading
-                    ? null
-                    : () => context.read<CartController>().applyCoupon(
-                        _controller.text,
-                      ),
-                child: cart.couponLoading
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text('Appliquer'),
-              ),
-            ),
-          ],
-        ),
+        if (large) ...[
+          field,
+          const SizedBox(height: AppSpacing.s),
+          apply,
+        ] else
+          Row(
+            children: [
+              Expanded(child: field),
+              const SizedBox(width: AppSpacing.s),
+              apply,
+            ],
+          ),
         if (cart.couponError != null)
           Padding(
             padding: const EdgeInsets.only(top: 6, left: 4),

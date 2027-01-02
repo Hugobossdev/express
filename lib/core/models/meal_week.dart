@@ -103,6 +103,7 @@ class PlannedMeal {
 class MealWeek {
   MealWeek.fromJson(Map<String, dynamic> j)
     : enabled = j['enabled'] as bool,
+      automationEnabled = j['automationEnabled'] as bool,
       monday = j['monday'] as String,
       previous = j['previous'] as String?,
       next = j['next'] as String?,
@@ -116,7 +117,7 @@ class MealWeek {
         Map<String, dynamic>.from(j['estimate'] as Map),
       );
 
-  final bool enabled;
+  final bool enabled, automationEnabled;
 
   /// Dates seules, au fuseau de la cuisine. Nul : pas de semaine plus loin.
   final String monday, today, lastDate;
