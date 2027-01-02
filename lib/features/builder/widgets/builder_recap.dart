@@ -149,6 +149,10 @@ class CompositionDetails extends StatelessWidget {
           ],
         ),
         ...groups,
+        if (b.servings.isNotEmpty) ...[
+          heading('Dans chaque assiette'),
+          Text(b.servings.map((s) => s.text).join(' · '), style: t.bodyMedium),
+        ],
         if (b.selectedRemovals.isNotEmpty) ...[
           heading('Retiré'),
           for (final r in b.selectedRemovals)

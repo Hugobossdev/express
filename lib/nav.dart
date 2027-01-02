@@ -11,6 +11,7 @@ import 'core/models/catalog_models.dart';
 import 'package:go_router/go_router.dart';
 
 import 'features/auth/otp_page.dart';
+import 'features/budget/budget_page.dart';
 import 'features/builder/compositions_page.dart';
 import 'features/builder/food_builder_page.dart';
 import 'features/account/favorites_page.dart';
@@ -69,8 +70,10 @@ class AppRoutes {
     String? variantId,
     String? cartItemId,
     int quantity = 1,
+    bool duplicate = false,
   }) {
     final query = {
+      if (duplicate) 'copie': '1',
       if (product.isCake) 'productId': product.id,
       if (variantId != null) 'variantId': variantId,
       if (cartItemId != null && !product.isCake) 'cartItemId': cartItemId,
@@ -142,6 +145,7 @@ class AppRoutes {
   static const String cakeBuilder = '/cake-builder'; // EX-15
   static const String favorites = '/favoris'; // EX-16
   static const String compositions = '/compositions';
+  static const String budget = '/budget';
   static const String groups = '/groupes';
   static const String group = '/groupe';
   static const String mealWeek = '/semaine';
@@ -507,6 +511,11 @@ class AppRouter {
           path: AppRoutes.favorites,
           name: 'favorites',
           builder: (c, s) => const FavoritesPage(),
+        ),
+        GoRoute(
+          path: AppRoutes.budget,
+          name: 'budget',
+          builder: (c, s) => const BudgetPage(),
         ),
         GoRoute(
           path: AppRoutes.compositions,

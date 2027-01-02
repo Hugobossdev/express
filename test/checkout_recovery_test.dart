@@ -396,6 +396,7 @@ void main() {
         await tester.tap(find.text('Retour au panier'));
         await tester.pumpAndSettle();
         await cart.addItem(item('added-later'));
+        expect(cart.items.single.quantity, 2);
         quotes.fail = true;
         await tester.pump(const Duration(minutes: 11));
         await cart.refreshQuote();
@@ -422,7 +423,8 @@ void main() {
           router.routeInformationProvider.value.uri.queryParameters['commande'],
           'order-1',
         );
-        expect(cart.items.map((i) => i.id), ['added-later']);
+        // Same plate added meanwhile: one line of two, of which the order takes one.
+        expect(cart.items.map((i) => (i.id, i.quantity)), [('line', 1)]);
         expect(repo.creationAttempt, isNull);
         expect(intents, 0);
         await tester.tap(find.text('Carte bancaire'));

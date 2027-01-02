@@ -71,6 +71,62 @@ class ProductVariant {
   );
 }
 
+/// Quantity served in one plate (what the customer reads, never raw stock).
+@immutable
+class Serving {
+  const Serving({
+    required this.label,
+    required this.quantity,
+    required this.unit,
+  });
+  final String label, unit;
+  final int quantity;
+  String get text => '$quantity $unit $label';
+
+  Map<String, dynamic> toJson() => {
+    'label': label,
+    'quantity': quantity,
+    'unit': unit,
+  };
+
+  factory Serving.fromJson(Map<String, dynamic> json) => Serving(
+    label: json['label'] as String,
+    quantity: (json['quantity'] as num).toInt(),
+    unit: json['unit'] as String,
+  );
+
+  static List<Serving> listFrom(Object? json) => [
+    for (final s in json as List? ?? const [])
+      Serving.fromJson(Map<String, dynamic>.from(s as Map)),
+  ];
+}
+
+/// Where an option sits on the drawn plate, in % of its diameter.
+@immutable
+class PlateSlot {
+  const PlateSlot(this.x, this.y, this.scale, this.layer);
+  final int x, y, scale, layer;
+
+  Map<String, dynamic> toJson() => {
+    'x': x,
+    'y': y,
+    'scale': scale,
+    'layer': layer,
+  };
+
+  /// Null when the kitchen set none (or an unreadable one): the role decides.
+  static PlateSlot? tryParse(Object? json) => switch (json) {
+    {
+      'x': final int x,
+      'y': final int y,
+      'scale': final int scale,
+      'layer': final int layer,
+    } =>
+      PlateSlot(x, y, scale, layer),
+    _ => null,
+  };
+}
+
 @immutable
 class ModifierOption {
   final String id;
@@ -91,6 +147,20 @@ class ModifierOption {
   /// Max units of this option per dish (1 = plain on/off choice).
   final int maxQuantity;
 
+  /// Served in one plate for one unit; for a mix, already halved by the server.
+  final List<Serving> servings;
+
+  /// The two bases of a 50/50 mix, empty otherwise.
+  final List<String> mixOf;
+
+  /// Options the kitchen recommends with this one.
+  final List<String> pairsWith;
+
+  /// Size applied to the base, in % (100 = standard plate).
+  final int portionPercent;
+  final int extraPrepMinutes;
+  final PlateSlot? plate;
+
   const ModifierOption({
     required this.id,
     required this.label,
@@ -102,6 +172,12 @@ class ModifierOption {
     this.incompatibleWith = const [],
     this.note,
     this.maxQuantity = 1,
+    this.servings = const [],
+    this.mixOf = const [],
+    this.pairsWith = const [],
+    this.portionPercent = 100,
+    this.extraPrepMinutes = 0,
+    this.plate,
   });
 
   Map<String, dynamic> toJson() => {
@@ -115,6 +191,13 @@ class ModifierOption {
     'allergens': allergens,
     'incompatibleWith': incompatibleWith,
     'note': note,
+    if (servings.isNotEmpty)
+      'servings': servings.map((s) => s.toJson()).toList(),
+    if (mixOf.isNotEmpty) 'mixOf': mixOf,
+    if (pairsWith.isNotEmpty) 'pairsWith': pairsWith,
+    if (portionPercent != 100) 'portionPercent': portionPercent,
+    if (extraPrepMinutes != 0) 'extraPrepMinutes': extraPrepMinutes,
+    if (plate != null) 'plate': plate!.toJson(),
   };
 
   factory ModifierOption.fromJson(Map<String, dynamic> json) => ModifierOption(
@@ -129,6 +212,12 @@ class ModifierOption {
         (json['incompatibleWith'] as List?)?.cast<String>() ?? const [],
     note: json['note'] as String?,
     maxQuantity: (json['maxQuantity'] as num?)?.toInt() ?? 1,
+    servings: Serving.listFrom(json['servings']),
+    mixOf: (json['mixOf'] as List?)?.cast<String>() ?? const [],
+    pairsWith: (json['pairsWith'] as List?)?.cast<String>() ?? const [],
+    portionPercent: (json['portionPercent'] as num?)?.toInt() ?? 100,
+    extraPrepMinutes: (json['extraPrepMinutes'] as num?)?.toInt() ?? 0,
+    plate: PlateSlot.tryParse(json['plate']),
   );
 }
 
@@ -172,7 +261,15 @@ class ModifierGroup {
     required this.step,
     this.subtitle,
     this.visibleWhen = const [],
+    this.role,
   });
+
+  /// What the group is in the plate: base, portion, protein, side, sauce,
+  /// extra or spice. Null on dishes published before roles existed.
+  final String? role;
+
+  /// Older dishes name their spice group « piment » (same rule as the server).
+  bool get isSpice => role == 'spice' || (role == null && id == 'piment');
 
   /// Option ids, any one of which must be selected for this group to show
   /// (empty = always visible).
@@ -189,6 +286,7 @@ class ModifierGroup {
     'max': max,
     'step': step,
     'visibleWhen': visibleWhen,
+    if (role != null) 'role': role,
     'options': options.map((o) => o.toJson()).toList(),
   };
 
@@ -204,6 +302,7 @@ class ModifierGroup {
     max: (json['max'] as num).toInt(),
     step: (json['step'] as num?)?.toInt() ?? 1,
     visibleWhen: (json['visibleWhen'] as List?)?.cast<String>() ?? const [],
+    role: json['role'] as String?,
     options: (json['options'] as List)
         .map((e) => ModifierOption.fromJson(e as Map<String, dynamic>))
         .toList(),
@@ -289,6 +388,9 @@ class Product {
   final List<RemovableIngredient> removableIngredients;
   final CakePolicy? cakePolicy;
   bool get isCake => cakePolicy != null;
+
+  /// A plate the customer builds from a base, drawn as they choose.
+  bool get isFormula => modifierGroups.any((g) => g.role == 'base');
   final DateTime createdAt;
   final DateTime updatedAt;
 

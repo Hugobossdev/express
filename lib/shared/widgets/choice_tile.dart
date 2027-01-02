@@ -123,11 +123,7 @@ class ChoiceTile extends StatelessWidget {
             ),
           ),
           if (details != null)
-            AnimatedSize(
-              duration: MediaQuery.disableAnimationsOf(context)
-                  ? Duration.zero
-                  : AppMotion.base,
-              curve: AppMotion.enter,
+            SmoothSize(
               alignment: Alignment.topCenter,
               child: selected
                   ? Padding(

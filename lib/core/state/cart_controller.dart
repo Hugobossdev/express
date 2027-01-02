@@ -541,7 +541,19 @@ class CartController extends ChangeNotifier {
     if (needsChoice) {
       throw const ApiException('Choisis d’abord le panier à conserver.');
     }
-    await _save([..._items, item]);
+    // The same plate twice is one line of two; anything the kitchen would
+    // read differently stays apart.
+    final key = item.recipeKey;
+    final same = _items
+        .where((i) => i.recipeKey == key && i.quantity + item.quantity <= 20)
+        .firstOrNull;
+    await _save([
+      for (final i in _items)
+        identical(i, same)
+            ? i.copyWith(quantity: i.quantity + item.quantity)
+            : i,
+      if (same == null) item,
+    ]);
   }
 
   Future<void> updateQuantity(String id, int quantity) async {

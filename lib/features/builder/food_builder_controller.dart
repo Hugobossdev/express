@@ -1,8 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart' hide Category;
 
 import 'package:miadounou/core/models/cart_models.dart';
 import 'package:miadounou/core/models/catalog_models.dart';
 import 'package:miadounou/core/models/modifier_choices.dart';
+import 'package:miadounou/core/state/builder_drafts.dart';
 
 /// A single step of the Food Builder: one or more modifier groups presented
 /// together. Steps are derived from the `step` index of each ModifierGroup.
@@ -31,9 +34,15 @@ class FoodBuilderController extends ChangeNotifier {
     String? variantId,
     CartItem? initialItem,
     CartItem? savedItem,
-  }) : assert(initialItem == null || savedItem == null),
-       original = initialItem,
-       _source = initialItem ?? savedItem {
+    this.budget,
+    int? step,
+    List<String> lostRemovals = const [],
+    List<String> droppedChoices = const [],
+  }) : original = initialItem,
+       // Changes under way on a cart line prevail over the line itself.
+       _source = savedItem ?? initialItem {
+    _lostRemovals.addAll(lostRemovals);
+    _droppedChoices.addAll(droppedChoices);
     _choices = ModifierChoices(product.modifierGroups);
     final source = _source;
     if (source != null) {
@@ -61,7 +70,7 @@ class FoodBuilderController extends ChangeNotifier {
       }
       // Groups emptied by a catalog change get their defaults back in a cart
       // line; a saved composition never receives a choice nobody made.
-      if (initialItem != null) {
+      if (initialItem != null && savedItem == null) {
         final emptied = product.modifierGroups
             .where(
               (g) =>
@@ -85,7 +94,7 @@ class FoodBuilderController extends ChangeNotifier {
       if (saved != null) {
         _spiceLevel = saved.spiceLevel ?? 'Normal';
         final group = product.modifierGroups
-            .where((g) => g.id == 'piment')
+            .where((g) => g.isSpice)
             .firstOrNull;
         // The dish now has its own spice choice: the saved level is not sent.
         if (group != null && _spiceLevel != 'Normal') {
@@ -93,7 +102,14 @@ class FoodBuilderController extends ChangeNotifier {
               ? _lostRemovals.add('piment')
               : _droppedChoices.add('Piment : $_spiceLevel');
         }
-        _preferences.addAll(saved.tags);
+        for (final tag in saved.tags) {
+          // « Sans oignon » is a real removal when the kitchen offers it (the
+          // server converts it the same way), a mere note otherwise.
+          final removable = _removableNamed(tag);
+          removable == null
+              ? _preferences.add(tag)
+              : _removals.add(removable.id);
+        }
       }
     } else {
       _choices.applyDefaults();
@@ -118,6 +134,66 @@ class FoodBuilderController extends ChangeNotifier {
         priceChange = (saved: savedItem.unitPrice, today: unitPrice);
       }
     }
+    if (step != null) _stepIndex = step.clamp(0, totalSteps - 1);
+  }
+
+  /// What the customer wants to spend, when they came from their budget.
+  BudgetCap? budget;
+
+  /// Left of the budget with the current choices; negative when over.
+  int? get remaining => switch (budget) {
+    final b? => b.cap - b.fee - totalPrice,
+    null => null,
+  };
+
+  /// The cap becomes what this plate costs: the customer's own decision.
+  void raiseBudget() {
+    final b = budget;
+    if (b == null || submitting || remaining! >= 0) return;
+    budget = (cap: b.fee + totalPrice, fee: b.fee);
+    notifyListeners();
+  }
+
+  /// One change that lowers the bill: taking an extra off, or swapping for a
+  /// cheaper choice. Smallest change that is enough first; if none is, the
+  /// biggest saving first. Nothing is applied here.
+  List<({String label, int saving, bool extra, VoidCallback apply})>
+  get savings {
+    final over = -(remaining ?? 0);
+    if (over <= 0) return const [];
+    final found =
+        <({String label, int saving, bool extra, VoidCallback apply})>[];
+    for (final g in product.modifierGroups) {
+      for (final o in g.options.where((o) => isSelected(g.id, o.id))) {
+        if (o.priceDelta > 0 && unitsIn(g.id) > g.min) {
+          final n = quantityOf(o.id);
+          found.add((
+            label: n > 1 ? 'Retirer 1 ${o.label}' : 'Retirer ${o.label}',
+            saving: o.priceDelta * _quantity,
+            extra: g.role == 'extra',
+            apply: () => setOptionQuantity(g, o, n - 1),
+          ));
+        }
+        for (final r in replacementsFor(g, o)) {
+          if (r.difference >= 0) continue;
+          found.add((
+            label: '${r.option.label} au lieu de ${o.label}',
+            saving: -r.difference * _quantity,
+            extra: false,
+            apply: () => replace(g, o, r.option),
+          ));
+        }
+      }
+    }
+    return found..sort((a, b) {
+      final enoughA = a.saving >= over, enoughB = b.saving >= over;
+      if (enoughA != enoughB) return enoughA ? -1 : 1;
+      if (a.saving != b.saving) {
+        return enoughA ? a.saving - b.saving : b.saving - a.saving;
+      }
+      // Between equal savings, an extra goes before a part of the dish.
+      return (a.extra ? 0 : 1) - (b.extra ? 0 : 1);
+    });
   }
 
   /// The cart line or saved composition these choices come from.
@@ -156,7 +232,7 @@ class FoodBuilderController extends ChangeNotifier {
   ProductVariant? get variant => _variant;
   bool get legacyNote => _source != null && _source.preferences == null;
   bool get genericSpiceAllowed =>
-      !legacyNote && !product.modifierGroups.any((g) => g.id == 'piment');
+      !legacyNote && !product.modifierGroups.any((g) => g.isSpice);
   bool get genericPreferencesAllowed => !legacyNote;
   bool submitting = false;
   bool get variantSatisfied =>
@@ -184,12 +260,67 @@ class FoodBuilderController extends ChangeNotifier {
     'Épicé',
   ];
   static const List<String> preferenceTags = [
-    'Sans oignon',
     'Peu de sel',
     'Bien cuit',
     'Sauce à part',
     'Emballage séparé',
   ];
+
+  /// Offered preferences, plus the saved ones no longer offered so the
+  /// customer can take them off. Leaving an ingredient out is a removal.
+  List<String> get preferenceOptions => [
+    ..._preferences.where((p) => !preferenceTags.contains(p)),
+    ...preferenceTags,
+  ];
+
+  static String _plain(String text) => text
+      .toLowerCase()
+      .replaceAll(RegExp('[àâä]'), 'a')
+      .replaceAll(RegExp('[éèêë]'), 'e')
+      .replaceAll(RegExp('[îï]'), 'i')
+      .replaceAll(RegExp('[ôö]'), 'o')
+      .replaceAll(RegExp('[ûüù]'), 'u')
+      .replaceAll('ç', 'c')
+      .trim()
+      .replaceFirst(RegExp(r's$'), '');
+
+  RemovableIngredient? _removableNamed(String tag) => !tag.startsWith('Sans ')
+      ? null
+      : product.removableIngredients
+            .where((r) => _plain(r.label) == _plain(tag.substring(5)))
+            .firstOrNull;
+
+  /// Instructions the kitchen cannot follow as written, said before the
+  /// order rather than discovered on the plate.
+  List<String> get instructionWarnings {
+    final note = _instructions.toLowerCase();
+    final asked = {
+      for (final tag in _preferences)
+        if (tag.startsWith('Sans ')) tag.substring(5),
+      for (final m in RegExp(
+        r"(?:sans|pas de|pas d['’])\s*([\p{L}]{3,})",
+        unicode: true,
+      ).allMatches(note))
+        m.group(1)!,
+    };
+    final noSauce =
+        _preferences.contains('Sauce à part') &&
+        product.modifierGroups.any((g) => g.role == 'sauce') &&
+        !selectedModifiers.any((m) => m.role == 'sauce');
+    return [
+      if (noSauce) '« Sauce à part » : tu n’as pas choisi de sauce.',
+      for (final word in asked)
+        if (_removableNamed('Sans $word') case final r?)
+          if (!_removals.contains(r.id))
+            'Pour un plat sans ${r.label.toLowerCase()}, utilise « Retirer des ingrédients » : une note ne suffit pas.'
+          else
+            ...const <String>[]
+        else
+          '« Sans $word » reste une demande : la cuisine ne peut pas le garantir pour ce plat.',
+      if (RegExp(r'\b(double|extra|supplément|en plus)\b').hasMatch(note))
+        'Un supplément se choisit dans la liste : une note n’en ajoute pas.',
+    ];
+  }
 
   // ----------------------------------------------------------------- getters
 
@@ -254,6 +385,20 @@ class FoodBuilderController extends ChangeNotifier {
   String? selectedIssue(ModifierGroup group, ModifierOption option) =>
       _choices.selectedIssue(group, option);
 
+  /// « Conseillé avec … » when the kitchen pairs [option] with a choice
+  /// already made in another group.
+  String? adviceFor(ModifierGroup group, ModifierOption option) {
+    for (final g in product.modifierGroups.where((g) => g.id != group.id)) {
+      for (final o in g.options.where((o) => isSelected(g.id, o.id))) {
+        if (option.pairsWith.contains(o.id) ||
+            o.pairsWith.contains(option.id)) {
+          return 'Conseillé avec ${o.label}';
+        }
+      }
+    }
+    return null;
+  }
+
   bool groupSatisfied(ModifierGroup group) => _choices.satisfied(group);
 
   bool stepSatisfied(int index) {
@@ -313,32 +458,96 @@ class FoodBuilderController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Selectable options that could stand in for [option] with every other
+  /// choice kept, and what each would change in the price of one plate.
+  List<({ModifierOption option, int difference})> replacementsFor(
+    ModifierGroup group,
+    ModifierOption option,
+  ) {
+    final without = _choices.copy();
+    without.selected[group.id] = {...without.inGroup(group.id)}
+      ..remove(option.id);
+    final paid =
+        option.priceDelta * (without.quantities.remove(option.id) ?? 1);
+    return [
+      for (final o in group.options)
+        if (o.id != option.id &&
+            !_choices.contains(group.id, o.id) &&
+            without.blockedReason(group, o) == null)
+          (option: o, difference: o.priceDelta - paid),
+    ];
+  }
+
+  void replace(ModifierGroup group, ModifierOption from, ModifierOption to) {
+    if (submitting) return;
+    _change(() {
+      if (_choices.contains(group.id, from.id)) _choices.toggle(group, from);
+      _choices.toggle(group, to);
+    });
+  }
+
+  /// Options the customer took off: a default never brings them back.
+  final Set<String> _declined = {};
+  ModifierChoices? _beforeClear;
+  bool get canUndoClear => _beforeClear != null && !submitting;
+
+  /// Back to the plate as it was before a change hid some choices.
+  void undoClear() {
+    final before = _beforeClear;
+    if (before == null || submitting) return;
+    _restoreChoices(before);
+    _beforeClear = null;
+    _clearedNotice = null;
+    notifyListeners();
+  }
+
+  void _restoreChoices(ModifierChoices from) {
+    _choices.selected
+      ..clear()
+      ..addAll({
+        for (final e in from.selected.entries) e.key: {...e.value},
+      });
+    _choices.quantities
+      ..clear()
+      ..addAll(from.quantities);
+  }
+
   /// Applies a choice change, then hides/clears dependent groups and gives
   /// defaults to the groups it revealed.
   void _change(void Function() apply) {
+    final previous = _choices.copy();
+    final names = {
+      for (final m in selectedModifiers) m.optionId: m.optionLabel,
+    };
     final before = product.modifierGroups
         .where(_choices.visible)
         .map((g) => g.id)
         .toSet();
     apply();
+    _declined
+      ..addAll(previous.all.difference(_choices.all))
+      ..removeAll(_choices.all);
     final cleared = _choices.pruneHidden();
-    _choices.applyDefaults(
-      only: product.modifierGroups
-          .where((g) => _choices.visible(g) && !before.contains(g.id))
-          .map((g) => g.id)
-          .toSet(),
-    );
+    final revealed = product.modifierGroups
+        .where((g) => _choices.visible(g) && !before.contains(g.id))
+        .toList();
+    _choices.applyDefaults(only: revealed.map((g) => g.id).toSet());
+    for (final g in revealed.where((g) => g.min == 0)) {
+      _choices.selected[g.id]?.removeAll(_declined);
+    }
     _clearedNotice = cleared.isEmpty
         ? null
         : cleared
-              .map(
-                (id) => product.modifierGroups
+              .map((id) {
+                final title = product.modifierGroups
                     .firstWhere((g) => g.id == id)
                     .title
-                    .toLowerCase(),
-              )
-              .map((t) => 'Choix de $t retirés')
+                    .toLowerCase();
+                final lost = previous.inGroup(id).map((o) => names[o]).nonNulls;
+                return 'Choix de $title retirés${lost.isEmpty ? '' : ' (${lost.join(', ')})'}';
+              })
               .join(' · ');
+    _beforeClear = cleared.isEmpty ? null : previous;
     notifyListeners();
   }
 
@@ -364,6 +573,7 @@ class FoodBuilderController extends ChangeNotifier {
   void setInstructions(String value) {
     if (submitting) return;
     _instructions = value;
+    notifyListeners();
   }
 
   void setSpiceLevel(String value) {
@@ -393,8 +603,30 @@ class FoodBuilderController extends ChangeNotifier {
 
   // ------------------------------------------------------------------ pricing
 
+  /// Size of the base in %, set by the portion step.
+  int get _portionPercent => [
+    for (final g in product.modifierGroups.where((g) => g.role == 'portion'))
+      for (final o in g.options)
+        if (isSelected(g.id, o.id)) o.portionPercent,
+  ].fold(100, (_, percent) => percent);
+
+  /// What one plate holds with the current choices.
+  List<Serving> get servings => [
+    for (final m in selectedModifiers) ...m.servings,
+  ];
+
+  /// The slowest choice decides, as on the server.
+  int get prepMinutes =>
+      product.prepMinutes +
+      [
+        for (final g in product.modifierGroups)
+          for (final o in g.options)
+            if (isSelected(g.id, o.id)) o.extraPrepMinutes,
+      ].fold(0, math.max);
+
   List<SelectedModifier> get selectedModifiers {
     final result = <SelectedModifier>[];
+    final portion = _portionPercent;
     for (final g in product.modifierGroups) {
       for (final o in g.options) {
         if (isSelected(g.id, o.id)) {
@@ -406,6 +638,20 @@ class FoodBuilderController extends ChangeNotifier {
               optionLabel: o.label,
               priceDelta: o.priceDelta,
               quantity: _choices.quantityOf(o.id),
+              role: g.role,
+              servings: [
+                for (final s in o.servings)
+                  Serving(
+                    label: s.label,
+                    unit: s.unit,
+                    // The server refuses a formula whose size is not whole.
+                    quantity:
+                        s.quantity *
+                        _choices.quantityOf(o.id) *
+                        (g.role == 'base' ? portion : 100) ~/
+                        100,
+                  ),
+              ],
             ),
           );
         }
@@ -450,6 +696,11 @@ class FoodBuilderController extends ChangeNotifier {
     if (!isComplete) {
       throw StateError('Complète les choix disponibles et compatibles.');
     }
+    return draftItem();
+  }
+
+  /// The choices as they stand, possibly incomplete: to keep, not to order.
+  CartItem draftItem() {
     final note = composedNote;
     final item = CartItem.fromBuilder(
       id: original?.id ?? 'ci_${DateTime.now().microsecondsSinceEpoch}',
@@ -462,6 +713,7 @@ class FoodBuilderController extends ChangeNotifier {
     );
     return CartItem(
       kitchenId: item.kitchenId,
+      offerId: item.offerId,
       provenance: item.provenance,
       preferences: legacyNote
           ? null

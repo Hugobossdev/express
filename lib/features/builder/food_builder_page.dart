@@ -10,6 +10,7 @@ import 'package:miadounou/core/models/group_order.dart';
 import 'package:miadounou/core/repositories/compositions_repository.dart';
 import 'package:miadounou/core/repositories/http_api_client.dart';
 import 'package:miadounou/core/repositories/repositories.dart';
+import 'package:miadounou/core/state/builder_drafts.dart';
 import 'package:miadounou/core/state/cart_controller.dart';
 import 'package:miadounou/core/state/group_controller.dart';
 import 'package:miadounou/core/state/meal_draft.dart';
@@ -30,7 +31,9 @@ import 'package:miadounou/shared/widgets/product_widgets.dart';
 import 'package:miadounou/features/builder/widgets/builder_final_step.dart';
 import 'package:miadounou/features/builder/widgets/builder_group_section.dart';
 import 'package:miadounou/features/builder/widgets/builder_header.dart';
+import 'package:miadounou/features/builder/widgets/budget_line.dart';
 import 'package:miadounou/features/builder/widgets/builder_recap.dart';
+import 'package:miadounou/features/builder/widgets/plate_preview.dart';
 import 'package:miadounou/features/builder/widgets/save_composition_button.dart';
 import 'package:miadounou/theme.dart';
 
@@ -46,6 +49,8 @@ class FoodBuilderPage extends StatelessWidget {
     this.groupLineId,
     this.mealLineId,
     this.resume = false,
+    this.duplicate = false,
+    this.suggestion,
   });
 
   factory FoodBuilderPage.fromRoute(GoRouterState state) {
@@ -56,6 +61,11 @@ class FoodBuilderPage extends StatelessWidget {
       cartItemId: query['cartItemId'],
       compositionId: query['composition'],
       resume: query['reprise'] == '1',
+      duplicate: query['copie'] == '1',
+      suggestion: switch (state.extra) {
+        final BuilderDraft draft => draft,
+        _ => null,
+      },
       // A hand-edited link cannot ask for more than the stepper allows.
       quantity: (int.tryParse(query['quantity'] ?? '') ?? 1).clamp(1, 20),
     );
@@ -77,13 +87,26 @@ class FoodBuilderPage extends StatelessWidget {
   /// Back from signing in: the choices kept by the session.
   final bool resume;
 
+  /// Starts a new plate from the cart line, which stays as it is.
+  final bool duplicate;
+
+  /// Choices proposed for a budget, opened on their recap.
+  final BuilderDraft? suggestion;
+
   @override
   Widget build(BuildContext context) {
     final catalog = context.watch<CatalogController>();
     final pending = resume
         ? context.read<SessionController>().pendingComposition
         : null;
-    final kept = pending?.productId == productId ? pending : null;
+    final source = duplicate
+        ? context
+              .read<CartController>()
+              .items
+              .where((item) => item.id == cartItemId)
+              .firstOrNull
+        : suggestion?.item ?? pending;
+    final kept = source?.productId == productId ? source : null;
     final product =
         catalog.byId(productId) ??
         (kept?.offerId == null
@@ -136,12 +159,14 @@ class FoodBuilderPage extends StatelessWidget {
         .firstOrNull;
     final meal = context.watch<MealDraft?>();
     final editing =
-        cartItemId != null || groupLineId != null || mealLineId != null;
+        (cartItemId != null && !duplicate) ||
+        groupLineId != null ||
+        mealLineId != null;
     final CartItem? original = groupLineId != null
         ? line?.item
         : mealLineId != null
         ? meal?.dishes.where((dish) => dish.id == mealLineId).firstOrNull
-        : cartItemId == null
+        : cartItemId == null || duplicate
         ? null
         : context
               .read<CartController>()
@@ -189,19 +214,138 @@ class FoodBuilderPage extends StatelessWidget {
       );
     }
 
-    return ChangeNotifierProvider(
+    return _BuilderHost(
       key: ValueKey(
         '$productId:$variantId:$cartItemId:$groupLineId:$mealLineId',
       ),
-      create: (_) => FoodBuilderController(
-        product,
-        variantId: variantId,
-        initialItem: original,
-        savedItem: kept,
-      )..setQuantity((original ?? kept)?.quantity ?? quantity),
-      child: AccessibleActions(child: _BuilderView(groupLine: line)),
+      // Only a plate for the customer's own cart is kept between visits.
+      drafts: group == null && meal == null
+          ? context.read<BuilderDrafts?>()
+          : null,
+      resumable: kept == null,
+      variantId: variantId,
+      cartItemId: original == null ? null : cartItemId,
+      productId: product.id,
+      create: (draft) =>
+          FoodBuilderController(
+            product,
+            variantId: variantId,
+            initialItem: original,
+            savedItem: draft?.item ?? kept,
+            budget: draft?.budget ?? suggestion?.budget,
+            step: (draft ?? suggestion)?.step,
+            lostRemovals: draft?.lostRemovals ?? const [],
+            droppedChoices: draft?.droppedChoices ?? const [],
+          )..setQuantity(
+            duplicate
+                ? 1
+                : draft != null && draft.lineQuantity != original?.quantity
+                ? original!.quantity
+                : (draft?.item ?? kept ?? original)?.quantity ?? quantity,
+          ),
+      child: _BuilderView(groupLine: line),
     );
   }
+}
+
+/// Owns the controller, and keeps the choices under way on the phone.
+class _BuilderHost extends StatefulWidget {
+  const _BuilderHost({
+    super.key,
+    required this.create,
+    required this.child,
+    required this.productId,
+    required this.resumable,
+    this.drafts,
+    this.variantId,
+    this.cartItemId,
+  });
+  final FoodBuilderController Function(BuilderDraft? draft) create;
+  final Widget child;
+  final String productId;
+  final String? variantId, cartItemId;
+  final BuilderDrafts? drafts;
+
+  /// False when the page opens on choices of its own (a copy, a suggestion).
+  final bool resumable;
+
+  @override
+  State<_BuilderHost> createState() => _BuilderHostState();
+}
+
+class _BuilderHostState extends State<_BuilderHost> {
+  late FoodBuilderController _builder;
+  bool _resumed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final draft = widget.resumable
+        ? widget.drafts?.find(widget.productId, cartItemId: widget.cartItemId)
+        : null;
+    // A link to another variant is a new wish, not the draft.
+    final wanted =
+        widget.cartItemId != null ||
+        widget.variantId == null ||
+        widget.variantId == draft?.item.variantId;
+    _open(wanted ? draft : null);
+  }
+
+  void _open(BuilderDraft? draft) {
+    _resumed = draft != null;
+    _builder = widget.create(draft)..addListener(_keep);
+  }
+
+  void _keep() {
+    final b = _builder;
+    if (b.submitting) return;
+    widget.drafts?.save(
+      BuilderDraft(
+        item: b.draftItem(),
+        step: b.stepIndex,
+        cartItemId: widget.cartItemId,
+        lineQuantity: b.original?.quantity,
+        budget: b.budget,
+        lostRemovals: b.needsRemovalConfirmation ? b.lostRemovals : const [],
+        droppedChoices: b.droppedChoices,
+      ),
+    );
+  }
+
+  void _restart() {
+    final old = _builder;
+    setState(() => _open(null));
+    widget.drafts?.clear();
+    WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+  }
+
+  @override
+  void dispose() {
+    _builder.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ChangeNotifierProvider.value(
+    key: ObjectKey(_builder),
+    value: _builder,
+    child: _Resumed(
+      restart: _resumed ? _restart : null,
+      child: AccessibleActions(child: widget.child),
+    ),
+  );
+}
+
+/// Tells the view its choices come from an earlier visit.
+class _Resumed extends InheritedWidget {
+  const _Resumed({required this.restart, required super.child});
+  final VoidCallback? restart;
+
+  static VoidCallback? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_Resumed>()?.restart;
+
+  @override
+  bool updateShouldNotify(_Resumed old) => restart != old.restart;
 }
 
 /// Reads a saved composition in the dishes of the current kitchen, then opens
@@ -369,8 +513,10 @@ class _BuilderViewState extends State<_BuilderView> {
     }
     b.setSubmitting(true);
     final item = b.buildCartItem();
+    final drafts = context.read<BuilderDrafts?>();
     final cart = context.read<CartController>();
     final router = GoRouter.of(context);
+    var added = false;
     try {
       if (context.read<SessionController>().isAuthenticated) {
         await context.read<PricingRepository>().validateCustomization(item);
@@ -381,6 +527,7 @@ class _BuilderViewState extends State<_BuilderView> {
         await cart.addItem(item);
       }
       HapticFeedback.lightImpact();
+      added = true;
     } catch (error) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -395,7 +542,14 @@ class _BuilderViewState extends State<_BuilderView> {
       );
       return;
     } finally {
-      if (context.mounted) b.setSubmitting(false);
+      // Once added, the page closes: unlocking it would let a second tap add
+      // the plate again and would keep its choices as a draft.
+      if (context.mounted && !added) b.setSubmitting(false);
+      // The single draft may belong to another plate.
+      if (added &&
+          drafts?.find(b.product.id, cartItemId: b.original?.id) != null) {
+        drafts!.clear();
+      }
     }
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -420,6 +574,31 @@ class _BuilderViewState extends State<_BuilderView> {
   }
 
   static const _changes = '#changes';
+
+  /// The plate leaves room to the choices once they are scrolled.
+  final _scrolled = ValueNotifier(false);
+  int? _shownStep;
+
+  @override
+  void dispose() {
+    _scrolled.dispose();
+    super.dispose();
+  }
+
+  bool _onScroll(ScrollNotification n) {
+    if (n.metrics.axis != Axis.vertical) return false;
+    // Two thresholds: shrinking the plate must not bring it back.
+    if (n.metrics.pixels > 24) _scrolled.value = true;
+    if (n.metrics.pixels <= 0) _scrolled.value = false;
+    return false;
+  }
+
+  void _editGroup(FoodBuilderController b, String groupId) {
+    final step = stepOfGroup(b, groupId);
+    if (step == null) return;
+    b.goTo(step);
+    _scrollTo(groupId);
+  }
 
   void _scrollTo(String id) {
     final reduce = MediaQuery.disableAnimationsOf(context);
@@ -455,6 +634,20 @@ class _BuilderViewState extends State<_BuilderView> {
     if (b.needsRemovalConfirmation) _scrollTo(_changes);
   }
 
+  Widget _withPlate(Widget? plate, Widget choices) => plate == null
+      ? choices
+      : Column(
+          children: [
+            plate,
+            Expanded(
+              child: NotificationListener<ScrollNotification>(
+                onNotification: _onScroll,
+                child: choices,
+              ),
+            ),
+          ],
+        );
+
   @override
   Widget build(BuildContext context) {
     final b = context.watch<FoodBuilderController>();
@@ -465,7 +658,17 @@ class _BuilderViewState extends State<_BuilderView> {
     final steps = b.steps;
     final step = steps[b.stepIndex];
     final first = b.stepIndex == 0;
-    final reduce = MediaQuery.disableAnimationsOf(context);
+    final formula = b.product.isFormula;
+    final media = MediaQuery.of(context);
+    final cramped =
+        media.size.height < 560 ||
+        media.viewInsets.bottom > 0 ||
+        media.textScaler.scale(1) > 1.4;
+    if (_shownStep != b.stepIndex) {
+      _shownStep = b.stepIndex;
+      _scrolled.value = false;
+    }
+    final restart = _Resumed.of(context);
     final provenance = ProvenanceNotice(provenance: b.product.provenance);
     // Read first on the opening and closing steps; in between, the choices
     // come first and the same notice follows them.
@@ -548,150 +751,184 @@ class _BuilderViewState extends State<_BuilderView> {
       body: AbsorbPointer(
         absorbing: b.submitting,
         // Each step enters once; coming back to a step restores its scroll.
-        child: EntranceGroup(
-          trigger: b.stepIndex,
-          child: ListView(
-            key: PageStorageKey<String>('builder-step-${b.stepIndex}'),
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.m,
-              AppSpacing.m,
-              AppSpacing.m,
-              AppSpacing.xl,
-            ),
-            children: [
-              if (group?.group case final shared?) ...[
-                AppNotice(
-                  icon: Icons.groups_outlined,
-                  message: 'Pour le groupe « ${shared.name} »',
-                ),
-                const SizedBox(height: AppSpacing.m),
-              ],
-              if (first) ...[
-                const EntranceItem(index: 0, child: ProductHero()),
-                const SizedBox(height: AppSpacing.l),
-              ] else if (!b.isLastStep) ...[
-                const EntranceItem(index: 0, child: CompositionStrip()),
-                const SizedBox(height: AppSpacing.l),
-              ],
-              if (first && b.product.variants.isNotEmpty) ...[
-                Semantics(
-                  header: true,
-                  child: Text('Variante', style: t.titleLarge),
-                ),
-                const SizedBox(height: AppSpacing.s),
-                for (final variant in b.product.variants)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.s),
-                    child: ChoiceTile(
-                      title: variant.label,
-                      selected: b.variant?.id == variant.id,
-                      enabled: variant.available && !b.submitting,
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        b.setVariant(variant);
-                      },
-                      trailing: Text(
-                        variant.available
-                            ? Formatters.price(
-                                b.product.basePrice + variant.priceDelta,
-                              )
-                            : 'Épuisé',
-                        style: t.labelLarge?.copyWith(
-                          color:
-                              b.variant?.id == variant.id && variant.available
-                              ? AppColors.action
-                              : AppColors.secondaryText,
-                          fontFeatures: const [FontFeature.tabularFigures()],
+        child: _withPlate(
+          formula
+              ? ValueListenableBuilder(
+                  valueListenable: _scrolled,
+                  builder: (_, scrolled, _) => PlatePreview(
+                    compact: cramped || scrolled,
+                    onTapGroup: (id) => _editGroup(b, id),
+                  ),
+                )
+              : null,
+          EntranceGroup(
+            trigger: b.stepIndex,
+            child: ListView(
+              key: PageStorageKey<String>('builder-step-${b.stepIndex}'),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.m,
+                AppSpacing.m,
+                AppSpacing.m,
+                AppSpacing.xl,
+              ),
+              children: [
+                if (group?.group case final shared?) ...[
+                  AppNotice(
+                    icon: Icons.groups_outlined,
+                    message: 'Pour le groupe « ${shared.name} »',
+                  ),
+                  const SizedBox(height: AppSpacing.m),
+                ],
+                if (restart != null) ...[
+                  const AppNotice(
+                    icon: Icons.history,
+                    message: 'On a retrouvé ta composition en cours.',
+                  ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: restart,
+                      child: const Text('Recommencer'),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.s),
+                ],
+                if (first) ...[
+                  EntranceItem(index: 0, child: ProductHero(photo: !formula)),
+                  const SizedBox(height: AppSpacing.l),
+                ] else if (!b.isLastStep && !formula) ...[
+                  const EntranceItem(index: 0, child: CompositionStrip()),
+                  const SizedBox(height: AppSpacing.l),
+                ],
+                if (first && b.product.variants.isNotEmpty) ...[
+                  Semantics(
+                    header: true,
+                    child: Text('Variante', style: t.titleLarge),
+                  ),
+                  const SizedBox(height: AppSpacing.s),
+                  for (final variant in b.product.variants)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.s),
+                      child: ChoiceTile(
+                        title: variant.label,
+                        selected: b.variant?.id == variant.id,
+                        enabled: variant.available && !b.submitting,
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          b.setVariant(variant);
+                        },
+                        trailing: Text(
+                          variant.available
+                              ? Formatters.price(
+                                  b.product.basePrice + variant.priceDelta,
+                                )
+                              : 'Épuisé',
+                          style: t.labelLarge?.copyWith(
+                            color:
+                                b.variant?.id == variant.id && variant.available
+                                ? AppColors.action
+                                : AppColors.secondaryText,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                if (!b.variantSatisfied)
-                  const AppNotice(
-                    tone: AppNoticeTone.warning,
-                    message: 'Choisis une variante disponible. Si elles sont toutes épuisées, réessaie plus tard.',
-                  ),
-                const SizedBox(height: AppSpacing.l),
-              ],
-              EntranceItem(
-                index: 1,
-                child: Semantics(
-                  header: true,
-                  child: Text(
-                    step.title,
-                    style: t.titleLarge?.copyWith(fontSize: 22, height: 1.2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.m),
-              if (first && b.droppedChoices.isNotEmpty) ...[
-                AppNotice(
-                  title: 'Composition mise à jour',
-                  tone: AppNoticeTone.warning,
-                  icon: Icons.info_outline,
-                  message:
-                      'Ces choix ne sont plus proposés et ont été retirés : '
-                      '${b.droppedChoices.join(', ')}. Vérifie ta composition.',
-                ),
-                const SizedBox(height: AppSpacing.m),
-              ],
-              if (b.clearedNotice != null) ...[
-                Semantics(
-                  liveRegion: true,
-                  child: AppNotice(
-                    tone: AppNoticeTone.warning,
-                    message: b.clearedNotice!,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.m),
-              ],
-              if (noticeFirst) provenance,
-              if (step.groups.isEmpty)
+                  if (!b.variantSatisfied)
+                    const AppNotice(
+                      tone: AppNoticeTone.warning,
+                      message: 'Choisis une variante disponible. Si elles sont toutes épuisées, réessaie plus tard.',
+                    ),
+                  const SizedBox(height: AppSpacing.l),
+                ],
                 EntranceItem(
-                  index: 2,
-                  child: Column(
-                    children: [
-                      BuilderFinalStep(changesKey: _keyOf(_changes)),
-                      // A cart line has its own « Enregistrer » below.
-                      if (personal && b.original == null)
-                        SaveCompositionButton(
-                          saved: _composition,
-                          onSaved: (saved) =>
-                              setState(() => _composition = saved),
-                        ),
-                    ],
+                  index: 1,
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      step.title,
+                      style: t.titleLarge?.copyWith(fontSize: 22, height: 1.2),
+                    ),
                   ),
-                )
-              else
-                // A choice can reveal a group on this same step: it slides
-                // the content open instead of jumping.
-                AnimatedSize(
-                  duration: reduce ? Duration.zero : AppMotion.base,
-                  curve: AppMotion.enter,
-                  alignment: Alignment.topCenter,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (final (index, g) in step.groups.indexed)
-                        Padding(
-                          key: _keyOf(g.id),
-                          padding: const EdgeInsets.only(bottom: AppSpacing.l),
-                          child: EntranceItem(
-                            index: index + 2,
-                            child: GroupSection(
-                              group: g,
-                              // A step made of one group already carries its
-                              // title as the heading.
-                              showTitle: step.groups.length > 1,
+                ),
+                const SizedBox(height: AppSpacing.m),
+                if (first && b.droppedChoices.isNotEmpty) ...[
+                  AppNotice(
+                    title: 'Composition mise à jour',
+                    tone: AppNoticeTone.warning,
+                    icon: Icons.info_outline,
+                    message:
+                        'Ces choix ne sont plus proposés et ont été retirés : '
+                        '${b.droppedChoices.join(', ')}. Vérifie ta composition.',
+                  ),
+                  const SizedBox(height: AppSpacing.m),
+                ],
+                if (b.clearedNotice != null) ...[
+                  Semantics(
+                    liveRegion: true,
+                    child: AppNotice(
+                      tone: AppNoticeTone.warning,
+                      message: b.clearedNotice!,
+                    ),
+                  ),
+                  if (b.canUndoClear)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton.icon(
+                        onPressed: b.undoClear,
+                        icon: const Icon(Icons.undo, size: 18),
+                        label: const Text('Annuler ce changement'),
+                      ),
+                    ),
+                  const SizedBox(height: AppSpacing.m),
+                ],
+                if (noticeFirst) provenance,
+                if (step.groups.isEmpty)
+                  EntranceItem(
+                    index: 2,
+                    child: Column(
+                      children: [
+                        BuilderFinalStep(changesKey: _keyOf(_changes)),
+                        // A cart line has its own « Enregistrer » below.
+                        if (personal && b.original == null)
+                          SaveCompositionButton(
+                            saved: _composition,
+                            onSaved: (saved) =>
+                                setState(() => _composition = saved),
+                          ),
+                      ],
+                    ),
+                  )
+                else
+                  // A choice can reveal a group on this same step: it slides
+                  // the content open instead of jumping.
+                  SmoothSize(
+                    alignment: Alignment.topCenter,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final (index, g) in step.groups.indexed)
+                          Padding(
+                            key: _keyOf(g.id),
+                            padding: const EdgeInsets.only(
+                              bottom: AppSpacing.l,
+                            ),
+                            child: EntranceItem(
+                              index: index + 2,
+                              child: GroupSection(
+                                group: g,
+                                // A step made of one group already carries its
+                                // title as the heading.
+                                showTitle: step.groups.length > 1,
+                              ),
                             ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              if (!noticeFirst) provenance,
-            ],
+                if (!noticeFirst) provenance,
+              ],
+            ),
           ),
         ),
       ),
@@ -699,9 +936,8 @@ class _BuilderViewState extends State<_BuilderView> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            AnimatedSize(
-              duration: reduce ? Duration.zero : AppMotion.base,
-              curve: AppMotion.enter,
+            if (b.budget != null) const BudgetLine(),
+            SmoothSize(
               child: missing == null
                   ? const SizedBox(width: double.infinity)
                   : Padding(
@@ -791,7 +1027,8 @@ class _BuilderViewState extends State<_BuilderView> {
                   Expanded(
                     child: OutlinedButton(
                       onPressed: b.back,
-                      child: const Text('Retour'),
+                      // One line on a 320 px phone.
+                      child: const FittedBox(child: Text('Retour')),
                     ),
                   ),
                   const SizedBox(width: AppSpacing.s + 4),

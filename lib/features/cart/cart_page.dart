@@ -485,6 +485,24 @@ class CartItemCard extends StatelessWidget {
                           icon: const Icon(Icons.tune, size: 16),
                           label: const Text('Modifier'),
                         ),
+                      if (product != null && product.isFormula)
+                        IconButton(
+                          tooltip: 'Dupliquer et modifier',
+                          icon: const Icon(
+                            Icons.copy_all_outlined,
+                            color: AppColors.secondaryText,
+                            size: 22,
+                          ),
+                          onPressed: cart.busy || cart.hasPendingMutation
+                              ? null
+                              : () => context.push(
+                                  AppRoutes.configure(
+                                    product,
+                                    cartItemId: item.id,
+                                    duplicate: true,
+                                  ),
+                                ),
+                        ),
                       IconButton(
                         tooltip: 'Retirer du panier',
                         icon: const Icon(

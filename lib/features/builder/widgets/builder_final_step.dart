@@ -106,7 +106,7 @@ class _BuilderFinalStepState extends State<BuilderFinalStep> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final p in FoodBuilderController.preferenceTags)
+              for (final p in b.preferenceOptions)
                 chip(p, b.preferences.contains(p), () => b.togglePreference(p)),
             ],
           ),
@@ -135,6 +135,14 @@ class _BuilderFinalStepState extends State<BuilderFinalStep> {
             alignLabelWithHint: true,
           ),
         ),
+        for (final warning in b.instructionWarnings)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.s),
+            child: Semantics(
+              liveRegion: true,
+              child: AppNotice(tone: AppNoticeTone.warning, message: warning),
+            ),
+          ),
         const SizedBox(height: AppSpacing.l),
         title('Vérifie ta composition'),
         Container(

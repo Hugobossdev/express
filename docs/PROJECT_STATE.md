@@ -1,5 +1,19 @@
 > Référence actuelle — 17 octobre 2026 : Admin officiel Flutter Web/Dart dans admin/, Core API NestJS commun. admin-web/ est retiré ; les mentions antérieures de prototype Flutter et de cible Next.js sont historiques et remplacées par ADR 0002. Voir docs/testing/ADMIN_FLUTTER_CONNECTION_2026-10-17.md pour le raccordement actuel.
 
+# Compose ton plat — 2027-01-02
+
+- Date : 2027-01-02.
+- Périmètre : Express CLIENT, branche locale `feat/compose-ton-plat`. Commit local seulement : rien n'est poussé ni publié.
+- Objectif du lot : composer son assiette en voyant son contenu et son budget.
+- Fonctionnalités réellement terminées : aperçu de l'assiette, portions, budget et conseils d'économie, remplacement d'un choix épuisé avec l'écart de prix, choix masqué expliqué et annulable, « Dupliquer et modifier », lignes identiques regroupées, brouillon conservé sur le téléphone, page « Mange selon ton budget », accès « Mes créations » depuis l'accueil.
+- Fichiers modifiés : `features/builder/`, `features/budget/`, `core/state/builder_drafts.dart`, `core/repositories/budget_repository.dart`, modèles de catalogue et de panier, panier, accueil, navigation, `shared/widgets/product_widgets.dart` et `motion.dart`, tests `compose_plate_*`.
+- API / tables / événements modifiés : utilise `/catalog/budget` et les nouveaux champs du catalogue ; un catalogue sans eux reste lisible.
+- Tests effectués et résultats : `flutter test` 906 réussis, 5 ignorés, 0 échec ; analyse sans erreur ni avertissement (notes d'obsolescence dues à Flutter 3.50, le projet demande 3.47.7). Captures à 320, 390 et 430 px dans `docs/testing/evidence/compose-ton-plat-20270102/`, données synthétiques.
+- Tests non effectués : téléphone réel, navigateur, serveur réel, lecteur d'écran réel.
+- Décisions prises : deux tests adaptés à un changement voulu (regroupement de deux plats identiques, nom du choix retiré) ; tant qu'une photo manque, l'assiette affiche le nom ; un seul brouillon à la fois.
+- Incohérences / risques connus : aucune image détourée n'existe. À publier après le serveur.
+- Prochaine tâche recommandée : dérouler `docs/testing/RECETTE_COMPOSE_TON_PLAT.md` du dossier principal sur un téléphone.
+
 # Planning de repas, abonnements et commandes automatiques — 2027-01-02
 
 - Date : 2027-01-02.

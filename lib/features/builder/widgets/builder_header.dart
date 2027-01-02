@@ -100,7 +100,10 @@ class BuilderProgress extends StatelessWidget {
 /// Opening of the first step: the dish's own photo, name, description and
 /// starting price. Kept short so the first choices show without scrolling.
 class ProductHero extends StatelessWidget {
-  const ProductHero({super.key});
+  const ProductHero({super.key, this.photo = true});
+
+  /// False when the plate being composed is already drawn above.
+  final bool photo;
 
   @override
   Widget build(BuildContext context) {
@@ -108,14 +111,14 @@ class ProductHero extends StatelessWidget {
     final p = b.product;
     final t = Theme.of(context).textTheme;
     final screen = MediaQuery.sizeOf(context);
-    final photo = p.imageAsset.isNotEmpty;
+    final photo = this.photo && p.imageAsset.isNotEmpty;
     final meta = <Widget>[
       _Meta(
         icon: Icons.sell_outlined,
         label: 'Dès ${Formatters.price(b.basePrice)}',
       ),
-      if (p.prepMinutes > 0)
-        _Meta(icon: Icons.schedule, label: '${p.prepMinutes} min'),
+      if (b.prepMinutes > 0)
+        _Meta(icon: Icons.schedule, label: '${b.prepMinutes} min'),
       if (p.portion != null && p.portion!.isNotEmpty)
         _Meta(icon: Icons.restaurant, label: p.portion!),
     ];

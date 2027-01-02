@@ -4,7 +4,9 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'core/session/session_persistence.dart';
 import 'core/repositories/reviews_repository.dart';
+import 'core/repositories/budget_repository.dart';
 import 'core/repositories/compositions_repository.dart';
+import 'core/state/builder_drafts.dart';
 import 'core/repositories/groups_repository.dart';
 import 'core/repositories/meals_repository.dart';
 import 'core/repositories/subscriptions_repository.dart';
@@ -64,14 +66,21 @@ Future<void> main() async {
   }
   final notifications = NotificationService();
   await notifications.initialize();
-  runApp(MiadounouApp(notificationService: notifications));
+  final drafts = BuilderDrafts();
+  await drafts.load();
+  runApp(MiadounouApp(notificationService: notifications, drafts: drafts));
 }
 
 /// MIADOUNOU EXPRESS — dark kitchen & customisable meal delivery.
 class MiadounouApp extends StatefulWidget {
-  const MiadounouApp({super.key, required this.notificationService});
+  const MiadounouApp({
+    super.key,
+    required this.notificationService,
+    required this.drafts,
+  });
 
   final NotificationService notificationService;
+  final BuilderDrafts drafts;
 
   @override
   State<MiadounouApp> createState() => _MiadounouAppState();
@@ -129,8 +138,9 @@ class _MiadounouAppState extends State<MiadounouApp> {
           : Future.value(const []);
       if (!authenticated) {
         cartRepo.resetLocal();
-        // Search terms can be personal: they do not survive a sign-out.
+        // Search terms and notes can be personal: gone with the sign-out.
         RecentSearches.clear();
+        widget.drafts.clear();
         PaymentPreferences.clear();
       }
     };
@@ -185,6 +195,8 @@ class _SessionData extends StatelessWidget {
         Provider<HttpApiClient>.value(value: api),
         Provider(create: (_) => ReviewsRepository(api)),
         Provider(create: (_) => CompositionsRepository(api)),
+        Provider(create: (_) => BudgetRepository(api)),
+        Provider.value(value: app.widget.drafts),
         Provider.value(value: app.groupsRepo),
         ChangeNotifierProvider(
           create: (_) => GroupListController(app.groupsRepo),

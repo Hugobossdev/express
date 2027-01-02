@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 
 import 'catalog_models.dart';
@@ -21,7 +23,13 @@ class SelectedModifier {
     required this.optionLabel,
     required this.priceDelta,
     this.quantity = 1,
+    this.role,
+    this.servings = const [],
   });
+
+  /// Frozen with the line: what this choice is, and what one plate holds.
+  final String? role;
+  final List<Serving> servings;
 
   int get lineDelta => priceDelta * quantity;
 
@@ -32,6 +40,9 @@ class SelectedModifier {
     'optionLabel': optionLabel,
     'priceDelta': priceDelta,
     'quantity': quantity,
+    if (role != null) 'role': role,
+    if (servings.isNotEmpty)
+      'servings': servings.map((s) => s.toJson()).toList(),
   };
 
   factory SelectedModifier.fromJson(Map<String, dynamic> json) =>
@@ -42,6 +53,8 @@ class SelectedModifier {
         optionLabel: json['optionLabel'] as String,
         priceDelta: (json['priceDelta'] as num).toInt(),
         quantity: (json['quantity'] as num?)?.toInt() ?? 1,
+        role: json['role'] as String?,
+        servings: Serving.listFrom(json['servings']),
       );
 }
 
@@ -115,6 +128,27 @@ class CartItem {
     this.note,
     this.allergens = const [],
   });
+
+  /// What one plate holds, in the order of the recipe.
+  List<Serving> get servings => [for (final m in modifiers) ...m.servings];
+
+  /// Two lines are the same plate only when everything the kitchen reads is.
+  String get recipeKey => jsonEncode([
+    kitchenId,
+    productId,
+    variantId,
+    [for (final m in modifiers) '${m.groupId}/${m.optionId}×${m.quantity}']
+      ..sort(),
+    [for (final r in removals) r.id]..sort(),
+    note ?? '',
+    preferences == null
+        ? null
+        : [
+            preferences!.spiceLevel,
+            [...preferences!.tags]..sort(),
+            preferences!.instructions,
+          ],
+  ]);
 
   int get modifiersTotal => modifiers.fold(0, (sum, m) => sum + m.lineDelta);
   int get unitPrice => unitBasePrice + modifiersTotal;
