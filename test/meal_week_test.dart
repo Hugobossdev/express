@@ -319,6 +319,7 @@ void main() {
         copy('Midi', 'ADDED'),
         copy('Soir', 'IDENTICAL'),
         copy('Ancien', 'INCOMPLETE'),
+        copy('Dimanche', 'CLOSED'),
       ];
     await bench.open(tester, week);
     await tapOn(tester, 'Copier cette semaine');
@@ -330,6 +331,7 @@ void main() {
     });
     expect(find.textContaining('Déjà prévu'), findsOneWidget);
     expect(find.textContaining('À compléter avant de copier'), findsOneWidget);
+    expect(find.textContaining('Cuisine fermée à cette heure'), findsOneWidget);
     await tapOn(tester, 'Ajouter 1 repas');
     expect(lastBody(bench)['preview'], isFalse);
     expect(find.text('11 – 17 janvier'), findsOneWidget);

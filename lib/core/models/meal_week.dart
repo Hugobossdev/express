@@ -130,6 +130,7 @@ enum CopyResult {
   added('ADDED', 'À ajouter'),
   identical('IDENTICAL', 'Déjà prévu'),
   past('PAST', 'Heure passée'),
+  closed('CLOSED', 'Cuisine fermée à cette heure'),
   incomplete('INCOMPLETE', 'À compléter avant de copier');
 
   const CopyResult(this.code, this.label);
