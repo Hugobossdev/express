@@ -47,6 +47,16 @@ class PaymentChannel {
   /// USSD code giving the Orange Money payment code (`#144*82#`).
   final String? ussd;
 
+  String? phoneProblem(String input) =>
+      requiresPhone && normalizeIvorianPhone(input) == null
+      ? 'Numéro ivoirien attendu : 10 chiffres commençant par 01, 05 ou 07.'
+      : null;
+
+  String? codeProblem(String input) =>
+      flow == PaymentFlow.otp && !RegExp(r'^\d{4,6}$').hasMatch(input.trim())
+      ? 'Saisis le code de paiement Orange Money (4 à 6 chiffres).'
+      : null;
+
   static const known = {
     'orange-money-ci',
     'mtn-ci',

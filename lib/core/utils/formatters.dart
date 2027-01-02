@@ -72,6 +72,19 @@ class Formatters {
     return '${_days[at.weekday - 1]} ${_dayOfMonth(at)} ${_months[at.month - 1]}';
   }
 
+  /// Le jour d'un instant à Abidjan, à l'heure UTC toute l'année.
+  static String dayOf(DateTime at) =>
+      day(at.toUtc().toIso8601String().substring(0, 10));
+
+  /// Jours triés, lundi = 1 : « du lundi au vendredi », « lundi, mercredi ».
+  static String weekdays(List<int> days) {
+    if (days.length == 7) return 'tous les jours';
+    final sorted = [...days]..sort();
+    return sorted.length > 2 && sorted.last - sorted.first == sorted.length - 1
+        ? 'du ${_days[sorted.first - 1]} au ${_days[sorted.last - 1]}'
+        : [for (final day in sorted) _days[day - 1]].join(', ');
+  }
+
   /// « Aujourd’hui, mardi 29 décembre », selon le jour de la cuisine.
   static String dayLabel(String date, {required String today}) {
     final name = day(date);

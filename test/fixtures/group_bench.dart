@@ -10,6 +10,7 @@ import 'package:miadounou/core/models/order_models.dart';
 import 'package:miadounou/core/repositories/compositions_repository.dart';
 import 'package:miadounou/core/repositories/meals_repository.dart';
 import 'package:miadounou/core/repositories/repositories.dart';
+import 'package:miadounou/core/repositories/subscriptions_repository.dart';
 import 'package:miadounou/core/state/cart_controller.dart';
 import 'package:miadounou/core/state/catalog_controller.dart';
 import 'package:miadounou/core/state/engagement_controller.dart';
@@ -17,6 +18,7 @@ import 'package:miadounou/core/state/group_list_controller.dart';
 import 'package:miadounou/core/state/meal_week_controller.dart';
 import 'package:miadounou/core/state/order_controller.dart';
 import 'package:miadounou/core/state/session_controller.dart';
+import 'package:miadounou/core/state/subscription_controller.dart';
 import 'package:miadounou/nav.dart';
 import 'package:miadounou/theme.dart';
 import 'package:provider/provider.dart';
@@ -25,6 +27,7 @@ import '../catalog_builder_fixes_test.dart' show ImmediatePrices;
 import 'group_server.dart';
 import 'meal_server.dart';
 import 'mock_repositories.dart';
+import 'subscription_server.dart';
 
 Product dish(
   String id, {
@@ -86,10 +89,14 @@ class GroupBench {
   };
 
   final meals = MealRoutes();
+  final subscriptions = SubscriptionRoutes();
   List<Map<String, dynamic>> compositions = [];
 
   http.Response _route(http.Request r) {
     if (r.url.path.startsWith('/api/v1/schedules')) return meals(r);
+    if (r.url.path.startsWith('/api/v1/subscriptions')) {
+      return subscriptions(r);
+    }
     if (r.url.path.endsWith('/me/compositions')) {
       return reply({'items': compositions});
     }
@@ -156,6 +163,7 @@ class GroupBench {
           ),
           Provider<PricingRepository>.value(value: pricing),
           Provider<OrderRepository>.value(value: orders),
+          Provider<AuthRepository>(create: (_) => MockAuthRepository()),
           ChangeNotifierProvider(create: (_) => OrderController(orders)),
           ChangeNotifierProvider(
             create: (_) => EngagementController(MockEngagementRepository()),
@@ -167,6 +175,10 @@ class GroupBench {
           ),
           ChangeNotifierProvider(
             create: (_) => MealWeekController(MealsRepository(server.api)),
+          ),
+          ChangeNotifierProvider(
+            create: (_) =>
+                SubscriptionController(SubscriptionsRepository(server.api)),
           ),
         ],
         child: MaterialApp.router(

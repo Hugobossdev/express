@@ -21,6 +21,7 @@ import '../../core/validation/user_error_message.dart';
 import '../../theme.dart';
 import 'payment_method_picker.dart';
 import 'payment_preferences.dart';
+import 'payment_waiting_cards.dart';
 
 /// One server-backed payment surface for checkout, history and accepted Cake quotes.
 ///
@@ -415,16 +416,8 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
     final channel = _channel;
     if (_selected == null) return 'Choisis un moyen de paiement.';
     if (channel == null) return null;
-    if (channel.requiresPhone && normalizeIvorianPhone(_phone.text) == null) {
-      _phoneError =
-          'Numéro ivoirien attendu : 10 chiffres commençant par 01, 05 ou 07.';
-      return _phoneError;
-    }
-    if (channel.flow == PaymentFlow.otp &&
-        !RegExp(r'^\d{4,6}$').hasMatch(_otp.text.trim())) {
-      return 'Saisis le code de paiement Orange Money (4 à 6 chiffres).';
-    }
-    return null;
+    _phoneError = channel.phoneProblem(_phone.text);
+    return _phoneError ?? channel.codeProblem(_otp.text);
   }
 
   /// The provider refuses a smaller amount: said before the attempt, not after.
@@ -746,7 +739,7 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
                 ],
                 if (_waitingPhone) ...[
                   const SizedBox(height: AppSpacing.m),
-                  _phoneWaitingCard(disabled),
+                  _phoneWaitingCard(),
                 ],
                 if (_waitingExternal) ...[
                   const SizedBox(height: AppSpacing.m),
@@ -1082,84 +1075,24 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
     );
   }
 
-  Widget _phoneWaitingCard(bool disabled) {
-    final label =
-        _channels.where((c) => c.id == _attempt?.channel).firstOrNull?.label ??
-        'Mobile Money';
-    final last4 = _attempt?.payerPhoneLast4;
-    return AppCard(
-      key: const ValueKey('payment-waiting-phone'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              if (!_pollExpired)
-                const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              if (!_pollExpired) const SizedBox(width: AppSpacing.s),
-              Expanded(
-                child: Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    'Valide le paiement sur ton téléphone',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.s),
-          Text(
-            _pollExpired
-                ? 'Toujours en attente. Si tu as validé, vérifie le paiement ; sinon change de moyen.'
-                : '$label${last4 == null ? '' : ' · numéro se terminant par $last4'} : confirme avec ton code secret. Cette page se met à jour toute seule.',
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _phoneWaitingCard() => PhoneWaitingCard(
+    channels: _channels,
+    attempt: _attempt!,
+    expired: _pollExpired,
+  );
 
-  Widget _externalWaitingCard(bool disabled) {
-    final action = _attempt?.nextAction;
-    final wave = _attempt?.channel == 'wave-ci';
-    return AppCard(
-      key: const ValueKey('payment-waiting-external'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            wave ? 'Termine le paiement dans Wave' : 'Termine le paiement',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: AppSpacing.s),
-          const Text(
-            'Reviens ensuite ici : le résultat est vérifié automatiquement au retour.',
-          ),
-          if (action is OpenPaymentPage)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: disabled
-                    ? null
-                    : () => _openExternal(action.url).catchError((Object e) {
-                        if (mounted) {
-                          setState(
-                            () => _error = e is ApiException
-                                ? e.message
-                                : 'Impossible d’ouvrir la page de paiement.',
-                          );
-                        }
-                      }),
-                icon: const Icon(Icons.open_in_new),
-                label: const Text('Rouvrir la page de paiement'),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
+  Widget _externalWaitingCard(bool disabled) => ExternalWaitingCard(
+    attempt: _attempt!,
+    onOpen: disabled
+        ? null
+        : (url) => _openExternal(url).catchError((Object e) {
+            if (mounted) {
+              setState(
+                () => _error = e is ApiException
+                    ? e.message
+                    : 'Impossible d’ouvrir la page de paiement.',
+              );
+            }
+          }),
+  );
 }

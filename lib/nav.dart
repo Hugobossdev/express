@@ -46,6 +46,9 @@ import 'features/catalog/kitchen_menu_page.dart';
 import 'features/meals/meal_edit_page.dart';
 import 'features/meals/meal_scope.dart';
 import 'features/meals/week_page.dart';
+import 'features/subscription/plan_page.dart';
+import 'features/subscription/subscription_page.dart';
+import 'features/subscription/subscription_payment_page.dart';
 import 'features/home/home_page.dart';
 import 'features/orders/orders_page.dart';
 import 'features/shell/app_shell.dart';
@@ -146,6 +149,9 @@ class AppRoutes {
       '$mealEdit/plat/$productId${lineId == null ? '' : '?ligne=$lineId'}';
   static String mealIn(String scheduleId, String monday) =>
       '$mealEdit?serie=$scheduleId&semaine=$monday';
+  static const String subscription = '/abonnement';
+  static const String subscriptionPayment = '$subscription/paiement';
+  static String plan(String id) => '$subscription/formule/$id';
   static const String groupNew = '$group/nouveau';
   static const String groupJoin = '$group/rejoindre';
   static String groupDish(String groupId, String productId, {String? lineId}) =>
@@ -226,6 +232,7 @@ class AppRouter {
           AppRoutes.groups,
           AppRoutes.group,
           AppRoutes.mealWeek,
+          AppRoutes.subscription,
           AppRoutes.rewards,
           AppRoutes.coupons,
           AppRoutes.reorder,
@@ -559,6 +566,21 @@ class AppRouter {
           path: AppRoutes.mealWeek,
           name: 'mealWeek',
           builder: (c, s) => const WeekPage(),
+        ),
+        GoRoute(
+          path: AppRoutes.subscription,
+          name: 'subscription',
+          builder: (c, s) => const SubscriptionPage(),
+        ),
+        GoRoute(
+          path: AppRoutes.subscriptionPayment,
+          name: 'subscriptionPayment',
+          builder: (c, s) => const SubscriptionPaymentPage(),
+        ),
+        GoRoute(
+          path: '${AppRoutes.subscription}/formule/:id',
+          name: 'plan',
+          builder: (c, s) => PlanPage(planId: s.pathParameters['id']!),
         ),
         // Un repas en cours d'écriture et le menu de sa cuisine, partagés par ses écrans.
         ShellRoute(

@@ -3,16 +3,18 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import 'package:miadounou/core/models/meal_week.dart';
-import 'package:miadounou/core/repositories/compositions_repository.dart';
 import 'package:miadounou/core/repositories/meals_repository.dart';
 import 'package:miadounou/core/state/meal_week_controller.dart';
+import 'package:miadounou/core/state/subscription_controller.dart';
 import 'package:miadounou/core/utils/formatters.dart';
-import 'package:miadounou/core/validation/user_error_message.dart';
+import 'package:miadounou/features/subscription/subscription_page.dart'
+    show availableMeals;
 import 'package:miadounou/nav.dart';
 import 'package:miadounou/shared/widgets/app_back_button.dart';
 import 'package:miadounou/shared/widgets/app_state_views.dart';
 import 'package:miadounou/shared/widgets/brand_widgets.dart';
 import 'package:miadounou/shared/widgets/confirm_dialog.dart';
+import 'package:miadounou/shared/widgets/report_action.dart';
 import 'package:miadounou/theme.dart';
 
 import 'copy_week_sheet.dart';
@@ -32,21 +34,9 @@ class _WeekPageState extends State<WeekPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) => controller.retry());
   }
 
-  /// Envoie une action et dit ce qu'il en est ; la semaine est relue dans tous les cas.
-  Future<void> _send(Future<void> Function() action, String done) async {
-    String text = done;
-    try {
-      await action();
-    } catch (error) {
-      text = unconfirmed(error)
-          ? 'La réponse n’est pas confirmée. Vérifie ta semaine avant de recommencer.'
-          : userErrorMessage(error);
-    }
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(text)));
-  }
+  /// La semaine est relue dans tous les cas.
+  Future<void> _send(Future<void> Function() action, String done) =>
+      reportAction(context, action, done: done, check: 'Vérifie ta semaine');
 
   Future<void> _remove(PlannedMeal meal) async {
     final confirmed = await confirmDialog(
@@ -118,6 +108,7 @@ class _WeekPageState extends State<WeekPage> {
     final t = Theme.of(context).textTheme;
     final days = {for (final meal in week.meals) meal.date}.toList()..sort();
     final current = Formatters.mondayOf(week.today) == week.monday;
+    final subscription = context.watch<SubscriptionController>().subscription;
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(AppSpacing.m),
@@ -156,6 +147,16 @@ class _WeekPageState extends State<WeekPage> {
             child: TextButton(
               onPressed: controller.show,
               child: const Text('Revenir à cette semaine'),
+            ),
+          ),
+        if (subscription?.current case final period?)
+          TextButton(
+            onPressed: () => context.push(AppRoutes.subscription),
+            child: Text(
+              subscription!.paused
+                  ? 'Abonnement en pause'
+                  : 'Abonnement : ${availableMeals(subscription.available)} · fin le ${Formatters.dayOf(period.lastDay!)}',
+              textAlign: TextAlign.center,
             ),
           ),
         if (controller.loading || controller.busy)

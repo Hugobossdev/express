@@ -23,6 +23,8 @@ class NotificationRouter {
         _router.go(AppRoutes.rewards);
       case NotificationConstants.openMeals:
         _router.go(AppRoutes.mealWeek);
+      case NotificationConstants.openSubscription:
+        _router.go(AppRoutes.subscription);
       case NotificationConstants.openCakeQuote:
         _router.go(AppRoutes.cakeBuilder);
       case NotificationConstants.openSupport:

@@ -1425,7 +1425,7 @@ class HttpOrderRepository implements OrderRepository {
     );
     _channelKeys.remove(orderId);
     final attempt = intent is Map<String, dynamic>
-        ? _attemptFromJson(intent)
+        ? attemptFromJson(intent)
         : null;
     if (attempt == null || intent['orderId'] != orderId) {
       throw const ApiException(
@@ -1435,7 +1435,8 @@ class HttpOrderRepository implements OrderRepository {
     return _latestAttempts[orderId] = attempt;
   }
 
-  PaymentAttempt? _attemptFromJson(Map<String, dynamic> json) {
+  /// Une tentative, pour une commande ou un abonnement.
+  static PaymentAttempt? attemptFromJson(Map<String, dynamic> json) {
     final id = json['id'];
     final amount = json['amount'];
     final status = _paymentStatus(json['status']);
@@ -1461,7 +1462,7 @@ class HttpOrderRepository implements OrderRepository {
     );
   }
 
-  PaymentNextAction? _nextAction(Object? value) {
+  static PaymentNextAction? _nextAction(Object? value) {
     if (value is! Map<String, dynamic>) return null;
     switch (value['type']) {
       case 'await_confirmation':
@@ -1818,8 +1819,7 @@ class HttpOrderRepository implements OrderRepository {
               item['removals'],
               RemovableIngredient.fromJson,
             ),
-            dish:
-                item['productId'] is String && item['unitBasePrice'] is num
+            dish: item['productId'] is String && item['unitBasePrice'] is num
                 ? CartItem.fromJson({
                     ...item,
                     'createdAt': json['createdAt'],
@@ -1910,11 +1910,12 @@ class HttpOrderRepository implements OrderRepository {
     return json['paymentEnvironment'] == 'test' ? '$base (test)' : base;
   }
 
-  PaymentEnvironment _paymentEnvironment(dynamic value) => switch (value) {
-    'test' => PaymentEnvironment.test,
-    'live' => PaymentEnvironment.live,
-    _ => PaymentEnvironment.unknown,
-  };
+  static PaymentEnvironment _paymentEnvironment(dynamic value) =>
+      switch (value) {
+        'test' => PaymentEnvironment.test,
+        'live' => PaymentEnvironment.live,
+        _ => PaymentEnvironment.unknown,
+      };
 
   OrderStatus _orderStatus(dynamic value) => switch ('$value') {
     'CREATED' => OrderStatus.created,
@@ -1924,7 +1925,7 @@ class HttpOrderRepository implements OrderRepository {
     'CANCELED' => OrderStatus.cancelled,
     _ => OrderStatus.unknown,
   };
-  PaymentStatus _paymentStatus(dynamic value) => switch ('$value') {
+  static PaymentStatus _paymentStatus(dynamic value) => switch ('$value') {
     'PENDING' => PaymentStatus.pending,
     'PROCESSING' => PaymentStatus.processing,
     'SUCCEEDED' => PaymentStatus.paid,
