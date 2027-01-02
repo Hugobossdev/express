@@ -12,12 +12,14 @@ import 'package:miadounou/core/repositories/http_api_client.dart';
 import 'package:miadounou/core/repositories/repositories.dart';
 import 'package:miadounou/core/state/cart_controller.dart';
 import 'package:miadounou/core/state/group_controller.dart';
+import 'package:miadounou/core/state/meal_draft.dart';
 import 'package:miadounou/core/state/session_controller.dart';
 import 'package:miadounou/core/state/catalog_controller.dart';
 import 'package:miadounou/core/utils/formatters.dart';
 import 'package:miadounou/core/validation/user_error_message.dart';
 import 'package:miadounou/features/builder/food_builder_controller.dart';
 import 'package:miadounou/features/groups/group_scope.dart';
+import 'package:miadounou/features/meals/meal_scope.dart';
 import 'package:miadounou/nav.dart';
 import 'package:miadounou/shared/widgets/app_state_views.dart';
 import 'package:miadounou/shared/widgets/accessible_actions.dart';
@@ -42,6 +44,7 @@ class FoodBuilderPage extends StatelessWidget {
     this.cartItemId,
     this.compositionId,
     this.groupLineId,
+    this.mealLineId,
     this.resume = false,
   });
 
@@ -67,6 +70,9 @@ class FoodBuilderPage extends StatelessWidget {
 
   /// Inside a group: the customer's own line to change.
   final String? groupLineId;
+
+  /// Inside a planned meal: the dish to change.
+  final String? mealLineId;
 
   /// Back from signing in: the choices kept by the session.
   final bool resume;
@@ -128,9 +134,13 @@ class FoodBuilderPage extends StatelessWidget {
     final line = group?.group?.me.lines
         .where((line) => line.id == groupLineId)
         .firstOrNull;
-    final editing = cartItemId != null || groupLineId != null;
+    final meal = context.watch<MealDraft?>();
+    final editing =
+        cartItemId != null || groupLineId != null || mealLineId != null;
     final CartItem? original = groupLineId != null
         ? line?.item
+        : mealLineId != null
+        ? meal?.dishes.where((dish) => dish.id == mealLineId).firstOrNull
         : cartItemId == null
         ? null
         : context
@@ -157,11 +167,21 @@ class FoodBuilderPage extends StatelessWidget {
           icon: Icons.tune,
           title: 'Composition indisponible',
           message: editing
-              ? 'Cet article a changé. Rouvre-le depuis le ${group == null ? 'panier' : 'groupe'}.'
+              ? 'Cet article a changé. Rouvre-le depuis le ${meal != null
+                    ? 'repas'
+                    : group == null
+                    ? 'panier'
+                    : 'groupe'}.'
               : 'Ce plat ne propose pas de personnalisation.',
-          actionLabel: group == null ? 'Voir le catalogue' : 'Voir le groupe',
+          actionLabel: meal != null
+              ? 'Ma semaine'
+              : group == null
+              ? 'Voir le catalogue'
+              : 'Voir le groupe',
           onAction: () => context.go(
-            group == null
+            meal != null
+                ? AppRoutes.mealWeek
+                : group == null
                 ? AppRoutes.explore
                 : '${AppRoutes.group}/${group.id}',
           ),
@@ -170,7 +190,9 @@ class FoodBuilderPage extends StatelessWidget {
     }
 
     return ChangeNotifierProvider(
-      key: ValueKey('$productId:$variantId:$cartItemId:$groupLineId'),
+      key: ValueKey(
+        '$productId:$variantId:$cartItemId:$groupLineId:$mealLineId',
+      ),
       create: (_) => FoodBuilderController(
         product,
         variantId: variantId,
@@ -329,6 +351,17 @@ class _BuilderViewState extends State<_BuilderView> {
   Future<void> _addToCart(BuildContext context, FoodBuilderController b) async {
     final group = context.read<GroupController?>();
     if (group != null) return _sendToGroup(group, b);
+    final meal = context.read<MealDraft?>();
+    if (meal != null) {
+      if (!b.isComplete) return;
+      final item = b.buildCartItem();
+      if (b.original case final before?) {
+        meal.replace(before.id, item);
+      } else if (!addToMeal(context, meal, item)) {
+        return;
+      }
+      return context.pop();
+    }
     if (b.submitting ||
         !b.isComplete ||
         !context.read<CatalogController>().canOrder) {
@@ -427,6 +460,8 @@ class _BuilderViewState extends State<_BuilderView> {
     final b = context.watch<FoodBuilderController>();
     final t = Theme.of(context).textTheme;
     final group = context.watch<GroupController?>();
+    final meal = context.watch<MealDraft?>();
+    final personal = group == null && meal == null;
     final steps = b.steps;
     final step = steps[b.stepIndex];
     final first = b.stepIndex == 0;
@@ -469,7 +504,11 @@ class _BuilderViewState extends State<_BuilderView> {
         ? 'Enregistrement…'
         : b.isComplete
         ? (b.original == null
-              ? (group == null ? 'Ajouter au panier' : 'Ajouter au groupe')
+              ? (meal != null
+                    ? 'Ajouter au repas'
+                    : group == null
+                    ? 'Ajouter au panier'
+                    : 'Ajouter au groupe')
               : 'Enregistrer la composition')
         : b.product.available
         ? 'Compléter mes choix'
@@ -488,7 +527,7 @@ class _BuilderViewState extends State<_BuilderView> {
               context.canPop() ? context.pop() : context.go(AppRoutes.home),
         ),
         actions: [
-          if (group == null &&
+          if (personal &&
               b.original == null &&
               widget.composition == null &&
               context.watch<SessionController>().isAuthenticated)
@@ -615,7 +654,7 @@ class _BuilderViewState extends State<_BuilderView> {
                     children: [
                       BuilderFinalStep(changesKey: _keyOf(_changes)),
                       // A cart line has its own « Enregistrer » below.
-                      if (group == null && b.original == null)
+                      if (personal && b.original == null)
                         SaveCompositionButton(
                           saved: _composition,
                           onSaved: (saved) =>

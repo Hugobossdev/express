@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 
 import 'package:miadounou/core/state/catalog_controller.dart';
 import 'package:miadounou/core/state/engagement_controller.dart';
+import 'package:miadounou/core/state/meal_week_controller.dart';
 import 'package:miadounou/core/state/session_controller.dart';
 import 'package:miadounou/core/notifications/notification_models.dart';
 import 'package:miadounou/core/notifications/notification_router.dart';
@@ -170,6 +171,25 @@ class _NotificationsPageState extends State<NotificationsPage> {
                               value,
                             ),
                     ),
+                    if (context.watch<MealWeekController?>()?.enabled == true)
+                      SwitchListTile.adaptive(
+                        activeTrackColor: AppColors.primaryDeep,
+                        title: const Text('Planning de repas'),
+                        subtitle: const Text(
+                          'Un rappel la veille, s’il reste des repas à confirmer.',
+                        ),
+                        value:
+                            session.notificationPreferences['mealPlanning'] ??
+                            true,
+                        onChanged:
+                            session.preferencesLoading ||
+                                !session.preferencesReady
+                            ? null
+                            : (value) => session.saveNotificationPreference(
+                                'mealPlanning',
+                                value,
+                              ),
+                      ),
                     if (session.preferencesLoading)
                       const LinearProgressIndicator(),
                   ],

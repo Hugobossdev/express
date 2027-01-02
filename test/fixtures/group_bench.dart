@@ -7,11 +7,14 @@ import 'package:http/http.dart' as http;
 import 'package:miadounou/core/models/cart_models.dart';
 import 'package:miadounou/core/models/catalog_models.dart';
 import 'package:miadounou/core/models/order_models.dart';
+import 'package:miadounou/core/repositories/compositions_repository.dart';
+import 'package:miadounou/core/repositories/meals_repository.dart';
 import 'package:miadounou/core/repositories/repositories.dart';
 import 'package:miadounou/core/state/cart_controller.dart';
 import 'package:miadounou/core/state/catalog_controller.dart';
 import 'package:miadounou/core/state/engagement_controller.dart';
 import 'package:miadounou/core/state/group_list_controller.dart';
+import 'package:miadounou/core/state/meal_week_controller.dart';
 import 'package:miadounou/core/state/order_controller.dart';
 import 'package:miadounou/core/state/session_controller.dart';
 import 'package:miadounou/nav.dart';
@@ -20,6 +23,7 @@ import 'package:provider/provider.dart';
 
 import '../catalog_builder_fixes_test.dart' show ImmediatePrices;
 import 'group_server.dart';
+import 'meal_server.dart';
 import 'mock_repositories.dart';
 
 Product dish(
@@ -61,7 +65,7 @@ class GroupBench {
   final GroupServer server;
   final session = SessionController(
     auth: MockAuthRepository(),
-    delivery: MockDeliveryRepository(),
+    delivery: _BenchDelivery(),
   );
   final personal = ImmediateCart();
   PricingRepository pricing = ImmediatePrices();
@@ -81,7 +85,14 @@ class GroupBench {
     'alreadyMember': false,
   };
 
+  final meals = MealRoutes();
+  List<Map<String, dynamic>> compositions = [];
+
   http.Response _route(http.Request r) {
+    if (r.url.path.startsWith('/api/v1/schedules')) return meals(r);
+    if (r.url.path.endsWith('/me/compositions')) {
+      return reply({'items': compositions});
+    }
     final path = r.url.path.replaceFirst('/api/v1/group-orders', '');
     if (path.isEmpty && r.method == 'GET') {
       return reply({'enabled': enabled, 'nextCursor': null, 'items': groups});
@@ -120,6 +131,8 @@ class GroupBench {
         ..addresses = [_address]
         ..selectedAddress = _address;
     }
+    await session.loadZones();
+    if (signedIn) session.selectedAddress = _address;
     server.api.accessToken = signedIn ? 'token' : null;
     await personal.save(items);
     cart = CartController(cart: personal, pricing: pricing);
@@ -148,8 +161,12 @@ class GroupBench {
             create: (_) => EngagementController(MockEngagementRepository()),
           ),
           Provider.value(value: server.repository),
+          Provider(create: (_) => CompositionsRepository(server.api)),
           ChangeNotifierProvider(
             create: (_) => GroupListController(server.repository),
+          ),
+          ChangeNotifierProvider(
+            create: (_) => MealWeekController(MealsRepository(server.api)),
           ),
         ],
         child: MaterialApp.router(
@@ -167,7 +184,8 @@ class GroupBench {
   }
 }
 
-final _address = Address(
+/// L'adresse de la personne connectée.
+Address benchAddress({int plannedMeals = 0}) => Address(
   id: 'a1',
   userId: 'u1',
   label: 'Bureau',
@@ -177,7 +195,24 @@ final _address = Address(
   zoneId: 'z1',
   createdAt: DateTime(2026),
   updatedAt: DateTime(2026),
+  plannedMeals: plannedMeals,
 );
+final _address = benchAddress();
+
+class _BenchDelivery extends MockDeliveryRepository {
+  @override
+  Future<List<DeliveryZone>> fetchZones() async => const [
+    DeliveryZone(
+      id: 'z1',
+      name: 'Cocody',
+      city: 'Abidjan',
+      kitchenId: 'k1',
+      served: true,
+      deliveryFee: 1000,
+      etaMinutes: 35,
+    ),
+  ];
+}
 
 class ImmediateCart extends MockCartRepository {
   int saves = 0;

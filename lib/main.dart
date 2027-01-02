@@ -6,6 +6,7 @@ import 'core/session/session_persistence.dart';
 import 'core/repositories/reviews_repository.dart';
 import 'core/repositories/compositions_repository.dart';
 import 'core/repositories/groups_repository.dart';
+import 'core/repositories/meals_repository.dart';
 import 'core/maps/maps_repository.dart';
 import 'core/models/cart_models.dart';
 
@@ -22,6 +23,7 @@ import 'core/state/cart_controller.dart';
 import 'core/state/catalog_controller.dart';
 import 'core/state/engagement_controller.dart';
 import 'core/state/group_list_controller.dart';
+import 'core/state/meal_week_controller.dart';
 import 'core/state/order_controller.dart';
 import 'core/state/session_controller.dart';
 import 'core/state/support_controller.dart';
@@ -88,6 +90,7 @@ class _MiadounouAppState extends State<MiadounouApp> {
   late final GoRouter router;
   late final MapsRepository mapsRepo = HttpMapsRepository(api);
   late final groupsRepo = GroupsRepository(api);
+  late final mealsRepo = MealsRepository(api);
   Future<List<CartItem>> _guestForScope = Future.value(const []);
   @override
   void initState() {
@@ -182,6 +185,9 @@ class _SessionData extends StatelessWidget {
         Provider.value(value: app.groupsRepo),
         ChangeNotifierProvider(
           create: (_) => GroupListController(app.groupsRepo),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => MealWeekController(app.mealsRepo),
         ),
         Provider<MapsRepository>.value(value: app.mapsRepo),
         Provider<CatalogRepository>.value(value: catalogRepo),

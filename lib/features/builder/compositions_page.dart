@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:miadounou/core/repositories/compositions_repository.dart';
 import 'package:miadounou/core/validation/user_error_message.dart';
 import 'package:miadounou/features/builder/widgets/composition_name_dialog.dart';
+import 'package:miadounou/features/meals/add_to_week.dart';
 import 'package:miadounou/nav.dart';
 import 'package:miadounou/shared/widgets/app_back_button.dart';
 import 'package:miadounou/shared/widgets/app_state_views.dart';
@@ -82,6 +83,11 @@ class _CompositionsPageState extends State<CompositionsPage> {
   Future<String?> _duplicate(SavedComposition saved) async {
     await _repository.duplicate(saved);
     return 'Composition dupliquée.';
+  }
+
+  Future<String?> _plan(SavedComposition saved) async {
+    addToWeek(context, [saved.item]);
+    return null;
   }
 
   Future<String?> _delete(SavedComposition saved) async {
@@ -165,6 +171,7 @@ class _CompositionsPageState extends State<CompositionsPage> {
 
   Widget _card(BuildContext context, SavedComposition saved) {
     final t = Theme.of(context).textTheme;
+    final plannable = canAddToWeek(context);
     return Container(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.m,
@@ -197,6 +204,11 @@ class _CompositionsPageState extends State<CompositionsPage> {
                     value: _duplicate,
                     child: const Text('Dupliquer'),
                   ),
+                  if (plannable)
+                    PopupMenuItem(
+                      value: _plan,
+                      child: const Text('Ajouter à ma semaine'),
+                    ),
                   PopupMenuItem(value: _delete, child: const Text('Supprimer')),
                 ],
               ),

@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:miadounou/core/repositories/http_api_client.dart';
 import 'package:miadounou/core/state/catalog_controller.dart';
 import 'package:miadounou/core/state/group_list_controller.dart';
+import 'package:miadounou/core/state/meal_week_controller.dart';
 import 'package:miadounou/core/state/engagement_controller.dart';
 import 'package:miadounou/core/state/order_controller.dart';
 import 'package:miadounou/core/state/session_controller.dart';
@@ -145,6 +146,13 @@ class AccountPage extends StatelessWidget {
             _Section(
               title: 'Organiser mes repas',
               children: [
+                if (context.watch<MealWeekController?>()?.visible == true)
+                  AppMenuTile(
+                    icon: Icons.calendar_month_outlined,
+                    title: 'Ma semaine',
+                    subtitle: 'Prévois tes repas à l’avance',
+                    onTap: () => context.push(AppRoutes.mealWeek),
+                  ),
                 AppMenuTile(
                   icon: Icons.savings_outlined,
                   title: 'Idées selon mon budget',

@@ -202,7 +202,14 @@ Future<void> _confirmDelete(BuildContext context, Address address) async {
     context: context,
     builder: (dialog) => AlertDialog(
       title: const Text('Supprimer cette adresse ?'),
-      content: Text('« ${address.label} » sera retirée de tes adresses.'),
+      content: Text(
+        '« ${address.label} » sera retirée de tes adresses.'
+        '${switch (address.plannedMeals) {
+          0 => '',
+          1 => ' 1 repas prévu perdra son adresse : tu devras en choisir une autre.',
+          final n => ' $n repas prévus perdront leur adresse : tu devras en choisir une autre.',
+        }}',
+      ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(dialog, false),

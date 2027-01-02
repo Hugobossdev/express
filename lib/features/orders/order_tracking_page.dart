@@ -2,6 +2,7 @@ import '../../core/realtime/order_realtime.dart';
 import '../../core/repositories/delivery_messages.dart';
 import '../../core/repositories/http_api_client.dart';
 
+import 'package:miadounou/features/meals/add_to_week.dart';
 import 'package:miadounou/features/orders/delivery_map.dart';
 
 import 'dart:async';
@@ -1245,6 +1246,15 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
             icon: const Icon(Icons.report_outlined, size: 18),
             label: const Text('Signaler un problème'),
           ),
+          if ([for (final item in order.items) ?item.dish] case final dishes
+              when dishes.isNotEmpty && canAddToWeek(context)) ...[
+            const SizedBox(height: AppSpacing.s),
+            OutlinedButton.icon(
+              onPressed: () => addToWeek(context, dishes),
+              icon: const Icon(Icons.calendar_month_outlined, size: 18),
+              label: const Text('Ajouter à ma semaine'),
+            ),
+          ],
           if (order.deliveryStatus == DeliveryStatus.delivered) ...[
             const SizedBox(height: AppSpacing.s),
             OutlinedButton.icon(

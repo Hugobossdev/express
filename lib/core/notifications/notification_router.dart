@@ -21,6 +21,8 @@ class NotificationRouter {
         _router.go(AppRoutes.coupons);
       case NotificationConstants.openReward:
         _router.go(AppRoutes.rewards);
+      case NotificationConstants.openMeals:
+        _router.go(AppRoutes.mealWeek);
       case NotificationConstants.openCakeQuote:
         _router.go(AppRoutes.cakeBuilder);
       case NotificationConstants.openSupport:

@@ -788,6 +788,7 @@ class HttpDeliveryRepository implements DeliveryRepository {
       zoneId: json['zoneId'] as String,
       instructions: json['instructions'] as String?,
       isDefault: json['isDefault'] as bool? ?? false,
+      plannedMeals: json['plannedMeals'] as int? ?? 0,
       latitude: (json['lat'] as num?)?.toDouble(),
       longitude: (json['lng'] as num?)?.toDouble(),
       createdAt: ApiValues.date(json['createdAt'], 'création adresse'),
@@ -1817,6 +1818,14 @@ class HttpOrderRepository implements OrderRepository {
               item['removals'],
               RemovableIngredient.fromJson,
             ),
+            dish:
+                item['productId'] is String && item['unitBasePrice'] is num
+                ? CartItem.fromJson({
+                    ...item,
+                    'createdAt': json['createdAt'],
+                    'updatedAt': json['createdAt'],
+                  })
+                : null,
             memberName: item['memberName'] as String?,
             reviewable: item['reviewable'] as bool?,
             review: switch (item['review']) {

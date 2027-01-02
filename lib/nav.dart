@@ -42,6 +42,10 @@ import 'features/groups/group_page.dart';
 import 'features/groups/group_scope.dart';
 import 'features/groups/join_group_page.dart';
 import 'features/groups/my_groups_page.dart';
+import 'features/catalog/kitchen_menu_page.dart';
+import 'features/meals/meal_edit_page.dart';
+import 'features/meals/meal_scope.dart';
+import 'features/meals/week_page.dart';
 import 'features/home/home_page.dart';
 import 'features/orders/orders_page.dart';
 import 'features/shell/app_shell.dart';
@@ -135,6 +139,13 @@ class AppRoutes {
   static const String compositions = '/compositions';
   static const String groups = '/groupes';
   static const String group = '/groupe';
+  static const String mealWeek = '/semaine';
+  static const String mealEdit = '$mealWeek/repas';
+  static const String mealMenu = '$mealEdit/plats';
+  static String mealDish(String productId, {String? lineId}) =>
+      '$mealEdit/plat/$productId${lineId == null ? '' : '?ligne=$lineId'}';
+  static String mealIn(String scheduleId, String monday) =>
+      '$mealEdit?serie=$scheduleId&semaine=$monday';
   static const String groupNew = '$group/nouveau';
   static const String groupJoin = '$group/rejoindre';
   static String groupDish(String groupId, String productId, {String? lineId}) =>
@@ -214,6 +225,7 @@ class AppRouter {
           AppRoutes.compositions,
           AppRoutes.groups,
           AppRoutes.group,
+          AppRoutes.mealWeek,
           AppRoutes.rewards,
           AppRoutes.coupons,
           AppRoutes.reorder,
@@ -540,6 +552,38 @@ class AppRouter {
               path: '${AppRoutes.group}/:id/modifier',
               name: 'groupEdit',
               builder: (c, s) => const EditGroupPage(),
+            ),
+          ],
+        ),
+        GoRoute(
+          path: AppRoutes.mealWeek,
+          name: 'mealWeek',
+          builder: (c, s) => const WeekPage(),
+        ),
+        // Un repas en cours d'écriture et le menu de sa cuisine, partagés par ses écrans.
+        ShellRoute(
+          builder: (c, s, child) => MealScope(uri: s.uri, child: child),
+          routes: [
+            GoRoute(
+              path: AppRoutes.mealEdit,
+              name: 'mealEdit',
+              builder: (c, s) => const MealEditPage(),
+            ),
+            GoRoute(
+              path: AppRoutes.mealMenu,
+              name: 'mealMenu',
+              builder: (c, s) => const KitchenMenuPage(
+                header: 'Choisis les plats de ce repas.',
+                fallback: AppRoutes.mealEdit,
+              ),
+            ),
+            GoRoute(
+              path: '${AppRoutes.mealEdit}/plat/:productId',
+              name: 'mealDish',
+              builder: (c, s) => FoodBuilderPage(
+                productId: s.pathParameters['productId']!,
+                mealLineId: s.uri.queryParameters['ligne'],
+              ),
             ),
           ],
         ),

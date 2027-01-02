@@ -130,7 +130,11 @@ class Address {
     this.latitude,
     this.longitude,
     this.isDefault = false,
+    this.plannedMeals = 0,
   });
+
+  /// Repas du planning livrés ici, qui perdraient leur adresse.
+  final int plannedMeals;
 
   String get shortText => '$line1, $district';
 
@@ -297,6 +301,9 @@ class OrderItem {
   /// Nul quand la réponse n'en dit rien (liste des commandes, ancien serveur).
   final bool? reviewable;
   final ({int rating, String status})? review;
+
+  /// Le plat et ses choix, pour le refaire ; nul si la réponse n'en dit pas assez.
+  final CartItem? dish;
   String? get reviewLabel => switch (review) {
     null => null,
     final r =>
@@ -321,6 +328,7 @@ class OrderItem {
     this.memberName,
     this.reviewable,
     this.review,
+    this.dish,
   });
 
   int get lineTotal => unitPrice * quantity;
