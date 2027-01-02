@@ -34,6 +34,9 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final catalog = context.watch<CatalogController>();
+    final signedIn = context.select<SessionController, bool>(
+      (s) => s.isAuthenticated,
+    );
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -108,6 +111,16 @@ class HomePage extends StatelessWidget {
                                 child: _BuilderCallout(
                                   products: catalog.configurables,
                                 ),
+                              ),
+                              const SizedBox(height: AppSpacing.l),
+                            ],
+                            if (catalog.products.any((p) => p.isFormula) ||
+                                signedIn) ...[
+                              _ComposeLinks(
+                                budget: catalog.products.any(
+                                  (p) => p.isFormula,
+                                ),
+                                saved: signedIn,
                               ),
                               const SizedBox(height: AppSpacing.l),
                             ],
@@ -580,9 +593,7 @@ class _BuilderCalloutState extends State<_BuilderCallout> {
                           for (var i = 0; i < products.length; i++)
                             AnimatedContainer(
                               duration: AppMotion.base,
-                              margin: const EdgeInsets.symmetric(
-                                horizontal: 2,
-                              ),
+                              margin: const EdgeInsets.symmetric(horizontal: 2),
                               width: i == _page ? 18 : 6,
                               height: 6,
                               decoration: BoxDecoration(
@@ -708,6 +719,35 @@ class _ComposePage extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Two other ways into a plate: from a budget, from a saved creation.
+class _ComposeLinks extends StatelessWidget {
+  const _ComposeLinks({required this.budget, required this.saved});
+  final bool budget, saved;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.m),
+    child: Wrap(
+      spacing: AppSpacing.s,
+      runSpacing: AppSpacing.s,
+      children: [
+        if (budget)
+          OutlinedButton.icon(
+            onPressed: () => context.push(AppRoutes.budget),
+            icon: const Icon(Icons.savings_outlined, size: 18),
+            label: const Text('Mange selon ton budget'),
+          ),
+        if (saved)
+          OutlinedButton.icon(
+            onPressed: () => context.push(AppRoutes.compositions),
+            icon: const Icon(Icons.bookmark_border, size: 18),
+            label: const Text('Mes créations'),
+          ),
+      ],
+    ),
+  );
 }
 
 /// Entry point to the cake configurator.

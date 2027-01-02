@@ -2,6 +2,7 @@ import '../../core/realtime/order_realtime.dart';
 import '../../core/repositories/delivery_messages.dart';
 import '../../core/repositories/http_api_client.dart';
 
+import 'package:miadounou/features/meals/add_to_week.dart';
 import 'package:miadounou/features/orders/delivery_map.dart';
 
 import 'dart:async';
@@ -28,6 +29,7 @@ import 'package:miadounou/theme.dart';
 import 'package:miadounou/features/orders/order_actions.dart';
 import 'package:miadounou/features/orders/express_tracking.dart';
 import 'package:miadounou/features/orders/delivery_proof_card.dart';
+import 'package:miadounou/features/orders/dish_review_sheet.dart';
 
 /// EX-26 / EX-27 — Suivi de commande.
 class OrderTrackingPage extends StatefulWidget {
@@ -468,19 +470,30 @@ class _OrderTrackingPageState extends State<OrderTrackingPage>
                       value: '- ${Formatters.price(order.discount)}',
                       valueColor: AppColors.success,
                     ),
+                  if (order.coveredAmount > 0)
+                    SummaryRow(
+                      label: 'Couvert par l’abonnement',
+                      value: '- ${Formatters.price(order.coveredAmount)}',
+                      valueColor: AppColors.success,
+                    ),
+                  if (order.includedMeals case final meals?
+                      when meals.returned > 0)
+                    SummaryRow(
+                      label: 'Abonnement',
+                      value: meals.returned == 1
+                          ? '1 repas rendu'
+                          : '${meals.returned} repas rendus',
+                    ),
                   const Divider(height: 20),
                   SummaryRow(
                     label: 'Créneau',
                     value: order.slot ?? 'Dès que possible',
                   ),
                   SummaryRow(label: 'Adresse', value: order.address.label),
-                  SummaryRow(
-                    label: 'Paiement',
-                    value: order.paymentMethodLabel,
-                  ),
+                  SummaryRow(label: 'Paiement', value: order.paymentLabel),
                   SummaryRow(
                     label: 'Statut du paiement',
-                    value: order.paymentStatus.label,
+                    value: order.paymentStatusLabel,
                   ),
                   const Divider(height: 20),
                   SummaryRow(
@@ -1100,44 +1113,82 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                   for (final (index, i) in order.items.indexed)
                     Padding(
                       padding: EdgeInsets.only(top: index == 0 ? 0 : 12),
-                      child: Row(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          FoodImage(
-                            asset: i.imageAsset,
-                            width: 48,
-                            height: 48,
-                            radius: AppRadius.sm,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  '${i.quantity}× ${i.productName}',
-                                  style: t.titleSmall?.copyWith(fontSize: 14),
-                                ),
-                                if (i.details.isNotEmpty)
-                                  Text(
-                                    i.details,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: t.bodySmall?.copyWith(
-                                      color: AppColors.secondaryText,
-                                    ),
+                          // Le serveur range les plats par personne.
+                          if (i.memberName case final name?
+                              when index == 0 ||
+                                  order.items[index - 1].memberName != name)
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: Semantics(
+                                  header: true,
+                                  child: Text(
+                                    'Pour $name',
+                                    style: t.titleSmall,
                                   ),
-                              ],
+                                ),
+                              ),
                             ),
+                          Row(
+                            children: [
+                              FoodImage(
+                                asset: i.imageAsset,
+                                width: 48,
+                                height: 48,
+                                radius: AppRadius.sm,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '${i.quantity}× ${i.productName}',
+                                      style: t.titleSmall?.copyWith(
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                    if (i.details.isNotEmpty)
+                                      Text(
+                                        i.details,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: t.bodySmall?.copyWith(
+                                          color: AppColors.secondaryText,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.s),
+                              // Texte agrandi : le prix passe à la ligne au lieu de déborder.
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 110,
+                                ),
+                                child: Text(
+                                  Formatters.price(i.lineTotal),
+                                  textAlign: TextAlign.end,
+                                  style: t.labelLarge?.copyWith(
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: AppSpacing.s),
-                          Text(
-                            Formatters.price(i.lineTotal),
-                            style: t.labelLarge?.copyWith(
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
+                          if (i.reviewLabel case final label?)
+                            Text(label, style: t.bodySmall),
+                          if (i.reviewable ?? false)
+                            TextButton(
+                              onPressed: () => rateDish(context, order.id, i),
+                              child: const Text('Noter ce plat'),
                             ),
-                          ),
                         ],
                       ),
                     ),
@@ -1169,6 +1220,20 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                     value: '- ${Formatters.price(order.discount)}',
                     valueColor: AppColors.success,
                   ),
+                if (order.coveredAmount > 0)
+                  SummaryRow(
+                    label: 'Couvert par l’abonnement',
+                    value: '- ${Formatters.price(order.coveredAmount)}',
+                    valueColor: AppColors.success,
+                  ),
+                if (order.includedMeals case final meals?
+                    when meals.returned > 0)
+                  SummaryRow(
+                    label: 'Abonnement',
+                    value: meals.returned == 1
+                        ? '1 repas rendu'
+                        : '${meals.returned} repas rendus',
+                  ),
                 const Divider(height: 20),
                 SummaryRow(
                   label: 'Total',
@@ -1178,9 +1243,14 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                 const SizedBox(height: 6),
                 SummaryRow(
                   label: 'Statut du paiement',
-                  value: order.paymentStatus.label,
+                  value: order.paymentStatusLabel,
                 ),
-                SummaryRow(label: 'Paiement', value: order.paymentMethodLabel),
+                SummaryRow(label: 'Paiement', value: order.paymentLabel),
+                if (order.automatic)
+                  const SummaryRow(
+                    label: 'Commande automatique',
+                    value: 'Selon ton accord',
+                  ),
               ],
             ),
           ),
@@ -1206,6 +1276,15 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
             icon: const Icon(Icons.report_outlined, size: 18),
             label: const Text('Signaler un problème'),
           ),
+          if ([for (final item in order.items) ?item.dish] case final dishes
+              when dishes.isNotEmpty && canAddToWeek(context)) ...[
+            const SizedBox(height: AppSpacing.s),
+            OutlinedButton.icon(
+              onPressed: () => addToWeek(context, dishes),
+              icon: const Icon(Icons.calendar_month_outlined, size: 18),
+              label: const Text('Ajouter à ma semaine'),
+            ),
+          ],
           if (order.deliveryStatus == DeliveryStatus.delivered) ...[
             const SizedBox(height: AppSpacing.s),
             OutlinedButton.icon(

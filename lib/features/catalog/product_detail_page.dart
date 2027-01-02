@@ -10,6 +10,7 @@ import 'package:miadounou/core/models/catalog_models.dart';
 import 'package:miadounou/core/state/cart_controller.dart';
 import 'package:miadounou/core/state/catalog_controller.dart';
 import 'package:miadounou/core/utils/formatters.dart';
+import 'package:miadounou/features/catalog/dish_reviews_sheet.dart';
 import 'package:miadounou/nav.dart';
 import 'package:miadounou/shared/widgets/accessible_actions.dart';
 import 'package:miadounou/shared/widgets/app_state_views.dart';
@@ -268,6 +269,16 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                               height: 1.2,
                             ),
                           ),
+                          if (product.rating case final rating?)
+                            TextButton.icon(
+                              style: TextButton.styleFrom(
+                                padding: EdgeInsets.zero,
+                              ),
+                              onPressed: () =>
+                                  showDishReviews(context, product),
+                              icon: const Icon(Icons.star, size: 18),
+                              label: Text(rating.label),
+                            ),
                           if (product.shortDescription.isNotEmpty)
                             Padding(
                               padding: const EdgeInsets.only(top: 6),

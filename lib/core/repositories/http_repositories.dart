@@ -348,7 +348,7 @@ class HttpAuthRepository implements AuthRepository {
     final data = <String, dynamic>{
       'formatVersion': 2,
       'generatedAt': DateTime.now().toUtc().toIso8601String(),
-      'scope': 'Profil, adresses, commandes, paiements, favoris, fidélité, assistance, messages de livraison, devis gâteau, photos, consentements, notifications, appareils, sessions, planifications, abonnements et avis. Export paginé sans instantané transactionnel global.',
+      'scope': 'Profil, adresses, commandes, paiements, favoris, fidélité, assistance, messages de livraison, devis gâteau, photos, consentements, notifications, appareils, sessions, planifications, abonnements, avis et compositions. Export paginé sans instantané transactionnel global.',
     };
     for (final section in [
       'profile',
@@ -367,8 +367,15 @@ class HttpAuthRepository implements AuthRepository {
       'devices',
       'sessions',
       'schedules',
+      'meal-weeks',
       'subscriptions',
+      'subscription-periods',
+      'included-meals',
       'reviews',
+      'compositions',
+      'groups',
+      'group-memberships',
+      'group-lines',
     ]) {
       final rows = <dynamic>[];
       final cursors = <String>{};
@@ -784,6 +791,7 @@ class HttpDeliveryRepository implements DeliveryRepository {
       zoneId: json['zoneId'] as String,
       instructions: json['instructions'] as String?,
       isDefault: json['isDefault'] as bool? ?? false,
+      plannedMeals: json['plannedMeals'] as int? ?? 0,
       latitude: (json['lat'] as num?)?.toDouble(),
       longitude: (json['lng'] as num?)?.toDouble(),
       createdAt: ApiValues.date(json['createdAt'], 'création adresse'),
@@ -805,6 +813,7 @@ class HttpPricingRepository implements PricingRepository {
     Coupon? coupon,
     DateTime? requestedTime,
     String? kitchenId,
+    int? includedMeals,
   }) async {
     if (items.isEmpty) {
       return const PriceQuote(subtotal: 0, deliveryFee: 0, serviceFee: 0);
@@ -833,8 +842,13 @@ class HttpPricingRepository implements PricingRepository {
         'items': items.map(_lineJson).toList(growable: false),
         if (coupon != null && coupon.code.trim().isNotEmpty)
           'couponCode': coupon.code.trim().toUpperCase(),
+        'includedMeals': includedMeals ?? 'auto',
       },
     );
+    return quoteFromJson(payload);
+  }
+
+  static PriceQuote quoteFromJson(dynamic payload) {
     if (payload is! Map<String, dynamic>) {
       throw const ApiException('Devis invalide dans la réponse serveur.');
     }
@@ -848,8 +862,13 @@ class HttpPricingRepository implements PricingRepository {
       'service devis',
     );
     final discount = ApiValues.integer(payload['discount'], 'remise devis');
+    final covered = ApiValues.integer(
+      payload['coveredAmount'] ?? 0,
+      'repas inclus devis',
+    );
+    final meals = payload['includedMeals'];
     final total = ApiValues.integer(payload['total'], 'total devis');
-    if (total != subtotal + deliveryFee + serviceFee - discount) {
+    if (total != subtotal + deliveryFee + serviceFee - discount - covered) {
       throw const ApiException('Montants du devis incohérents. Réessaie.');
     }
     final expiresAt = ApiValues.date(payload['expiresAt'], 'expiration devis');
@@ -869,6 +888,10 @@ class HttpPricingRepository implements PricingRepository {
       deliveryFee: deliveryFee,
       serviceFee: serviceFee,
       discount: discount,
+      coveredAmount: covered,
+      includedMeals: meals is Map<String, dynamic>
+          ? IncludedMeals.fromJson(meals)
+          : null,
       serverTotal: total,
     );
   }
@@ -1420,7 +1443,7 @@ class HttpOrderRepository implements OrderRepository {
     );
     _channelKeys.remove(orderId);
     final attempt = intent is Map<String, dynamic>
-        ? _attemptFromJson(intent)
+        ? attemptFromJson(intent)
         : null;
     if (attempt == null || intent['orderId'] != orderId) {
       throw const ApiException(
@@ -1430,7 +1453,8 @@ class HttpOrderRepository implements OrderRepository {
     return _latestAttempts[orderId] = attempt;
   }
 
-  PaymentAttempt? _attemptFromJson(Map<String, dynamic> json) {
+  /// Une tentative, pour une commande ou un abonnement.
+  static PaymentAttempt? attemptFromJson(Map<String, dynamic> json) {
     final id = json['id'];
     final amount = json['amount'];
     final status = _paymentStatus(json['status']);
@@ -1456,7 +1480,7 @@ class HttpOrderRepository implements OrderRepository {
     );
   }
 
-  PaymentNextAction? _nextAction(Object? value) {
+  static PaymentNextAction? _nextAction(Object? value) {
     if (value is! Map<String, dynamic>) return null;
     switch (value['type']) {
       case 'await_confirmation':
@@ -1659,6 +1683,7 @@ class HttpOrderRepository implements OrderRepository {
       }
       return kCashOnDelivery;
     }
+    if (order.paymentMethodLabel == kFreeOrder) return kFreeOrder;
     if (!options.online) {
       throw const ApiException(
         'Le paiement en ligne est indisponible. Choisis le paiement à la livraison ou réessaie.',
@@ -1780,8 +1805,12 @@ class HttpOrderRepository implements OrderRepository {
       'frais de service',
     );
     final discount = ApiValues.integer(json['discount'], 'remise');
+    final covered = ApiValues.integer(
+      json['coveredAmount'] ?? 0,
+      'repas inclus',
+    );
     final total = ApiValues.integer(json['total'], 'total commande');
-    if (total != subtotal + deliveryFee + serviceFee - discount) {
+    if (total != subtotal + deliveryFee + serviceFee - discount - covered) {
       throw const ApiException(
         'Les montants de la commande sont incohérents. Réessaie ou contacte le support.',
       );
@@ -1812,6 +1841,22 @@ class HttpOrderRepository implements OrderRepository {
               item['removals'],
               RemovableIngredient.fromJson,
             ),
+            dish: item['productId'] is String && item['unitBasePrice'] is num
+                ? CartItem.fromJson({
+                    ...item,
+                    'createdAt': json['createdAt'],
+                    'updatedAt': json['createdAt'],
+                  })
+                : null,
+            memberName: item['memberName'] as String?,
+            reviewable: item['reviewable'] as bool?,
+            review: switch (item['review']) {
+              {'rating': final int rating, 'status': final String status} => (
+                rating: rating,
+                status: status,
+              ),
+              _ => null,
+            },
           );
         })
         .toList(growable: false);
@@ -1852,12 +1897,22 @@ class HttpOrderRepository implements OrderRepository {
       deliveryFee: deliveryFee,
       serviceFee: serviceFee,
       discount: discount,
+      coveredAmount: covered,
+      automatic: json['automatic'] == true,
+      includedMeals: switch (json['includedMeals']) {
+        {'quantity': final int quantity, 'returned': final int returned} => (
+          quantity: quantity,
+          returned: returned,
+        ),
+        _ => null,
+      },
       simulatedPayment: json['paymentMethod'] == 'mock',
       paymentEnvironment: _paymentEnvironment(json['paymentEnvironment']),
       paymentMethodLabel: switch (json['paymentMethod']) {
         'mock' => 'Paiement simulé, aucun débit',
         'saspay' => _sasPayLabel(json),
         'cash' => kCashOnDeliveryLabel,
+        kFreeOrder => kFreeOrderLabel,
         _ => _string(json['paymentMethod'], fallback: 'Paiement'),
       },
       paymentStatus: _paymentStatus(json['paymentStatus']),
@@ -1886,11 +1941,12 @@ class HttpOrderRepository implements OrderRepository {
     return json['paymentEnvironment'] == 'test' ? '$base (test)' : base;
   }
 
-  PaymentEnvironment _paymentEnvironment(dynamic value) => switch (value) {
-    'test' => PaymentEnvironment.test,
-    'live' => PaymentEnvironment.live,
-    _ => PaymentEnvironment.unknown,
-  };
+  static PaymentEnvironment _paymentEnvironment(dynamic value) =>
+      switch (value) {
+        'test' => PaymentEnvironment.test,
+        'live' => PaymentEnvironment.live,
+        _ => PaymentEnvironment.unknown,
+      };
 
   OrderStatus _orderStatus(dynamic value) => switch ('$value') {
     'CREATED' => OrderStatus.created,
@@ -1900,7 +1956,7 @@ class HttpOrderRepository implements OrderRepository {
     'CANCELED' => OrderStatus.cancelled,
     _ => OrderStatus.unknown,
   };
-  PaymentStatus _paymentStatus(dynamic value) => switch ('$value') {
+  static PaymentStatus _paymentStatus(dynamic value) => switch ('$value') {
     'PENDING' => PaymentStatus.pending,
     'PROCESSING' => PaymentStatus.processing,
     'SUCCEEDED' => PaymentStatus.paid,

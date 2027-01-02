@@ -1,5 +1,6 @@
 import '../repositories/api_values.dart';
 import '../repositories/http_api_client.dart';
+import '../utils/formatters.dart';
 import '../validation/user_error_message.dart';
 
 /// A delivery window. Its hours are written by the server in the kitchen's
@@ -185,39 +186,6 @@ class DeliveryAvailability {
     );
   }
 
-  static const _days = [
-    'lundi',
-    'mardi',
-    'mercredi',
-    'jeudi',
-    'vendredi',
-    'samedi',
-    'dimanche',
-  ];
-  static const _months = [
-    'janvier',
-    'février',
-    'mars',
-    'avril',
-    'mai',
-    'juin',
-    'juillet',
-    'août',
-    'septembre',
-    'octobre',
-    'novembre',
-    'décembre',
-  ];
-
   /// "Aujourd’hui, mardi 29 décembre", relative to the kitchen's own day.
-  String dayLabel(String day) {
-    final at = DateTime.parse('${day}T00:00:00Z');
-    final name =
-        '${_days[at.weekday - 1]} ${at.day == 1 ? '1er' : at.day} ${_months[at.month - 1]}';
-    return switch (at.difference(DateTime.parse('${today}T00:00:00Z')).inDays) {
-      0 => 'Aujourd’hui, $name',
-      1 => 'Demain, $name',
-      _ => name[0].toUpperCase() + name.substring(1),
-    };
-  }
+  String dayLabel(String day) => Formatters.dayLabel(day, today: today);
 }

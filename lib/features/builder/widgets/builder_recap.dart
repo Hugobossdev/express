@@ -34,6 +34,15 @@ class CompositionDetails extends StatelessWidget {
     final mods = b.selectedModifiers;
     final muted = t.labelMedium?.copyWith(color: AppColors.secondaryText);
     final tabular = const [FontFeature.tabularFigures()];
+    // Large text wraps the amount instead of pushing it off the screen.
+    Widget amount(String value, TextStyle? style) => ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 120),
+      child: Text(
+        value,
+        textAlign: TextAlign.end,
+        style: style?.copyWith(fontFeatures: tabular),
+      ),
+    );
     Widget line(String label, String value, {bool strong = false}) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
@@ -43,20 +52,17 @@ class CompositionDetails extends StatelessWidget {
             child: Text(label, style: strong ? t.titleSmall : t.bodyMedium),
           ),
           const SizedBox(width: AppSpacing.s),
-          Text(
-            value,
-            style: (strong ? t.titleSmall : t.bodyMedium)?.copyWith(
-              fontFeatures: tabular,
-            ),
-          ),
+          amount(value, strong ? t.titleSmall : t.bodyMedium),
         ],
       ),
     );
     Widget heading(String title, {int? step}) => Padding(
       padding: const EdgeInsets.only(top: AppSpacing.s + 4, bottom: 2),
-      child: Row(
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Expanded(child: Text(title, style: muted)),
+          Text(title, style: muted),
           if (onEdit != null && step != null)
             Semantics(
               button: true,
@@ -130,17 +136,23 @@ class CompositionDetails extends StatelessWidget {
                       style: t.bodySmall?.copyWith(
                         color: AppColors.secondaryText,
                       ),
+                    )
+                  else if (!b.variantSatisfied)
+                    Text(
+                      'Variante à choisir',
+                      style: t.bodySmall?.copyWith(color: AppColors.danger),
                     ),
                 ],
               ),
             ),
-            Text(
-              Formatters.price(b.basePrice),
-              style: t.titleSmall?.copyWith(fontFeatures: tabular),
-            ),
+            amount(Formatters.price(b.basePrice), t.titleSmall),
           ],
         ),
         ...groups,
+        if (b.servings.isNotEmpty) ...[
+          heading('Dans chaque assiette'),
+          Text(b.servings.map((s) => s.text).join(' · '), style: t.bodyMedium),
+        ],
         if (b.selectedRemovals.isNotEmpty) ...[
           heading('Retiré'),
           for (final r in b.selectedRemovals)

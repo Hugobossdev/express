@@ -7,10 +7,11 @@ class CustomerReview {
       rating = j['rating'] as int,
       comment = j['comment'] as String,
       orderId = j['orderId'] as String?,
+      productName = j['productName'] as String?,
       status = j['status'] as String?,
       createdAt = DateTime.parse(j['createdAt'] as String);
   final String id, comment;
-  final String? orderId, status;
+  final String? orderId, productName, status;
   final int rating;
   final DateTime createdAt;
   String get statusLabel => switch (status) {
@@ -27,10 +28,11 @@ class ReviewsRepository {
   final HttpApiClient api;
   Future<OrderPageResult<CustomerReview>> page({
     bool mine = false,
+    String? productId,
     String? cursor,
   }) async {
     final data = await api.get(
-      '${mine ? '/me/reviews' : '/reviews'}?limit=20${cursor == null ? '' : '&cursor=$cursor'}',
+      '${mine ? '/me/reviews' : '/reviews'}?limit=20${productId == null ? '' : '&productId=$productId'}${cursor == null ? '' : '&cursor=$cursor'}',
       authenticated: mine,
     ) as Map<String, dynamic>;
     return OrderPageResult(
@@ -46,10 +48,30 @@ class ReviewsRepository {
     int rating,
     String comment,
     String key,
+  ) => _send('/orders/$orderId/review', rating, comment, key);
+
+  Future<CustomerReview> submitDish(
+    String orderId,
+    String lineId,
+    int rating,
+    String comment,
+    String key,
+  ) => _send(
+    '/orders/$orderId/items/${Uri.encodeComponent(lineId)}/review',
+    rating,
+    comment,
+    key,
+  );
+
+  Future<CustomerReview> _send(
+    String path,
+    int rating,
+    String comment,
+    String key,
   ) async => CustomerReview.fromJson(
     Map<String, dynamic>.from(
       await api.post(
-        '/orders/$orderId/review',
+        path,
         authenticated: true,
         idempotencyKey: key,
         body: {'rating': rating, 'comment': comment},

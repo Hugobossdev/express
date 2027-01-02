@@ -1,5 +1,61 @@
 > Référence actuelle — 17 octobre 2026 : Admin officiel Flutter Web/Dart dans admin/, Core API NestJS commun. admin-web/ est retiré ; les mentions antérieures de prototype Flutter et de cible Next.js sont historiques et remplacées par ADR 0002. Voir docs/testing/ADMIN_FLUTTER_CONNECTION_2026-10-17.md pour le raccordement actuel.
 
+# Compose ton plat — 2027-01-02
+
+- Date : 2027-01-02.
+- Périmètre : Express CLIENT, branche locale `feat/compose-ton-plat`. Commit local seulement : rien n'est poussé ni publié.
+- Objectif du lot : composer son assiette en voyant son contenu et son budget.
+- Fonctionnalités réellement terminées : aperçu de l'assiette, portions, budget et conseils d'économie, remplacement d'un choix épuisé avec l'écart de prix, choix masqué expliqué et annulable, « Dupliquer et modifier », lignes identiques regroupées, brouillon conservé sur le téléphone, page « Mange selon ton budget », accès « Mes créations » depuis l'accueil.
+- Fichiers modifiés : `features/builder/`, `features/budget/`, `core/state/builder_drafts.dart`, `core/repositories/budget_repository.dart`, modèles de catalogue et de panier, panier, accueil, navigation, `shared/widgets/product_widgets.dart` et `motion.dart`, tests `compose_plate_*`.
+- API / tables / événements modifiés : utilise `/catalog/budget` et les nouveaux champs du catalogue ; un catalogue sans eux reste lisible.
+- Tests effectués et résultats : `flutter test` 906 réussis, 5 ignorés, 0 échec ; analyse sans erreur ni avertissement (notes d'obsolescence dues à Flutter 3.50, le projet demande 3.47.7). Captures à 320, 390 et 430 px dans `docs/testing/evidence/compose-ton-plat-20270102/`, données synthétiques.
+- Tests non effectués : téléphone réel, navigateur, serveur réel, lecteur d'écran réel.
+- Décisions prises : deux tests adaptés à un changement voulu (regroupement de deux plats identiques, nom du choix retiré) ; tant qu'une photo manque, l'assiette affiche le nom ; un seul brouillon à la fois.
+- Incohérences / risques connus : aucune image détourée n'existe. À publier après le serveur.
+- Prochaine tâche recommandée : dérouler `docs/testing/RECETTE_COMPOSE_TON_PLAT.md` du dossier principal sur un téléphone.
+
+# Planning de repas, abonnements et commandes automatiques — 2027-01-02
+
+- Date : 2027-01-02.
+- Périmètre : Express CLIENT, branche locale `feat/lot4-planning-abonnements-recurrentes`. Rien n'est poussé ni publié.
+- Objectif du lot : organiser sa semaine, s'abonner et laisser partir les repas couverts.
+- Fonctionnalités réellement terminées : « Ma semaine » (ajouter, déplacer, sauter, suspendre, copier, commander) ; « Mon abonnement » (choisir, payer, suivre, mettre en pause, renouveler, résilier) ; repas inclus dans le panier et le paiement, avec le reste à payer ; accord de commande automatique, séparé de l'achat ; « Repas inclus » et « Commande automatique » sur le reçu ; export des nouvelles données.
+- Fichiers modifiés : `lib/features/meals/`, écrans d'abonnement, modèles, dépôts et contrôleurs associés (nouveaux), panier, paiement, commandes, compte, navigation, tests.
+- API / tables / événements modifiés : utilise `/schedules`, `/subscriptions`, `includedMeals` et `coveredAmount` du Core API.
+- Tests effectués et résultats : `flutter test` 857 réussis, 4 ignorés ; analyse sans erreur ni avertissement.
+- Tests non effectués : téléphone réel, navigateur, API en ligne, lecteur d'écran.
+- Décisions prises : les repas inclus s'appliquent d'office au maximum, le client peut en retirer ; un code promo les remplace. Délais et prix viennent du serveur.
+- Incohérences / risques connus : à publier après le backend, car le devis envoie `includedMeals: "auto"`. Le choix d'une autre cuisine affiche des totaux sans les repas inclus.
+- Prochaine tâche recommandée : dérouler la recette `docs/testing/RECETTE_LOT4_PLANNING_ABONNEMENTS_RECURRENTES.md` du dossier principal sur un téléphone.
+
+# Commandes de groupe et panier partagé — 2027-01-01
+
+- Date : 2027-01-01.
+- Périmètre : Express CLIENT, branche locale `feat/lot3-commandes-de-groupe`. Rien n'est poussé ni publié.
+- Objectif du lot : commander à plusieurs depuis plusieurs téléphones et payer une fois.
+- Fonctionnalités réellement terminées : créer un groupe depuis le panier ; inviter par lien, WhatsApp ou code ; rejoindre ; ajouter, composer et modifier ses plats ; suivre les ajouts en direct ; verrouiller, choisir la plage, entrer un coupon, payer ; rouvrir ou reprendre ; prénoms dans le détail de la commande. Le panier personnel n'est jamais modifié.
+- Fichiers modifiés : `lib/features/groups/`, `group_order.dart`, `groups_repository.dart`, `group_*.dart` de `core/state` (nouveaux), constructeur, ajout rapide, panier, compte, paiement, suivi, navigation, tests.
+- API / tables / événements modifiés : utilise `/group-orders` et l'événement de groupe du Core API.
+- Tests effectués et résultats : `flutter test` 779 réussis, 4 ignorés ; analyse sans erreur ni avertissement.
+- Tests non effectués : téléphone réel, navigateur, API en ligne, lecteur d'écran.
+- Décisions prises : « Mes compositions » est masqué dans un groupe ; l'heure limite se choisit en durée.
+- Incohérences / risques connus : à publier après le backend. Ouvrir directement l'adresse de commande d'un groupe ouvert le verrouille sans avertir.
+- Prochaine tâche recommandée : dérouler la recette `docs/testing/RECETTE_LOT3_COMMANDES_DE_GROUPE.md` du dossier principal sur trois téléphones.
+
+# Notes par plat, compositions sauvegardées et coupons en % — 2026-12-31
+
+- Date : 2026-12-31.
+- Périmètre : Express CLIENT, branche locale `feat/lot2-notes-compositions-coupons`. Rien n'est poussé ni publié.
+- Objectif du lot : noter chaque plat livré, retrouver ses compositions, confirmer une commande à 0 F.
+- Fonctionnalités réellement terminées : « Noter ce plat » sur une commande livrée ; étoiles et avis sur la fiche ; « Enregistrer ma composition » au récapitulatif ; « Mes compositions » dans le compte et depuis le constructeur ; réouverture qui nomme tout ce qui a disparu et ne remplace rien ; « sans … » disparu à confirmer avant l'ajout ; choix d'un invité retrouvés après connexion ; « Confirmer ma commande » à 0 F.
+- Fichiers modifiés : `compositions_repository.dart`, `compositions_page.dart`, `save_composition_button.dart`, `composition_name_dialog.dart`, `dish_review_sheet.dart`, `dish_reviews_sheet.dart`, `rating_stars.dart` (nouveaux), constructeur, commandes, paiement, navigation, session, tests.
+- API / tables / événements modifiés : utilise les notes par plat, `/me/compositions`, `rating` et le moyen de paiement `free` du Core API.
+- Tests effectués et résultats : `flutter test` 715 réussis, 4 ignorés ; analyse sans erreur ni avertissement.
+- Tests non effectués : téléphone réel, navigateur, API en ligne, lecteur d'écran.
+- Décisions prises : le bouton d'enregistrement est absent quand on modifie un article du panier ; pas de fusion si la composition a changé sur un autre appareil.
+- Incohérences / risques connus : à publier après le backend. Une commande à 0 F ne se confirme pas si la liste des moyens de paiement ne charge pas.
+- Prochaine tâche recommandée : dérouler la recette `docs/testing/RECETTE_LOT2_NOTES_COMPOSITIONS_COUPONS.md` du dossier principal sur un téléphone.
+
 # Créneaux selon la capacité et choix de la cuisine — 2026-12-29
 
 - Date : 2026-12-29.

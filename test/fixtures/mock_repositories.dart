@@ -96,6 +96,7 @@ class MockPricingRepository implements PricingRepository {
     Coupon? coupon,
     DateTime? requestedTime,
     String? kitchenId,
+    int? includedMeals,
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 180));
     final subtotal = items.fold<int>(0, (s, i) => s + i.lineTotal);

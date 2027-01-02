@@ -99,6 +99,7 @@ class ImmediatePrices extends MockPricingRepository {
     Coupon? coupon,
     DateTime? requestedTime,
     String? kitchenId,
+    int? includedMeals,
   }) async => PriceQuote(
     subtotal: items.fold<int>(0, (sum, item) => sum + item.lineTotal),
     deliveryFee: 0,

@@ -20,12 +20,16 @@ class OptionState {
           ? b.quantityOf(option.id)
           : 0,
       canIncrement = b.canIncrement(group, option),
+      advice = b.adviceFor(group, option),
       submitting = b.submitting;
 
   final ModifierGroup group;
   final ModifierOption option;
   final bool selected, canIncrement, submitting;
   final String? issue, reason;
+
+  /// The kitchen's own pairing with a choice already made.
+  final String? advice;
   final int quantity;
 
   bool get single => group.selection == ModifierSelection.single;
@@ -35,6 +39,18 @@ class OptionState {
   /// Line shown under the label: why it cannot be picked, or what is wrong
   /// with a restored choice.
   String? get problem => issue ?? (disabled ? reason : null);
+
+  /// What one plate gets, said before choosing.
+  String? get portion {
+    if (option.portionPercent != 100) {
+      final change = option.portionPercent - 100;
+      return 'Base ${change > 0 ? '+' : '−'} ${change.abs()} %';
+    }
+    if (option.servings.isEmpty) return null;
+    return option.servings.length == 1
+        ? '${option.servings.single.quantity} ${option.servings.single.unit}'
+        : option.servings.map((s) => s.text).join(' + ');
+  }
 
   /// "Inclus" when free, the supplement otherwise; for an option taken
   /// several times, the amount it adds to the meal.
@@ -93,6 +109,19 @@ class _Meta extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (s.portion case final portion?)
+          Text(
+            portion,
+            style: t.labelSmall?.copyWith(color: AppColors.secondaryText),
+          ),
+        if (s.advice case final advice?)
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text(
+              advice,
+              style: t.labelSmall?.copyWith(color: AppColors.action),
+            ),
+          ),
         if (s.option.allergens.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 4),
@@ -360,40 +389,41 @@ class OptionQuantityControl extends StatelessWidget {
       );
     }
 
-    Widget button(String label, IconData icon, VoidCallback? onTap) =>
-        Semantics(
-          label: label,
-          button: true,
-          enabled: onTap != null,
-          excludeSemantics: true,
-          onTap: onTap,
-          child: InkResponse(
-            onTap: onTap,
-            radius: 24,
-            child: SizedBox(
-              width: 48,
-              height: 48,
-              child: Center(
-                child: AnimatedContainer(
-                  duration: _d(context, AppMotion.fast),
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: onTap == null ? AppColors.border : AppColors.primaryDeep,
-                  ),
-                  child: Icon(
-                    icon,
-                    size: 18,
-                    color: onTap == null
-                        ? AppColors.secondaryText
-                        : Colors.white,
-                  ),
-                ),
+    Widget button(
+      String label,
+      IconData icon,
+      VoidCallback? onTap,
+    ) => Semantics(
+      label: label,
+      button: true,
+      enabled: onTap != null,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: InkResponse(
+        onTap: onTap,
+        radius: 24,
+        child: SizedBox(
+          width: 48,
+          height: 48,
+          child: Center(
+            child: AnimatedContainer(
+              duration: _d(context, AppMotion.fast),
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: onTap == null ? AppColors.border : AppColors.primaryDeep,
+              ),
+              child: Icon(
+                icon,
+                size: 18,
+                color: onTap == null ? AppColors.secondaryText : Colors.white,
               ),
             ),
           ),
-        );
+        ),
+      ),
+    );
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [

@@ -107,6 +107,28 @@ class EntranceItem extends StatelessWidget {
   }
 }
 
+/// [AnimatedSize], or nothing at all with "reduce motion": a zero duration
+/// makes Flutter resize the box while it is being laid out, which asserts.
+class SmoothSize extends StatelessWidget {
+  const SmoothSize({
+    super.key,
+    this.alignment = Alignment.center,
+    required this.child,
+  });
+  final AlignmentGeometry alignment;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => MediaQuery.disableAnimationsOf(context)
+      ? child
+      : AnimatedSize(
+          duration: AppMotion.base,
+          curve: AppMotion.enter,
+          alignment: alignment,
+          child: child,
+        );
+}
+
 /// A small "pop" when [child] first appears. Give it a key that changes with
 /// the value (a count, a selected state) to replay it on every change.
 class PopIn extends StatelessWidget {

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 
 import 'catalog_models.dart';
@@ -21,7 +23,13 @@ class SelectedModifier {
     required this.optionLabel,
     required this.priceDelta,
     this.quantity = 1,
+    this.role,
+    this.servings = const [],
   });
+
+  /// Frozen with the line: what this choice is, and what one plate holds.
+  final String? role;
+  final List<Serving> servings;
 
   int get lineDelta => priceDelta * quantity;
 
@@ -32,6 +40,9 @@ class SelectedModifier {
     'optionLabel': optionLabel,
     'priceDelta': priceDelta,
     'quantity': quantity,
+    if (role != null) 'role': role,
+    if (servings.isNotEmpty)
+      'servings': servings.map((s) => s.toJson()).toList(),
   };
 
   factory SelectedModifier.fromJson(Map<String, dynamic> json) =>
@@ -42,6 +53,8 @@ class SelectedModifier {
         optionLabel: json['optionLabel'] as String,
         priceDelta: (json['priceDelta'] as num).toInt(),
         quantity: (json['quantity'] as num?)?.toInt() ?? 1,
+        role: json['role'] as String?,
+        servings: Serving.listFrom(json['servings']),
       );
 }
 
@@ -115,6 +128,27 @@ class CartItem {
     this.note,
     this.allergens = const [],
   });
+
+  /// What one plate holds, in the order of the recipe.
+  List<Serving> get servings => [for (final m in modifiers) ...m.servings];
+
+  /// Two lines are the same plate only when everything the kitchen reads is.
+  String get recipeKey => jsonEncode([
+    kitchenId,
+    productId,
+    variantId,
+    [for (final m in modifiers) '${m.groupId}/${m.optionId}×${m.quantity}']
+      ..sort(),
+    [for (final r in removals) r.id]..sort(),
+    note ?? '',
+    preferences == null
+        ? null
+        : [
+            preferences!.spiceLevel,
+            [...preferences!.tags]..sort(),
+            preferences!.instructions,
+          ],
+  ]);
 
   int get modifiersTotal => modifiers.fold(0, (sum, m) => sum + m.lineDelta);
   int get unitPrice => unitBasePrice + modifiersTotal;
@@ -296,12 +330,33 @@ class Coupon {
 }
 
 @immutable
+/// Ce que l'abonnement peut couvrir dans ce panier, et ce qui est employé.
+class IncludedMeals {
+  IncludedMeals.fromJson(Map<String, dynamic> json)
+    : available = json['available'] as int,
+      max = json['max'] as int,
+      used = json['used'] as int,
+      deliveryIncluded = json['deliveryIncluded'] as bool,
+      reason = (json['reason'] as Map?)?['message'] as String?;
+  final int available, max, used;
+  final bool deliveryIncluded;
+
+  /// Pourquoi aucun repas ne s'applique ici.
+  final String? reason;
+}
+
 class PriceQuote {
   final int? serverTotal;
   final int subtotal;
   final int deliveryFee;
   final int serviceFee;
   final int discount;
+
+  /// Part des plats payée par l'abonnement : ni une remise, ni un paiement.
+  final int coveredAmount;
+
+  /// Nul : aucun abonnement à employer.
+  final IncludedMeals? includedMeals;
   final String? quoteId;
   final DateTime? expiresAt;
 
@@ -316,6 +371,8 @@ class PriceQuote {
     required this.deliveryFee,
     required this.serviceFee,
     this.discount = 0,
+    this.coveredAmount = 0,
+    this.includedMeals,
     this.quoteId,
     this.expiresAt,
     this.validFor,
@@ -324,7 +381,10 @@ class PriceQuote {
 
   int get total =>
       serverTotal ??
-      (subtotal + deliveryFee + serviceFee - discount).clamp(0, 1 << 31);
+      (subtotal + deliveryFee + serviceFee - discount - coveredAmount).clamp(
+        0,
+        1 << 31,
+      );
 }
 
 /// Confirmed server cart. A null timestamp represents a cart not created yet.

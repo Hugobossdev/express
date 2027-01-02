@@ -69,7 +69,14 @@ class OrderController extends ChangeNotifier {
   /// read racing a refresh) must not roll the order back to an older state.
   CustomerOrder _newest(CustomerOrder incoming) {
     final current = byId(incoming.id);
-    return current != null && incoming.updatedAt.isBefore(current.updatedAt)
+    if (current == null) return incoming;
+    // La liste ne porte pas les notes par plat : elle n'efface pas celles du détail.
+    final losesReviews =
+        current.items.any((i) => i.reviewable != null) &&
+        !incoming.items.any((i) => i.reviewable != null);
+    return incoming.updatedAt.isBefore(current.updatedAt) ||
+            losesReviews &&
+                incoming.updatedAt.isAtSameMomentAs(current.updatedAt)
         ? current
         : incoming;
   }

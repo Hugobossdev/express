@@ -27,6 +27,7 @@ class FoodImage extends StatelessWidget {
     this.height,
     this.radius = AppRadius.md,
     this.fit = BoxFit.cover,
+    this.fallback,
   });
 
   final String asset;
@@ -35,12 +36,20 @@ class FoodImage extends StatelessWidget {
   final double radius;
   final BoxFit fit;
 
-  Widget _placeholder() => Container(
-    width: width,
-    height: height,
-    color: AppColors.surfaceSoft,
-    child: const Icon(Icons.restaurant_menu, color: AppColors.secondaryText),
-  );
+  /// Shown until the photo is there, or when it never comes.
+  final Widget? fallback;
+
+  Widget _placeholder() =>
+      fallback ??
+      Container(
+        width: width,
+        height: height,
+        color: AppColors.surfaceSoft,
+        child: const Icon(
+          Icons.restaurant_menu,
+          color: AppColors.secondaryText,
+        ),
+      );
 
   /// Decodes at the displayed size (not the full upload) to save memory and
   /// mobile data; null lets Flutter use the intrinsic size.
@@ -90,7 +99,12 @@ class FoodImage extends StatelessWidget {
               // Space is reserved while loading: no layout jump.
               loadingBuilder: (context, child, progress) => progress == null
                   ? child
-                  : SkeletonBox(width: width, height: height ?? 84, radius: 0),
+                  : fallback ??
+                        SkeletonBox(
+                          width: width,
+                          height: height ?? 84,
+                          radius: 0,
+                        ),
               // The web reports no download progress, so loadingBuilder never
               // shows its skeleton there: keep a tinted backdrop until the
               // first frame instead of a blank card.
@@ -99,9 +113,14 @@ class FoodImage extends StatelessWidget {
                   : Stack(
                       fit: StackFit.passthrough,
                       children: [
-                        const Positioned.fill(
-                          child: ColoredBox(color: AppColors.surfaceSoft),
-                        ),
+                        if (fallback == null)
+                          const Positioned.fill(
+                            child: ColoredBox(color: AppColors.surfaceSoft),
+                          )
+                        // Gone with the first frame: a cut-out photo is
+                        // transparent around the food.
+                        else if (frame == null)
+                          Positioned.fill(child: fallback!),
                         reduceMotion
                             ? Opacity(
                                 opacity: frame == null ? 0 : 1,

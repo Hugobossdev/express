@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import 'cart_models.dart';
 import 'catalog_models.dart';
+import 'payment_models.dart';
 
 /// A signed-in device of the customer, as listed by `GET /me/sessions`.
 @immutable
@@ -129,7 +130,11 @@ class Address {
     this.latitude,
     this.longitude,
     this.isDefault = false,
+    this.plannedMeals = 0,
   });
+
+  /// Repas du planning livrés ici, qui perdraient leur adresse.
+  final int plannedMeals;
 
   String get shortText => '$line1, $district';
 
@@ -290,6 +295,27 @@ class OrderItem {
   final List<SelectedModifier> modifiers;
   final List<RemovableIngredient> removals;
 
+  /// Commande de groupe : pour qui est ce plat.
+  final String? memberName;
+
+  /// Nul quand la réponse n'en dit rien (liste des commandes, ancien serveur).
+  final bool? reviewable;
+  final ({int rating, String status})? review;
+
+  /// Le plat et ses choix, pour le refaire ; nul si la réponse n'en dit pas assez.
+  final CartItem? dish;
+  String? get reviewLabel => switch (review) {
+    null => null,
+    final r =>
+      'Ta note : ${r.rating} sur 5${switch (r.status) {
+        'PENDING' => ', en attente',
+        'PUBLISHED' => ', publiée',
+        'REJECTED' => ', non publiée',
+        'HIDDEN' => ', masquée',
+        _ => '',
+      }}',
+  };
+
   const OrderItem({
     required this.id,
     required this.productName,
@@ -299,6 +325,10 @@ class OrderItem {
     required this.quantity,
     this.modifiers = const [],
     this.removals = const [],
+    this.memberName,
+    this.reviewable,
+    this.review,
+    this.dish,
   });
 
   int get lineTotal => unitPrice * quantity;
@@ -370,6 +400,15 @@ class CustomerOrder {
   final int deliveryFee;
   final int serviceFee;
   final int discount;
+
+  /// Part des plats payée par l'abonnement.
+  final int coveredAmount;
+
+  /// Passée par le planning, avec l'accord du client.
+  final bool automatic;
+
+  /// Repas employés et rendus ; seulement sur une commande relue en détail.
+  final ({int quantity, int returned})? includedMeals;
   final String paymentMethodLabel;
   final bool simulatedPayment;
   final PaymentEnvironment paymentEnvironment;
@@ -405,6 +444,9 @@ class CustomerOrder {
     required this.createdAt,
     required this.updatedAt,
     this.discount = 0,
+    this.coveredAmount = 0,
+    this.automatic = false,
+    this.includedMeals,
     this.slot,
     this.paymentUrl,
     this.simulatedPayment = false,
@@ -413,8 +455,22 @@ class CustomerOrder {
   });
 
   int get total =>
-      serverTotal ?? subtotal + deliveryFee + serviceFee - discount;
+      serverTotal ??
+      subtotal + deliveryFee + serviceFee - discount - coveredAmount;
   int get itemCount => items.fold(0, (s, i) => s + i.quantity);
+
+  bool get isFree => paymentMethodLabel == kFreeOrderLabel;
+
+  String get paymentLabel => isFree && coveredAmount > 0
+      ? 'Compris dans ton abonnement'
+      : paymentMethodLabel;
+
+  /// Nothing was paid on a 0 F order, so nothing is refunded either.
+  String get paymentStatusLabel => switch (paymentStatus) {
+    PaymentStatus.paid when isFree => 'Rien à payer',
+    PaymentStatus.refunded when isFree => 'Annulée, rien à rembourser',
+    _ => paymentStatus.label,
+  };
 
   bool get isTerminated =>
       orderStatus == OrderStatus.completed ||
@@ -497,6 +553,9 @@ class CustomerOrder {
     deliveryFee: deliveryFee,
     serviceFee: serviceFee,
     discount: discount,
+    coveredAmount: coveredAmount,
+    automatic: automatic,
+    includedMeals: includedMeals,
     paymentMethodLabel: paymentMethodLabel,
     simulatedPayment: simulatedPayment,
     paymentEnvironment: paymentEnvironment ?? this.paymentEnvironment,
@@ -525,6 +584,8 @@ class CustomerOrder {
     'deliveryFee': deliveryFee,
     'serviceFee': serviceFee,
     'discount': discount,
+    'coveredAmount': coveredAmount,
+    'automatic': automatic,
     'paymentMethodLabel': paymentMethodLabel,
     'simulatedPayment': simulatedPayment,
     'paymentEnvironment': paymentEnvironment.name,
@@ -557,6 +618,8 @@ class CustomerOrder {
     deliveryFee: (json['deliveryFee'] as num).toInt(),
     serviceFee: (json['serviceFee'] as num).toInt(),
     discount: (json['discount'] as num?)?.toInt() ?? 0,
+    coveredAmount: (json['coveredAmount'] as num?)?.toInt() ?? 0,
+    automatic: json['automatic'] as bool? ?? false,
     paymentMethodLabel: json['paymentMethodLabel'] as String,
     simulatedPayment: json['simulatedPayment'] as bool? ?? false,
     paymentEnvironment:

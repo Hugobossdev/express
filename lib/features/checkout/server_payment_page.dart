@@ -21,6 +21,7 @@ import '../../core/validation/user_error_message.dart';
 import '../../theme.dart';
 import 'payment_method_picker.dart';
 import 'payment_preferences.dart';
+import 'payment_waiting_cards.dart';
 
 /// One server-backed payment surface for checkout, history and accepted Cake quotes.
 ///
@@ -78,7 +79,9 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
       (_order?.paymentEnvironment ?? _options?.environment) ==
       PaymentEnvironment.test;
   bool get _onlineOrder =>
-      _order != null && _order!.paymentMethodLabel != kCashOnDeliveryLabel;
+      _order != null &&
+      _order!.paymentMethodLabel != kCashOnDeliveryLabel &&
+      !_order!.isFree;
   bool get _terminal =>
       _order != null &&
       (![
@@ -304,27 +307,37 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
   }
 
   /// Creates the order (checkout) or replays an uncertain creation.
-  /// Returns null when the customer must act first (error, cash redirect).
-  Future<CustomerOrder?> _createOrder({required bool cash}) async {
+  /// [method] defaults to the online provider. Returns null when nothing is
+  /// left to pay online (cash, 0 F): the tracking page is then open.
+  Future<CustomerOrder?> _createOrder({String? method}) async {
     CustomerOrder order;
     if (_repository.creationAttempt != null) {
       order = await _repository.retryOrderCreation();
     } else {
       final cart = context.read<CartController>();
-      final address = context.read<SessionController>().selectedAddress;
+      final session = context.read<SessionController>();
+      final address =
+          session.addresses
+              .where((a) => cart.heldLabel != null && a.id == cart.addressId)
+              .firstOrNull ??
+          session.selectedAddress;
       if (_options == null || address == null || !cart.readyToPay) {
         throw const ApiException(
           'Recalcule le devis dans le panier avant de créer la commande.',
         );
       }
       order = await context.read<OrderController>().create(
-        items: cart.items.map(OrderItem.fromCartItem).toList(),
+        // Kept with the attempt to empty the personal cart: nothing to take
+        // from it for dishes held elsewhere, even when checked from another screen.
+        items: cart.heldLabel == null
+            ? cart.items.map(OrderItem.fromCartItem).toList()
+            : const [],
         address: address,
         subtotal: cart.quote.subtotal,
         deliveryFee: cart.quote.deliveryFee,
         serviceFee: cart.quote.serviceFee,
         discount: cart.quote.discount,
-        paymentMethodLabel: cash ? kCashOnDelivery : _options!.provider,
+        paymentMethodLabel: method ?? _options!.provider,
         quoteId: cart.quote.quoteId,
         instructions: cart.orderInstructions,
         slot: cart.deliverySlot,
@@ -333,8 +346,9 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
     if (!mounted) return null;
     _order = order;
     await _consumeCart(order);
-    // Cash on delivery: no online payment step, the order is already confirmed.
-    if (mounted && order.paymentMethodLabel == kCashOnDeliveryLabel) {
+    // Cash on delivery or 0 F: no online payment step, the order is already confirmed.
+    if (mounted &&
+        (order.isFree || order.paymentMethodLabel == kCashOnDeliveryLabel)) {
       context.go('${AppRoutes.tracking}/${Uri.encodeComponent(order.id)}');
       return null;
     }
@@ -359,7 +373,7 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
       _error = null;
     });
     try {
-      if (await _createOrder(cash: false) != null) _goCanonical();
+      if (await _createOrder() != null) _goCanonical();
     } catch (e) {
       if (mounted) _error = _creationError(e);
     } finally {
@@ -383,28 +397,43 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
               (error.code == null ||
                   error.code == 'CONFLICT' ||
                   error.code == 'QUOTE_EXPIRED' ||
+                  error.code == 'GROUP_QUOTE_STALE' ||
+                  error.code == 'INCLUDED_MEALS_CHANGED' ||
                   error.code == 'SLOT_FULL' ||
                   error.code == 'ORDER_TOO_LARGE_FOR_SLOT'));
+
+  /// A confirmed quote of 0 F: there is no payment method to choose.
+  bool _free(CartController cart) =>
+      _order == null &&
+      !_uncertain &&
+      _options != null &&
+      cart.readyToPay &&
+      cart.quote.total == 0;
 
   String? _validate() {
     final channel = _channel;
     if (_selected == null) return 'Choisis un moyen de paiement.';
     if (channel == null) return null;
-    if (channel.requiresPhone && normalizeIvorianPhone(_phone.text) == null) {
-      _phoneError =
-          'Numéro ivoirien attendu : 10 chiffres commençant par 01, 05 ou 07.';
-      return _phoneError;
-    }
-    if (channel.flow == PaymentFlow.otp &&
-        !RegExp(r'^\d{4,6}$').hasMatch(_otp.text.trim())) {
-      return 'Saisis le code de paiement Orange Money (4 à 6 chiffres).';
-    }
-    return null;
+    _phoneError = channel.phoneProblem(_phone.text);
+    return _phoneError ?? channel.codeProblem(_otp.text);
   }
 
   /// The provider refuses a smaller amount: said before the attempt, not after.
   bool _belowMinimum(int total) =>
       _channel != null && total < (_options?.minimumAmount ?? 0);
+
+  /// What the customer can change here to pay another way or another amount.
+  String _belowMinimumChoices(CartController cart) {
+    final choices = [
+      if (_order == null && cart.heldLabel == null) 'ajoute un article',
+      if (_order == null && cart.quote.coveredAmount > 0)
+        'utilise un repas inclus de moins',
+      if (_cashAllowed) 'choisis le paiement à la livraison',
+    ].join(' ou ');
+    return choices.isEmpty
+        ? ''
+        : '${choices[0].toUpperCase()}${choices.substring(1)}.';
+  }
 
   bool get _formReady {
     final channel = _channel;
@@ -420,7 +449,8 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
 
   Future<void> _payNow() async {
     if (_busy) return;
-    final invalid = _validate();
+    final free = _free(context.read<CartController>());
+    final invalid = free ? null : _validate();
     if (invalid != null) {
       setState(() => _error = invalid);
       return;
@@ -432,7 +462,13 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
     try {
       var order = _order;
       if (order == null) {
-        order = await _createOrder(cash: _selected == kCashOnDelivery);
+        order = await _createOrder(
+          method: free
+              ? kFreeOrder
+              : _selected == kCashOnDelivery
+              ? kCashOnDelivery
+              : null,
+        );
         if (order == null || !mounted) return;
       }
       final channel = _channel!;
@@ -610,7 +646,9 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
     final cart = context.watch<CartController>();
     final total = _order?.total ?? cart.quote.total;
     final disabled = _busy || _loading;
+    final free = _free(cart);
     final choosing =
+        !free &&
         !_uncertain &&
         !_paymentUncertain &&
         !_terminal &&
@@ -658,7 +696,17 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
                   _resultCard(),
                   const SizedBox(height: AppSpacing.s + 4),
                 ],
-                if (!_loading) _environmentNotice(),
+                if (free || _order?.isFree == true)
+                  AppNotice(
+                    icon: Icons.local_offer_outlined,
+                    title: 'Rien à payer',
+                    message:
+                        (_order?.coveredAmount ?? cart.quote.coveredAmount) > 0
+                        ? 'Tes repas inclus couvrent toute la commande.'
+                        : 'Ta remise couvre toute la commande.',
+                  )
+                else if (!_loading)
+                  _environmentNotice(),
                 if (_error != null) ...[
                   const SizedBox(height: AppSpacing.s + 4),
                   Semantics(
@@ -705,7 +753,7 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
                 ],
                 if (_waitingPhone) ...[
                   const SizedBox(height: AppSpacing.m),
-                  _phoneWaitingCard(disabled),
+                  _phoneWaitingCard(),
                 ],
                 if (_waitingExternal) ...[
                   const SizedBox(height: AppSpacing.m),
@@ -735,7 +783,7 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
                   AppNotice(
                     tone: AppNoticeTone.warning,
                     message:
-                        'Le paiement en ligne commence à ${Formatters.price(_options!.minimumAmount)}. ${_cashAllowed ? 'Ajoute un article ou choisis le paiement à la livraison.' : 'Ajoute un article à ton panier.'}',
+                        'Le paiement en ligne commence à ${Formatters.price(_options!.minimumAmount)}. ${_belowMinimumChoices(cart)}',
                   ),
                 ],
                 if (choosing &&
@@ -764,6 +812,7 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
                   ),
                 ],
                 if (_order == null &&
+                    !free &&
                     !_uncertain &&
                     _options != null &&
                     _channels.isEmpty &&
@@ -798,8 +847,10 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
                   TextButton(
                     onPressed: disabled
                         ? null
-                        : () => context.go(AppRoutes.cart),
-                    child: const Text('Retour au panier'),
+                        : cart.heldLabel == null
+                        ? () => context.go(AppRoutes.cart)
+                        : () => Navigator.of(context).pop(),
+                    child: Text(cart.heldLabel ?? 'Retour au panier'),
                   ),
                 ],
               ],
@@ -896,6 +947,7 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
                 Semantics(
                   liveRegion: true,
                   child: Text(switch (status) {
+                    _ when _order!.isFree => '${_order!.paymentStatusLabel}.',
                     PaymentStatus.paid =>
                       _sandbox
                           ? 'Paiement de test confirmé, aucun débit réel.'
@@ -979,6 +1031,14 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
         ),
       ];
     }
+    if (_free(cart)) {
+      return [
+        ElevatedButton(
+          onPressed: disabled ? null : _payNow,
+          child: const Text('Confirmer ma commande'),
+        ),
+      ];
+    }
     final cash = _selected == kCashOnDelivery;
     final ready =
         choosing &&
@@ -1025,84 +1085,24 @@ class _ServerPaymentPageState extends State<ServerPaymentPage>
     );
   }
 
-  Widget _phoneWaitingCard(bool disabled) {
-    final label =
-        _channels.where((c) => c.id == _attempt?.channel).firstOrNull?.label ??
-        'Mobile Money';
-    final last4 = _attempt?.payerPhoneLast4;
-    return AppCard(
-      key: const ValueKey('payment-waiting-phone'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              if (!_pollExpired)
-                const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              if (!_pollExpired) const SizedBox(width: AppSpacing.s),
-              Expanded(
-                child: Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    'Valide le paiement sur ton téléphone',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.s),
-          Text(
-            _pollExpired
-                ? 'Toujours en attente. Si tu as validé, vérifie le paiement ; sinon change de moyen.'
-                : '$label${last4 == null ? '' : ' · numéro se terminant par $last4'} : confirme avec ton code secret. Cette page se met à jour toute seule.',
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _phoneWaitingCard() => PhoneWaitingCard(
+    channels: _channels,
+    attempt: _attempt!,
+    expired: _pollExpired,
+  );
 
-  Widget _externalWaitingCard(bool disabled) {
-    final action = _attempt?.nextAction;
-    final wave = _attempt?.channel == 'wave-ci';
-    return AppCard(
-      key: const ValueKey('payment-waiting-external'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            wave ? 'Termine le paiement dans Wave' : 'Termine le paiement',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: AppSpacing.s),
-          const Text(
-            'Reviens ensuite ici : le résultat est vérifié automatiquement au retour.',
-          ),
-          if (action is OpenPaymentPage)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: disabled
-                    ? null
-                    : () => _openExternal(action.url).catchError((Object e) {
-                        if (mounted) {
-                          setState(
-                            () => _error = e is ApiException
-                                ? e.message
-                                : 'Impossible d’ouvrir la page de paiement.',
-                          );
-                        }
-                      }),
-                icon: const Icon(Icons.open_in_new),
-                label: const Text('Rouvrir la page de paiement'),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
+  Widget _externalWaitingCard(bool disabled) => ExternalWaitingCard(
+    attempt: _attempt!,
+    onOpen: disabled
+        ? null
+        : (url) => _openExternal(url).catchError((Object e) {
+            if (mounted) {
+              setState(
+                () => _error = e is ApiException
+                    ? e.message
+                    : 'Impossible d’ouvrir la page de paiement.',
+              );
+            }
+          }),
+  );
 }

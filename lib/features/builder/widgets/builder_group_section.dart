@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:miadounou/core/models/catalog_models.dart';
+import 'package:miadounou/core/utils/formatters.dart';
 import 'package:miadounou/features/builder/food_builder_controller.dart';
 import 'package:miadounou/features/builder/widgets/builder_options.dart';
+import 'package:miadounou/shared/widgets/app_state_views.dart';
 import 'package:miadounou/theme.dart';
 
 /// One modifier group, drawn after the shape of its data:
@@ -25,7 +27,10 @@ class GroupSection extends StatelessWidget {
     final Widget options;
     if (photos && !counted) {
       options = _CardGrid(group: group);
-    } else if (!single && !photos && !counted) {
+    } else if (!single &&
+        !photos &&
+        !counted &&
+        !group.options.any((o) => o.servings.isNotEmpty)) {
       options = _ChipCloud(group: group);
     } else {
       options = Column(
@@ -60,6 +65,7 @@ class GroupSection extends StatelessWidget {
         const SizedBox(height: AppSpacing.s),
         _RuleLine(group: group),
         const SizedBox(height: AppSpacing.s + 4),
+        _Replacements(group: group),
         options,
       ],
     );
@@ -148,6 +154,51 @@ class _RuleLine extends StatelessWidget {
             ),
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// A choice that ran out since it was made: named, with what can really
+/// replace it. Nothing is swapped until the customer taps one.
+class _Replacements extends StatelessWidget {
+  const _Replacements({required this.group});
+  final ModifierGroup group;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = context.watch<FoodBuilderController>();
+    final gone = group.options.where(
+      (o) => !o.available && b.isSelected(group.id, o.id),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final option in gone) ...[
+          AppNotice(
+            tone: AppNoticeTone.warning,
+            message: b.replacementsFor(group, option).isEmpty
+                ? '${option.label} n’est plus disponible et rien ne peut le remplacer ici : retire ce choix.'
+                : '${option.label} n’est plus disponible. Choisis par quoi le remplacer, le reste ne change pas.',
+          ),
+          const SizedBox(height: AppSpacing.s),
+          Wrap(
+            spacing: AppSpacing.s,
+            runSpacing: AppSpacing.s,
+            children: [
+              for (final r in b.replacementsFor(group, option))
+                OutlinedButton(
+                  onPressed: b.submitting
+                      ? null
+                      : () => b.replace(group, option, r.option),
+                  child: Text(
+                    '${r.option.label} (${r.difference == 0 ? 'même prix' : Formatters.priceDelta(r.difference)})',
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.m),
+        ],
       ],
     );
   }

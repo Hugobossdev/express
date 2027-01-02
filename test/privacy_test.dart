@@ -83,8 +83,15 @@ void main() {
       'devices',
       'sessions',
       'schedules',
+      'meal-weeks',
       'subscriptions',
+      'subscription-periods',
+      'included-meals',
       'reviews',
+      'compositions',
+      'groups',
+      'group-memberships',
+      'group-lines',
     ]);
     expect(data['profile'], [
       {'id': 'customer', 'email': 'demo@example.test'},

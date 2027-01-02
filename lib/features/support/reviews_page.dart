@@ -13,6 +13,7 @@ import '../../core/state/order_controller.dart';
 import '../../core/state/session_controller.dart';
 import '../../nav.dart';
 import '../../core/utils/formatters.dart';
+import '../../shared/widgets/rating_stars.dart';
 
 class ReviewsPage extends StatefulWidget {
   const ReviewsPage({super.key, this.orderId});
@@ -177,7 +178,7 @@ class _ReviewsPageState extends State<ReviewsPage> {
               ),
               const SizedBox(height: 8),
               const Text(
-                'Un avis par commande livrée. Il sera visible publiquement après modération, sous le nom « Client vérifié ». Ne partage pas de coordonnées personnelles.',
+                'Un avis par commande livrée ; chaque plat se note depuis le détail de la commande. Il sera visible publiquement après modération, sous le nom « Client vérifié ». Ne partage pas de coordonnées personnelles.',
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
@@ -223,18 +224,11 @@ class _ReviewsPageState extends State<ReviewsPage> {
                   onPressed: orders.load,
                   child: const Text('Réessayer le chargement des commandes'),
                 ),
-              Wrap(
-                children: List.generate(
-                  5,
-                  (i) => IconButton(
-                    tooltip: '${i + 1} étoile${i == 0 ? '' : 's'}',
-                    isSelected: i < rating,
-                    onPressed: sending || pending != null
-                        ? null
-                        : () => setState(() => rating = i + 1),
-                    icon: Icon(i < rating ? Icons.star : Icons.star_border),
-                  ),
-                ),
+              RatingStars(
+                rating: rating,
+                onRated: sending || pending != null
+                    ? null
+                    : (value) => setState(() => rating = value),
               ),
               TextField(
                 controller: comment,
@@ -313,26 +307,7 @@ class _ReviewsPageState extends State<ReviewsPage> {
                 child: Text('Aucun avis pour le moment.'),
               ),
             for (final review in reviews)
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${review.rating}/5 · ${review.statusLabel}',
-                        style: Theme.of(context).textTheme.titleSmall,
-                      ),
-                      Text(review.comment),
-                      const SizedBox(height: 8),
-                      Text(
-                        review.createdAt.toLocal().toString().split(' ').first,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+              ReviewCard(review: review, named: mine),
             if (cursor != null)
               TextButton(
                 onPressed: busy ? null : () => load(more: true),
@@ -343,4 +318,34 @@ class _ReviewsPageState extends State<ReviewsPage> {
       ),
     );
   }
+}
+
+/// [named] : dit sur quoi porte l'avis, utile dans « Mes avis ».
+class ReviewCard extends StatelessWidget {
+  const ReviewCard({super.key, required this.review, this.named = false});
+  final CustomerReview review;
+  final bool named;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (named) Text(review.productName ?? 'Commande entière'),
+          Text(
+            '${review.rating}/5 · ${review.statusLabel}',
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          if (review.comment.isNotEmpty) Text(review.comment),
+          const SizedBox(height: 8),
+          Text(
+            review.createdAt.toLocal().toString().split(' ').first,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ),
+    ),
+  );
 }

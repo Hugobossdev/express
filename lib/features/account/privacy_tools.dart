@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:miadounou/core/repositories/repositories.dart';
 import 'package:miadounou/core/state/privacy_controller.dart';
 import 'package:miadounou/core/state/session_controller.dart';
+import 'package:miadounou/core/state/subscription_controller.dart';
 import 'package:miadounou/nav.dart';
 import 'package:miadounou/theme.dart';
 
@@ -36,10 +37,15 @@ class _PrivacyActions extends StatelessWidget {
     BuildContext context,
     PrivacyController controller,
   ) async {
+    final meals = context.read<SubscriptionController?>();
+    await meals?.refresh();
+    if (!context.mounted) return;
+    final left = meals?.subscription?.remaining ?? 0;
     final accepted = await confirmDialog(
       context,
       title: 'Demander la suppression du compte ?',
-      message: 'Tous tes appareils seront déconnectés immédiatement et tu ne pourras plus te connecter à ce compte. Tes données personnelles (nom, téléphone, e-mail, adresses, photo, appareils, préférences) seront anonymisées sous 30 jours. Tes commandes et paiements sont conservés pour les obligations comptables.',
+      message:
+          '${left > 0 ? 'Il te reste $left repas payés dans ton abonnement : tu ne pourras plus les utiliser. ' : ''}Tous tes appareils seront déconnectés immédiatement et tu ne pourras plus te connecter à ce compte. Tes données personnelles (nom, téléphone, e-mail, adresses, photo, appareils, préférences) seront anonymisées sous 30 jours. Tes commandes et paiements sont conservés pour les obligations comptables.',
       confirmLabel: 'Envoyer la demande',
       destructive: true,
     );

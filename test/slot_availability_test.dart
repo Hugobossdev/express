@@ -35,6 +35,7 @@ class SlotPricing extends MockPricingRepository {
     Coupon? coupon,
     DateTime? requestedTime,
     String? kitchenId,
+    int? includedMeals,
   }) async {
     quotedTimes.add(requestedTime);
     if (refusal != null) throw refusal!;

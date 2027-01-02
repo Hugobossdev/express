@@ -1,6 +1,7 @@
 import 'package:miadounou/shared/widgets/confirm_dialog.dart';
 
 import '../checkout/order_creation_notice.dart';
+import '../groups/group_entry.dart';
 import 'cart_sync_panel.dart';
 
 import 'package:flutter/material.dart';
@@ -53,12 +54,14 @@ class CartPage extends StatelessWidget {
                 !cart.initialized || cart.needsChoice || cart.syncError != null
                 ? const SingleChildScrollView(child: CartSyncPanel())
                 : cart.isEmpty
-                ? AppStateMessage(
-                    icon: Icons.shopping_bag_outlined,
-                    title: 'Ton panier est vide',
-                    message: 'Ajoute des plats depuis l\'accueil ou compose ton repas sur mesure.',
-                    actionLabel: 'Découvrir le menu',
-                    onAction: () => context.go(AppRoutes.home),
+                ? GroupEntry.above(
+                    AppStateMessage(
+                      icon: Icons.shopping_bag_outlined,
+                      title: 'Ton panier est vide',
+                      message: 'Ajoute des plats depuis l\'accueil ou compose ton repas sur mesure.',
+                      actionLabel: 'Découvrir le menu',
+                      onAction: () => context.go(AppRoutes.home),
+                    ),
                   )
                 : EntranceGroup(
                     child: ListView(
@@ -70,6 +73,7 @@ class CartPage extends StatelessWidget {
                       ),
                       children: [
                         if (cart.busy) const LinearProgressIndicator(),
+                        const GroupEntry(),
                         if (cart.quoteError != null) ...[
                           AppNotice(
                             tone: AppNoticeTone.warning,
@@ -188,6 +192,13 @@ class CartPage extends StatelessWidget {
                                   label: 'Remise ${cart.coupon?.code ?? ''}',
                                   value:
                                       '- ${Formatters.price(cart.quote.discount)}',
+                                  valueColor: AppColors.success,
+                                ),
+                              if (cart.quote.coveredAmount > 0)
+                                SummaryRow(
+                                  label: 'Couvert par l’abonnement',
+                                  value:
+                                      '- ${Formatters.price(cart.quote.coveredAmount)}',
                                   valueColor: AppColors.success,
                                 ),
                               const Divider(height: 22),
@@ -474,6 +485,24 @@ class CartItemCard extends StatelessWidget {
                           icon: const Icon(Icons.tune, size: 16),
                           label: const Text('Modifier'),
                         ),
+                      if (product != null && product.isFormula)
+                        IconButton(
+                          tooltip: 'Dupliquer et modifier',
+                          icon: const Icon(
+                            Icons.copy_all_outlined,
+                            color: AppColors.secondaryText,
+                            size: 22,
+                          ),
+                          onPressed: cart.busy || cart.hasPendingMutation
+                              ? null
+                              : () => context.push(
+                                  AppRoutes.configure(
+                                    product,
+                                    cartItemId: item.id,
+                                    duplicate: true,
+                                  ),
+                                ),
+                        ),
                       IconButton(
                         tooltip: 'Retirer du panier',
                         icon: const Icon(
@@ -591,45 +620,51 @@ class _CouponFieldState extends State<CouponField> {
       );
     }
 
+    final field = TextField(
+      controller: _controller,
+      textCapitalization: TextCapitalization.characters,
+      decoration: const InputDecoration(
+        hintText: 'Code promo',
+        prefixIcon: Icon(
+          Icons.local_offer_outlined,
+          color: AppColors.secondaryText,
+        ),
+      ),
+    );
+    final apply = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 54),
+      child: OutlinedButton(
+        style: OutlinedButton.styleFrom(minimumSize: const Size(0, 54)),
+        onPressed: cart.couponLoading
+            ? null
+            : () =>
+                  context.read<CartController>().applyCoupon(_controller.text),
+        child: cart.couponLoading
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Text('Appliquer'),
+      ),
+    );
+    // En grand texte, le bouton passe sous le champ.
+    final large = MediaQuery.textScalerOf(context).scale(1) > 1.5;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _controller,
-                textCapitalization: TextCapitalization.characters,
-                decoration: const InputDecoration(
-                  hintText: 'Code promo',
-                  prefixIcon: Icon(
-                    Icons.local_offer_outlined,
-                    color: AppColors.secondaryText,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.s),
-            SizedBox(
-              height: 54,
-              child: OutlinedButton(
-                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 54)),
-                onPressed: cart.couponLoading
-                    ? null
-                    : () => context.read<CartController>().applyCoupon(
-                        _controller.text,
-                      ),
-                child: cart.couponLoading
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text('Appliquer'),
-              ),
-            ),
-          ],
-        ),
+        if (large) ...[
+          field,
+          const SizedBox(height: AppSpacing.s),
+          apply,
+        ] else
+          Row(
+            children: [
+              Expanded(child: field),
+              const SizedBox(width: AppSpacing.s),
+              apply,
+            ],
+          ),
         if (cart.couponError != null)
           Padding(
             padding: const EdgeInsets.only(top: 6, left: 4),

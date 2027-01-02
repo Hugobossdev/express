@@ -55,6 +55,25 @@ Product decodeCatalogProduct(dynamic value) {
           min: 1,
           max: 100,
         ),
+        imageAsset: _optionalText(o['imageUrl']),
+        servings: [
+          for (final raw in ApiValues.list(o['servings'] ?? [], 'portions'))
+            _serving(ApiValues.map(raw, 'portion')),
+        ],
+        mixOf: ApiValues.strings(o['mixOf'] ?? [], 'mélange'),
+        pairsWith: ApiValues.strings(o['pairsWith'] ?? [], 'associations'),
+        portionPercent: ApiValues.integer(
+          o['portionPercent'] ?? 100,
+          'taille de portion',
+          min: 10,
+          max: 500,
+        ),
+        extraPrepMinutes: ApiValues.integer(
+          o['extraPrepMinutes'] ?? 0,
+          'préparation option',
+          max: 1440,
+        ),
+        plate: PlateSlot.tryParse(o['plate']),
       );
     }).toList();
     final min = ApiValues.integer(g['min'], 'minimum', max: 100);
@@ -75,6 +94,7 @@ Product decodeCatalogProduct(dynamic value) {
       step: ApiValues.integer(g['step'] ?? 1, 'étape', min: 1, max: 100),
       visibleWhen: ApiValues.strings(g['visibleWhen'] ?? [], 'conditions'),
       options: options,
+      role: _optionalText(g['role']),
     );
   }).toList();
   if (variants.map((v) => v.id).toSet().length != variants.length ||
@@ -116,6 +136,11 @@ Product decodeCatalogProduct(dynamic value) {
         ? null
         : ApiValues.text(j['kitchenId'], 'cuisine'),
     offerId: j['offerId'] as String?,
+    rating: switch (j['rating']) {
+      {'average': final num average, 'count': final int count} when count > 0 =>
+        ProductRating(average.toDouble(), count),
+      _ => null,
+    },
     provenance: DataProvenance.fromJson(metadata),
     shortDescription: j['description'] as String? ?? '',
     description: j['description'] as String? ?? '',
@@ -153,6 +178,12 @@ Product decodeCatalogProduct(dynamic value) {
     updatedAt: ApiValues.date(j['updatedAt'], 'mise à jour produit'),
   );
 }
+
+Serving _serving(Map<String, dynamic> s) => Serving(
+  label: ApiValues.text(s['label'], 'nom portion'),
+  quantity: ApiValues.integer(s['quantity'], 'quantité portion', min: 1),
+  unit: ApiValues.text(s['unit'], 'unité portion'),
+);
 
 /// Optional display text: blank or non-string values are ignored.
 String? _optionalText(Object? value) =>

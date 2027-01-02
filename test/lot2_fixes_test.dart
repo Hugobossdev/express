@@ -48,6 +48,7 @@ class _SkewedPrices extends MockPricingRepository {
     Coupon? coupon,
     DateTime? requestedTime,
     String? kitchenId,
+    int? includedMeals,
   }) async => PriceQuote(
     quoteId: 'quote-1',
     expiresAt: expiresAt,

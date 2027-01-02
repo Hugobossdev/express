@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import 'package:miadounou/core/utils/formatters.dart';
 import 'package:miadounou/features/builder/food_builder_controller.dart';
 import 'package:miadounou/features/builder/widgets/builder_recap.dart';
 import 'package:miadounou/shared/widgets/app_state_views.dart';
@@ -11,7 +12,10 @@ import 'package:miadounou/theme.dart';
 /// Last step: what the kitchen should know (removals, spice, preferences,
 /// instructions), then the full review before the cart.
 class BuilderFinalStep extends StatefulWidget {
-  const BuilderFinalStep({super.key});
+  const BuilderFinalStep({super.key, this.changesKey});
+
+  /// Lets the action bar scroll back to what must be read.
+  final Key? changesKey;
 
   @override
   State<BuilderFinalStep> createState() => _BuilderFinalStepState();
@@ -68,6 +72,7 @@ class _BuilderFinalStepState extends State<BuilderFinalStep> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        CompositionChanges(key: widget.changesKey),
         if (b.product.removableIngredients.isNotEmpty) ...[
           title(
             'Retirer des ingrédients (gratuit)',
@@ -101,7 +106,7 @@ class _BuilderFinalStepState extends State<BuilderFinalStep> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final p in FoodBuilderController.preferenceTags)
+              for (final p in b.preferenceOptions)
                 chip(p, b.preferences.contains(p), () => b.togglePreference(p)),
             ],
           ),
@@ -130,6 +135,14 @@ class _BuilderFinalStepState extends State<BuilderFinalStep> {
             alignLabelWithHint: true,
           ),
         ),
+        for (final warning in b.instructionWarnings)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.s),
+            child: Semantics(
+              liveRegion: true,
+              child: AppNotice(tone: AppNoticeTone.warning, message: warning),
+            ),
+          ),
         const SizedBox(height: AppSpacing.l),
         title('Vérifie ta composition'),
         Container(
@@ -168,6 +181,57 @@ class _BuilderFinalStepState extends State<BuilderFinalStep> {
           ),
         ],
         const SizedBox(height: AppSpacing.m),
+      ],
+    );
+  }
+}
+
+/// Everything that changed since the composition was saved, named one by one.
+class CompositionChanges extends StatelessWidget {
+  const CompositionChanges({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final b = context.watch<FoodBuilderController>();
+    final lost = b.lostRemovals.map((label) => '« Sans $label »').join(', ');
+    final changes = [
+      if (b.droppedChoices.isNotEmpty)
+        'Ces choix ne sont plus proposés et ont été retirés : ${b.droppedChoices.join(', ')}.',
+      if (b.lostVariant case final label?)
+        b.product.variants.isEmpty
+            ? 'La variante « $label » n’est plus proposée.'
+            : 'La variante « $label » n’est plus disponible : choisis-en une autre.',
+      if (b.priceChange case final price?)
+        'Enregistrée à ${Formatters.price(price.saved)}, aujourd’hui ${Formatters.price(price.today)} l’unité.',
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (b.lostRemovals.isNotEmpty) ...[
+          AppNotice(
+            title: 'Attention à ce que tu évites',
+            tone: AppNoticeTone.danger,
+            icon: Icons.warning_amber,
+            message:
+                '$lost n’est plus possible : ton plat pourra en contenir. En cas d’allergie, choisis un autre plat.',
+          ),
+          if (b.needsRemovalConfirmation) ...[
+            const SizedBox(height: AppSpacing.s),
+            OutlinedButton(
+              onPressed: b.confirmLostRemovals,
+              child: const Text('J’ai compris'),
+            ),
+          ],
+          const SizedBox(height: AppSpacing.m),
+        ],
+        if (changes.isNotEmpty) ...[
+          AppNotice(
+            title: 'Ce qui a changé',
+            tone: AppNoticeTone.warning,
+            message: changes.join('\n'),
+          ),
+          const SizedBox(height: AppSpacing.m),
+        ],
       ],
     );
   }

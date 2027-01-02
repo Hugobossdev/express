@@ -24,6 +24,7 @@ import 'package:miadounou/core/repositories/http_repositories.dart';
 
 import 'fixtures/mock_repositories.dart';
 
+import 'package:miadounou/core/state/builder_drafts.dart';
 import 'package:miadounou/core/state/cart_controller.dart';
 import 'package:miadounou/core/state/order_controller.dart';
 import 'package:miadounou/core/state/session_controller.dart';
@@ -362,7 +363,10 @@ void main() {
     'session expiry replaces every private controller and blocks private route',
     (tester) async {
       final notifications = NotificationService();
-      await tester.pumpWidget(MiadounouApp(notificationService: notifications));
+      await tester.pumpWidget(MiadounouApp(
+          notificationService: notifications,
+          drafts: BuilderDrafts(),
+        ));
       await tester.pump();
       var ctx = tester.element(find.byType(MaterialApp));
       final session = ctx.read<SessionController>();

@@ -1,0 +1,97 @@
+{
+  "notice": "Assiette SYNTHÉTIQUE réservée aux tests. La même copie sert aux tests du serveur et d'Express : toute modification se fait dans les deux dépôts.",
+  "deliveryFee": 300,
+  "product": {
+    "name": "Assiette d'essai",
+    "basePriceMinor": 1000,
+    "prepMinutes": 20,
+    "allergens": [],
+    "removableIngredients": [{ "id": "oignon_cru", "label": "Oignon" }],
+    "modifierGroups": [
+      { "id": "bases", "title": "Ta base", "role": "base", "step": 1, "selection": "single", "min": 1, "max": 1, "options": [
+        { "id": "attieke", "label": "Attiéké", "priceDelta": 0, "available": true, "allergens": ["Gluten"], "incompatibleWith": [], "servings": [{ "label": "Attiéké", "quantity": 300, "unit": "g" }], "pairsWith": ["poisson"] },
+        { "id": "alloco", "label": "Alloco", "priceDelta": 0, "available": true, "allergens": [], "incompatibleWith": [], "servings": [{ "label": "Alloco", "quantity": 300, "unit": "g" }], "pairsWith": ["poulet"] },
+        { "id": "mixte", "label": "Moitié attiéké, moitié alloco", "priceDelta": 0, "available": true, "allergens": [], "incompatibleWith": [], "mixOf": ["attieke", "alloco"] }
+      ] },
+      { "id": "portions", "title": "Ta portion", "role": "portion", "step": 1, "selection": "single", "min": 1, "max": 1, "options": [
+        { "id": "normale", "label": "Normale", "priceDelta": 0, "available": true, "isDefault": true, "allergens": [], "incompatibleWith": [] },
+        { "id": "grande", "label": "Grande", "priceDelta": 500, "available": true, "allergens": [], "incompatibleWith": [], "portionPercent": 150 }
+      ] },
+      { "id": "proteines", "title": "Ta protéine", "role": "protein", "step": 2, "selection": "single", "min": 1, "max": 1, "options": [
+        { "id": "poulet", "label": "Poulet braisé", "priceDelta": 1000, "available": true, "allergens": [], "incompatibleWith": [], "servings": [{ "label": "Poulet braisé", "quantity": 1, "unit": "morceau" }] },
+        { "id": "poisson", "label": "Poisson grillé", "priceDelta": 1200, "available": true, "allergens": ["Poisson"], "incompatibleWith": [], "extraPrepMinutes": 10 }
+      ] },
+      { "id": "accompagnements", "title": "Tes crudités", "role": "side", "step": 2, "selection": "multiple", "min": 0, "max": 1, "options": [
+        { "id": "crudites", "label": "Crudités", "priceDelta": 200, "available": true, "allergens": [], "incompatibleWith": [], "servings": [{ "label": "Crudités", "quantity": 60, "unit": "g" }] }
+      ] },
+      { "id": "sauces", "title": "Ta sauce", "role": "sauce", "step": 3, "selection": "multiple", "min": 0, "max": 1, "options": [
+        { "id": "arachide", "label": "Sauce arachide", "priceDelta": 100, "available": true, "allergens": ["Arachide"], "incompatibleWith": ["moutarde"] }
+      ] },
+      { "id": "sauces_poisson", "title": "Sauce du poisson", "role": "sauce", "step": 3, "selection": "single", "min": 0, "max": 1, "visibleWhen": ["poisson"], "options": [
+        { "id": "moutarde", "label": "Sauce moutarde", "priceDelta": 150, "available": true, "allergens": ["Moutarde"], "incompatibleWith": ["arachide"] }
+      ] },
+      { "id": "supplements", "title": "Tes suppléments", "role": "extra", "step": 4, "selection": "multiple", "min": 0, "max": 3, "options": [
+        { "id": "oeuf", "label": "Œuf", "priceDelta": 200, "available": true, "maxQuantity": 3, "allergens": ["Œufs"], "incompatibleWith": [], "servings": [{ "label": "Œuf", "quantity": 1, "unit": "pièce" }] }
+      ] },
+      { "id": "force", "title": "Ton piment", "role": "spice", "step": 4, "selection": "single", "min": 0, "max": 1, "options": [
+        { "id": "doux", "label": "Doux", "priceDelta": 0, "available": true, "allergens": [], "incompatibleWith": [] },
+        { "id": "fort", "label": "Fort", "priceDelta": 0, "available": true, "allergens": [], "incompatibleWith": [] }
+      ] }
+    ]
+  },
+  "publicOptions": {
+    "mixte": { "available": true, "allergens": ["Gluten"], "servings": [{ "label": "Attiéké", "quantity": 150, "unit": "g" }, { "label": "Alloco", "quantity": 150, "unit": "g" }] }
+  },
+  "recipe": {
+    "ingredients": { "barquette": 1 },
+    "rules": [
+      { "kind": "OPTION", "selectionId": "attieke", "ingredients": { "semoule": 200 } },
+      { "kind": "OPTION", "selectionId": "alloco", "ingredients": { "banane": 400 } },
+      { "kind": "OPTION", "selectionId": "mixte", "ingredients": { "semoule": 100, "banane": 200 } },
+      { "kind": "OPTION", "selectionId": "normale", "ingredients": {} },
+      { "kind": "OPTION", "selectionId": "grande", "ingredients": {} },
+      { "kind": "OPTION", "selectionId": "poulet", "ingredients": { "poulet_cru": 250 } },
+      { "kind": "OPTION", "selectionId": "poisson", "ingredients": { "poisson_cru": 300 } },
+      { "kind": "OPTION", "selectionId": "crudites", "ingredients": { "legumes": 60, "oignon": 15 } },
+      { "kind": "OPTION", "selectionId": "arachide", "ingredients": { "pate_arachide": 30 } },
+      { "kind": "OPTION", "selectionId": "moutarde", "ingredients": { "moutarde_pot": 20 } },
+      { "kind": "OPTION", "selectionId": "oeuf", "ingredients": { "oeuf_frais": 1 } },
+      { "kind": "OPTION", "selectionId": "doux", "ingredients": {} },
+      { "kind": "OPTION", "selectionId": "fort", "ingredients": {} },
+      { "kind": "REMOVAL", "selectionId": "oignon_cru", "ingredients": { "oignon": -15 } }
+    ]
+  },
+  "cases": [
+    { "name": "assiette mixte 150 + 150", "options": { "mixte": 1, "normale": 1, "poulet": 1, "crudites": 1 }, "removals": [], "quantity": 1,
+      "unitPrice": 2200, "lineTotal": 2200, "allergens": ["Gluten"], "prepMinutes": 20,
+      "servings": ["150 g Attiéké", "150 g Alloco", "1 morceau Poulet braisé", "60 g Crudités"],
+      "needs": { "barquette": 1, "semoule": 100, "banane": 200, "poulet_cru": 250, "legumes": 60, "oignon": 15 } },
+    { "name": "avec un œuf", "options": { "mixte": 1, "normale": 1, "poulet": 1, "crudites": 1, "oeuf": 1 }, "removals": [], "quantity": 1,
+      "unitPrice": 2400, "lineTotal": 2400, "allergens": ["Gluten", "Œufs"], "prepMinutes": 20,
+      "servings": ["150 g Attiéké", "150 g Alloco", "1 morceau Poulet braisé", "60 g Crudités", "1 pièce Œuf"],
+      "needs": { "barquette": 1, "semoule": 100, "banane": 200, "poulet_cru": 250, "legumes": 60, "oignon": 15, "oeuf_frais": 1 } },
+    { "name": "deux assiettes identiques", "options": { "mixte": 1, "normale": 1, "poulet": 1, "crudites": 1 }, "removals": [], "quantity": 2,
+      "unitPrice": 2200, "lineTotal": 4400, "allergens": ["Gluten"], "prepMinutes": 20,
+      "servings": ["150 g Attiéké", "150 g Alloco", "1 morceau Poulet braisé", "60 g Crudités"],
+      "needs": { "barquette": 2, "semoule": 200, "banane": 400, "poulet_cru": 500, "legumes": 120, "oignon": 30 } },
+    { "name": "sans crudités", "options": { "mixte": 1, "normale": 1, "poulet": 1 }, "removals": [], "quantity": 1,
+      "unitPrice": 2000, "lineTotal": 2000, "allergens": ["Gluten"], "prepMinutes": 20,
+      "servings": ["150 g Attiéké", "150 g Alloco", "1 morceau Poulet braisé"],
+      "needs": { "barquette": 1, "semoule": 100, "banane": 200, "poulet_cru": 250 } },
+    { "name": "grande portion mixte, deux œufs, sans oignon, deux assiettes", "options": { "mixte": 1, "grande": 1, "poulet": 1, "crudites": 1, "oeuf": 2 }, "removals": ["oignon_cru"], "quantity": 2,
+      "unitPrice": 3100, "lineTotal": 6200, "allergens": ["Gluten", "Œufs"], "prepMinutes": 20,
+      "servings": ["225 g Attiéké", "225 g Alloco", "1 morceau Poulet braisé", "60 g Crudités", "2 pièce Œuf"],
+      "needs": { "barquette": 2, "semoule": 300, "banane": 600, "poulet_cru": 500, "legumes": 120, "oeuf_frais": 4 } },
+    { "name": "poisson et sa sauce", "options": { "attieke": 1, "normale": 1, "poisson": 1, "moutarde": 1 }, "removals": [], "quantity": 1,
+      "unitPrice": 2350, "lineTotal": 2350, "allergens": ["Gluten", "Poisson", "Moutarde"], "prepMinutes": 30,
+      "servings": ["300 g Attiéké"],
+      "needs": { "barquette": 1, "semoule": 200, "poisson_cru": 300, "moutarde_pot": 20 } }
+  ],
+  "refused": [
+    { "name": "sauce conditionnelle sans son déclencheur", "options": { "mixte": 1, "normale": 1, "poulet": 1, "moutarde": 1 } },
+    { "name": "deux bases entières au lieu du mélange", "options": { "attieke": 1, "alloco": 1, "normale": 1, "poulet": 1 } },
+    { "name": "sans base", "options": { "normale": 1, "poulet": 1 } },
+    { "name": "quatre œufs", "options": { "mixte": 1, "normale": 1, "poulet": 1, "oeuf": 4 } },
+    { "name": "option inconnue", "options": { "mixte": 1, "normale": 1, "poulet": 1, "inconnue": 1 } }
+  ]
+}

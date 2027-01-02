@@ -54,6 +54,7 @@ class _TwoKitchens extends MockPricingRepository {
     Coupon? coupon,
     DateTime? requestedTime,
     String? kitchenId,
+    int? includedMeals,
   }) async {
     quoted.add((
       kitchen: kitchenId,

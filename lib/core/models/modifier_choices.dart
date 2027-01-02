@@ -17,6 +17,9 @@ class ModifierChoices {
   final List<ModifierGroup> groups;
   final Map<String, Set<String>> selected = {};
 
+  ModifierChoices copy() =>
+      ModifierChoices(groups, initial: selected, initialQuantities: quantities);
+
   /// optionId -> units; absent = 1.
   final Map<String, int> quantities = {};
   int quantityOf(String optionId) => quantities[optionId] ?? 1;

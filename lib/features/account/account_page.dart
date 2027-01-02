@@ -6,10 +6,15 @@ import 'package:provider/provider.dart';
 
 import 'package:miadounou/core/repositories/http_api_client.dart';
 import 'package:miadounou/core/state/catalog_controller.dart';
+import 'package:miadounou/core/state/group_list_controller.dart';
+import 'package:miadounou/core/state/meal_week_controller.dart';
 import 'package:miadounou/core/state/engagement_controller.dart';
 import 'package:miadounou/core/state/order_controller.dart';
 import 'package:miadounou/core/state/session_controller.dart';
+import 'package:miadounou/core/state/subscription_controller.dart';
 import 'package:miadounou/core/utils/formatters.dart';
+import 'package:miadounou/features/subscription/subscription_page.dart'
+    show availableMeals;
 import 'package:miadounou/nav.dart';
 import 'package:miadounou/shared/widgets/brand_widgets.dart';
 import 'package:miadounou/shared/widgets/motion.dart';
@@ -102,6 +107,17 @@ class AccountPage extends StatelessWidget {
                   onTap: () => context.push(AppRoutes.favorites),
                 ),
                 AppMenuTile(
+                  icon: Icons.bookmarks_outlined,
+                  title: 'Mes compositions',
+                  onTap: () => context.push(AppRoutes.compositions),
+                ),
+                if (context.watch<GroupListController?>()?.visible == true)
+                  AppMenuTile(
+                    icon: Icons.groups_outlined,
+                    title: 'Mes groupes',
+                    onTap: () => context.push(AppRoutes.groups),
+                  ),
+                AppMenuTile(
                   icon: Icons.replay_outlined,
                   title: 'Recommander un plat',
                   onTap: () => context.push(AppRoutes.reorder),
@@ -133,6 +149,27 @@ class AccountPage extends StatelessWidget {
             _Section(
               title: 'Organiser mes repas',
               children: [
+                if (context.watch<MealWeekController?>()?.visible == true)
+                  AppMenuTile(
+                    icon: Icons.calendar_month_outlined,
+                    title: 'Ma semaine',
+                    subtitle: 'Prévois tes repas à l’avance',
+                    onTap: () => context.push(AppRoutes.mealWeek),
+                  ),
+                if (context.watch<SubscriptionController?>() case final meals?
+                    when meals.visible)
+                  AppMenuTile(
+                    icon: Icons.card_membership_outlined,
+                    title: 'Mon abonnement',
+                    subtitle: switch (meals.subscription) {
+                      final s? when s.request != null => 'Paiement à terminer',
+                      final s? when s.current != null => availableMeals(
+                        s.available,
+                      ),
+                      _ => 'Des repas payés d’avance',
+                    },
+                    onTap: () => context.push(AppRoutes.subscription),
+                  ),
                 AppMenuTile(
                   icon: Icons.savings_outlined,
                   title: 'Idées selon mon budget',

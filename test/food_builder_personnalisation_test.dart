@@ -158,7 +158,7 @@ void main() {
     expect(find.text('Cuisson'), findsWidgets);
     await _tap(t, find.text('Retour'));
     await _tap(t, find.text('Poulet'));
-    expect(find.text('Choix de cuisson retirés'), findsOneWidget);
+    expect(find.text('Choix de cuisson retirés (Saignant)'), findsOneWidget);
   });
 
   testWidgets('removals section only when the dish has some', (t) async {

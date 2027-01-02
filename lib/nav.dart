@@ -11,6 +11,8 @@ import 'core/models/catalog_models.dart';
 import 'package:go_router/go_router.dart';
 
 import 'features/auth/otp_page.dart';
+import 'features/budget/budget_page.dart';
+import 'features/builder/compositions_page.dart';
 import 'features/builder/food_builder_page.dart';
 import 'features/account/favorites_page.dart';
 import 'features/account/rewards_page.dart';
@@ -33,6 +35,23 @@ import 'features/account/account_page.dart';
 import 'features/catalog/catalog_page.dart';
 import 'features/catalog/categories_page.dart';
 import 'features/catalog/search_page.dart';
+import 'features/groups/create_group_page.dart';
+import 'features/groups/edit_group_page.dart';
+import 'features/groups/group_checkout_page.dart';
+import 'features/groups/group_menu_page.dart';
+import 'features/groups/group_page.dart';
+import 'features/groups/group_scope.dart';
+import 'features/groups/join_group_page.dart';
+import 'features/groups/my_groups_page.dart';
+import 'features/catalog/kitchen_menu_page.dart';
+import 'features/meals/automation_page.dart';
+import 'features/meals/meal_checkout_page.dart';
+import 'features/meals/meal_edit_page.dart';
+import 'features/meals/meal_scope.dart';
+import 'features/meals/week_page.dart';
+import 'features/subscription/plan_page.dart';
+import 'features/subscription/subscription_page.dart';
+import 'features/subscription/subscription_payment_page.dart';
 import 'features/home/home_page.dart';
 import 'features/orders/orders_page.dart';
 import 'features/shell/app_shell.dart';
@@ -51,8 +70,10 @@ class AppRoutes {
     String? variantId,
     String? cartItemId,
     int quantity = 1,
+    bool duplicate = false,
   }) {
     final query = {
+      if (duplicate) 'copie': '1',
       if (product.isCake) 'productId': product.id,
       if (variantId != null) 'variantId': variantId,
       if (cartItemId != null && !product.isCake) 'cartItemId': cartItemId,
@@ -63,6 +84,15 @@ class AppRoutes {
       queryParameters: query.isEmpty ? null : query,
     ).toString();
   }
+
+  static String openComposition(String productId, String id) => Uri(
+    path: '$builder/$productId',
+    queryParameters: {'composition': id},
+  ).toString();
+
+  /// Back to the choices a guest wanted to save, once signed in.
+  static String resumeComposition(String productId) =>
+      '$builder/$productId?reprise=1';
 
   // Access & discovery
   static const String splash = '/'; // EX-01
@@ -114,6 +144,28 @@ class AppRoutes {
   // P2
   static const String cakeBuilder = '/cake-builder'; // EX-15
   static const String favorites = '/favoris'; // EX-16
+  static const String compositions = '/compositions';
+  static const String budget = '/budget';
+  static const String groups = '/groupes';
+  static const String group = '/groupe';
+  static const String mealWeek = '/semaine';
+  static const String mealEdit = '$mealWeek/repas';
+  static const String mealMenu = '$mealEdit/plats';
+  static String mealDish(String productId, {String? lineId}) =>
+      '$mealEdit/plat/$productId${lineId == null ? '' : '?ligne=$lineId'}';
+  static String mealOrder(String scheduleId, String monday) =>
+      '$mealWeek/commander?serie=$scheduleId&semaine=$monday';
+  static String mealAutomation(String scheduleId) =>
+      '$mealWeek/automatique?serie=$scheduleId';
+  static String mealIn(String scheduleId, String monday) =>
+      '$mealEdit?serie=$scheduleId&semaine=$monday';
+  static const String subscription = '/abonnement';
+  static const String subscriptionPayment = '$subscription/paiement';
+  static String plan(String id) => '$subscription/formule/$id';
+  static const String groupNew = '$group/nouveau';
+  static const String groupJoin = '$group/rejoindre';
+  static String groupDish(String groupId, String productId, {String? lineId}) =>
+      '$group/$groupId/plat/$productId${lineId == null ? '' : '?ligne=$lineId'}';
   static const String coupons = '/coupons'; // EX-18
   static const String reorder = '/recommander'; // EX-30
   static const String rewards = '/recompenses'; // EX-34
@@ -186,14 +238,21 @@ class AppRouter {
           AppRoutes.privacy,
           AppRoutes.profile,
           AppRoutes.favorites,
+          AppRoutes.compositions,
+          AppRoutes.groups,
+          AppRoutes.group,
+          AppRoutes.mealWeek,
+          AppRoutes.subscription,
           AppRoutes.rewards,
           AppRoutes.coupons,
           AppRoutes.reorder,
           AppRoutes.cakeBuilder,
         ];
-        final protected = private.any(
-          (p) => state.uri.path == p || state.uri.path.startsWith('$p/'),
-        );
+        final protected =
+            state.uri.queryParameters.containsKey('composition') ||
+            private.any(
+              (p) => state.uri.path == p || state.uri.path.startsWith('$p/'),
+            );
         if (protected && !session.isAuthenticated) {
           session.returnLocation = state.uri.toString();
           return AppRoutes.login;
@@ -323,18 +382,7 @@ class AppRouter {
         GoRoute(
           path: '${AppRoutes.builder}/:id',
           name: 'builder',
-          pageBuilder: (c, s) => _risePage(
-            FoodBuilderPage(
-              productId: s.pathParameters['id'] ?? '',
-              variantId: s.uri.queryParameters['variantId'],
-              cartItemId: s.uri.queryParameters['cartItemId'],
-              // A hand-edited link cannot ask for more than the stepper allows.
-              quantity:
-                  (int.tryParse(s.uri.queryParameters['quantity'] ?? '') ?? 1)
-                      .clamp(1, 20),
-            ),
-            s,
-          ),
+          pageBuilder: (c, s) => _risePage(FoodBuilderPage.fromRoute(s), s),
         ),
 
         // Addresses & checkout
@@ -463,6 +511,132 @@ class AppRouter {
           path: AppRoutes.favorites,
           name: 'favorites',
           builder: (c, s) => const FavoritesPage(),
+        ),
+        GoRoute(
+          path: AppRoutes.budget,
+          name: 'budget',
+          builder: (c, s) => const BudgetPage(),
+        ),
+        GoRoute(
+          path: AppRoutes.compositions,
+          name: 'compositions',
+          builder: (c, s) => const CompositionsPage(),
+        ),
+        GoRoute(
+          path: AppRoutes.groups,
+          name: 'groups',
+          builder: (c, s) => const MyGroupsPage(),
+        ),
+        GoRoute(
+          path: AppRoutes.groupNew,
+          name: 'groupNew',
+          builder: (c, s) => const CreateGroupPage(),
+        ),
+        GoRoute(
+          path: AppRoutes.groupJoin,
+          name: 'groupJoin',
+          builder: (c, s) {
+            final code = s.uri.queryParameters['code'];
+            return JoinGroupPage(key: ValueKey(code), code: code);
+          },
+        ),
+        // Le groupe et le menu de sa cuisine, partagés par ses écrans.
+        ShellRoute(
+          builder: (c, s, child) {
+            final id = s.pathParameters['id']!;
+            return GroupScope(key: ValueKey(id), groupId: id, child: child);
+          },
+          routes: [
+            GoRoute(
+              path: '${AppRoutes.group}/:id',
+              name: 'group',
+              builder: (c, s) => const GroupPage(),
+            ),
+            GoRoute(
+              path: '${AppRoutes.group}/:id/plats',
+              name: 'groupMenu',
+              builder: (c, s) => const GroupMenuPage(),
+            ),
+            GoRoute(
+              path: '${AppRoutes.group}/:id/plat/:productId',
+              name: 'groupDish',
+              builder: (c, s) => GroupDishPage(
+                productId: s.pathParameters['productId']!,
+                lineId: s.uri.queryParameters['ligne'],
+              ),
+            ),
+            GoRoute(
+              path: '${AppRoutes.group}/:id/commander',
+              name: 'groupCheckout',
+              builder: (c, s) => const GroupCheckoutPage(),
+            ),
+            GoRoute(
+              path: '${AppRoutes.group}/:id/modifier',
+              name: 'groupEdit',
+              builder: (c, s) => const EditGroupPage(),
+            ),
+          ],
+        ),
+        GoRoute(
+          path: AppRoutes.mealWeek,
+          name: 'mealWeek',
+          builder: (c, s) => const WeekPage(),
+        ),
+        GoRoute(
+          path: '${AppRoutes.mealWeek}/commander',
+          name: 'mealOrder',
+          builder: (c, s) => MealCheckoutPage(
+            scheduleId: s.uri.queryParameters['serie'] ?? '',
+            monday: s.uri.queryParameters['semaine'] ?? '',
+          ),
+        ),
+        GoRoute(
+          path: '${AppRoutes.mealWeek}/automatique',
+          name: 'mealAutomation',
+          builder: (c, s) =>
+              AutomationPage(scheduleId: s.uri.queryParameters['serie'] ?? ''),
+        ),
+        GoRoute(
+          path: AppRoutes.subscription,
+          name: 'subscription',
+          builder: (c, s) => const SubscriptionPage(),
+        ),
+        GoRoute(
+          path: AppRoutes.subscriptionPayment,
+          name: 'subscriptionPayment',
+          builder: (c, s) => const SubscriptionPaymentPage(),
+        ),
+        GoRoute(
+          path: '${AppRoutes.subscription}/formule/:id',
+          name: 'plan',
+          builder: (c, s) => PlanPage(planId: s.pathParameters['id']!),
+        ),
+        // Un repas en cours d'écriture et le menu de sa cuisine, partagés par ses écrans.
+        ShellRoute(
+          builder: (c, s, child) => MealScope(uri: s.uri, child: child),
+          routes: [
+            GoRoute(
+              path: AppRoutes.mealEdit,
+              name: 'mealEdit',
+              builder: (c, s) => const MealEditPage(),
+            ),
+            GoRoute(
+              path: AppRoutes.mealMenu,
+              name: 'mealMenu',
+              builder: (c, s) => const KitchenMenuPage(
+                header: 'Choisis les plats de ce repas.',
+                fallback: AppRoutes.mealEdit,
+              ),
+            ),
+            GoRoute(
+              path: '${AppRoutes.mealEdit}/plat/:productId',
+              name: 'mealDish',
+              builder: (c, s) => FoodBuilderPage(
+                productId: s.pathParameters['productId']!,
+                mealLineId: s.uri.queryParameters['ligne'],
+              ),
+            ),
+          ],
         ),
         GoRoute(
           path: AppRoutes.coupons,

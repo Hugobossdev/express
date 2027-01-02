@@ -51,7 +51,8 @@ class CartController extends ChangeNotifier {
     String orderId,
     List<OrderItem> orderedItems,
   ) async {
-    if (_consumedOrders.contains(orderId)) return;
+    // A group order is paid without anything taken from this cart.
+    if (orderedItems.isEmpty || _consumedOrders.contains(orderId)) return;
     if (_pendingConsumption == orderId && hasPendingMutation) {
       await retryPending();
       if (_consumedOrders.contains(orderId)) return;
@@ -87,6 +88,16 @@ class CartController extends ChangeNotifier {
   bool couponLoading = false;
   Coupon? coupon;
   DeliveryZone? zone;
+
+  /// Les repas inclus du dernier devis, gardés à l'écran pendant le suivant.
+  IncludedMeals? includedMeals;
+
+  /// Nombre choisi par le client ; null : le plus possible.
+  int? _mealsWanted;
+
+  /// Des plats tenus ailleurs que dans le panier personnel, qui n'est alors ni
+  /// vidé ni modifié : le bouton qui y ramène depuis le paiement.
+  String? get heldLabel => null;
 
   /// Chosen delivery window; null means as soon as possible.
   DeliverySlot? slot;
@@ -419,6 +430,11 @@ class CartController extends ChangeNotifier {
     await refreshQuote();
   }
 
+  Future<void> setIncludedMeals(int count) async {
+    _mealsWanted = count;
+    await refreshQuote();
+  }
+
   Future<void> setSlot(DeliverySlot? value) async {
     slot = value;
     accepted = null;
@@ -525,7 +541,19 @@ class CartController extends ChangeNotifier {
     if (needsChoice) {
       throw const ApiException('Choisis d’abord le panier à conserver.');
     }
-    await _save([..._items, item]);
+    // The same plate twice is one line of two; anything the kitchen would
+    // read differently stays apart.
+    final key = item.recipeKey;
+    final same = _items
+        .where((i) => i.recipeKey == key && i.quantity + item.quantity <= 20)
+        .firstOrNull;
+    await _save([
+      for (final i in _items)
+        identical(i, same)
+            ? i.copyWith(quantity: i.quantity + item.quantity)
+            : i,
+      if (same == null) item,
+    ]);
   }
 
   Future<void> updateQuantity(String id, int quantity) async {
@@ -582,6 +610,8 @@ class CartController extends ChangeNotifier {
 
   void _resetOrderOptions() {
     coupon = null;
+    includedMeals = null;
+    _mealsWanted = null;
     _resetSlot();
     orderInstructions = '';
   }
@@ -632,6 +662,8 @@ class CartController extends ChangeNotifier {
       final value = await _pricing.validateCoupon(code);
       if (_disposed) return;
       coupon = value;
+      // L'un ou l'autre : le code saisi en dernier l'emporte.
+      if (value != null) _mealsWanted = null;
       if (value == null) couponError = 'Code promotionnel invalide.';
     } catch (_) {
       couponError = 'Impossible de vérifier le code.';
@@ -676,26 +708,34 @@ class CartController extends ChangeNotifier {
       // Address, zone and time set together ask for one quote, not one each.
       await Future<void>.value();
       if (_disposed || generation != _quoteGeneration) return;
-      final result = await _requestQuote(coupon);
+      final result = await _requestQuote(coupon, _mealsWanted);
       if (!_disposed && generation == _quoteGeneration) {
         _applyQuote(result, generation);
       }
     } catch (e) {
       if (_disposed || generation != _quoteGeneration) return;
-      final rejected = coupon;
+      final rejected = coupon, meals = _mealsWanted ?? 0;
       // A server refusal with a code applied: if the same cart prices without
       // it, the code was the cause, so drop it instead of blocking checkout.
-      if (rejected != null &&
+      // Likewise for included meals used elsewhere since they were chosen.
+      if ((rejected != null || meals > 0) &&
           e is ApiException &&
           e.statusCode != null &&
           e.statusCode! < 500) {
         try {
-          final result = await _requestQuote(null);
+          final result = await _requestQuote(null, null);
           if (_disposed || generation != _quoteGeneration) return;
-          coupon = null;
-          couponError = e.code == 'COUPON_INVALID'
-              ? e.message
-              : 'Code « ${rejected.code} » refusé : invalide, expiré ou épuisé.';
+          if (meals > 0) {
+            // Never more meals than the customer chose: report the refusal instead.
+            if ((result.includedMeals?.used ?? 0) > meals) rethrow;
+            _mealsWanted = null;
+          }
+          if (rejected != null) {
+            coupon = null;
+            couponError = e.code == 'COUPON_INVALID'
+                ? e.message
+                : 'Code « ${rejected.code} » refusé : invalide, expiré ou épuisé.';
+          }
           _applyQuote(result, generation);
           return;
         } catch (_) {
@@ -720,17 +760,20 @@ class CartController extends ChangeNotifier {
     }
   }
 
-  Future<PriceQuote> _requestQuote(Coupon? withCoupon) => _pricing.quote(
-    items: List.of(_items),
-    zone: zone,
-    addressId: addressId,
-    coupon: withCoupon,
-    requestedTime: requestedTime,
-    kitchenId: accepted?.kitchenId,
-  );
+  Future<PriceQuote> _requestQuote(Coupon? withCoupon, int? meals) =>
+      _pricing.quote(
+        items: List.of(_items),
+        zone: zone,
+        addressId: addressId,
+        coupon: withCoupon,
+        requestedTime: requestedTime,
+        kitchenId: accepted?.kitchenId,
+        includedMeals: meals,
+      );
 
   void _applyQuote(PriceQuote result, int generation) {
     quote = result;
+    includedMeals = result.includedMeals;
     if (result.items != null && accepted == null) {
       _items = List.of(result.items!);
     }

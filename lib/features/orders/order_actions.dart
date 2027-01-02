@@ -23,6 +23,7 @@ class OrderActions extends StatelessWidget {
   /// Le serveur rembourse tout le montant payé, mais sans API fournisseur :
   /// l'équipe l'exécute à la main (aucun délai configuré, donc aucun promis).
   String _cancelledMessage() => switch (order.paymentStatus) {
+    _ when order.isFree => 'Commande annulée.',
     PaymentStatus.paid || PaymentStatus.partiallyRefunded => 'Commande annulée. Ton remboursement est traité manuellement par notre équipe : le statut du paiement passera à « Remboursé » une fois effectué.',
     // Paiement en cours : un débit tardif ou incertain est signalé à la finance.
     PaymentStatus.processing => 'Commande annulée. Si ton compte a été débité, notre équipe vérifie et te rembourse.',
@@ -35,7 +36,8 @@ class OrderActions extends StatelessWidget {
     final confirmed = await confirmDialog(
       context,
       title: 'Annuler cette commande ?',
-      message: 'L’annulation n’est possible que si la préparation n’a pas commencé. Si tu as déjà payé, le remboursement est traité ensuite.',
+      message:
+          'L’annulation n’est possible que si la préparation n’a pas commencé.${order.isFree ? '' : ' Si tu as déjà payé, le remboursement est traité ensuite.'}',
       cancelLabel: 'Conserver',
       confirmLabel: 'Confirmer l’annulation',
       destructive: true,

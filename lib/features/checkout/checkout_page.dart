@@ -5,6 +5,7 @@ import '../../shared/widgets/accessible_actions.dart';
 import 'package:flutter/material.dart';
 
 import '../cart/cart_sync_panel.dart';
+import 'quote_summary.dart';
 import 'slot_picker.dart';
 
 import 'package:go_router/go_router.dart';
@@ -17,7 +18,6 @@ import 'package:miadounou/nav.dart';
 import 'package:miadounou/shared/widgets/app_state_views.dart';
 import 'package:miadounou/shared/widgets/brand_widgets.dart';
 import 'package:miadounou/shared/widgets/motion.dart';
-import 'package:miadounou/shared/widgets/product_widgets.dart';
 import 'package:miadounou/theme.dart';
 
 /// EX-22 — Checkout : adresse, créneau, récapitulatif, paiement.
@@ -155,12 +155,14 @@ class _CheckoutPageState extends State<CheckoutPage> {
                                   ),
                           ),
                           const SizedBox(width: AppSpacing.s),
-                          Text(
-                            address == null ? 'Choisir' : 'Modifier',
-                            style: t.labelLarge?.copyWith(
-                              color: AppColors.action,
+                          // En grand texte, la flèche suffit : l'adresse garde la place.
+                          if (MediaQuery.textScalerOf(context).scale(1) <= 1.5)
+                            Text(
+                              address == null ? 'Choisir' : 'Modifier',
+                              style: t.labelLarge?.copyWith(
+                                color: AppColors.action,
+                              ),
                             ),
-                          ),
                           const Icon(
                             Icons.chevron_right,
                             color: AppColors.action,
@@ -196,41 +198,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   ],
                 ),
               ),
-              if (cart.quoteLoading) ...[
-                const SizedBox(height: AppSpacing.m),
-                LinearProgressIndicator(
-                  minHeight: 4,
-                  backgroundColor: AppColors.border,
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
-                  semanticsLabel: 'Calcul du devis',
-                ),
-              ],
-              // Ordering now is refused and the slot section already says why.
-              if (cart.quoteError != null && !slotMissing) ...[
-                const SizedBox(height: AppSpacing.m),
-                AppNotice(
-                  message: cart.quoteError!,
-                  tone: AppNoticeTone.danger,
-                  icon: Icons.error_outline,
-                ),
-              ],
-              if (cart.couponError != null) ...[
-                const SizedBox(height: AppSpacing.m),
-                AppNotice(
-                  message: '${cart.couponError!} Le code a été retiré.',
-                  tone: AppNoticeTone.warning,
-                  icon: Icons.local_offer_outlined,
-                ),
-              ],
-              if (!cart.quoteLoading && !cart.readyToPay && !slotMissing)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    onPressed: cart.refreshQuote,
-                    icon: const Icon(Icons.refresh),
-                    label: const Text('Recalculer le devis'),
-                  ),
-                ),
+              QuoteNotices(cart: cart, slotMissing: slotMissing),
               const SizedBox(height: AppSpacing.l),
               EntranceItem(
                 index: 2,
@@ -242,96 +210,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
                       trailing:
                           '${cart.count} article${cart.count > 1 ? 's' : ''}',
                     ),
-                    AppCard(
-                      child: Column(
-                        children: [
-                          for (final i in cart.quotedItems)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 12),
-                              child: Row(
-                                children: [
-                                  FoodImage(
-                                    asset: i.imageAsset,
-                                    width: 48,
-                                    height: 48,
-                                    radius: AppRadius.sm,
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          '${i.quantity}× ${i.productName}',
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: t.titleSmall?.copyWith(
-                                            fontSize: 14,
-                                          ),
-                                        ),
-                                        if (i.summaryLine.isNotEmpty)
-                                          Text(
-                                            i.summaryLine,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: t.bodySmall?.copyWith(
-                                              color: AppColors.secondaryText,
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(width: AppSpacing.s),
-                                  Text(
-                                    Formatters.price(i.lineTotal),
-                                    style: t.labelLarge?.copyWith(
-                                      fontFeatures: const [
-                                        FontFeature.tabularFigures(),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          const Divider(height: 12),
-                          SummaryRow(
-                            label: 'Sous-total',
-                            value: Formatters.price(cart.quote.subtotal),
-                          ),
-                          // Without a server quote the fees are unknown, not zero.
-                          SummaryRow(
-                            label: 'Livraison',
-                            value: cart.quote.quoteId == null
-                                ? 'À confirmer'
-                                : cart.quote.deliveryFee == 0
-                                ? 'Offerte'
-                                : Formatters.price(cart.quote.deliveryFee),
-                          ),
-                          SummaryRow(
-                            label: 'Emballage',
-                            value: cart.quote.quoteId == null
-                                ? 'À confirmer'
-                                : Formatters.price(cart.quote.serviceFee),
-                          ),
-                          if (cart.quote.discount > 0)
-                            SummaryRow(
-                              label: 'Remise',
-                              value:
-                                  '- ${Formatters.price(cart.quote.discount)}',
-                              valueColor: AppColors.success,
-                            ),
-                          const Divider(height: 18),
-                          SummaryRow(
-                            label: cart.quote.quoteId == null
-                                ? 'Total indicatif'
-                                : 'Total confirmé',
-                            value: Formatters.price(cart.quote.total),
-                            emphasize: true,
-                          ),
-                        ],
-                      ),
-                    ),
+                    const IncludedMealsCard(),
+                    QuoteSummary(cart: cart),
                     if (cart.orderInstructions.trim().isNotEmpty) ...[
                       const SizedBox(height: AppSpacing.s + 4),
                       AppCard(
@@ -445,6 +325,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
                         child: Text(
                           !canPay && cart.quoteLoading
                               ? 'Calcul du devis…'
+                              : canPay && cart.quote.total == 0
+                              ? 'Continuer'
                               : 'Choisir le paiement',
                           maxLines: 1,
                         ),

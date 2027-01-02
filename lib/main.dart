@@ -4,6 +4,12 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'core/session/session_persistence.dart';
 import 'core/repositories/reviews_repository.dart';
+import 'core/repositories/budget_repository.dart';
+import 'core/repositories/compositions_repository.dart';
+import 'core/state/builder_drafts.dart';
+import 'core/repositories/groups_repository.dart';
+import 'core/repositories/meals_repository.dart';
+import 'core/repositories/subscriptions_repository.dart';
 import 'core/maps/maps_repository.dart';
 import 'core/models/cart_models.dart';
 
@@ -19,8 +25,11 @@ import 'core/repositories/repositories.dart';
 import 'core/state/cart_controller.dart';
 import 'core/state/catalog_controller.dart';
 import 'core/state/engagement_controller.dart';
+import 'core/state/group_list_controller.dart';
+import 'core/state/meal_week_controller.dart';
 import 'core/state/order_controller.dart';
 import 'core/state/session_controller.dart';
+import 'core/state/subscription_controller.dart';
 import 'core/state/support_controller.dart';
 import 'core/notifications/notification_permission_service.dart';
 import 'core/notifications/notification_listener.dart' as push;
@@ -57,14 +66,21 @@ Future<void> main() async {
   }
   final notifications = NotificationService();
   await notifications.initialize();
-  runApp(MiadounouApp(notificationService: notifications));
+  final drafts = BuilderDrafts();
+  await drafts.load();
+  runApp(MiadounouApp(notificationService: notifications, drafts: drafts));
 }
 
 /// MIADOUNOU EXPRESS — dark kitchen & customisable meal delivery.
 class MiadounouApp extends StatefulWidget {
-  const MiadounouApp({super.key, required this.notificationService});
+  const MiadounouApp({
+    super.key,
+    required this.notificationService,
+    required this.drafts,
+  });
 
   final NotificationService notificationService;
+  final BuilderDrafts drafts;
 
   @override
   State<MiadounouApp> createState() => _MiadounouAppState();
@@ -84,6 +100,9 @@ class _MiadounouAppState extends State<MiadounouApp> {
   late final SessionController session;
   late final GoRouter router;
   late final MapsRepository mapsRepo = HttpMapsRepository(api);
+  late final groupsRepo = GroupsRepository(api);
+  late final mealsRepo = MealsRepository(api);
+  late final subscriptionsRepo = SubscriptionsRepository(api);
   Future<List<CartItem>> _guestForScope = Future.value(const []);
   @override
   void initState() {
@@ -119,8 +138,9 @@ class _MiadounouAppState extends State<MiadounouApp> {
           : Future.value(const []);
       if (!authenticated) {
         cartRepo.resetLocal();
-        // Search terms can be personal: they do not survive a sign-out.
+        // Search terms and notes can be personal: gone with the sign-out.
         RecentSearches.clear();
+        widget.drafts.clear();
         PaymentPreferences.clear();
       }
     };
@@ -174,6 +194,19 @@ class _SessionData extends StatelessWidget {
       providers: [
         Provider<HttpApiClient>.value(value: api),
         Provider(create: (_) => ReviewsRepository(api)),
+        Provider(create: (_) => CompositionsRepository(api)),
+        Provider(create: (_) => BudgetRepository(api)),
+        Provider.value(value: app.widget.drafts),
+        Provider.value(value: app.groupsRepo),
+        ChangeNotifierProvider(
+          create: (_) => GroupListController(app.groupsRepo),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => MealWeekController(app.mealsRepo),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => SubscriptionController(app.subscriptionsRepo),
+        ),
         Provider<MapsRepository>.value(value: app.mapsRepo),
         Provider<CatalogRepository>.value(value: catalogRepo),
         Provider<PricingRepository>.value(value: pricingRepo),
