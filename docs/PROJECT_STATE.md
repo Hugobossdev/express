@@ -1,5 +1,19 @@
 > Référence actuelle — 17 octobre 2026 : Admin officiel Flutter Web/Dart dans admin/, Core API NestJS commun. admin-web/ est retiré ; les mentions antérieures de prototype Flutter et de cible Next.js sont historiques et remplacées par ADR 0002. Voir docs/testing/ADMIN_FLUTTER_CONNECTION_2026-10-17.md pour le raccordement actuel.
 
+# Planning de repas, abonnements et commandes automatiques — 2027-01-02
+
+- Date : 2027-01-02.
+- Périmètre : Express CLIENT, branche locale `feat/lot4-planning-abonnements-recurrentes`. Rien n'est poussé ni publié.
+- Objectif du lot : organiser sa semaine, s'abonner et laisser partir les repas couverts.
+- Fonctionnalités réellement terminées : « Ma semaine » (ajouter, déplacer, sauter, suspendre, copier, commander) ; « Mon abonnement » (choisir, payer, suivre, mettre en pause, renouveler, résilier) ; repas inclus dans le panier et le paiement, avec le reste à payer ; accord de commande automatique, séparé de l'achat ; « Repas inclus » et « Commande automatique » sur le reçu ; export des nouvelles données.
+- Fichiers modifiés : `lib/features/meals/`, écrans d'abonnement, modèles, dépôts et contrôleurs associés (nouveaux), panier, paiement, commandes, compte, navigation, tests.
+- API / tables / événements modifiés : utilise `/schedules`, `/subscriptions`, `includedMeals` et `coveredAmount` du Core API.
+- Tests effectués et résultats : `flutter test` 857 réussis, 4 ignorés ; analyse sans erreur ni avertissement.
+- Tests non effectués : téléphone réel, navigateur, API en ligne, lecteur d'écran.
+- Décisions prises : les repas inclus s'appliquent d'office au maximum, le client peut en retirer ; un code promo les remplace. Délais et prix viennent du serveur.
+- Incohérences / risques connus : à publier après le backend, car le devis envoie `includedMeals: "auto"`. Le choix d'une autre cuisine affiche des totaux sans les repas inclus.
+- Prochaine tâche recommandée : dérouler la recette `docs/testing/RECETTE_LOT4_PLANNING_ABONNEMENTS_RECURRENTES.md` du dossier principal sur un téléphone.
+
 # Commandes de groupe et panier partagé — 2027-01-01
 
 - Date : 2027-01-01.
